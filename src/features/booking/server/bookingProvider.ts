@@ -8,6 +8,7 @@ import type {
   BookingSearchRequest,
   BookingVertical,
 } from './bookingProviderTypes';
+import { createNuiteeBookingProvider } from './nuiteeBookingProvider';
 import { createRouteStackBookingProvider } from './routeStackBookingProvider';
 import { createViatorBookingProvider } from './viatorBookingProvider';
 
@@ -26,6 +27,10 @@ export type {
   ProviderCredentialSource,
   ResolvedProviderCredentials,
 } from './providerCredentials';
+export {
+  confirmNuiteeBooking,
+  createNuiteeBookingProvider,
+} from './nuiteeBookingProvider';
 export { createRouteStackBookingProvider } from './routeStackBookingProvider';
 export type { RouteStackToolCaller, RouteStackToolResult } from './routeStackBookingProvider';
 export { createViatorBookingProvider } from './viatorBookingProvider';
@@ -92,15 +97,18 @@ export function createBookingProvider(
   const env = options.env ?? process.env;
   const requested = (env.BOOKING_PROVIDER || 'auto').trim().toLowerCase();
   const routeStack = createRouteStackBookingProvider({ env });
+  const nuitee = createNuiteeBookingProvider({ env });
   const viator = createViatorBookingProvider({ env });
 
   let selected: BookingProvider[];
   if (requested === 'routestack') {
     selected = [routeStack];
+  } else if (requested === 'nuitee') {
+    selected = [nuitee];
   } else if (requested === 'viator') {
     selected = [viator];
   } else if (requested !== 'disabled') {
-    selected = [routeStack, viator].filter((provider) => provider.isConfigured());
+    selected = [routeStack, nuitee, viator].filter((provider) => provider.isConfigured());
   } else {
     selected = [];
   }
@@ -132,10 +140,16 @@ export function createBookingProvider(
      * a produit l'offre qui sait la revalider et l'encaisser.
      */
     async revalidate(candidate) {
-      return router.providerFor(candidate.vertical).revalidate(candidate);
+      const target =
+        selected.find((provider) => provider.id === candidate.provider) ??
+        router.providerFor(candidate.vertical);
+      return target.revalidate(candidate);
     },
     async checkoutUrl(candidate, context) {
-      return router.providerFor(candidate.vertical).checkoutUrl(candidate, context);
+      const target =
+        selected.find((provider) => provider.id === candidate.provider) ??
+        router.providerFor(candidate.vertical);
+      return target.checkoutUrl(candidate, context);
     },
   };
   return router;

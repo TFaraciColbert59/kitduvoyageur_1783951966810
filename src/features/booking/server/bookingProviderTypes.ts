@@ -1,5 +1,5 @@
 export type BookingVertical = 'flight' | 'hotel' | 'car' | 'activity';
-export type BookingProviderId = 'routestack' | 'viator' | 'affiliate' | 'unavailable';
+export type BookingProviderId = 'routestack' | 'nuitee' | 'viator' | 'affiliate' | 'unavailable';
 export type BookingProviderMode = 'sandbox' | 'live' | 'disabled';
 export type BookingCandidateKind = 'search' | 'revalidation' | 'deeplink' | 'acp';
 
@@ -92,12 +92,24 @@ export interface CheckoutContext {
   campaign?: string;
 }
 
+export interface NuiteePaymentSdkPayload {
+  provider: 'nuitee';
+  prebookId: string;
+  secretKey: string;
+  transactionId: string;
+  environment: 'sandbox' | 'live';
+  amount: number;
+  currency: string;
+}
+
 export interface CheckoutResult {
   mode: CheckoutMode;
   /** Null si le mode ne produit pas de lien (ACP) ou si le deeplink est refuse. */
   url: string | null;
   /** Renseigné par la couche de persistance, pas par le transport. */
   bookingId: string | null;
+  /** Payload Payment SDK éphémère (Nuitée Connect) : ne jamais persister `secretKey`. */
+  paymentSdk?: NuiteePaymentSdkPayload | null;
 }
 
 export interface BookingProvider {

@@ -67,6 +67,13 @@ function toStoredCheckoutMode(mode: CheckoutResult['mode']): 'deeplink' | 'acp' 
   return mode === 'acp' ? 'acp' : 'deeplink';
 }
 
+function toStoredProvider(
+  provider: BookingCandidate['provider']
+): 'routestack' | 'viator' | 'affiliate' {
+  if (provider === 'nuitee') return 'affiliate';
+  return provider;
+}
+
 function buildMetadata(
   candidate: BookingCandidate,
   mode: CheckoutResult['mode'],
@@ -79,6 +86,9 @@ function buildMetadata(
     title: candidate.title,
     vertical: candidate.vertical,
     checkout_channel: mode,
+    ...(candidate.provider === 'nuitee'
+      ? { sub_provider: 'nuitee', mor: 'nuitee' }
+      : {}),
     ...(currencyKnown ? {} : { currency_unknown: true }),
     ...(campaign ? { campaign } : {}),
     ...(extra ?? {}),
@@ -128,7 +138,7 @@ export async function startCheckout(
 
   const payload: BookingCreateInput = bookingCreateSchema.parse({
     vertical: candidate.vertical,
-    provider: candidate.provider,
+    provider: toStoredProvider(candidate.provider),
     external_ref: candidate.providerReference ?? candidate.id,
     amount_eur: amountEur,
     currency,
