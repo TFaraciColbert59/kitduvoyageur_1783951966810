@@ -71,7 +71,7 @@ export function resolveGearProductImage(name: string, category: string, imageUrl
     hay.includes('carte') ||
     hay.includes('montre')
   ) {
-    return '/assets/images/gear-stove.jpg';
+    return '/assets/images/product-headlamp.jpg';
   }
   if (
     hay.includes('pharmacie') ||
@@ -83,7 +83,7 @@ export function resolveGearProductImage(name: string, category: string, imageUrl
     hay.includes('hygiene') ||
     hay.includes('solaire')
   ) {
-    return '/assets/images/gear-headlamp.jpg';
+    return '/assets/images/product-bottle.jpg';
   }
   if (
     hay.includes('frontale') ||
@@ -99,7 +99,7 @@ export function resolveGearProductImage(name: string, category: string, imageUrl
     hay.includes('baton') ||
     hay.includes('bâton')
   ) {
-    return '/assets/images/gear-boots.jpg';
+    return '/assets/images/product-backpack-2.jpg';
   }
   if (hay.includes('veste') || hay.includes('doudoune') || hay.includes('textile')) {
     return '/assets/images/product-jacket.jpg';

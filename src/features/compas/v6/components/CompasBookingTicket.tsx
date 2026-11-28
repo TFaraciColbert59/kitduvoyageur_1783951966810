@@ -31,11 +31,11 @@ const MONTHS_FR = [
 ] as const;
 
 const FALLBACK_IMAGES: Record<CompasV6BookingOffer['vertical'], string> = {
-  hotel: '/assets/images/journal-refuge.jpg',
+  hotel: '/assets/images/hero-editorial.jpg',
   flight: '/assets/images/hero-editorial.jpg',
   car: '/assets/images/mountain-1.jpg',
   activity: '/assets/images/adventure-hiking.jpg',
-  gear: '/assets/images/adventure-hiking.jpg',
+  gear: '/assets/images/product-backpack.jpg',
 };
 
 function parseDateStamp(dateStr: string | null | undefined): { day: string; month: string } {
@@ -150,7 +150,7 @@ export function CompasBookingTicket({
             ) : (
               <span className="cp6-chip">
                 <ShieldCheck size={12} aria-hidden="true" />
-                Paiement sécurisé · {morLabel}
+                {morLabel}
               </span>
             )}
           </span>

@@ -260,7 +260,7 @@ export function CompasLivingWorkspace({
   const [newExpenseAmount, setNewExpenseAmount] = useState('');
   const [newSafetyNote, setNewSafetyNote] = useState('');
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
-  const [sheetDetent, setSheetDetent] = useState<SheetDetent>('half');
+  const [sheetDetent, setSheetDetent] = useState<SheetDetent>('peek');
   const [followUp, setFollowUp] = useState('');
   const [listening, setListening] = useState(false);
   const [offersRefreshing, setOffersRefreshing] = useState(false);
@@ -893,12 +893,12 @@ export function CompasLivingWorkspace({
           onChange={(id) => {
             triggerHaptic(8);
             setTab(id as TabId);
-            if (sheetDetent === 'peek') stepDetent('half');
           }}
           ariaLabel="Sections du voyage"
           showLabels={false}
         />
 
+        <div className="cp6-sheet-scroll">
         {/* VOLET 1 : SYNTHÈSE (HERO THÉMATIQUE + 4 KPI VISUELS + CHIPS DÉDUITES + BANDEAU ALERTES) */}
         {tab === 'synthese' && (
           <div className="cp6-list cp6-animate-in">
@@ -2081,6 +2081,7 @@ export function CompasLivingWorkspace({
             </article>
           </div>
         )}
+        </div>
       </section>
 
       {/* Barre Copilote flottante en bas */}
