@@ -29,6 +29,7 @@ import {
   Mic,
   Minimize2,
   Minus,
+  MoreHorizontal,
   Mountain,
   Pencil,
   Plane,
@@ -77,7 +78,7 @@ const CompasMapView = dynamic(
 );
 
 type TabId = 'synthese' | 'jours' | 'sac' | 'budget' | 'logistique' | 'securite';
-type SheetDetent = 'peek' | 'half' | 'full';
+type SheetDetent = 'closed' | 'peek' | 'half' | 'full';
 type ResaLens = 'all' | 'hotel' | 'flight' | 'activity';
 
 interface StatusToast {
@@ -279,6 +280,16 @@ export function CompasLivingWorkspace({
     return () => window.clearTimeout(timer);
   }, [statusToast]);
 
+  // Masque la barre de navigation du bas dès que le drawer est ouvert, et la fait réapparaître quand il est fermé
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const isDrawerOpen = sheetDetent !== 'closed';
+    document.body.classList.toggle('lkdv-dialog-open', isDrawerOpen);
+    return () => {
+      document.body.classList.remove('lkdv-dialog-open');
+    };
+  }, [sheetDetent]);
+
   const totalKm = useMemo(
     () => Math.round(plan.days.reduce((s, d) => s + (d.distanceKm ?? 0), 0)),
     [plan.days]
@@ -394,8 +405,10 @@ export function CompasLivingWorkspace({
     if (Math.abs(deltaY) < 24) return;
     grabberSwipedRef.current = true;
     if (deltaY > 24) {
-      // Swipe down: full -> half -> peek
-      stepDetent(sheetDetent === 'full' ? 'half' : 'peek');
+      // Swipe down: full -> half -> peek -> closed
+      stepDetent(
+        sheetDetent === 'full' ? 'half' : sheetDetent === 'half' ? 'peek' : 'closed'
+      );
     } else {
       // Swipe up: peek -> half -> full
       stepDetent(sheetDetent === 'peek' ? 'half' : 'full');
@@ -868,10 +881,10 @@ export function CompasLivingWorkspace({
             <button
               type="button"
               className="cp6-icon-btn cp6-glass-capsule"
-              aria-label={sheetDetent === 'peek' ? 'Réduire la carte' : 'Agrandir la carte'}
-              onClick={() => stepDetent(sheetDetent === 'peek' ? 'half' : 'peek')}
+              aria-label={sheetDetent === 'closed' ? 'Rouvrir le panneau' : 'Plein écran carte'}
+              onClick={() => stepDetent(sheetDetent === 'closed' ? 'peek' : 'closed')}
             >
-              {sheetDetent === 'peek' ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              {sheetDetent === 'closed' ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             </button>
             <button
               type="button"
@@ -2098,6 +2111,18 @@ export function CompasLivingWorkspace({
         )}
         </div>
       </section>
+
+      {/* Pilule Liquid Glass « 3 petits points » pour rouvrir le drawer quand fermé */}
+      {sheetDetent === 'closed' && (
+        <button
+          type="button"
+          className="cp6-reopen-pill cp6-glass-capsule cp6-animate-in"
+          aria-label="Rouvrir le dossier voyage"
+          onClick={() => stepDetent('peek')}
+        >
+          <MoreHorizontal size={22} aria-hidden="true" />
+        </button>
+      )}
 
       {/* Popover Copilote déployé depuis le bouton haut-droite */}
       {copilotOpen && (
