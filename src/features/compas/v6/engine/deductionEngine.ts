@@ -29,7 +29,7 @@ function addDaysIso(iso: string, delta: number): string {
 
 function nextSaturdayIso(todayIso: string): string {
   const d = new Date(`${todayIso}T12:00:00Z`);
-  const day = d.getUTCDay(); // 0=Sun..6=Sat
+  const day = d.getUTCDay();
   const daysUntilSat = day === 6 ? 7 : (6 - day + 7) % 7 || 7;
   d.setUTCDate(d.getUTCDate() + daysUntilSat);
   return d.toISOString().slice(0, 10);
@@ -41,23 +41,76 @@ function daysBetweenInclusive(startIso: string, endIso: string): number {
   return Math.max(1, Math.min(30, Math.round(ms / 86_400_000) + 1));
 }
 
-function inferActivityFromPrompt(text: string): CompasActivity | null {
-  const q = text.toLowerCase();
-  if (/\b(bivouac|tente|dormir dehors|sous les etoiles|sous les étoiles)\b/.test(q)) return 'bivouac';
-  if (/\b(trek|trekking|gr20|gr10|tmb|tour du mont blanc|traversee|traversée|itinerant|itinérant)\b/.test(q)) return 'trekking';
-  if (/\b(rando|randonnee|randonnée|marche|sentier|sommet|col)\b/.test(q)) return 'hiking';
-  if (/\b(velo|vélo|bikepacking|cyclotourisme|vtt)\b/.test(q)) return 'cycling';
-  if (/\b(ski|raquettes|neige|station)\b/.test(q)) return 'ski';
+function normalizePrompt(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Détection explicite et robuste de l'activité depuis le message (gère tirets & fautes de frappe).
+ * Prioritaire sur les heuristiques génériques (`mixed` / `roadtrip` sur `city-trip`).
+ */
+export function inferActivityFromPrompt(text: string): CompasActivity | null {
+  const q = normalizePrompt(text);
+  if (/\b(city[- ]?trip|week[- ]?end urbain)\b/.test(q)) return 'citytrip';
+  if (/\b(bivouac|bivouak|tente|dormir dehors|sous les etoiles)\b/.test(q)) return 'bivouac';
   if (/\b(alpinisme|glacier|crampons|4000)\b/.test(q)) return 'mountaineering';
   if (/\b(escalade|grimpe|falaise)\b/.test(q)) return 'climbing';
-  if (/\b(van|vanlife|camping-car|fourgon)\b/.test(q)) return 'vanlife';
-  if (/\b(road ?trip|voiture|boucle en voiture)\b/.test(q)) return 'roadtrip';
-  if (/\b(plage|mer|soleil|baignade|crique|farniente)\b/.test(q)) return 'beach';
-  if (/\b(city ?trip|ville|musee|musée|week-end urbain|capital)\b/.test(q)) return 'citytrip';
-  if (/\b(culture|culturel|patrimoine|visite|gastronomie)\b/.test(q)) return 'cultural';
-  if (/\b(kayak|canoe|canoë|paddle|voile|bateau|riviere|rivière)\b/.test(q)) return 'water';
+  if (/\b(ski|raquettes|neige|station)\b/.test(q)) return 'ski';
+  if (/\b(vanlife|en van|camping[- ]?car|fourgon)\b/.test(q)) return 'vanlife';
+  if (/\b(road[- ]?trip|boucle en voiture)\b/.test(q)) return 'roadtrip';
+  if (/\b(velo|bikepacking|cyclotourisme|vtt)\b/.test(q)) return 'cycling';
   if (/\b(trail|courir|course)\b/.test(q)) return 'trail';
+  if (/\b(trek|trekking|gr20|gr10|tmb|tour du mont blanc|traversee|itinerant)\b/.test(q)) return 'trekking';
+  if (/\b(kayak|canoe|paddle|voile|bateau|riviere)\b/.test(q)) return 'water';
+  if (/\b(rando|randonnee|marche|sentier|sommet|col)\b/.test(q)) return 'hiking';
+  if (/\b(plage|mer|soleil|baignade|crique|farniente|surf)\b/.test(q)) return 'beach';
+  if (/\b(culture|culturel|patrimoine|musee|temples|gastronomie)\b/.test(q)) return 'cultural';
   return null;
+}
+
+/** Extrait un lieu spécifique nommé dans la phrase quand le parseur ne remonte que le pays. */
+function extractSpecificPlaceFromPrompt(prompt: string, fallbackPlace: string | null): string | null {
+  const specificSpots = [
+    'Atacama',
+    'Utah',
+    'Zermatt',
+    'Cappadoce',
+    'Yosemite',
+    'Lofoten',
+    'Machu Picchu',
+    'Everest',
+    'Kilimandjaro',
+    'Toubkal',
+    'Queenstown',
+    'Kyoto',
+    'Marrakech',
+    'Banff',
+    'Québec',
+    'Mafate',
+    'Dolomites',
+    'Vercors',
+    'Chamonix',
+    'Écrins',
+    'Fontainebleau',
+  ];
+  const normP = normalizePrompt(prompt);
+  for (const spot of specificSpots) {
+    if (normP.includes(normalizePrompt(spot))) {
+      // Ne remplace le pays que si le parseur avait juste renvoyé un pays large ou rien
+      if (
+        !fallbackPlace ||
+        ['chili', 'etats-unis', 'usa', 'suisse', 'turquie', 'canada'].includes(
+          normalizePrompt(fallbackPlace)
+        )
+      ) {
+        return spot;
+      }
+    }
+  }
+  return fallbackPlace;
 }
 
 function defaultDestinationFor(
@@ -66,7 +119,7 @@ function defaultDestinationFor(
   fusion: UserFusionContext,
   todayIso: string
 ): { destination: string; reason: string } {
-  const q = prompt.toLowerCase();
+  const q = normalizePrompt(prompt);
   const month = Number(todayIso.slice(5, 7));
   const winter = month === 11 || month === 12 || month <= 3;
 
@@ -75,7 +128,7 @@ function defaultDestinationFor(
       ? { destination: 'Andalousie', reason: 'Soleil doux garanti à cette saison en Europe' }
       : { destination: 'Corse', reason: 'Soleil, criques et nature accessible' };
   }
-  if (activity === 'bivouac' || activity === 'trekking' || activity === 'hiking') {
+  if (activity === 'bivouac' || activity === 'trekking' || activity === 'hiking' || activity === 'trail') {
     if (fusion.homeCity?.toLowerCase().includes('lyon')) {
       return { destination: 'Vercors', reason: `Massif idéal à moins de 2h de ${fusion.homeCity}` };
     }
@@ -117,8 +170,7 @@ function defaultPaceFor(fusion: UserFusionContext): 'tranquille' | 'normal' | 's
 
 /**
  * Moteur de déduction ZÉRO-BLOCAGE :
- * Priorité stricte : 1) HardSettings (drawer Réglages) > 2) Actions extraites du message > 3) Déduction fusionnelle profil.
- * Ne rejette JAMAIS une demande : chaque champ manquant est déduit et listé dans `deductions`.
+ * Priorité stricte : 1) HardSettings (drawer Réglages) > 2) Intention explicite du message > 3) Déduction fusionnelle profil.
  */
 export function resolveIntentWithDeductions(input: {
   prompt: string;
@@ -128,21 +180,22 @@ export function resolveIntentWithDeductions(input: {
   todayIso: string;
 }): ResolvedTripIntent {
   const { prompt, extractedActions, hardSettings, fusion, todayIso } = input;
+  const normPrompt = normalizePrompt(prompt);
   const deductions: CompasDeduction[] = [];
 
   const findAction = <T extends CompasIntentAction['type']>(type: T) =>
     extractedActions.find((a): a is Extract<CompasIntentAction, { type: T }> => a.type === type);
 
-  // 1. Activité
+  // 1. Activité (les mots explicites du prompt priment sur les heuristiques génériques)
   const actFromAction = findAction('set_activity')?.activity ?? null;
   const actFromPrompt = inferActivityFromPrompt(prompt);
   let activity: CompasActivity;
   if (hardSettings.activity) {
     activity = hardSettings.activity;
-  } else if (actFromAction) {
-    activity = actFromAction;
   } else if (actFromPrompt) {
     activity = actFromPrompt;
+  } else if (actFromAction) {
+    activity = actFromAction;
   } else if (fusion.favoriteActivities[0]) {
     activity = fusion.favoriteActivities[0];
     deductions.push({
@@ -165,7 +218,8 @@ export function resolveIntentWithDeductions(input: {
   }
 
   // 2. Destination
-  const destFromAction = findAction('set_destination')?.place ?? findAction('search_route')?.query ?? null;
+  const rawDestFromAction = findAction('set_destination')?.place ?? findAction('search_route')?.query ?? null;
+  const destFromAction = extractSpecificPlaceFromPrompt(prompt, rawDestFromAction);
   let destination: string;
   if (hardSettings.destination?.trim()) {
     destination = hardSettings.destination.trim();
@@ -182,13 +236,17 @@ export function resolveIntentWithDeductions(input: {
     });
   }
 
-  // 3. Départ (Origin)
+  // 3. Départ (Origin) — gère aussi la faute "depui <ville>"
   const originFromAction = findAction('set_origin')?.place ?? null;
+  const typoOriginMatch = prompt.match(/\bdepui[s]?\s+([A-Za-zÀ-ÿ-]{3,30})/i);
   let origin: string;
   if (hardSettings.origin?.trim()) {
     origin = hardSettings.origin.trim();
   } else if (originFromAction?.trim()) {
     origin = originFromAction.trim();
+  } else if (typoOriginMatch?.[1]) {
+    const raw = typoOriginMatch[1].trim();
+    origin = raw.charAt(0).toUpperCase() + raw.slice(1);
   } else if (fusion.homeCity?.trim()) {
     origin = fusion.homeCity.trim();
     deductions.push({
@@ -267,9 +325,9 @@ export function resolveIntentWithDeductions(input: {
     partySize = hardSettings.partySize;
   } else if (partyFromAction && partyFromAction > 0) {
     partySize = partyFromAction;
-  } else if (/\b(en couple|a deux|à deux)\b/i.test(prompt)) {
+  } else if (/\b(en couple|a deux|à deux|romantique)\b/i.test(normPrompt)) {
     partySize = 2;
-  } else if (/\b(en famille)\b/i.test(prompt)) {
+  } else if (/\b(en famille)\b/i.test(normPrompt)) {
     partySize = 4;
     deductions.push({
       key: 'partySize',
@@ -320,12 +378,15 @@ export function resolveIntentWithDeductions(input: {
   const levelFromAction = findAction('set_level')?.level ?? null;
   const level = hardSettings.level ?? levelFromAction ?? fusion.inferredLevel;
 
-  // 7. Budget, Sans voiture, Envies
+  // 7. Budget, Sans voiture (inclut "en train", "tgv", "eurostar", "transports en commun"), Envies
   const budgetFromAction = findAction('set_budget')?.amount ?? null;
   const budgetEur = hardSettings.budgetEur ?? budgetFromAction ?? null;
 
+  const carFreeFromPrompt = /\b(sans voiture|en train|en tgv|eurostar|transports en commun|en bus)\b/.test(
+    normPrompt
+  );
   const carFreeFromAction = Boolean(findAction('set_car_free'));
-  const carFree = hardSettings.carFree ?? carFreeFromAction;
+  const carFree = hardSettings.carFree ?? (carFreeFromAction || carFreeFromPrompt);
 
   const maxPackKg = hardSettings.maxPackKg ?? findAction('set_max_pack')?.kg ?? null;
 

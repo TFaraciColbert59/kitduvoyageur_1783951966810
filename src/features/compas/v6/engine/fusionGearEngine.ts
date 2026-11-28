@@ -16,6 +16,13 @@ export interface GearRequirement {
   defaultWeightG: number | null;
 }
 
+export interface KitClimateOptions {
+  minTempC?: number | null;
+  maxAltitudeM?: number | null;
+  needsPlugAdapter?: boolean;
+  isTropical?: boolean;
+}
+
 const WORN_CONDITIONS = new Set([
   'use',
   'usé',
@@ -85,20 +92,31 @@ function formatSocialOfferShort(offer: SocialGearListing): string {
   return `${offer.ownerName} (${rel}) en vend${price}`;
 }
 
-/** Liste socle de besoins matériel adaptés à l'activité, aux nuits et au niveau. */
+/** Liste socle de besoins matériel adaptés à l'activité, aux nuits, au climat, à l'altitude et au pays. */
 export function buildRequirementsForTrip(input: {
   activity: CompasActivity;
   nights: 'bivouac' | 'refuge' | 'hebergement' | 'mixte';
   durationDays: number;
   profile: 'touriste' | 'polyvalent' | 'aventurier';
+  climate?: KitClimateOptions;
 }): GearRequirement[] {
+  const climate = input.climate ?? {};
+  const isCity = input.activity === 'citytrip' || input.activity === 'cultural';
+  const isOutdoorWalk =
+    input.activity === 'hiking' ||
+    input.activity === 'trekking' ||
+    input.activity === 'bivouac' ||
+    input.activity === 'trail' ||
+    input.activity === 'mountaineering' ||
+    input.activity === 'ski';
+
   const reqs: GearRequirement[] = [
     {
-      name: 'Sac à dos adapté',
+      name: isCity ? 'Sac journée / bagage cabine' : 'Sac à dos adapté',
       category: 'Portage',
-      keywords: ['sac a dos', 'sac', 'backpack'],
+      keywords: ['sac a dos', 'sac', 'backpack', 'bagage', 'valise'],
       priority: 'essentiel',
-      defaultWeightG: 1100,
+      defaultWeightG: isCity ? 750 : 1100,
     },
     {
       name: 'Gourde ou poche à eau',
@@ -130,12 +148,15 @@ export function buildRequirementsForTrip(input: {
     },
   ];
 
-  const isOutdoorWalk =
-    input.activity === 'hiking' ||
-    input.activity === 'trekking' ||
-    input.activity === 'bivouac' ||
-    input.activity === 'trail' ||
-    input.activity === 'mountaineering';
+  if (climate.needsPlugAdapter) {
+    reqs.push({
+      name: 'Adaptateur de prise électrique',
+      category: 'Électronique',
+      keywords: ['adaptateur', 'prise', 'adapter'],
+      priority: 'essentiel',
+      defaultWeightG: 110,
+    });
+  }
 
   if (isOutdoorWalk) {
     reqs.push(
@@ -159,6 +180,31 @@ export function buildRequirementsForTrip(input: {
         keywords: ['frontale', 'lampe', 'headlamp'],
         priority: 'essentiel',
         defaultWeightG: 85,
+      }
+    );
+  }
+
+  const isColdOrHigh =
+    (climate.minTempC != null && climate.minTempC <= 5) ||
+    (climate.maxAltitudeM != null && climate.maxAltitudeM >= 2500) ||
+    input.activity === 'ski' ||
+    input.activity === 'mountaineering';
+
+  if (isColdOrHigh) {
+    reqs.push(
+      {
+        name: 'Doudoune chaude isolante',
+        category: 'Vêtements',
+        keywords: ['doudoune', 'down', 'polaire', 'isolant'],
+        priority: 'essentiel',
+        defaultWeightG: 420,
+      },
+      {
+        name: 'Gants chauds & bonnet',
+        category: 'Vêtements',
+        keywords: ['gants', 'bonnet', 'gloves', 'beanie'],
+        priority: 'essentiel',
+        defaultWeightG: 160,
       }
     );
   }
@@ -223,9 +269,9 @@ export function buildRequirementsForTrip(input: {
     );
   }
 
-  if (input.activity === 'beach' || input.activity === 'water') {
+  if (input.activity === 'beach' || input.activity === 'water' || climate.isTropical) {
     reqs.push({
-      name: 'Protection solaire & lunettes',
+      name: 'Protection solaire SPF50 & lunettes',
       category: 'Protection',
       keywords: ['lunettes', 'solaire', 'creme'],
       priority: 'essentiel',
@@ -233,7 +279,17 @@ export function buildRequirementsForTrip(input: {
     });
   }
 
-  if (input.activity === 'citytrip' || input.activity === 'cultural' || input.profile === 'touriste') {
+  if (climate.isTropical) {
+    reqs.push({
+      name: 'Répulsif anti-moustiques tropical',
+      category: 'Protection',
+      keywords: ['moustique', 'repulsif', 'deet', 'icaridine'],
+      priority: 'essentiel',
+      defaultWeightG: 120,
+    });
+  }
+
+  if (isCity) {
     reqs.push({
       name: 'Chaussures confortables de marche',
       category: 'Chaussures',
@@ -248,11 +304,10 @@ export function buildRequirementsForTrip(input: {
 
 /**
  * Moteur de Fusion Matériel & Réseau Social :
- * Croise les besoins du voyage avec :
+ * Croise les besoins du voyage (activité + climat + altitude + pays) avec :
  *  1) L'inventaire personnel (`product_ownership`) + détection usure / entretien / péremption / prêté
  *  2) Le réseau social (`user_follows` + `club_members`) pour prêt / location / vente
  *  3) Le catalogue boutique LKDV (`shop_products`)
- * Produit des recommandations explicites prêtes à afficher.
  */
 export function buildFusionKit(input: {
   activity: CompasActivity;
@@ -260,15 +315,16 @@ export function buildFusionKit(input: {
   durationDays: number;
   startDate: string;
   fusion: UserFusionContext;
+  climate?: KitClimateOptions;
 }): FusionKitItem[] {
   const reqs = buildRequirementsForTrip({
     activity: input.activity,
     nights: input.nights,
     durationDays: input.durationDays,
     profile: input.fusion.inferredProfile,
+    climate: input.climate,
   });
 
-  // Priorité des modes sociaux : prêt gratuit d'abord, puis location, puis vente.
   const modeRank: Record<SocialGearListing['listingMode'], number> = {
     pret: 0,
     location: 1,
@@ -279,7 +335,6 @@ export function buildFusionKit(input: {
     const ownedMatches = input.fusion.inventory.filter((it) =>
       matchesKeywords(`${it.name} ${it.category ?? ''} ${it.brand ?? ''}`, req.keywords)
     );
-    // Choisir le meilleur objet possédé (s'il y en a un en bon état et dispo, il gagne)
     const owned: FusionUserGearItem | null =
       ownedMatches.find(
         (it) =>

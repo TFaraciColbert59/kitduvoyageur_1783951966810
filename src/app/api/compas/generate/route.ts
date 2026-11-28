@@ -16,17 +16,23 @@ import {
 } from '@/lib/ai/features/compasAutofill';
 import { parseIntentRules, type CompasIntentAction } from '@/features/compas/engine/intent';
 import { lookupDestination } from '@/features/compas/server/placeLookup';
+import { nearestAirport } from '@/features/compas/server/airports';
+import { entryRequirement } from '@/features/compas/server/entryRequirements';
 import { getCompasWeather, getClimateNormals } from '@/features/compas/server/weather';
+import { plugLineFor } from '@/features/compas/engine/plugs';
 import { setActiveAdventureAction } from '@/features/hub/context/activeAdventureServer';
 import { resolveIntentWithDeductions } from '@/features/compas/v6/engine/deductionEngine';
 import { buildFusionKit } from '@/features/compas/v6/engine/fusionGearEngine';
+import {
+  assembleRealWorldEconomicsAndSafety,
+  estimateDestinationAltitudeM,
+  isTropicalCountry,
+} from '@/features/compas/v6/engine/realPlanAssembler';
 import { computeTripBiomechanicsRust } from '@/features/compas/v6/engine/rustBiomechanics';
 import { loadUserFusionContext } from '@/features/compas/v6/server/loadUserFusionContext';
 import type {
   CompasHardSettings,
   CompasSseEvent,
-  CompasV6BookingOffer,
-  CompasV6BudgetLine,
   CompasV6Day,
   CompasV6Plan,
 } from '@/features/compas/v6/types';
@@ -131,7 +137,6 @@ export async function POST(req: NextRequest) {
       };
 
       try {
-
         // STAGE 1 & 2 en parallèle : Compréhension + Contexte fusionnel complet
         send({
           type: 'stage',
@@ -155,7 +160,7 @@ export async function POST(req: NextRequest) {
               days: hardSettings.durationDays ?? null,
             }),
             maxTokens: 600,
-            userId: userId ?? undefined,
+            userId,
             json: true,
             signal: AbortSignal.timeout(7_000),
           }).catch(() => null),
@@ -168,7 +173,6 @@ export async function POST(req: NextRequest) {
           usedAi = true;
         }
 
-        // Fusion actions (IA + règles) sans doublon de type
         const seenTypes = new Set(aiActions.map((a) => a.type));
         const mergedActions = [...aiActions, ...ruleActions.filter((a) => !seenTypes.has(a.type))];
 
@@ -189,15 +193,16 @@ export async function POST(req: NextRequest) {
           detail: `${fusion.inventory.length} objets scannés · ${fusion.socialListings.length} offres dans ton cercle`,
         });
 
-        // STAGE 3 : Itinéraire & Géocodage
+        // STAGE 3 : Géocodage réel (origine + destination) & Itinéraire
         send({
           type: 'stage',
           stage: 3,
-          label: 'Itinéraire & carte 3D',
-          detail: `Construction de ${intent.durationDays} jours autour de ${intent.destination}…`,
+          label: 'Itinéraire, géocodage & carte 3D',
+          detail: `Géocodage réel ${intent.origin} → ${intent.destination} (${intent.durationDays} j)…`,
         });
 
-        const [destGeo, aiStagesRes] = await Promise.all([
+        const [originLookup, destLookup, aiStagesRes] = await Promise.all([
+          lookupDestination(intent.origin).catch(() => null),
           lookupDestination(intent.destination).catch(() => null),
           askAI({
             feature: 'compas-autofill',
@@ -216,7 +221,7 @@ export async function POST(req: NextRequest) {
               level: intent.level,
             }),
             maxTokens: 1200,
-            userId: userId ?? undefined,
+            userId,
             json: true,
             signal: AbortSignal.timeout(10_000),
           }).catch(() => null),
@@ -242,15 +247,21 @@ export async function POST(req: NextRequest) {
           }));
         }
 
-        const baseLat = destGeo?.lat ?? 45.1885;
-        const baseLon = destGeo?.lon ?? 5.7245;
+        const originLat = originLookup?.lat ?? 48.8566;
+        const originLon = originLookup?.lon ?? 2.3522;
+        const destLat = destLookup?.lat ?? 45.1885;
+        const destLon = destLookup?.lon ?? 5.7245;
+        const countryCode = destLookup?.countryCode ?? null;
+
+        // Aéroports réels les plus proches (OurAirports)
+        const originAirport = nearestAirport(originLat, originLon, { country: fusion.homeCountryCode ?? 'FR' });
+        const destAirport = nearestAirport(destLat, destLon, { country: countryCode ?? undefined });
+
         const stayKind: 'bivouac' | 'refuge' | 'hebergement' =
           intent.nights === 'bivouac' ? 'bivouac' : intent.nights === 'refuge' ? 'refuge' : 'hebergement';
-        const stayPricePerNight =
-          stayKind === 'bivouac' ? 0 : stayKind === 'refuge' ? 52 : fusion.inferredProfile === 'aventurier' ? 75 : 95;
 
         const days: CompasV6Day[] = rawStages.map((s, idx) => {
-          const isOutdoor = ['hiking', 'trekking', 'bivouac', 'trail', 'cycling', 'mountaineering'].includes(
+          const isOutdoor = ['hiking', 'trekking', 'bivouac', 'trail', 'cycling', 'mountaineering', 'ski'].includes(
             intent.activity
           );
           const dist =
@@ -275,8 +286,8 @@ export async function POST(req: NextRequest) {
             title: s.place,
             from: idx === 0 ? intent.origin : rawStages[idx - 1]?.place ?? null,
             to: s.place,
-            lat: baseLat + idx * 0.045,
-            lon: baseLon + (idx % 2 === 0 ? idx * 0.035 : -idx * 0.025),
+            lat: destLat + idx * 0.03,
+            lon: destLon + (idx % 2 === 0 ? idx * 0.025 : -idx * 0.02),
             distanceKm: dist,
             elevationGainM: gain,
             move: s.move,
@@ -286,20 +297,53 @@ export async function POST(req: NextRequest) {
                 ? `Aire de bivouac près de ${s.place}`
                 : stayKind === 'refuge'
                   ? `Refuge / Gîte d’étape — ${s.place}`
-                  : `Hébergement sélectionné — ${s.place}`,
+                  : `Hébergement — ${s.place}`,
             stayKind,
-            stayPriceEur: isLast ? null : stayPricePerNight,
+            stayPriceEur: null,
             notes: s.note || null,
           };
         });
 
-        // STAGE 4 : Sac intelligent fusionnel (inventaire + usure + abonnés + boutique)
+        // Météo réelle (MET Norway) ou normales climatiques NASA POWER
+        let minTempC: number | null = null;
+        let weatherSummary = 'Météo favorable prévue — vérifie les rafales 48h avant le départ.';
+        try {
+          const w = await getCompasWeather({
+            origin: { lat: destLat, lon: destLon },
+            tripDays: days
+              .filter((d) => d.date && d.lat != null && d.lon != null)
+              .map((d) => ({ day: d.day, date: d.date as string, lat: d.lat as number, lon: d.lon as number })),
+            timeZone: 'Europe/Paris',
+          });
+          if (w && w.days.length > 0) {
+            minTempC = Math.min(...w.days.map((d) => d.tempMinC));
+            const maxT = Math.max(...w.days.map((d) => d.tempMaxC));
+            weatherSummary = `Prévisions MET Norway : ${Math.round(minTempC)}°C à ${Math.round(maxT)}°C sur la période (${w.days.length} jours analysés).`;
+          } else {
+            const normals = await getClimateNormals(destLat, destLon);
+            const monthIdx = Math.max(0, Math.min(11, Number(intent.startDate.slice(5, 7)) - 1));
+            const monthMin = normals?.minC?.[monthIdx];
+            const monthMax = normals?.maxC?.[monthIdx];
+            if (typeof monthMin === 'number' && typeof monthMax === 'number') {
+              minTempC = monthMin;
+              weatherSummary = `Normales NASA POWER : ${Math.round(monthMin)}°C à ${Math.round(monthMax)}°C en moyenne à cette période.`;
+            }
+          }
+        } catch {
+          /* fallback texte */
+        }
+
+        // STAGE 4 : Sac intelligent fusionnel (climat + altitude + prises + inventaire/usure + abonnés + boutique)
         send({
           type: 'stage',
           stage: 4,
           label: 'Sac intelligent & offres réseau',
-          detail: 'Croisement de ton inventaire, de l’usure et du matériel de tes abonnés…',
+          detail: 'Croisement climat, altitude, usure inventaire et offres de tes abonnés…',
         });
+
+        const homeCountry = fusion.homeCountryCode ?? 'FR';
+        const plugLine = plugLineFor(countryCode, intent.destination, homeCountry);
+        const maxAltitudeM = estimateDestinationAltitudeM(intent.destination);
 
         const kit = buildFusionKit({
           activity: intent.activity,
@@ -307,6 +351,12 @@ export async function POST(req: NextRequest) {
           durationDays: intent.durationDays,
           startDate: intent.startDate,
           fusion,
+          climate: {
+            minTempC,
+            maxAltitudeM,
+            needsPlugAdapter: Boolean(plugLine && /adaptateur/i.test(plugLine)),
+            isTropical: isTropicalCountry(countryCode),
+          },
         });
 
         const ownedCount = kit.filter((k) => k.status === 'owned_ok').length;
@@ -321,162 +371,55 @@ export async function POST(req: NextRequest) {
 
         send({ type: 'fusion_stats', ownedCount, wornCount, socialOfferCount });
 
-        // STAGE 5 : Budget, réservations intégrées, météo, formalités & persistance
+        // STAGE 5 : Économie réelle mondiale, formalités réelles, Rust/WASM biomécanique & persistance
         send({
           type: 'stage',
           stage: 5,
-          label: 'Budget, météo, sécurité & réservations',
-          detail: 'Chiffrage complet et préparation du checkout intégré…',
+          label: 'Budget mondial, Rust/WASM, sécurité & réservations',
+          detail: 'Calcul biomécanique Rust/WASM, barèmes pays et préparation du checkout…',
         });
 
-        const nightsCount = Math.max(0, intent.durationDays - 1);
-        const transportPerPers = intent.carFree ? 85 : 65;
-        const lodgingTotal = nightsCount * stayPricePerNight * intent.partySize;
-        const mealsTotal = intent.durationDays * (stayKind === 'bivouac' ? 18 : 34) * intent.partySize;
-        const gearCost = kit.reduce((sum, k) => {
-          if (k.status === 'owned_ok') return sum;
-          if (k.socialOffers[0]) {
-            const s = k.socialOffers[0];
-            if (s.listingMode === 'pret') return sum;
-            if (s.listingMode === 'location') return sum + (s.priceEur ?? 8) * intent.durationDays;
-            return sum + (s.priceEur ?? 35);
-          }
-          if (k.shopOffer) {
-            return sum + (k.shopOffer.priceEur ?? (k.shopOffer.pricePerDay ? k.shopOffer.pricePerDay * intent.durationDays : 25));
-          }
-          return sum;
-        }, 0);
-        const transportTotal = transportPerPers * intent.partySize;
+        const entryReq = countryCode ? entryRequirement(homeCountry, countryCode) : null;
+        const entryRequirementSummary = entryReq
+          ? `Entrée ${countryCode} (${entryReq.requirement}${entryReq.days ? ` · ${entryReq.days} j` : ''}) — vérifié sur la table officielle.`
+          : null;
 
-        const budgetLines: CompasV6BudgetLine[] = [
-          {
-            id: 'b-transport',
-            category: 'transport',
-            label: intent.carFree ? `Train / transport depuis ${intent.origin}` : `Trajet aller-retour depuis ${intent.origin}`,
-            amountEur: transportTotal,
-            perPersonEur: transportPerPers,
-            detail: intent.carFree ? 'Sans voiture · estimation A/R' : 'Carburant & péages estimés',
+        const econ = assembleRealWorldEconomicsAndSafety({
+          intent,
+          fusion,
+          originGeo: {
+            lat: originLat,
+            lon: originLon,
+            countryCode: originLookup?.countryCode ?? homeCountry,
+            airportIata: originAirport?.iata ?? null,
           },
-          {
-            id: 'b-lodging',
-            category: 'hebergement',
-            label: `${nightsCount} nuit${nightsCount > 1 ? 's' : ''} (${stayKind})`,
-            amountEur: lodgingTotal,
-            perPersonEur: Math.round(lodgingTotal / Math.max(1, intent.partySize)),
-            detail: stayKind === 'bivouac' ? 'Gratuit en zone autorisée' : `${stayPricePerNight} €/nuit/pers estimé`,
+          destGeo: {
+            lat: destLat,
+            lon: destLon,
+            countryCode,
+            maxAltitudeM,
+            airportIata: destAirport?.iata ?? null,
           },
-          {
-            id: 'b-meals',
-            category: 'repas',
-            label: `Repas & ravitaillement (${intent.durationDays} j)`,
-            amountEur: mealsTotal,
-            perPersonEur: Math.round(mealsTotal / Math.max(1, intent.partySize)),
-            detail: stayKind === 'bivouac' ? 'Autonomie + vivres de course' : 'Restauration locale & pique-niques',
-          },
-        ];
-        if (gearCost > 0) {
-          budgetLines.push({
-            id: 'b-gear',
-            category: 'materiel',
-            label: 'Complément matériel (réseau / boutique)',
-            amountEur: Math.round(gearCost),
-            perPersonEur: Math.round(gearCost),
-            detail: 'Priorité aux prêts gratuits & locations de tes abonnés',
-          });
-        }
-
-        const totalBudgetEur = budgetLines.reduce((s, b) => s + b.amountEur, 0);
-        const budgetPerPersonEur = Math.round(totalBudgetEur / Math.max(1, intent.partySize));
-
-        // Offres réservables directement en 1 clic dans LKDV
-        const bookings: CompasV6BookingOffer[] = [
-          {
-            id: `offer-transport-${intent.startDate}`,
-            vertical: intent.carFree ? 'flight' : 'car',
-            provider: 'routestack',
-            title: intent.carFree
-              ? `Billet A/R ${intent.origin} → ${intent.destination}`
-              : `Location / trajet ${intent.origin} → ${intent.destination}`,
-            subtitle: `${intent.startDate} → ${intent.endDate} · ${intent.partySize} pers.`,
-            amountEur: transportTotal,
-            currency: 'EUR',
-            date: intent.startDate,
-            bookableInApp: true,
-          },
-        ];
-
-        if (nightsCount > 0 && stayKind !== 'bivouac') {
-          bookings.push({
-            id: `offer-stay-${intent.startDate}`,
-            vertical: 'hotel',
-            provider: 'lkdv-stays',
-            title: `${nightsCount} nuit${nightsCount > 1 ? 's' : ''} — ${days[0]?.stayName ?? intent.destination}`,
-            subtitle: `${intent.startDate} → ${intent.endDate} · Annulation flexible`,
-            amountEur: lodgingTotal,
-            currency: 'EUR',
-            date: intent.startDate,
-            bookableInApp: true,
-          });
-        }
-
-        bookings.push({
-          id: `offer-activity-${intent.startDate}`,
-          vertical: 'activity',
-          provider: 'viator',
-          title: `Expérience locale guidée à ${intent.destination}`,
-          subtitle: 'Réservation directe avec confirmation instantanée',
-          amountEur: 49 * intent.partySize,
-          currency: 'EUR',
-          date: intent.startDate,
-          bookableInApp: true,
+          days,
+          kit,
+          minTempC,
+          entryRequirementSummary,
         });
 
-        // Météo réelle (ou normales climatiques)
-        let weatherSummary = 'Météo favorable prévue — vérifie les rafales 48h avant le départ.';
-        try {
-          const w = await getCompasWeather({
-            origin: { lat: baseLat, lon: baseLon },
-            tripDays: days
-              .filter((d) => d.date && d.lat != null && d.lon != null)
-              .map((d) => ({ day: d.day, date: d.date as string, lat: d.lat as number, lon: d.lon as number })),
-            timeZone: 'Europe/Paris',
-          });
-          if (w && w.days.length > 0) {
-            const minT = Math.min(...w.days.map((d) => d.tempMinC));
-            const maxT = Math.max(...w.days.map((d) => d.tempMaxC));
-            weatherSummary = `Prévisions MET Norway : ${Math.round(minT)}°C à ${Math.round(maxT)}°C sur la période (${w.days.length} jours analysés).`;
-          } else {
-            const normals = await getClimateNormals(baseLat, baseLon);
-            const monthIdx = Math.max(0, Math.min(11, Number(intent.startDate.slice(5, 7)) - 1));
-            const monthMin = normals?.minC?.[monthIdx];
-            const monthMax = normals?.maxC?.[monthIdx];
-            if (typeof monthMin === 'number' && typeof monthMax === 'number') {
-              weatherSummary = `Normales saisonnières : ${Math.round(monthMin)}°C à ${Math.round(monthMax)}°C en moyenne à cette période.`;
-            }
-          }
-        } catch {
-          /* fallback texte ci-dessus */
+        // Mettre à jour le prix estimé par nuit dans les jours
+        const nightsCount = Math.max(1, intent.durationDays - 1);
+        const lodgingLine = econ.budgetLines.find((b) => b.id === 'b-lodging');
+        const perNightPerPers = lodgingLine ? Math.round(lodgingLine.perPersonEur / nightsCount) : null;
+        for (const d of days) {
+          if (d.stayName) d.stayPriceEur = perNightPerPers;
         }
 
-        const countryCode = destGeo?.countryCode ?? null;
-        const isAbroad = countryCode && fusion.homeCountryCode && countryCode !== fusion.homeCountryCode;
-        const formalities: string[] = [
-          isAbroad
-            ? `Pièce d’identité / passeport valide requis pour voyager vers ${intent.destination} (${countryCode}).`
-            : 'Carte d’identité valide + carte Vitale / attestation mutuelle.',
-          'Assurance responsabilité civile & rapatriement outdoor vérifiée.',
-          intent.carFree
-            ? 'Cartes de réduction train / transports enregistrées sur ton téléphone.'
-            : 'Permis de conduire, carte grise et attestation d’assurance à jour.',
-        ];
-
-        const safetyNotes: string[] = [
-          'Télécharge la carte offline dans Explorer avant de quitter le réseau.',
-          'Partage ton itinéraire avec un contact de sécurité LKDV.',
-          ...(wornCount > 0
-            ? [`${wornCount} équipement(s) de ton inventaire nécessitent attention ou remplacement avant départ.`]
-            : []),
-        ];
+        const biomechanics = await computeTripBiomechanicsRust({
+          days,
+          kit,
+          activity: intent.activity,
+          level: intent.level,
+        }).catch(() => null);
 
         const highlights: string[] = [];
         if (wornCount > 0 && socialOfferCount > 0) {
@@ -488,17 +431,9 @@ export async function POST(req: NextRequest) {
           `${ownedCount}/${kit.length} équipements déjà prêts dans ton inventaire LKDV.`
         );
 
-        // Persistance Supabase si connecté
         let tripId: string | null = existingTripId ?? null;
         let tripSlug: string | null = null;
         let persisted = false;
-
-        const biomechanics = await computeTripBiomechanicsRust({
-          days,
-          kit,
-          activity: intent.activity,
-          level: intent.level,
-        }).catch(() => null);
 
         const planBase: CompasV6Plan = {
           tripId,
@@ -524,97 +459,94 @@ export async function POST(req: NextRequest) {
           highlights,
           days,
           kit,
-          budgetLines,
-          totalBudgetEur,
-          budgetPerPersonEur,
-          bookings,
+          budgetLines: econ.budgetLines,
+          totalBudgetEur: econ.totalBudgetEur,
+          budgetPerPersonEur: econ.budgetPerPersonEur,
+          bookings: econ.bookings,
           weatherSummary,
-          formalities,
-          safetyNotes,
+          formalities: econ.formalities,
+          safetyNotes: econ.safetyNotes,
           biomechanics,
           generatedAt: new Date().toISOString(),
         };
 
-        if (userId) {
-          try {
-            const slug = slugify(`${intent.destination}-${intent.durationDays}j`);
-            const tripPayload = {
-              title: planBase.title,
-              destination_name: intent.destination,
-              destination_country_code: countryCode,
-              start_date: intent.startDate,
-              end_date: intent.endDate,
-              primary_activity: intent.activity,
-              budget_planned: totalBudgetEur,
-              budget_currency: 'EUR',
-              metadata: {
-                compas: {
-                  v6: planBase,
-                  origin: intent.origin,
-                  partySize: intent.partySize,
-                  anchor: { lat: baseLat, lon: baseLon, name: intent.destination },
-                },
+        try {
+          const slug = slugify(`${intent.destination}-${intent.durationDays}j`);
+          const tripPayload = {
+            title: planBase.title,
+            destination_name: intent.destination,
+            destination_country_code: countryCode,
+            start_date: intent.startDate,
+            end_date: intent.endDate,
+            primary_activity: intent.activity,
+            budget_planned: econ.totalBudgetEur,
+            budget_currency: 'EUR',
+            metadata: {
+              compas: {
+                v6: planBase,
+                origin: intent.origin,
+                partySize: intent.partySize,
+                anchor: { lat: destLat, lon: destLon, name: intent.destination },
               },
-            };
+            },
+          };
 
-            if (tripId) {
-              const { data: updated } = await supabase
-                .from('trips')
-                .update(tripPayload)
-                .eq('id', tripId)
-                .eq('user_id', userId)
-                .select('id, slug')
-                .maybeSingle();
-              if (updated) {
-                tripId = String(updated.id);
-                tripSlug = String(updated.slug);
-                persisted = true;
-              }
+          if (tripId) {
+            const { data: updated } = await supabase
+              .from('trips')
+              .update(tripPayload)
+              .eq('id', tripId)
+              .eq('user_id', userId)
+              .select('id, slug')
+              .maybeSingle();
+            if (updated) {
+              tripId = String(updated.id);
+              tripSlug = String(updated.slug);
+              persisted = true;
             }
-
-            if (!persisted) {
-              const { data: created } = await supabase
-                .from('trips')
-                .insert({
-                  ...tripPayload,
-                  user_id: userId,
-                  slug,
-                  status: 'planning',
-                })
-                .select('id, slug')
-                .maybeSingle();
-              if (created) {
-                tripId = String(created.id);
-                tripSlug = String(created.slug);
-                persisted = true;
-              }
-            }
-
-            if (persisted && tripId) {
-              // Synchroniser les étapes dans trip_steps
-              await supabase.from('trip_steps').delete().eq('trip_id', tripId);
-              if (days.length > 0) {
-                await supabase.from('trip_steps').insert(
-                  days.map((d, i) => ({
-                    trip_id: tripId,
-                    day_number: d.day,
-                    order_index: i,
-                    title: d.title,
-                    latitude: d.lat,
-                    longitude: d.lon,
-                    distance_km: d.distanceKm,
-                    elevation_gain_m: d.elevationGainM,
-                    accommodation_name: d.stayName,
-                    transport_mode: d.move,
-                    source: 'compas_v6',
-                  }))
-                );
-              }
-              await setActiveAdventureAction(tripId).catch(() => undefined);
-            }
-          } catch (err) {
-            console.warn('[compas-v6] persistance partielle:', err instanceof Error ? err.message : err);
           }
+
+          if (!persisted) {
+            const { data: created } = await supabase
+              .from('trips')
+              .insert({
+                ...tripPayload,
+                user_id: userId,
+                slug,
+                status: 'planning',
+              })
+              .select('id, slug')
+              .maybeSingle();
+            if (created) {
+              tripId = String(created.id);
+              tripSlug = String(created.slug);
+              persisted = true;
+            }
+          }
+
+          if (persisted && tripId) {
+            await supabase.from('trip_steps').delete().eq('trip_id', tripId);
+            if (days.length > 0) {
+              await supabase.from('trip_steps').insert(
+                days.map((d, i) => ({
+                  trip_id: tripId,
+                  day_number: d.day,
+                  order_index: i,
+                  title: d.title,
+                  latitude: d.lat,
+                  longitude: d.lon,
+                  distance_km: d.distanceKm,
+                  elevation_gain_m: d.elevationGainM,
+                  accommodation_name: d.stayName,
+                  transport_mode: d.move,
+                  source: 'compas_v6',
+                }))
+              );
+            }
+            await setActiveAdventureAction(tripId).catch(() => undefined);
+          }
+        } catch (err) {
+          console.warn('[compas-v6] persistance partielle:', err instanceof Error ? err.message : err);
         }
 
         send({

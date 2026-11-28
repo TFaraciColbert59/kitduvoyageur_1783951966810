@@ -71,16 +71,17 @@ export async function computeTripBiomechanicsRust(input: {
       poiFlags: d.stayName ? 3 : 1,
     });
 
+    const isBike = input.activity === 'cycling';
     edges.push({
       from: i,
       to: i + 1,
       lengthM: distM,
       dplusM,
       dminusM,
-      maxSlopeDeg: isOutdoor ? 16 : 4,
-      surface: isOutdoor ? SURFACE_DIRT_TRAIL : SURFACE_PAVED,
-      sacGrade: isOutdoor ? (input.level === 'aguerri' ? 3 : 2) : 1,
-      mtbGrade: input.activity === 'cycling' ? 1 : 0,
+      maxSlopeDeg: isBike ? 6 : isOutdoor ? 16 : 4,
+      surface: isBike || !isOutdoor ? SURFACE_PAVED : SURFACE_DIRT_TRAIL,
+      sacGrade: isBike ? 0 : isOutdoor ? (input.level === 'aguerri' ? 3 : 2) : 1,
+      mtbGrade: 0,
       wwGrade: 0,
       flags: 0,
       hazardFlags: 0,
