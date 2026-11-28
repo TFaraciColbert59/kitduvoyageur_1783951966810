@@ -107,7 +107,18 @@ export async function POST(req: NextRequest) {
       limit: 3,
     });
 
-    const settled = await Promise.allSettled(requests.map((request) => provider.search(request)));
+    const PER_VERTICAL_TIMEOUT_MS = 6_000;
+    const settled = await Promise.allSettled(
+      requests.map((request) =>
+        Promise.race([
+          provider.search(request),
+          new Promise<never>((_, reject) => {
+            const timer = setTimeout(() => reject(new Error(`Timeout ${request.vertical}`)), PER_VERTICAL_TIMEOUT_MS);
+            if (typeof timer === 'object' && 'unref' in timer) timer.unref();
+          }),
+        ])
+      )
+    );
 
     for (const res of settled) {
       if (res.status === 'fulfilled' && res.value?.offers?.length) {

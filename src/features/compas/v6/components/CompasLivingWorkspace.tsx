@@ -414,6 +414,14 @@ export function CompasLivingWorkspace({
     currency?: string;
     productId?: string | null;
   }) => {
+    if (offer.vertical !== 'gear' && !offer.providerReference && !offer.externalUrl) {
+      setCheckoutFeedback({
+        message: 'Offre estimée — chargement des offres réelles réservables (Nuitée / Viator)…',
+        isError: false,
+      });
+      if (!offersRefreshing) void handleRefreshLiveOffers();
+      return;
+    }
     setCheckoutBusyId(offer.offerId);
     setCheckoutFeedback(null);
     try {
@@ -1126,7 +1134,14 @@ export function CompasLivingWorkspace({
                 Sac 3D Kit Studio
               </Link>
             </div>
-            {offersNotice && (
+            {offersRefreshing && (
+              <div className="cp6-panel cp6-panel-good" role="status">
+                <span style={{ fontSize: 12, fontWeight: 600 }}>
+                  Chargement des offres réelles réservables (Nuitée Connect · Viator)…
+                </span>
+              </div>
+            )}
+            {!offersRefreshing && offersNotice && (
               <div className="cp6-panel cp6-panel-good" role="status">
                 <span style={{ fontSize: 12, fontWeight: 600 }}>{offersNotice}</span>
               </div>
