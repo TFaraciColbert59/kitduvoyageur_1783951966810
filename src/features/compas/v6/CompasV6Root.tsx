@@ -163,6 +163,7 @@ export function CompasV6Root({
       {view === 'workspace' && plan && (
         <CompasLivingWorkspace
           plan={plan}
+          onPlanChange={setPlan}
           onRefinePrompt={(p) => void runGeneration(p, plan.tripId)}
           onOpenSettings={() => setSettingsOpen(true)}
           onNewTrip={() => setView('welcome')}

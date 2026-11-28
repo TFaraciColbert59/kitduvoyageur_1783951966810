@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- vignettes produits locales /assets/images/product-*.jpg */
+
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -10,6 +12,9 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
   CloudSun,
   Compass,
   CreditCard,
@@ -17,16 +22,27 @@ import {
   Maximize2,
   MessageCircle,
   Minimize2,
+  Minus,
+  Pencil,
   Plus,
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
   Sparkles,
   Ticket,
+  Trash2,
   Users,
   Wallet,
 } from 'lucide-react';
-import type { CompasV6BookingOffer, CompasV6Plan, FusionKitItem } from '../types';
+import { CapsuleTabs } from '@/components/ui/CapsuleTabs';
+import { resolveGearProductImage } from '@/components/clubs/drawer/ClubGearProductCard';
+import type {
+  CompasV6BookingOffer,
+  CompasV6BudgetLine,
+  CompasV6Day,
+  CompasV6Plan,
+  FusionKitItem,
+} from '../types';
 
 const CompasMapView = dynamic(
   () => import('./CompasMapView').then((m) => m.CompasMapView),
@@ -35,30 +51,58 @@ const CompasMapView = dynamic(
 
 type TabId = 'synthese' | 'jours' | 'sac' | 'budget' | 'logistique' | 'securite';
 
-const TABS: Array<{ id: TabId; label: string; Icon: typeof Compass }> = [
-  { id: 'synthese', label: 'Synthèse', Icon: Compass },
-  { id: 'jours', label: 'Jours', Icon: CalendarDays },
-  { id: 'sac', label: 'Sac', Icon: Backpack },
-  { id: 'budget', label: 'Budget', Icon: Wallet },
-  { id: 'logistique', label: 'Résas', Icon: Ticket },
-  { id: 'securite', label: 'Sécurité', Icon: ShieldCheck },
-];
+const TAB_ITEMS = [
+  { id: 'synthese', label: 'Synthèse', icon: <Compass size={19} /> },
+  { id: 'jours', label: 'Jours', icon: <CalendarDays size={19} /> },
+  { id: 'sac', label: 'Sac', icon: <Backpack size={19} /> },
+  { id: 'budget', label: 'Budget', icon: <Wallet size={19} /> },
+  { id: 'logistique', label: 'Résas', icon: <Ticket size={19} /> },
+  { id: 'securite', label: 'Sécurité', icon: <ShieldCheck size={19} /> },
+] as const;
+
+function recalcPlanTotals(next: CompasV6Plan): CompasV6Plan {
+  const totalBudgetEur = next.budgetLines.reduce((s, b) => s + Math.max(0, Math.round(b.amountEur)), 0);
+  const party = Math.max(1, next.partySize);
+  const budgetPerPersonEur = Math.round(totalBudgetEur / party);
+  const budgetLines = next.budgetLines.map((b) => ({
+    ...b,
+    perPersonEur: Math.round(b.amountEur / party),
+  }));
+  return {
+    ...next,
+    durationDays: Math.max(1, next.days.length),
+    title: `${next.destination} · ${Math.max(1, next.days.length)}j`,
+    budgetLines,
+    totalBudgetEur,
+    budgetPerPersonEur,
+  };
+}
 
 export function CompasLivingWorkspace({
   plan,
+  onPlanChange,
   onRefinePrompt,
   onOpenSettings,
   onNewTrip,
 }: {
   plan: CompasV6Plan;
+  onPlanChange: (next: CompasV6Plan) => void;
   onRefinePrompt: (prompt: string) => void;
   onOpenSettings: () => void;
   onNewTrip: () => void;
 }) {
   const [tab, setTab] = useState<TabId>('synthese');
   const [sacLens, setSacLens] = useState<'all' | 'alerts' | 'todo'>('all');
+  const [budgetLens, setBudgetLens] = useState<'lines' | 'timeline'>('lines');
+  const [expandedDay, setExpandedDay] = useState<number | null>(null);
+  const [editingKitId, setEditingKitId] = useState<string | null>(null);
+  const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
+  const [newKitName, setNewKitName] = useState('');
+  const [newExpenseLabel, setNewExpenseLabel] = useState('');
+  const [newExpenseAmount, setNewExpenseAmount] = useState('');
+  const [newSafetyNote, setNewSafetyNote] = useState('');
+  const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
   const [mapExpanded, setMapExpanded] = useState(false);
-  const [packedMap, setPackedMap] = useState<Record<string, boolean>>({});
   const [followUp, setFollowUp] = useState('');
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [checkoutFeedback, setCheckoutFeedback] = useState<{
@@ -74,16 +118,183 @@ export function CompasLivingWorkspace({
 
   const kitStats = useMemo(() => {
     const total = plan.kit.length || 1;
-    const ready = plan.kit.filter((k) => k.status === 'owned_ok' || packedMap[k.id]).length;
+    const ready = plan.kit.filter((k) => k.status === 'owned_ok' || k.packed).length;
     const alerts = plan.kit.filter((k) => k.status !== 'owned_ok');
     return { readyPct: Math.round((ready / total) * 100), alerts };
-  }, [plan.kit, packedMap]);
+  }, [plan.kit]);
 
   const filteredKit = useMemo(() => {
     if (sacLens === 'alerts') return plan.kit.filter((k) => k.status !== 'owned_ok');
-    if (sacLens === 'todo') return plan.kit.filter((k) => !packedMap[k.id]);
+    if (sacLens === 'todo') return plan.kit.filter((k) => !k.packed);
     return plan.kit;
-  }, [plan.kit, sacLens, packedMap]);
+  }, [plan.kit, sacLens]);
+
+  // Répartition chronologique du budget (Avant départ → J1 → … → Jn)
+  const budgetTimeline = useMemo(() => {
+    const preTrip = plan.budgetLines
+      .filter((b) => b.category === 'transport' || b.category === 'materiel' || b.category === 'divers')
+      .reduce((s, b) => s + b.amountEur, 0);
+    const mealsLine = plan.budgetLines.find((b) => b.category === 'repas');
+    const mealsPerDay = mealsLine ? Math.round(mealsLine.amountEur / Math.max(1, plan.days.length)) : 0;
+
+    return [
+      {
+        id: 'tl-pre',
+        badge: 'Prépa',
+        title: 'Avant le départ (trajet, matériel, assurance)',
+        amountEur: preTrip,
+      },
+      ...plan.days.map((d) => ({
+        id: `tl-d${d.day}`,
+        badge: `J${d.day}`,
+        title: `${d.title}${d.stayName ? ` · ${d.stayName}` : ''}`,
+        amountEur: mealsPerDay + (d.stayPriceEur ?? 0) * Math.max(1, plan.partySize),
+      })),
+    ];
+  }, [plan.budgetLines, plan.days, plan.partySize]);
+
+  /* ---- Mutations réactives (tout est modifiable et le reste s'adapte) ---- */
+  const updatePartySize = (delta: number) => {
+    const nextParty = Math.max(1, Math.min(20, plan.partySize + delta));
+    if (nextParty === plan.partySize) return;
+    const ratio = nextParty / Math.max(1, plan.partySize);
+    const nextLines = plan.budgetLines.map((b) =>
+      b.category === 'hebergement' || b.category === 'repas' || b.category === 'divers'
+        ? { ...b, amountEur: Math.round(b.amountEur * ratio) }
+        : b
+    );
+    onPlanChange(recalcPlanTotals({ ...plan, partySize: nextParty, budgetLines: nextLines }));
+  };
+
+  const updateDay = (dayNumber: number, patch: Partial<CompasV6Day>) => {
+    const nextDays = plan.days.map((d) => (d.day === dayNumber ? { ...d, ...patch } : d));
+    const lodgingSum = nextDays.reduce(
+      (sum, d) => sum + (d.stayName && d.stayPriceEur ? d.stayPriceEur * Math.max(1, plan.partySize) : 0),
+      0
+    );
+    const nextLines = plan.budgetLines.map((b) =>
+      b.id === 'b-lodging' ? { ...b, amountEur: Math.round(lodgingSum) } : b
+    );
+    onPlanChange(recalcPlanTotals({ ...plan, days: nextDays, budgetLines: nextLines }));
+  };
+
+  const addDay = () => {
+    const last = plan.days[plan.days.length - 1];
+    const nextNum = plan.days.length + 1;
+    const newDay: CompasV6Day = {
+      day: nextNum,
+      date: last?.date ?? plan.endDate,
+      title: `${plan.destination} — Étape ${nextNum}`,
+      from: last?.to ?? plan.destination,
+      to: `${plan.destination} — Étape ${nextNum}`,
+      lat: last?.lat ?? 45.18,
+      lon: last?.lon ?? 5.72,
+      distanceKm: 12,
+      elevationGainM: 450,
+      move: last?.move ?? 'marche',
+      stayName: null,
+      stayKind: last?.stayKind ?? 'hebergement',
+      stayPriceEur: null,
+      notes: 'Journée ajoutée manuellement',
+    };
+    const nextDays = [
+      ...plan.days.map((d, i) =>
+        i === plan.days.length - 1 && !d.stayName
+          ? { ...d, stayName: `Étape ${d.day}`, stayPriceEur: 55 }
+          : d
+      ),
+      newDay,
+    ];
+    onPlanChange(recalcPlanTotals({ ...plan, days: nextDays }));
+    setExpandedDay(nextNum);
+  };
+
+  const removeDay = (dayNumber: number) => {
+    if (plan.days.length <= 1) return;
+    const nextDays = plan.days
+      .filter((d) => d.day !== dayNumber)
+      .map((d, idx, arr) => ({
+        ...d,
+        day: idx + 1,
+        stayName: idx === arr.length - 1 ? null : d.stayName,
+      }));
+    onPlanChange(recalcPlanTotals({ ...plan, days: nextDays }));
+    setExpandedDay(null);
+  };
+
+  const updateKitItem = (id: string, patch: Partial<FusionKitItem>) => {
+    const nextKit = plan.kit.map((k) => (k.id === id ? { ...k, ...patch } : k));
+    onPlanChange({ ...plan, kit: nextKit });
+  };
+
+  const addKitItem = () => {
+    const name = newKitName.trim();
+    if (name.length < 2) return;
+    const added: FusionKitItem = {
+      id: `kit-custom-${Date.now()}`,
+      name,
+      category: 'Perso',
+      priority: 'recommande',
+      weightG: 250,
+      quantity: 1,
+      packed: false,
+      status: 'owned_ok',
+      ownedItemName: name,
+      ownedCondition: 'bon',
+      alertMessage: null,
+      socialOffers: [],
+      shopOffer: null,
+      explicitRecommendation: null,
+    };
+    onPlanChange({ ...plan, kit: [added, ...plan.kit] });
+    setNewKitName('');
+  };
+
+  const removeKitItem = (id: string) => {
+    onPlanChange({ ...plan, kit: plan.kit.filter((k) => k.id !== id) });
+  };
+
+  const updateBudgetLine = (id: string, amountEur: number) => {
+    const nextLines = plan.budgetLines.map((b) =>
+      b.id === id ? { ...b, amountEur: Math.max(0, Math.round(amountEur)) } : b
+    );
+    onPlanChange(recalcPlanTotals({ ...plan, budgetLines: nextLines }));
+  };
+
+  const addBudgetLine = () => {
+    const label = newExpenseLabel.trim();
+    const amount = Number(newExpenseAmount);
+    if (label.length < 2 || !Number.isFinite(amount) || amount <= 0) return;
+    const line: CompasV6BudgetLine = {
+      id: `b-custom-${Date.now()}`,
+      category: 'divers',
+      label,
+      amountEur: Math.round(amount),
+      perPersonEur: Math.round(amount / Math.max(1, plan.partySize)),
+      detail: 'Ajouté manuellement',
+    };
+    onPlanChange(recalcPlanTotals({ ...plan, budgetLines: [...plan.budgetLines, line] }));
+    setNewExpenseLabel('');
+    setNewExpenseAmount('');
+  };
+
+  const removeBudgetLine = (id: string) => {
+    onPlanChange(recalcPlanTotals({ ...plan, budgetLines: plan.budgetLines.filter((b) => b.id !== id) }));
+  };
+
+  const updateBookingAmount = (id: string, amountEur: number) => {
+    const nextBookings = plan.bookings.map((b) =>
+      b.id === id ? { ...b, amountEur: Math.max(1, Math.round(amountEur)) } : b
+    );
+    onPlanChange({ ...plan, bookings: nextBookings });
+  };
+
+  const addSafetyReminder = () => {
+    const text = newSafetyNote.trim();
+    if (text.length < 2) return;
+    onPlanChange({ ...plan, safetyNotes: [...plan.safetyNotes, text] });
+    setNewSafetyNote('');
+  };
 
   const handleIntegratedCheckout = async (offer: {
     offerId: string;
@@ -119,7 +330,7 @@ export function CompasLivingWorkspace({
       };
       if (!res.ok || !json.success) {
         setCheckoutFeedback({
-          message: json.error ?? 'Connexion requise pour finaliser le paiement dans LKDV.',
+          message: json.error ?? 'Impossible de lancer le checkout pour le moment.',
           isError: true,
         });
       } else {
@@ -140,16 +351,16 @@ export function CompasLivingWorkspace({
 
   const renderGearStatusChip = (item: FusionKitItem) => {
     if (item.status === 'owned_ok') return <span className="cp6-chip" data-tone="good">En stock</span>;
-    if (item.status === 'owned_worn') return <span className="cp6-chip" data-tone="bad">Usé · à remplacer</span>;
+    if (item.status === 'owned_worn') return <span className="cp6-chip" data-tone="bad">Usé</span>;
     if (item.status === 'owned_expired') return <span className="cp6-chip" data-tone="bad">Périmé</span>;
-    if (item.status === 'owned_maintenance') return <span className="cp6-chip" data-tone="warn">Entretien requis</span>;
-    if (item.status === 'owned_lent_out') return <span className="cp6-chip" data-tone="warn">Actuellement prêté</span>;
+    if (item.status === 'owned_maintenance') return <span className="cp6-chip" data-tone="warn">Entretien</span>;
+    if (item.status === 'owned_lent_out') return <span className="cp6-chip" data-tone="warn">Prêté</span>;
     return <span className="cp6-chip" data-tone="warn">À prévoir</span>;
   };
 
   return (
     <div className="cp6-workspace">
-      {/* Zone Carte 3D interactive */}
+      {/* Zone Carte interactive */}
       <div className="cp6-map-band" data-expanded={mapExpanded ? 'true' : 'false'}>
         <CompasMapView days={plan.days} expanded={mapExpanded} />
         <div className="cp6-map-overlay-top">
@@ -178,7 +389,7 @@ export function CompasLivingWorkspace({
         </div>
       </div>
 
-      {/* Drawer Principal Bible Design : Grabber centré (zéro ×) + CapsuleTabs 56px haut + Lentilles bas-droite */}
+      {/* Drawer Principal Bible Design : Grabber centré (zéro ×) + CapsuleTabs ICÔNES PURES SANS LIBELLÉ */}
       <section className="cp6-sheet-main" aria-label={`Dossier voyage ${plan.title}`}>
         <button
           type="button"
@@ -189,22 +400,13 @@ export function CompasLivingWorkspace({
           <span />
         </button>
 
-        {/* Sélecteur 6 volets principaux en HAUT (CapsuleTabs 56px) */}
-        <nav className="cp6-topnav" role="tablist" aria-label="Sections du voyage">
-          {TABS.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              className="cp6-tab-btn"
-              onClick={() => setTab(id)}
-            >
-              <Icon size={17} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
+        <CapsuleTabs
+          items={TAB_ITEMS}
+          value={tab}
+          onChange={(id) => setTab(id as TabId)}
+          ariaLabel="Sections du voyage"
+          showLabels={false}
+        />
 
         {checkoutFeedback && (
           <div
@@ -225,29 +427,57 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 1 : SYNTHÈSE */}
+        {/* VOLET 1 : SYNTHÈSE (KPIs 100 % INTERACTIFS + RETOUCHE RAPIDE) */}
         {tab === 'synthese' && (
           <div className="cp6-list">
             <div className="cp6-kpi-grid">
-              <div className="cp6-kpi">
-                <strong>{plan.durationDays} j</strong>
+              <button type="button" className="cp6-kpi" onClick={onOpenSettings} aria-label="Modifier les dates et la durée">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong>{plan.durationDays} j</strong>
+                  <Pencil size={13} color="var(--cp6-ink2)" />
+                </div>
                 <span>{plan.startDate}</span>
-              </div>
-              <div className="cp6-kpi">
-                <strong>{totalKm} km</strong>
+              </button>
+              <button type="button" className="cp6-kpi" onClick={() => setTab('jours')} aria-label="Ouvrir la timeline des jours">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong>{totalKm} km</strong>
+                  <ChevronRight size={14} color="var(--cp6-ink2)" />
+                </div>
                 <span>{plan.partySize} pers.</span>
-              </div>
-              <div className="cp6-kpi">
-                <strong>{plan.budgetPerPersonEur} €</strong>
+              </button>
+              <button type="button" className="cp6-kpi" onClick={() => setTab('budget')} aria-label="Ouvrir le budget détaillé">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong>{plan.budgetPerPersonEur} €</strong>
+                  <ChevronRight size={14} color="var(--cp6-ink2)" />
+                </div>
                 <span>par personne</span>
-              </div>
-              <div className="cp6-kpi">
-                <strong>{kitStats.readyPct} %</strong>
+              </button>
+              <button type="button" className="cp6-kpi" onClick={() => setTab('sac')} aria-label="Ouvrir le sac intelligent">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong>{kitStats.readyPct} %</strong>
+                  <ChevronRight size={14} color="var(--cp6-ink2)" />
+                </div>
                 <span>sac prêt</span>
+              </button>
+            </div>
+
+            {/* Ajustement instantané du groupe (adapte le budget en direct) */}
+            <div className="cp6-panel" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cp6-brand)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Users size={15} />
+                Voyageurs ({plan.partySize})
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button type="button" className="cp6-icon-btn" style={{ width: 34, height: 34 }} aria-label="Retirer un voyageur" onClick={() => updatePartySize(-1)}>
+                  <Minus size={15} />
+                </button>
+                <strong style={{ minWidth: 20, textAlign: 'center' }}>{plan.partySize}</strong>
+                <button type="button" className="cp6-icon-btn" style={{ width: 34, height: 34 }} aria-label="Ajouter un voyageur" onClick={() => updatePartySize(1)}>
+                  <Plus size={15} />
+                </button>
               </div>
             </div>
 
-            {/* Alertes fusionnelles prioritaires (ex: bâtons usés + offre abonné) */}
             {kitStats.alerts.some((a) => a.explicitRecommendation) && (
               <div className="cp6-panel cp6-panel-warn">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, color: 'var(--cp6-warn)' }}>
@@ -271,21 +501,20 @@ export function CompasLivingWorkspace({
                     setSacLens('alerts');
                   }}
                 >
-                  Voir tout dans le sac ({kitStats.alerts.length})
+                  Gérer dans le sac ({kitStats.alerts.length})
                 </button>
               </div>
             )}
 
-            {/* Déductions explicites */}
             {plan.deductions.length > 0 && (
               <div className="cp6-panel">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 14, color: 'var(--cp6-brand)' }}>
                     <Sparkles size={15} />
-                    Déduit automatiquement pour toi
+                    Déduit automatiquement
                   </span>
                   <button type="button" className="cp6-btn-ghost" style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }} onClick={onOpenSettings}>
-                    Ajuster
+                    Retoucher
                   </button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -310,107 +539,237 @@ export function CompasLivingWorkspace({
               ))}
               {plan.biomechanics && (
                 <p style={{ margin: 0, fontSize: 12, color: 'var(--cp6-ink2)' }}>
-                  Effort calculé ({plan.biomechanics.engineUsed === 'rust_wasm_local' ? 'Rust/WASM' : 'Local'} · {plan.biomechanics.computeTimeMs} ms) : ~{Math.round(plan.biomechanics.totalDurationMin / 60)}h d’effort · {plan.biomechanics.totalKcal} kcal · sac {plan.biomechanics.packWeightKg} kg
-                  {plan.biomechanics.packPenaltyMin > 0 ? ` (+${plan.biomechanics.packPenaltyMin} min liées au poids du sac)` : ''}.
+                  Effort ({plan.biomechanics.engineUsed === 'rust_wasm_local' ? 'Rust/WASM' : 'Local'} · {plan.biomechanics.computeTimeMs} ms) : ~{Math.round(plan.biomechanics.totalDurationMin / 60)}h · {plan.biomechanics.totalKcal} kcal · sac {plan.biomechanics.packWeightKg} kg.
                 </p>
               )}
             </div>
           </div>
         )}
 
-        {/* VOLET 2 : JOURS */}
+        {/* VOLET 2 : JOURS (TIMELINE COMPACTE PLIABLE + ÉDITION COMPLÈTE) */}
         {tab === 'jours' && (
           <div className="cp6-list">
-            {plan.days.map((d) => (
-              <article key={d.day} className="cp6-item-row">
-                <div className="cp6-item-head">
-                  <strong style={{ fontSize: 15, color: 'var(--cp6-brand)' }}>
-                    J{d.day} · {d.title}
-                  </strong>
-                  <span className="cp6-chip">{d.date ?? `Jour ${d.day}`}</span>
-                </div>
-                <div style={{ fontSize: 13, color: 'var(--cp6-ink2)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  {d.distanceKm != null && <span>{d.distanceKm} km</span>}
-                  {d.elevationGainM != null && <span>D+ {d.elevationGainM} m</span>}
-                  <span>Trajet : {d.move}</span>
-                </div>
-                {d.notes && <p style={{ margin: 0, fontSize: 13 }}>{d.notes}</p>}
-                {d.stayName && (
-                  <div style={{ fontSize: 13, padding: '8px 10px', borderRadius: 12, background: 'var(--cp6-grouped)', display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Nuit : {d.stayName}</span>
-                    {d.stayPriceEur != null && d.stayPriceEur > 0 && <strong>~{d.stayPriceEur} €</strong>}
-                  </div>
-                )}
-              </article>
-            ))}
+            <div className="cp6-timeline">
+              {plan.days.map((d) => {
+                const isOpen = expandedDay === d.day;
+                return (
+                  <article key={d.day} className="cp6-tl-item">
+                    <span className="cp6-tl-dot" aria-hidden="true" />
+                    <button
+                      type="button"
+                      className="cp6-tl-head"
+                      aria-expanded={isOpen}
+                      onClick={() => setExpandedDay(isOpen ? null : d.day)}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ fontSize: 14, color: 'var(--cp6-brand)', display: 'block' }}>
+                          J{d.day} · {d.title}
+                        </strong>
+                        <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                          {[
+                            d.distanceKm != null ? `${d.distanceKm} km` : null,
+                            d.elevationGainM != null ? `D+ ${d.elevationGainM} m` : null,
+                            d.stayPriceEur ? `~${d.stayPriceEur} €` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </div>
+                      {isOpen ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
+                    </button>
+
+                    {isOpen && (
+                      <div className="cp6-tl-body">
+                        <div className="cp6-field-grid" style={{ paddingTop: 8 }}>
+                          <div className="cp6-field">
+                            <label>Titre étape</label>
+                            <input
+                              className="cp6-inline-input"
+                              value={d.title}
+                              onChange={(e) => updateDay(d.day, { title: e.target.value, to: e.target.value })}
+                            />
+                          </div>
+                          <div className="cp6-field">
+                            <label>Distance (km)</label>
+                            <input
+                              type="number"
+                              min={0}
+                              className="cp6-inline-input"
+                              value={d.distanceKm ?? 0}
+                              onChange={(e) => updateDay(d.day, { distanceKm: Number(e.target.value) || 0 })}
+                            />
+                          </div>
+                          <div className="cp6-field">
+                            <label>Hébergement</label>
+                            <input
+                              className="cp6-inline-input"
+                              placeholder="Aucun (dernier jour)"
+                              value={d.stayName ?? ''}
+                              onChange={(e) => updateDay(d.day, { stayName: e.target.value || null })}
+                            />
+                          </div>
+                          <div className="cp6-field">
+                            <label>Prix nuit (€ / pers)</label>
+                            <input
+                              type="number"
+                              min={0}
+                              className="cp6-inline-input"
+                              value={d.stayPriceEur ?? 0}
+                              onChange={(e) => updateDay(d.day, { stayPriceEur: Number(e.target.value) || 0 })}
+                            />
+                          </div>
+                        </div>
+                        {plan.days.length > 1 && (
+                          <button
+                            type="button"
+                            className="cp6-btn-ghost"
+                            style={{ alignSelf: 'flex-end', minHeight: 34, fontSize: 12, color: 'var(--cp6-bad)' }}
+                            onClick={() => removeDay(d.day)}
+                          >
+                            <Trash2 size={13} />
+                            Supprimer ce jour
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+
+            <button type="button" className="cp6-btn-ghost" onClick={addDay}>
+              <Plus size={15} />
+              Ajouter une étape
+            </button>
           </div>
         )}
 
-        {/* VOLET 3 : SAC INTELLIGENT FUSIONNEL */}
+        {/* VOLET 3 : SAC (BLOCS PRODUIT CANONIQUES 2 COLONNES + RETOUCHE & OFFRES ABONNÉS/CLUB) */}
         {tab === 'sac' && (
           <div className="cp6-list">
-            {filteredKit.map((item) => {
-              const checked = Boolean(packedMap[item.id]);
-              return (
-                <article key={item.id} className="cp6-item-row">
-                  <div className="cp6-item-head">
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontWeight: 600, fontSize: 14 }}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => setPackedMap((m) => ({ ...m, [item.id]: !m[item.id] }))}
-                      />
-                      <span style={{ textDecoration: checked ? 'line-through' : 'none' }}>{item.name}</span>
-                    </label>
-                    {renderGearStatusChip(item)}
-                  </div>
+            {/* Ajout rapide d'équipement */}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                className="cp6-inline-input"
+                placeholder="Ajouter un objet au sac…"
+                value={newKitName}
+                onChange={(e) => setNewKitName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') addKitItem();
+                }}
+              />
+              <button type="button" className="cp6-btn-primary" style={{ minHeight: 38, padding: '0 14px' }} onClick={addKitItem}>
+                <Plus size={15} />
+              </button>
+            </div>
 
-                  {item.explicitRecommendation && (
-                    <p style={{ margin: 0, fontSize: 13, color: 'var(--cp6-ink2)' }}>
-                      {item.explicitRecommendation}
-                    </p>
-                  )}
+            <div className="cp6-product-grid">
+              {filteredKit.map((item) => {
+                const imgSrc = resolveGearProductImage(item.name, item.category, item.shopOffer?.image ?? undefined);
+                const weightLabel = item.weightG
+                  ? item.weightG >= 1000
+                    ? `${(item.weightG / 1000).toFixed(1)} kg`
+                    : `${item.weightG} g`
+                  : null;
+                const isEditing = editingKitId === item.id;
 
-                  {/* Offres explicites des abonnés / clubs */}
-                  {item.socialOffers.map((so) => (
-                    <div key={so.id} className="cp6-social-offer">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                        <Users size={15} color="var(--cp6-brand)" />
-                        <span>
-                          <strong>{so.ownerName}</strong> ({so.relation}) ·{' '}
-                          {so.listingMode === 'pret'
-                            ? 'Prêt gratuit'
-                            : so.listingMode === 'location'
-                              ? `Location ${so.priceEur ? `${so.priceEur} €/j` : ''}`
-                              : `Vente ${so.priceEur ? `${so.priceEur} €` : ''}`}{' '}
-                          — {so.itemName}
-                        </span>
+                return (
+                  <article key={item.id} className="cp6-product-card">
+                    <div className="cp6-product-thumb">
+                      <img src={imgSrc} alt={item.name} loading="lazy" />
+                      <div style={{ position: 'absolute', top: 6, left: 6 }}>
+                        {renderGearStatusChip(item)}
                       </div>
-                      <Link
-                        href={`/messagerie?to=${encodeURIComponent(so.ownerId)}&item=${encodeURIComponent(so.itemName)}`}
-                        className="cp6-btn-primary"
-                        style={{ minHeight: 34, padding: '0 12px', fontSize: 12, textDecoration: 'none' }}
-                      >
-                        <MessageCircle size={13} />
-                        Contacter
-                      </Link>
+                      {weightLabel && (
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: 6,
+                            right: 6,
+                            padding: '2px 7px',
+                            borderRadius: 9999,
+                            fontSize: 10,
+                            fontWeight: 700,
+                            background: 'rgba(255,255,255,0.9)',
+                            color: 'var(--cp6-brand)',
+                          }}
+                        >
+                          {weightLabel}
+                        </span>
+                      )}
                     </div>
-                  ))}
 
-                  {/* Alternative Boutique LKDV avec checkout intégré */}
-                  {item.status !== 'owned_ok' && item.shopOffer && (
-                    <div className="cp6-social-offer" style={{ background: 'var(--cp6-grouped)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                        <ShoppingBag size={15} color="var(--cp6-brand)" />
-                        <span>
-                          Boutique LKDV : <strong>{item.shopOffer.name}</strong>{' '}
-                          {item.shopOffer.priceEur ? `(${Math.round(item.shopOffer.priceEur)} €)` : ''}
-                        </span>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 4 }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', lineHeight: 1.25 }}>
+                        <input
+                          type="checkbox"
+                          checked={item.packed}
+                          onChange={() => updateKitItem(item.id, { packed: !item.packed })}
+                        />
+                        <span style={{ textDecoration: item.packed ? 'line-through' : 'none' }}>{item.name}</span>
+                      </label>
+                      <button
+                        type="button"
+                        aria-label={`Modifier ${item.name}`}
+                        onClick={() => setEditingKitId(isEditing ? null : item.id)}
+                        style={{ border: 0, background: 'transparent', padding: 4, cursor: 'pointer', color: 'var(--cp6-ink2)' }}
+                      >
+                        <Pencil size={13} />
+                      </button>
+                    </div>
+
+                    {isEditing && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
+                        <input
+                          type="number"
+                          min={0}
+                          className="cp6-inline-input"
+                          placeholder="Poids (g)"
+                          value={item.weightG ?? 0}
+                          onChange={(e) => updateKitItem(item.id, { weightG: Number(e.target.value) || 0 })}
+                        />
+                        <button
+                          type="button"
+                          className="cp6-btn-ghost"
+                          style={{ minHeight: 30, fontSize: 11, color: 'var(--cp6-bad)' }}
+                          onClick={() => removeKitItem(item.id)}
+                        >
+                          <Trash2 size={12} />
+                          Retirer
+                        </button>
                       </div>
+                    )}
+
+                    {/* Offre explicite d'abonné / club */}
+                    {item.socialOffers[0] && (
+                      <div style={{ padding: 7, borderRadius: 12, background: 'var(--cp6-mint)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                        <span style={{ fontSize: 11, lineHeight: 1.3 }}>
+                          <strong>{item.socialOffers[0].ownerName}</strong> ({item.socialOffers[0].clubName ?? item.socialOffers[0].relation}) ·{' '}
+                          {item.socialOffers[0].listingMode === 'pret'
+                            ? 'Prêt gratuit'
+                            : item.socialOffers[0].listingMode === 'location'
+                              ? `Loc. ${item.socialOffers[0].priceEur ?? 8} €/j`
+                              : `Vente ${item.socialOffers[0].priceEur ?? 30} €`}
+                        </span>
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          <Link
+                            href={`/messagerie?to=${encodeURIComponent(item.socialOffers[0].ownerId)}&item=${encodeURIComponent(item.socialOffers[0].itemName)}`}
+                            className="cp6-btn-primary"
+                            style={{ minHeight: 28, padding: '0 8px', fontSize: 11, textDecoration: 'none', flex: 1 }}
+                          >
+                            <MessageCircle size={12} />
+                            Contacter
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Alternative Boutique LKDV */}
+                    {item.status !== 'owned_ok' && item.shopOffer && (
                       <button
                         type="button"
                         className="cp6-btn-ghost"
-                        style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }}
+                        style={{ minHeight: 30, padding: '0 8px', fontSize: 11 }}
                         disabled={checkoutBusyId === item.shopOffer.id}
                         onClick={() =>
                           void handleIntegratedCheckout({
@@ -423,52 +782,31 @@ export function CompasLivingWorkspace({
                           })
                         }
                       >
-                        <CreditCard size={13} />
-                        {checkoutBusyId === item.shopOffer.id ? 'Ajout…' : 'Ajouter au checkout'}
+                        <ShoppingBag size={12} />
+                        {item.shopOffer.priceEur ? `${Math.round(item.shopOffer.priceEur)} €` : 'Boutique'}
                       </button>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
+                    )}
+                  </article>
+                );
+              })}
+            </div>
 
-            {/* Lentilles icônes bas-droite (Bible Design) */}
+            {/* Lentilles icônes bas-droite (Sac) */}
             <div className="cp6-bottom-right-lenses" role="group" aria-label="Filtrer le sac">
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={sacLens === 'all'}
-                aria-label="Tout le sac"
-                title="Tout le sac"
-                onClick={() => setSacLens('all')}
-              >
+              <button type="button" className="cp6-lens-btn" aria-pressed={sacLens === 'all'} aria-label="Tout le sac" title="Tout le sac" onClick={() => setSacLens('all')}>
                 <Backpack size={18} />
               </button>
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={sacLens === 'alerts'}
-                aria-label="Alertes usure et offres abonnés"
-                title="Alertes usure et offres abonnés"
-                onClick={() => setSacLens('alerts')}
-              >
+              <button type="button" className="cp6-lens-btn" aria-pressed={sacLens === 'alerts'} aria-label="Alertes et réseau" title="Alertes et réseau" onClick={() => setSacLens('alerts')}>
                 <AlertTriangle size={18} />
               </button>
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={sacLens === 'todo'}
-                aria-label="Reste à préparer"
-                title="Reste à préparer"
-                onClick={() => setSacLens('todo')}
-              >
+              <button type="button" className="cp6-lens-btn" aria-pressed={sacLens === 'todo'} aria-label="Reste à préparer" title="Reste à préparer" onClick={() => setSacLens('todo')}>
                 <ListChecks size={18} />
               </button>
             </div>
           </div>
         )}
 
-        {/* VOLET 4 : BUDGET */}
+        {/* VOLET 4 : BUDGET (POSTES ÉDITABLES + SOUS-VOLET TIMELINE) */}
         {tab === 'budget' && (
           <div className="cp6-list">
             {plan.budgetAlert && (
@@ -480,9 +818,10 @@ export function CompasLivingWorkspace({
                 <p style={{ margin: 0, fontSize: 13 }}>{plan.budgetAlert}</p>
               </div>
             )}
+
             <div className="cp6-panel cp6-panel-good" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>Total estimé ({plan.partySize} pers.)</div>
+                <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>Total ({plan.partySize} pers.)</div>
                 <strong style={{ fontSize: 24, color: 'var(--cp6-brand)' }}>{plan.totalBudgetEur} €</strong>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -491,24 +830,122 @@ export function CompasLivingWorkspace({
               </div>
             </div>
 
-            {plan.budgetLines.map((line) => (
-              <div key={line.id} className="cp6-item-row">
-                <div className="cp6-item-head">
-                  <strong style={{ fontSize: 14 }}>{line.label}</strong>
-                  <strong style={{ fontSize: 15, color: 'var(--cp6-brand)' }}>{line.amountEur} €</strong>
+            {budgetLens === 'lines' ? (
+              <>
+                {plan.budgetLines.map((line) => {
+                  const isEditing = editingBudgetId === line.id;
+                  return (
+                    <div key={line.id} className="cp6-item-row">
+                      <div className="cp6-item-head">
+                        <button
+                          type="button"
+                          onClick={() => setEditingBudgetId(isEditing ? null : line.id)}
+                          style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', flex: 1 }}
+                        >
+                          <strong style={{ fontSize: 14, display: 'block' }}>{line.label}</strong>
+                          {line.detail && <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>{line.detail}</span>}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingBudgetId(isEditing ? null : line.id)}
+                          style={{ border: 0, background: 'transparent', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
+                        >
+                          <strong style={{ fontSize: 15, color: 'var(--cp6-brand)' }}>{line.amountEur} €</strong>
+                          <Pencil size={13} color="var(--cp6-ink2)" />
+                        </button>
+                      </div>
+                      {isEditing && (
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          <input
+                            type="number"
+                            min={0}
+                            className="cp6-inline-input"
+                            value={line.amountEur}
+                            onChange={(e) => updateBudgetLine(line.id, Number(e.target.value) || 0)}
+                          />
+                          <button
+                            type="button"
+                            className="cp6-btn-ghost"
+                            style={{ minHeight: 36, color: 'var(--cp6-bad)' }}
+                            onClick={() => removeBudgetLine(line.id)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {/* Ajouter une dépense personnalisée */}
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    className="cp6-inline-input"
+                    placeholder="Nouveau poste (ex. forfait ski)"
+                    value={newExpenseLabel}
+                    onChange={(e) => setNewExpenseLabel(e.target.value)}
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    className="cp6-inline-input"
+                    style={{ width: 92 }}
+                    placeholder="€"
+                    value={newExpenseAmount}
+                    onChange={(e) => setNewExpenseAmount(e.target.value)}
+                  />
+                  <button type="button" className="cp6-btn-primary" style={{ minHeight: 36, padding: '0 12px' }} onClick={addBudgetLine}>
+                    <Plus size={15} />
+                  </button>
                 </div>
-                {line.detail && <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>{line.detail}</span>}
+              </>
+            ) : (
+              /* Sous-volet TIMELINE du budget */
+              <div className="cp6-timeline">
+                {budgetTimeline.map((step) => (
+                  <div key={step.id} className="cp6-tl-item">
+                    <span className="cp6-tl-dot" aria-hidden="true" />
+                    <div className="cp6-tl-head" style={{ cursor: 'default' }}>
+                      <div>
+                        <span className="cp6-chip" style={{ marginBottom: 4 }}>{step.badge}</span>
+                        <div style={{ fontSize: 13, fontWeight: 600 }}>{step.title}</div>
+                      </div>
+                      <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', whiteSpace: 'nowrap' }}>{step.amountEur} €</strong>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
+
+            {/* Lentilles icônes bas-droite (Budget : Postes ↔ Timeline) */}
+            <div className="cp6-bottom-right-lenses" role="group" aria-label="Vue budget">
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-pressed={budgetLens === 'lines'}
+                aria-label="Postes de dépenses"
+                title="Postes de dépenses"
+                onClick={() => setBudgetLens('lines')}
+              >
+                <Wallet size={18} />
+              </button>
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-pressed={budgetLens === 'timeline'}
+                aria-label="Timeline des dépenses"
+                title="Timeline des dépenses"
+                onClick={() => setBudgetLens('timeline')}
+              >
+                <Clock size={18} />
+              </button>
+            </div>
           </div>
         )}
 
-        {/* VOLET 5 : LOGISTIQUE & RÉSERVATIONS / PAIEMENT INTÉGRÉS */}
+        {/* VOLET 5 : RÉSAS & PAIEMENT INTÉGRÉ (MONTANT AJUSTABLE + CHECKOUT 1 CLIC) */}
         {tab === 'logistique' && (
           <div className="cp6-list">
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--cp6-ink2)' }}>
-              Réserve et paie tout directement depuis LKDV (transports, hébergements, activités et matériel).
-            </p>
             {plan.bookings.map((b) => (
               <article key={b.id} className="cp6-item-row">
                 <div className="cp6-item-head">
@@ -516,7 +953,15 @@ export function CompasLivingWorkspace({
                     <strong style={{ fontSize: 14, display: 'block' }}>{b.title}</strong>
                     <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>{b.subtitle}</span>
                   </div>
-                  <strong style={{ fontSize: 16, color: 'var(--cp6-brand)' }}>{b.amountEur} €</strong>
+                  <input
+                    type="number"
+                    min={1}
+                    aria-label={`Montant ${b.title}`}
+                    className="cp6-inline-input"
+                    style={{ width: 88, textAlign: 'right', fontWeight: 700 }}
+                    value={b.amountEur}
+                    onChange={(e) => updateBookingAmount(b.id, Number(e.target.value) || 1)}
+                  />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <button
@@ -544,7 +989,7 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 6 : SÉCURITÉ, MÉTÉO & FORMALITÉS */}
+        {/* VOLET 6 : SÉCURITÉ, MÉTÉO & FORMALITÉS (CHECKLIST INTERACTIVE + AJOUT) */}
         {tab === 'securite' && (
           <div className="cp6-list">
             <div className="cp6-panel">
@@ -560,12 +1005,19 @@ export function CompasLivingWorkspace({
                 <CheckCircle2 size={16} />
                 Papiers & formalités
               </strong>
-              {plan.formalities.map((f, i) => (
-                <p key={i} style={{ margin: 0, fontSize: 13 }}>
-                  <Check size={13} style={{ display: 'inline', marginRight: 6 }} />
-                  {f}
-                </p>
-              ))}
+              {plan.formalities.map((f, i) => {
+                const key = `f-${i}`;
+                return (
+                  <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(checkedSafety[key])}
+                      onChange={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
+                    />
+                    <span style={{ textDecoration: checkedSafety[key] ? 'line-through' : 'none' }}>{f}</span>
+                  </label>
+                );
+              })}
             </div>
 
             <div className="cp6-panel cp6-panel-warn">
@@ -573,11 +1025,33 @@ export function CompasLivingWorkspace({
                 <ShieldCheck size={16} />
                 Sécurité & hors-ligne
               </strong>
-              {plan.safetyNotes.map((s, i) => (
-                <p key={i} style={{ margin: 0, fontSize: 13 }}>
-                  • {s}
-                </p>
-              ))}
+              {plan.safetyNotes.map((s, i) => {
+                const key = `s-${i}`;
+                return (
+                  <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(checkedSafety[key])}
+                      onChange={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
+                    />
+                    <span style={{ textDecoration: checkedSafety[key] ? 'line-through' : 'none' }}>
+                      <Check size={12} style={{ display: 'inline', marginRight: 4 }} />
+                      {s}
+                    </span>
+                  </label>
+                );
+              })}
+              <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                <input
+                  className="cp6-inline-input"
+                  placeholder="Ajouter un rappel sécurité…"
+                  value={newSafetyNote}
+                  onChange={(e) => setNewSafetyNote(e.target.value)}
+                />
+                <button type="button" className="cp6-btn-ghost" style={{ minHeight: 36 }} onClick={addSafetyReminder}>
+                  <Plus size={14} />
+                </button>
+              </div>
               <Link href="/explorer" className="cp6-btn-ghost" style={{ alignSelf: 'flex-start', minHeight: 36, textDecoration: 'none' }}>
                 Ouvrir la carte offline dans Explorer
               </Link>
@@ -586,7 +1060,7 @@ export function CompasLivingWorkspace({
         )}
       </section>
 
-      {/* Barre Copilote flottante en bas pour ajuster en langage naturel ou ouvrir Réglages */}
+      {/* Barre Copilote flottante en bas */}
       <form
         className="cp6-copilot-dock cp6-glass-capsule"
         onSubmit={(e) => {

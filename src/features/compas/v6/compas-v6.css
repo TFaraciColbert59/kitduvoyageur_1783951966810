@@ -520,13 +520,27 @@
   }
 }
 
+/* KPIs interactifs */
 .cp6-kpi {
   padding: 12px;
   border-radius: 18px;
   background: var(--cp6-grouped);
+  border: 1px solid var(--cp6-border-subtle);
   display: flex;
   flex-direction: column;
   gap: 2px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 180ms var(--cp6-spring), background 180ms ease, border-color 180ms ease;
+}
+
+.cp6-kpi:hover {
+  background: var(--cp6-mint);
+  border-color: rgba(23, 64, 44, 0.22);
+}
+
+.cp6-kpi:active {
+  transform: scale(0.97);
 }
 
 .cp6-kpi strong {
@@ -539,6 +553,113 @@
 .cp6-kpi span {
   font-size: 12px;
   color: var(--cp6-ink2);
+}
+
+/* Timeline verticale compacte (Jours & Budget Timeline — façon Carnet / Club) */
+.cp6-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 26px;
+}
+
+.cp6-timeline::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  background: rgba(23, 64, 44, 0.16);
+  border-radius: 9999px;
+}
+
+.cp6-tl-item {
+  position: relative;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid var(--cp6-border-subtle);
+  overflow: hidden;
+}
+
+.cp6-tl-dot {
+  position: absolute;
+  left: -23px;
+  top: 14px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--cp6-brand);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(23, 64, 44, 0.24);
+}
+
+.cp6-tl-head {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cp6-tl-body {
+  padding: 0 13px 13px;
+  border-top: 1px solid var(--cp6-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Grille 2 colonnes de blocs produit canoniques (façon Carnet / Club) */
+.cp6-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cp6-product-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--cp6-border-subtle);
+  box-shadow: 0 4px 14px rgba(23, 64, 44, 0.06);
+  min-width: 0;
+}
+
+.cp6-product-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--cp6-grouped);
+}
+
+.cp6-product-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cp6-inline-input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--cp6-border);
+  background: var(--cp6-canvas);
+  color: var(--cp6-ink);
+  font-size: 13px;
 }
 
 .cp6-panel {
