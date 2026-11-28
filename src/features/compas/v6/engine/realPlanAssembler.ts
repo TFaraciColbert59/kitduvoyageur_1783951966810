@@ -13,7 +13,7 @@ import { currentLineFor, plugLineFor } from '../../engine/plugs';
 import { vignetteLabel, vignetteRow } from '../../engine/tolls';
 import type { ResolvedTripIntent } from './deductionEngine';
 
-function straightLineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+export function straightLineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
@@ -102,12 +102,15 @@ export function assembleRealWorldEconomicsAndSafety(input: {
   kit: FusionKitItem[];
   minTempC?: number | null;
   entryRequirementSummary?: string | null;
+  fxRateToLocal?: { currency: string; rate: number } | null;
+  officialAlerts?: string[];
 }): {
   transportMode: 'flight' | 'train' | 'car';
   approachKm: number;
   budgetLines: CompasV6BudgetLine[];
   totalBudgetEur: number;
   budgetPerPersonEur: number;
+  budgetAlert: string | null;
   bookings: CompasV6BookingOffer[];
   formalities: string[];
   safetyNotes: string[];
@@ -289,6 +292,12 @@ export function assembleRealWorldEconomicsAndSafety(input: {
   const totalBudgetEur = budgetLines.reduce((s, b) => s + b.amountEur, 0);
   const budgetPerPersonEur = Math.round(totalBudgetEur / Math.max(1, intent.partySize));
 
+  let budgetAlert: string | null = null;
+  if (intent.budgetEur != null && intent.budgetEur > 0 && totalBudgetEur > intent.budgetEur) {
+    const over = totalBudgetEur - intent.budgetEur;
+    budgetAlert = `Budget cible dépassé de ${over} € (cible : ${intent.budgetEur} €, estimé : ${totalBudgetEur} €). Astuce : privilégie le bivouac, le prêt de matériel chez tes abonnés ou une durée plus courte.`;
+  }
+
   // Offres réservables directement dans LKDV
   const bookings: CompasV6BookingOffer[] = [
     {
@@ -354,7 +363,14 @@ export function assembleRealWorldEconomicsAndSafety(input: {
   }
 
   if (localCurrency && localCurrency !== 'EUR') {
-    formalities.push(`Devise locale : ${localCurrency} (prévois une carte sans frais de change).`);
+    if (input.fxRateToLocal && input.fxRateToLocal.currency === localCurrency && input.fxRateToLocal.rate > 0) {
+      const localTotal = Math.round(totalBudgetEur * input.fxRateToLocal.rate);
+      formalities.push(
+        `Devise locale : ${localCurrency} (1 € ≈ ${input.fxRateToLocal.rate.toFixed(2)} ${localCurrency} · budget estimé ≈ ${localTotal.toLocaleString('fr-FR')} ${localCurrency}).`
+      );
+    } else {
+      formalities.push(`Devise locale : ${localCurrency} (prévois une carte sans frais de change).`);
+    }
   }
 
   const plugLine = plugLineFor(countryCode, intent.destination, homeCountry);
@@ -395,12 +411,19 @@ export function assembleRealWorldEconomicsAndSafety(input: {
     );
   }
 
+  if (input.officialAlerts && input.officialAlerts.length > 0) {
+    for (const al of input.officialAlerts.slice(0, 3)) {
+      safetyNotes.unshift(`Alerte officielle en cours : ${al}`);
+    }
+  }
+
   return {
     transportMode,
     approachKm,
     budgetLines,
     totalBudgetEur,
     budgetPerPersonEur,
+    budgetAlert,
     bookings,
     formalities,
     safetyNotes,

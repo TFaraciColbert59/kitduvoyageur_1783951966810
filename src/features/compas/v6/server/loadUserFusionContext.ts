@@ -153,10 +153,40 @@ export async function loadUserFusionContext(
     quantity: num(r.quantity) ?? 1,
   }));
 
-  // Cercle social : abonnés + abonnements
+  // Cercle social : abonnés + abonnements + co-membres de clubs
   const followerSet = new Set(followersRes.map((r) => r.follower_id).filter((id) => id && id !== userId));
   const followingSet = new Set(followingRes.map((r) => r.following_id).filter((id) => id && id !== userId));
-  const peerIds = Array.from(new Set([...followerSet, ...followingSet])).slice(0, 80);
+
+  const myClubIds = clubsRes
+    .map((c) => str(c.club_id))
+    .filter((id): id is string => Boolean(id));
+  const clubNameById = new Map<string, string>();
+  for (const c of clubsRes) {
+    const cid = str(c.club_id);
+    const cl = c.clubs as { name?: unknown } | null | undefined;
+    const cname = str(cl?.name);
+    if (cid && cname) clubNameById.set(cid, cname);
+  }
+
+  const clubPeerClubMap = new Map<string, string>();
+  if (myClubIds.length > 0) {
+    const clubPeersRes = await supabase
+      .from('club_members')
+      .select('user_id, club_id')
+      .in('club_id', myClubIds)
+      .neq('user_id', userId)
+      .limit(80)
+      .then((r) => (r.data ?? []) as Array<{ user_id: string; club_id: string }>, () => []);
+    for (const row of clubPeersRes) {
+      if (row.user_id && !clubPeerClubMap.has(row.user_id)) {
+        clubPeerClubMap.set(row.user_id, clubNameById.get(row.club_id) ?? 'Club LKDV');
+      }
+    }
+  }
+
+  const peerIds = Array.from(
+    new Set([...followerSet, ...followingSet, ...clubPeerClubMap.keys()])
+  ).slice(0, 100);
 
   let socialListings: SocialGearListing[] = [];
   if (peerIds.length > 0) {
@@ -192,12 +222,18 @@ export async function loadUserFusionContext(
         const owner = profileMap.get(ownerId) ?? { name: 'Membre LKDV', avatar: null };
         const mode = (str(r.listing_mode) ?? 'pret') as Exclude<InventoryMode, 'personnel'>;
         const cents = num(r.rental_price_cents);
+        const isClubPeer = !followerSet.has(ownerId) && !followingSet.has(ownerId) && clubPeerClubMap.has(ownerId);
         return {
           id: String(r.id),
           ownerId,
           ownerName: owner.name,
           ownerAvatar: owner.avatar,
-          relation: followerSet.has(ownerId) ? 'abonne' : 'abonnement',
+          relation: followerSet.has(ownerId)
+            ? 'abonne'
+            : followingSet.has(ownerId)
+              ? 'abonnement'
+              : 'club',
+          clubName: isClubPeer ? clubPeerClubMap.get(ownerId) ?? null : null,
           itemName: str(r.name) ?? 'Équipement',
           brand: str(r.brand),
           category: str(r.category),

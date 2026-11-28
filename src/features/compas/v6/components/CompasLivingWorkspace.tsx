@@ -471,6 +471,15 @@ export function CompasLivingWorkspace({
         {/* VOLET 4 : BUDGET */}
         {tab === 'budget' && (
           <div className="cp6-list">
+            {plan.budgetAlert && (
+              <div className="cp6-panel cp6-panel-warn">
+                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cp6-warn)' }}>
+                  <AlertTriangle size={15} />
+                  Alerte budget cible
+                </strong>
+                <p style={{ margin: 0, fontSize: 13 }}>{plan.budgetAlert}</p>
+              </div>
+            )}
             <div className="cp6-panel cp6-panel-good" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>Total estimé ({plan.partySize} pers.)</div>

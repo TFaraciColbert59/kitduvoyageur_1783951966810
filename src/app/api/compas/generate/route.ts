@@ -18,7 +18,11 @@ import { parseIntentRules, type CompasIntentAction } from '@/features/compas/eng
 import { lookupDestination } from '@/features/compas/server/placeLookup';
 import { nearestAirport } from '@/features/compas/server/airports';
 import { entryRequirement } from '@/features/compas/server/entryRequirements';
+import { pointsMaxAltitudeM } from '@/features/compas/server/elevation';
+import { getEurRate } from '@/features/compas/server/rates';
+import { getOfficialAlerts } from '@/features/compas/server/officialAlerts';
 import { getCompasWeather, getClimateNormals } from '@/features/compas/server/weather';
+import { currencyOfCountry } from '@/features/compas/engine/currency';
 import { plugLineFor } from '@/features/compas/engine/plugs';
 import { setActiveAdventureAction } from '@/features/hub/context/activeAdventureServer';
 import { resolveIntentWithDeductions } from '@/features/compas/v6/engine/deductionEngine';
@@ -27,6 +31,7 @@ import {
   assembleRealWorldEconomicsAndSafety,
   estimateDestinationAltitudeM,
   isTropicalCountry,
+  straightLineKm,
 } from '@/features/compas/v6/engine/realPlanAssembler';
 import { computeTripBiomechanicsRust } from '@/features/compas/v6/engine/rustBiomechanics';
 import { loadUserFusionContext } from '@/features/compas/v6/server/loadUserFusionContext';
@@ -260,12 +265,32 @@ export async function POST(req: NextRequest) {
         const stayKind: 'bivouac' | 'refuge' | 'hebergement' =
           intent.nights === 'bivouac' ? 'bivouac' : intent.nights === 'refuge' ? 'refuge' : 'hebergement';
 
+        // Géocodage réel de chaque étape nommée (borné à 500 km du point d'ancrage destination)
+        const stageGeos = await Promise.all(
+          rawStages.slice(0, 14).map(async (s) => {
+            if (s.place.includes('— Étape') || s.place.includes('— Arrivée') || s.place.includes('— Retour')) {
+              return null;
+            }
+            const g = await lookupDestination(`${s.place}, ${intent.destination}`).catch(() => null);
+            if (!g) return null;
+            const distFromAnchor = straightLineKm(destLat, destLon, g.lat, g.lon);
+            return distFromAnchor <= 500 ? { lat: g.lat, lon: g.lon } : null;
+          })
+        );
+
         const days: CompasV6Day[] = rawStages.map((s, idx) => {
           const isOutdoor = ['hiking', 'trekking', 'bivouac', 'trail', 'cycling', 'mountaineering', 'ski'].includes(
             intent.activity
           );
+          const geo = stageGeos[idx] ?? null;
+          const lat = geo?.lat ?? destLat + idx * 0.02;
+          const lon = geo?.lon ?? destLon + (idx % 2 === 0 ? idx * 0.02 : -idx * 0.015);
+          const prevGeo = idx > 0 ? stageGeos[idx - 1] : null;
+          const realLegKm =
+            geo && prevGeo ? Math.max(2, Math.round(straightLineKm(prevGeo.lat, prevGeo.lon, geo.lat, geo.lon))) : null;
           const dist =
-            idx === 0 && rawStages.length > 1
+            realLegKm ??
+            (idx === 0 && rawStages.length > 1
               ? isOutdoor
                 ? 11
                 : 8
@@ -277,7 +302,7 @@ export async function POST(req: NextRequest) {
                     : intent.level === 'debut'
                       ? 10
                       : 15
-                  : 6;
+                  : 6);
           const gain = isOutdoor ? (intent.level === 'aguerri' ? 950 : intent.level === 'debut' ? 380 : 650) : 120;
           const isLast = idx === rawStages.length - 1;
           return {
@@ -286,8 +311,8 @@ export async function POST(req: NextRequest) {
             title: s.place,
             from: idx === 0 ? intent.origin : rawStages[idx - 1]?.place ?? null,
             to: s.place,
-            lat: destLat + idx * 0.03,
-            lon: destLon + (idx % 2 === 0 ? idx * 0.025 : -idx * 0.02),
+            lat,
+            lon,
             distanceKm: dist,
             elevationGainM: gain,
             move: s.move,
@@ -303,6 +328,25 @@ export async function POST(req: NextRequest) {
             notes: s.note || null,
           };
         });
+
+        // En parallèle : altitude réelle DEM (AWS Terrarium), taux de change live (Frankfurter), alertes officielles (MeteoAlarm/NWS)
+        const localCur = currencyOfCountry(countryCode);
+        const [demMaxAlt, fxRes, alertsRes] = await Promise.all([
+          pointsMaxAltitudeM(
+            days.filter((d) => d.lat != null && d.lon != null).map((d) => ({ lat: d.lat as number, lon: d.lon as number }))
+          ).catch(() => null),
+          localCur && localCur !== 'EUR' ? getEurRate(localCur).catch(() => null) : Promise.resolve(null),
+          getOfficialAlerts({
+            point: { lat: destLat, lon: destLon },
+            from: intent.startDate,
+            to: intent.endDate,
+            timeZone: 'Europe/Paris',
+          }).catch(() => null),
+        ]);
+        const officialAlertLabels =
+          alertsRes && alertsRes.status === 'ok'
+            ? alertsRes.alerts.map((a) => a.headline || a.event).filter(Boolean)
+            : [];
 
         // Météo réelle (MET Norway) ou normales climatiques NASA POWER
         let minTempC: number | null = null;
@@ -343,7 +387,7 @@ export async function POST(req: NextRequest) {
 
         const homeCountry = fusion.homeCountryCode ?? 'FR';
         const plugLine = plugLineFor(countryCode, intent.destination, homeCountry);
-        const maxAltitudeM = estimateDestinationAltitudeM(intent.destination);
+        const maxAltitudeM = estimateDestinationAltitudeM(intent.destination, demMaxAlt);
 
         const kit = buildFusionKit({
           activity: intent.activity,
@@ -404,6 +448,8 @@ export async function POST(req: NextRequest) {
           kit,
           minTempC,
           entryRequirementSummary,
+          fxRateToLocal: fxRes ? { currency: fxRes.currency, rate: fxRes.rate } : null,
+          officialAlerts: officialAlertLabels,
         });
 
         // Mettre à jour le prix estimé par nuit dans les jours
@@ -462,6 +508,7 @@ export async function POST(req: NextRequest) {
           budgetLines: econ.budgetLines,
           totalBudgetEur: econ.totalBudgetEur,
           budgetPerPersonEur: econ.budgetPerPersonEur,
+          budgetAlert: econ.budgetAlert,
           bookings: econ.bookings,
           weatherSummary,
           formalities: econ.formalities,

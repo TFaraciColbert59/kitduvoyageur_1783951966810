@@ -208,6 +208,7 @@ export interface CompasV6Plan {
   budgetLines: CompasV6BudgetLine[];
   totalBudgetEur: number;
   budgetPerPersonEur: number;
+  budgetAlert?: string | null;
   bookings: CompasV6BookingOffer[];
   weatherSummary: string;
   formalities: string[];
