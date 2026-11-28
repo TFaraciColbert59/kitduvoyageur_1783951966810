@@ -1,32 +1,64 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  LngLatBounds,
+  Map as MapLibreMap,
+  setWorkerUrl,
+  type GeoJSONSource,
+} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { Map as MapLibreMap } from 'maplibre-gl';
-import { applySmoothMapPhysics } from '@/components/map/engine/createMapStyle';
+import { OPENFREEMAP_STYLE_URL } from '@/components/map/engine/standardBase';
 import {
-  attachClubDemFallback,
-  clubSkyForMode,
-  createClub3DStyle,
-  syncClubProjectionAndTerrain,
-  type Club3DBaseStyle,
-} from '@/components/clubs/map/createClub3DStyle';
+  SMOOTH_MAPLIBRE_OPTIONS,
+  applySmoothMapPhysics,
+} from '@/components/map/engine/createMapStyle';
+import { applyExplorerSilkyPhysics, easeCinematicOut } from '@/features/explorer-v2/map/camera';
 import {
+  asCartoMap,
+  applyExplorerBaseCartography,
+  applyExplorerSky,
+  applyZoomResponsiveCartography,
+  findFirstSymbolAnchor,
+  findHillshadeBeforeId,
+  hillshadePaintForTheme,
+  syncPresetVectorCartography,
+} from '@/features/explorer-v2/map/explorerCartography';
+import {
+  accentHexFor3DKind,
   createExplorerThree3DLayer,
   type ExplorerThree3DController,
   type Floating3DEntityKind,
   type Floating3DItem,
 } from '@/features/explorer-v2/map/explorerThree3DLayer';
+import { createMapVfxEngine, type MapVfxController } from '@/features/explorer-v2/map/mapVfxEngine';
 import type { CompasV6Day, CompasV6MapPoi } from '../types';
 
+const TERRAIN_SOURCE = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const SATELLITE_SOURCE =
+  'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+
+const EMPTY_FC = { type: 'FeatureCollection' as const, features: [] };
+
+type BaseStyleMode = 'relief' | 'satellite';
+
+interface StageCoord {
+  day: number;
+  title: string;
+  lat: number;
+  lon: number;
+  stayKind?: string;
+  kind3D: Floating3DEntityKind;
+}
+
 /**
- * Carte 3D Alpine LKDV pour Compas V6 — identique à Clubs / Carnets / Explorer :
- * - Relief 3D DEM réel (Mapterhorn + repli AWS Terrarium) + ciel atmosphérique (`createClub3DStyle`)
- * - Tracé itinéraire garanti au-dessus des couches (casing blanc + vert forêt LKDV + flèches pointillées)
- * - Éléments 3D flottants Three.js r186 (`createExplorerThree3DLayer`) utilisant les modèles GLB
- *   de `/models/explorer/` : Départ (`trailhead`), Refuges (`refuge`), Bivouacs (`bivouac`),
- *   Villages/Étapes (`village`), Arrivée (`summit`) et POIs terrain (`water`, `train_station`).
- * - Interconnexion bidirectionnelle complète avec les tiroirs Compas V6 (`flyTo` + highlight 3D + VFX).
+ * Carte 3D Compas V6 — reconstruite sur la base exacte d'Explorer v2 (`MapStage.tsx`) :
+ * - Bootstrap MapLibre identique (`setWorkerUrl('/maplibre/maplibre-gl-worker.mjs')`, `OPENFREEMAP_STYLE_URL`)
+ * - Cartographie Alpine LKDV (`applyExplorerBaseCartography`, `applyExplorerSky`, `syncPresetVectorCartography`)
+ * - Relief 3D DEM réel (AWS Terrarium + `xp-hillshade` + `setTerrain`) et bascule Satellite hybride sans recréer la carte
+ * - Tracé itinéraire garanti au-dessus des couches (`compas-v6-route` casing blanc + vert forêt + tirets directionnels)
+ * - Couche 3D flottante Three.js r186 (`createExplorerThree3DLayer`) + VFX cinétiques (`createMapVfxEngine`)
+ * - Interconnexion bidirectionnelle complète avec les tiroirs Compas V6.
  */
 export function CompasMapView({
   days,
@@ -45,17 +77,20 @@ export function CompasMapView({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const threeCanvasRef = useRef<HTMLCanvasElement>(null);
+  const vfxCanvasRef = useRef<HTMLCanvasElement>(null);
+
   const mapRef = useRef<MapLibreMap | null>(null);
   const threeCtrlRef = useRef<ExplorerThree3DController | null>(null);
-  const boundsRef = useRef<unknown>(null);
-  const pinsRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const vfxCtrlRef = useRef<MapVfxController | null>(null);
   const onSelectDayRef = useRef(onSelectDay);
   onSelectDayRef.current = onSelectDay;
 
-  const [baseMode, setBaseMode] = useState<Club3DBaseStyle>('topo3d');
+  const [ready, setReady] = useState(false);
+  const [baseStyle, setBaseStyle] = useState<BaseStyleMode>('relief');
   const [show3D, setShow3D] = useState(true);
+  const [screenPins, setScreenPins] = useState<Array<{ day: number; title: string; x: number; y: number }>>([]);
 
-  const coords = useMemo(
+  const coords = useMemo<StageCoord[]>(
     () =>
       days
         .filter(
@@ -65,38 +100,46 @@ export function CompasMapView({
             Number.isFinite(d.lat) &&
             Number.isFinite(d.lon)
         )
-        .map((d, idx, arr) => ({
-          day: d.day,
-          title: d.to,
-          lat: d.lat as number,
-          lon: d.lon as number,
-          stayKind: d.stayKind,
-          isFirst: idx === 0,
-          isLast: idx === arr.length - 1,
-        })),
+        .map((d, idx, arr) => {
+          let kind3D: Floating3DEntityKind = 'village';
+          if (idx === 0) kind3D = 'trailhead';
+          else if (idx === arr.length - 1 && arr.length > 1) kind3D = 'summit';
+          else if (d.stayKind === 'bivouac') kind3D = 'bivouac';
+          else if (d.stayKind === 'refuge') kind3D = 'refuge';
+
+          return {
+            day: d.day,
+            title: d.to,
+            lat: d.lat as number,
+            lon: d.lon as number,
+            stayKind: d.stayKind,
+            kind3D,
+          };
+        }),
     [days]
   );
 
-  // Construire les entités 3D Compas (modèles GLB stylisés) pour chaque étape + POIs terrain
-  const floating3DItems = useMemo<Floating3DItem[]>(() => {
-    const items: Floating3DItem[] = coords.map((c) => {
-      let kind: Floating3DEntityKind = 'village';
-      if (c.isFirst) kind = 'trailhead';
-      else if (c.isLast && coords.length > 1) kind = 'summit';
-      else if (c.stayKind === 'bivouac') kind = 'bivouac';
-      else if (c.stayKind === 'refuge') kind = 'refuge';
+  const routeLineCoords = useMemo<[number, number][]>(() => {
+    if (routeGeojson?.coordinates && routeGeojson.coordinates.length >= 2) {
+      return routeGeojson.coordinates;
+    }
+    return coords.map((c) => [c.lon, c.lat]);
+  }, [routeGeojson, coords]);
 
-      return {
-        id: `compas-day-${c.day}`,
-        kind,
-        lng: c.lon,
-        lat: c.lat,
-        label: `J${c.day} · ${c.title}`,
-        selected: activeDay === c.day,
-        sourceCategory: 'pin',
-        properties: { day: c.day, title: c.title },
-      };
-    });
+  const coordsRef = useRef(coords);
+  coordsRef.current = coords;
+
+  const floating3DItems = useMemo<Floating3DItem[]>(() => {
+    const items: Floating3DItem[] = coords.map((c) => ({
+      id: `compas-day-${c.day}`,
+      kind: c.kind3D,
+      lng: c.lon,
+      lat: c.lat,
+      label: `J${c.day} · ${c.title}`,
+      selected: activeDay === c.day,
+      sourceCategory: 'pin',
+      properties: { day: c.day, title: c.title },
+    }));
 
     for (const poi of mapPois.slice(0, 12)) {
       const kind: Floating3DEntityKind =
@@ -119,271 +162,449 @@ export function CompasMapView({
     return items;
   }, [coords, mapPois, activeDay]);
 
-  const routeLineCoords = useMemo<[number, number][]>(() => {
-    if (routeGeojson?.coordinates && routeGeojson.coordinates.length >= 2) {
-      return routeGeojson.coordinates;
-    }
-    return coords.map((c) => [c.lon, c.lat]);
-  }, [routeGeojson, coords]);
-
-  const coordsSignature = useMemo(
-    () => routeLineCoords.map((c) => `${c[0].toFixed(4)},${c[1].toFixed(4)}`).join('|'),
-    [routeLineCoords]
+  const initialCenter = useMemo<[number, number]>(
+    () => (coords.length > 0 ? [coords[0].lon, coords[0].lat] : [2.35, 48.85]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- centre initial au premier montage uniquement
+    []
   );
 
-  // Initialisation de la carte 3D Alpine LKDV + Three.js 3D Diorama Layer
+  // ── 1. Création UNIQUE de la carte (identique à Explorer v2 MapStage.tsx) ──
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || coords.length === 0) return;
+    if (!el || mapRef.current) return;
 
-    let cancelled = false;
-    let mapInstance: MapLibreMap | null = null;
-    let detachDemFallback: (() => void) | null = null;
-    let ro: ResizeObserver | null = null;
-    const pinMap = new Map<number, HTMLDivElement>();
-    pinsRef.current = pinMap;
+    setReady(false);
+    setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
 
-    void import('maplibre-gl')
-      .then((ml) => {
-        if (cancelled || !containerRef.current) return;
-        const maplibregl = ml.default ?? ml;
-        const center: [number, number] = [coords[0].lon, coords[0].lat];
-        const map = new maplibregl.Map({
-          container: containerRef.current,
-          style: createClub3DStyle(baseMode, { projection: 'mercator', isOutdoor: false }),
-          center,
-          zoom: coords.length > 1 ? 10 : 11.5,
-          pitch: 48,
-          bearing: -12,
-          maxPitch: 70,
-          attributionControl: false,
-        });
+    let map: MapLibreMap;
+    try {
+      map = new MapLibreMap({
+        container: el,
+        style: OPENFREEMAP_STYLE_URL,
+        center: initialCenter,
+        zoom: 10.5,
+        pitch: 48,
+        bearing: -10,
+        attributionControl: false,
+        dragRotate: true,
+        pitchWithRotate: true,
+        maxPitch: 70,
+        ...SMOOTH_MAPLIBRE_OPTIONS,
+      });
+      applySmoothMapPhysics(map);
+      applyExplorerSilkyPhysics(map);
+      mapRef.current = map;
+    } catch (err) {
+      console.error('[CompasMapView] MapLibre creation failed:', err);
+      return;
+    }
 
-        applySmoothMapPhysics(map);
-        mapInstance = map;
-        mapRef.current = map;
-
-        const ensureRouteAndTerrain = () => {
-          if (cancelled) return;
-
-          // 1. Ciel atmosphérique & relief 3D DEM (identique Clubs / Explorer)
-          try {
-            map.setSky(clubSkyForMode(baseMode));
-            syncClubProjectionAndTerrain(map, baseMode, 'aws', true);
-          } catch {
-            /* ignore */
+    const syncPinPositions = () => {
+      const list = coordsRef.current;
+      if (!list.length) {
+        setScreenPins([]);
+        return;
+      }
+      const next: Array<{ day: number; title: string; x: number; y: number }> = [];
+      for (const c of list) {
+        try {
+          const pt = map.project([c.lon, c.lat]);
+          if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+            next.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
           }
-
-          // 2. Tracé itinéraire garanti au-dessus de toutes les couches (casing + core + tirets directionnels)
-          const geojsonData = {
-            type: 'Feature' as const,
-            properties: {},
-            geometry: {
-              type: 'LineString' as const,
-              coordinates: routeLineCoords,
-            },
-          };
-
-          try {
-            const existingSrc = map.getSource('compas-v6-route') as
-              | { setData?: (d: unknown) => void }
-              | undefined;
-            if (existingSrc?.setData) {
-              existingSrc.setData(geojsonData);
-            } else if (routeLineCoords.length >= 2) {
-              map.addSource('compas-v6-route', {
-                type: 'geojson',
-                data: geojsonData,
-              });
-              map.addLayer({
-                id: 'compas-v6-route-casing',
-                type: 'line',
-                source: 'compas-v6-route',
-                layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: {
-                  'line-color': '#ffffff',
-                  'line-width': 8,
-                  'line-opacity': 0.92,
-                },
-              });
-              map.addLayer({
-                id: 'compas-v6-route-line',
-                type: 'line',
-                source: 'compas-v6-route',
-                layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: {
-                  'line-color': '#17402C',
-                  'line-width': 4.5,
-                  'line-opacity': 0.98,
-                },
-              });
-              map.addLayer({
-                id: 'compas-v6-route-dash',
-                type: 'line',
-                source: 'compas-v6-route',
-                layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: {
-                  'line-color': '#D3EBD9',
-                  'line-width': 2,
-                  'line-dasharray': [2, 3],
-                  'line-opacity': 0.95,
-                },
-              });
-            }
-          } catch {
-            /* style en cours de chargement */
-          }
-        };
-
-        map.on('style.load', ensureRouteAndTerrain);
-        map.on('load', () => {
-          ensureRouteAndTerrain();
-          detachDemFallback = attachClubDemFallback(map, () => undefined);
-
-          // Cadrage initial fluide en 3D sur tout l'itinéraire
-          if (routeLineCoords.length >= 2) {
-            const bounds = new maplibregl.LngLatBounds();
-            for (const c of routeLineCoords) bounds.extend(c);
-            boundsRef.current = bounds;
-            map.fitBounds(bounds, { padding: 56, maxZoom: 12.5, pitch: 48, duration: 550 });
-          }
-
-          // Attacher le moteur 3D Three.js r186 (éléments 3D GLB flottants Compas)
-          if (threeCanvasRef.current) {
-            const ctrl = createExplorerThree3DLayer();
-            ctrl.attach(map, threeCanvasRef.current);
-            ctrl.setEnabled(show3D);
-            ctrl.setItems(floating3DItems);
-            threeCtrlRef.current = ctrl;
-          }
-        });
-
-        // Marqueurs compacts J1..Jn cliquables (complémentaires aux modèles 3D)
-        for (const c of coords) {
-          const pin = document.createElement('div');
-          pin.textContent = `J${c.day}`;
-          pin.title = c.title;
-          pin.style.cssText =
-            'width:28px;height:28px;border-radius:9999px;background:#17402C;color:#ffffff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(23,64,44,0.38);border:2px solid #ffffff;cursor:pointer;transition:transform 220ms cubic-bezier(0.32,0.72,0,1),box-shadow 220ms ease,background 220ms ease;';
-          pin.addEventListener('click', (e) => {
-            e.stopPropagation();
-            onSelectDayRef.current?.(c.day);
-          });
-          pinMap.set(c.day, pin);
-          new maplibregl.Marker({ element: pin, anchor: 'bottom' })
-            .setLngLat([c.lon, c.lat])
-            .addTo(map);
+        } catch {
+          /* ignore */
         }
+      }
+      setScreenPins(next);
+    };
 
-        // Interaction clic sur un modèle 3D flottant → ouvre le jour correspondant
-        map.on('click', (ev) => {
-          const picked = threeCtrlRef.current?.pickAtPoint(ev.point.x, ev.point.y, 28);
-          const dayNum = picked?.properties?.day;
-          if (typeof dayNum === 'number') {
-            threeCtrlRef.current?.triggerSelectionJuice(picked!.id);
-            onSelectDayRef.current?.(dayNum);
-          }
+    map.on('load', () => {
+      // A. Cartographie Alpine LKDV + ciel atmosphérique + couches vectorielles plein air
+      const cartoMap = asCartoMap(map);
+      if (cartoMap) {
+        applyExplorerBaseCartography(cartoMap, {
+          theme: 'light',
+          mapBaseStyle: 'relief',
+          isSatelliteActive: false,
+        });
+        applyExplorerSky(cartoMap, 'light', false);
+        const profile = syncPresetVectorCartography(cartoMap, {
+          activePreset: 'trail',
+          theme: 'light',
+          isSatelliteActive: false,
+          isNationalActive: false,
+          isGpsLive: false,
+        });
+        applyZoomResponsiveCartography(cartoMap, map.getZoom(), {
+          showAlpinePeaks: profile.showAlpinePeaks,
         });
 
-        if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
-          ro = new ResizeObserver(() => {
+        // B. Relief 3D DEM (AWS Terrarium) + ombrage relief (identique Explorer v2)
+        try {
+          if (!map.getSource('compas-terrain-hillshade')) {
+            map.addSource('compas-terrain-hillshade', {
+              type: 'raster-dem',
+              tiles: [TERRAIN_SOURCE],
+              encoding: 'terrarium',
+              tileSize: 256,
+              maxzoom: 13,
+            });
+          }
+          const hillshadeAnchor = findHillshadeBeforeId(cartoMap);
+          if (!map.getLayer('compas-hillshade')) {
+            map.addLayer(
+              {
+                id: 'compas-hillshade',
+                type: 'hillshade',
+                source: 'compas-terrain-hillshade',
+                layout: { visibility: 'visible' },
+                paint: hillshadePaintForTheme('light', profile.hillshadeExaggeration, false) as never,
+              },
+              hillshadeAnchor
+            );
+          }
+          if (!map.getSource('compas-terrain')) {
+            map.addSource('compas-terrain', {
+              type: 'raster-dem',
+              tiles: [TERRAIN_SOURCE],
+              encoding: 'terrarium',
+              tileSize: 256,
+              maxzoom: 13,
+            });
+          }
+          map.setTerrain({ source: 'compas-terrain', exaggeration: 1.45 });
+        } catch (err) {
+          console.warn('[CompasMapView] 3D terrain setup warning:', err);
+        }
+      }
+
+      // C. Sources & couches tracé itinéraire Compas V6 (toujours AU-DESSUS du fond & relief)
+      if (!map.getSource('compas-v6-route')) {
+        map.addSource('compas-v6-route', { type: 'geojson', data: EMPTY_FC as never });
+      }
+      if (!map.getLayer('compas-v6-route-casing')) {
+        map.addLayer({
+          id: 'compas-v6-route-casing',
+          type: 'line',
+          source: 'compas-v6-route',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#FFFFFF',
+            'line-width': 9,
+            'line-opacity': 0.94,
+          },
+        });
+      }
+      if (!map.getLayer('compas-v6-route-line')) {
+        map.addLayer({
+          id: 'compas-v6-route-line',
+          type: 'line',
+          source: 'compas-v6-route',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#17402C',
+            'line-width': 5,
+            'line-opacity': 0.98,
+          },
+        });
+      }
+      if (!map.getLayer('compas-v6-route-dash')) {
+        map.addLayer({
+          id: 'compas-v6-route-dash',
+          type: 'line',
+          source: 'compas-v6-route',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#D3EBD9',
+            'line-width': 2.2,
+            'line-dasharray': [2, 3],
+            'line-opacity': 0.95,
+          },
+        });
+      }
+
+      // Points d'ancrage au sol sous chaque étape
+      if (!map.getSource('compas-v6-stops')) {
+        map.addSource('compas-v6-stops', { type: 'geojson', data: EMPTY_FC as never });
+      }
+      if (!map.getLayer('compas-v6-stops-halo')) {
+        map.addLayer({
+          id: 'compas-v6-stops-halo',
+          type: 'circle',
+          source: 'compas-v6-stops',
+          paint: {
+            'circle-radius': ['case', ['==', ['get', 'selected'], true], 16, 11],
+            'circle-color': '#226148',
+            'circle-opacity': ['case', ['==', ['get', 'selected'], true], 0.34, 0.18],
+          },
+        });
+      }
+      if (!map.getLayer('compas-v6-stops-dot')) {
+        map.addLayer({
+          id: 'compas-v6-stops-dot',
+          type: 'circle',
+          source: 'compas-v6-stops',
+          paint: {
+            'circle-radius': ['case', ['==', ['get', 'selected'], true], 7, 5],
+            'circle-color': ['case', ['==', ['get', 'selected'], true], '#226148', '#17402C'],
+            'circle-stroke-color': '#FFFFFF',
+            'circle-stroke-width': 2.2,
+          },
+        });
+      }
+
+      // D. Moteur Three.js r186 3D flottant (identique Explorer v2)
+      try {
+        if (!threeCtrlRef.current && threeCanvasRef.current) {
+          const ctrl = createExplorerThree3DLayer();
+          ctrl.setSafeBounds(54, 34);
+          ctrl.attach(map, threeCanvasRef.current);
+          threeCtrlRef.current = ctrl;
+        }
+      } catch (err) {
+        console.warn('[CompasMapView] Three.js 3D layer unavailable:', err);
+      }
+
+      // E. Moteur VFX cinétique (ondes au clic)
+      try {
+        if (!vfxCtrlRef.current && vfxCanvasRef.current) {
+          const vfx = createMapVfxEngine();
+          vfx.attach(map, vfxCanvasRef.current);
+          vfxCtrlRef.current = vfx;
+        }
+      } catch {
+        /* optionnel */
+      }
+
+      setReady(true);
+      syncPinPositions();
+    });
+
+    map.on('move', syncPinPositions);
+    map.on('zoom', syncPinPositions);
+    map.on('pitch', syncPinPositions);
+    map.on('rotate', syncPinPositions);
+    map.on('resize', syncPinPositions);
+
+    // Clic sur un élément 3D flottant → VFX + sélection du jour correspondant
+    map.on('click', (ev) => {
+      const picked = threeCtrlRef.current?.pickAtPoint(ev.point.x, ev.point.y, 32);
+      const dayNum = picked?.properties?.day;
+      if (typeof dayNum === 'number') {
+        threeCtrlRef.current?.triggerSelectionJuice(picked!.id);
+        vfxCtrlRef.current?.spawnTapRipple(ev.point.x, ev.point.y, accentHexFor3DKind(picked!.kind));
+        onSelectDayRef.current?.(dayNum);
+      }
+    });
+
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
             try {
               map.resize();
             } catch {
               /* ignore */
             }
-          });
-          ro.observe(containerRef.current);
-        }
-      })
-      .catch(() => undefined);
+          })
+        : null;
+    ro?.observe(el);
 
     return () => {
-      cancelled = true;
       ro?.disconnect();
-      detachDemFallback?.();
+      vfxCtrlRef.current?.dispose();
+      vfxCtrlRef.current = null;
       threeCtrlRef.current?.dispose();
       threeCtrlRef.current = null;
-      mapInstance?.remove();
+      map.remove();
       mapRef.current = null;
-      pinMap.clear();
+      setReady(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- réinitialise uniquement au changement de fond ou de tracé
-  }, [coordsSignature, baseMode]);
+  }, [initialCenter]);
 
-  // Synchronisation des éléments 3D Three.js (sans recréer la carte)
-  useEffect(() => {
-    const ctrl = threeCtrlRef.current;
-    if (!ctrl) return;
-    ctrl.setEnabled(show3D);
-    ctrl.setItems(floating3DItems);
-  }, [floating3DItems, show3D]);
-
-  // Synchronisation animée Drawer → Carte 3D (flyTo + pitch 54° + VFX 3D + highlight pin)
+  // ── 2. Bascule Relief 3D ↔ Satellite hybride (sans jamais recréer la carte) ──
   useEffect(() => {
     const map = mapRef.current;
+    if (!map || !ready) return;
+    const isSat = baseStyle === 'satellite';
+    const cartoMap = asCartoMap(map);
+
+    if (cartoMap) {
+      applyExplorerBaseCartography(cartoMap, {
+        theme: 'light',
+        mapBaseStyle: isSat ? 'satellite' : 'relief',
+        isSatelliteActive: isSat,
+      });
+      applyExplorerSky(cartoMap, 'light', isSat);
+      syncPresetVectorCartography(cartoMap, {
+        activePreset: 'trail',
+        theme: 'light',
+        isSatelliteActive: isSat,
+        isNationalActive: false,
+        isGpsLive: false,
+      });
+    }
+
+    const symbolAnchor = cartoMap ? findFirstSymbolAnchor(cartoMap) : undefined;
+    if (isSat && !map.getSource('compas-satellite')) {
+      map.addSource('compas-satellite', {
+        type: 'raster',
+        tiles: [SATELLITE_SOURCE],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: '© Esri · Earthstar Geographics',
+      });
+    }
+    if (isSat && !map.getLayer('compas-satellite-layer') && map.getSource('compas-satellite')) {
+      map.addLayer(
+        {
+          id: 'compas-satellite-layer',
+          type: 'raster',
+          source: 'compas-satellite',
+          layout: { visibility: 'visible' },
+          paint: { 'raster-opacity': 1, 'raster-contrast': 0.06, 'raster-saturation': 0.08 },
+        },
+        symbolAnchor
+      );
+    } else if (map.getLayer('compas-satellite-layer')) {
+      map.setLayoutProperty('compas-satellite-layer', 'visibility', isSat ? 'visible' : 'none');
+    }
+  }, [baseStyle, ready]);
+
+  // ── 3. Mise à jour temps réel du tracé GeoJSON & des points d'étapes ──
+  const routeSig = useMemo(
+    () => routeLineCoords.map((c) => `${c[0].toFixed(4)},${c[1].toFixed(4)}`).join('|'),
+    [routeLineCoords]
+  );
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+
+    const routeSource = map.getSource('compas-v6-route') as GeoJSONSource | undefined;
+    if (routeSource) {
+      if (routeLineCoords.length >= 2) {
+        routeSource.setData({
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'LineString', coordinates: routeLineCoords },
+        } as never);
+      } else {
+        routeSource.setData(EMPTY_FC as never);
+      }
+    }
+
+    const stopsSource = map.getSource('compas-v6-stops') as GeoJSONSource | undefined;
+    if (stopsSource) {
+      stopsSource.setData({
+        type: 'FeatureCollection',
+        features: coords.map((c) => ({
+          type: 'Feature',
+          properties: { day: c.day, title: c.title, selected: activeDay === c.day },
+          geometry: { type: 'Point', coordinates: [c.lon, c.lat] },
+        })),
+      } as never);
+    }
+
+    // Rafraîchir les positions écran des pastilles J1..Jn
+    const nextPins: Array<{ day: number; title: string; x: number; y: number }> = [];
+    for (const c of coords) {
+      try {
+        const pt = map.project([c.lon, c.lat]);
+        if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+          nextPins.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    setScreenPins(nextPins);
+  }, [ready, routeLineCoords, coords, activeDay]);
+
+  // ── 4. Synchronisation Three.js 3D (éléments GLB Compas + activation) ──
+  useEffect(() => {
     const ctrl = threeCtrlRef.current;
+    if (!ctrl || !ready) return;
+    ctrl.setEnabled(show3D);
+    ctrl.setItems(floating3DItems);
+  }, [floating3DItems, show3D, ready]);
 
-    pinsRef.current.forEach((pin, dayNum) => {
-      const isSelected = activeDay === dayNum;
-      pin.style.transform = isSelected ? 'scale(1.26)' : 'scale(1)';
-      pin.style.background = isSelected ? '#226148' : '#17402C';
-      pin.style.boxShadow = isSelected
-        ? '0 0 0 6px rgba(34, 97, 72, 0.3), 0 6px 16px rgba(23, 64, 44, 0.45)'
-        : '0 3px 10px rgba(23, 64, 44, 0.38)';
-      pin.style.zIndex = isSelected ? '10' : '1';
-    });
+  // ── 5. Cadrage initial & synchronisation animée Drawer → Carte 3D ──
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
 
+    const ctrl = threeCtrlRef.current;
     if (ctrl) {
       const selId = activeDay != null ? `compas-day-${activeDay}` : null;
       ctrl.setSelectedId(selId);
       if (selId) ctrl.triggerSelectionJuice(selId);
     }
 
-    if (!map) return;
     if (activeDay != null) {
       const target = coords.find((c) => c.day === activeDay);
       if (target) {
-        try {
-          map.flyTo({ center: [target.lon, target.lat], zoom: 12.6, pitch: 54, duration: 680 });
-        } catch {
-          /* ignore */
-        }
-      }
-    } else if (boundsRef.current) {
-      try {
-        map.fitBounds(boundsRef.current as Parameters<MapLibreMap['fitBounds']>[0], {
-          padding: 56,
-          maxZoom: 12.5,
-          pitch: 48,
-          duration: 550,
+        map.flyTo({
+          center: [target.lon, target.lat],
+          zoom: 12.6,
+          pitch: 54,
+          duration: 680,
+          easing: easeCinematicOut,
+          essential: true,
         });
+      }
+      return;
+    }
+
+    if (routeLineCoords.length >= 2) {
+      const bounds = new LngLatBounds();
+      for (const c of routeLineCoords) bounds.extend(c);
+      map.fitBounds(bounds, {
+        padding: { top: 64, bottom: 52, left: 48, right: 48 },
+        maxZoom: 12.5,
+        pitch: 48,
+        duration: 620,
+        essential: true,
+      });
+    } else if (coords.length === 1) {
+      map.flyTo({
+        center: [coords[0].lon, coords[0].lat],
+        zoom: 11.8,
+        pitch: 48,
+        duration: 560,
+        essential: true,
+      });
+    }
+  }, [ready, activeDay, routeSig, coords, routeLineCoords]);
+
+  // ── 6. Redimensionnement fluide quand la carte s'agrandit / se réduit ──
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const id = window.setTimeout(() => {
+      try {
+        map.resize();
       } catch {
         /* ignore */
       }
-    }
-  }, [activeDay, coords]);
-
-  useEffect(() => {
-    const m = mapRef.current;
-    if (m?.resize) {
-      const id = window.setTimeout(() => m.resize(), 340);
-      return () => window.clearTimeout(id);
-    }
+    }, 340);
+    return () => window.clearTimeout(id);
   }, [expanded]);
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
       <div
         ref={containerRef}
         style={{
+          position: 'absolute',
+          inset: 0,
           width: '100%',
           height: '100%',
           background: 'linear-gradient(135deg, #ebf2ec 0%, #d3ebd9 100%)',
         }}
         aria-label="Carte 3D interactive de l'itinéraire"
       />
-      {/* Canvas WebGL Three.js isolé pour les éléments 3D GLB flottants Compas */}
+      {/* Canvas WebGL Three.js isolé (éléments 3D GLB flottants Compas) */}
       <canvas
         ref={threeCanvasRef}
         aria-hidden="true"
@@ -396,6 +617,71 @@ export function CompasMapView({
           zIndex: 5,
         }}
       />
+      {/* Canvas 2D VFX cinétiques (ondes de toucher) */}
+      <canvas
+        ref={vfxCanvasRef}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          pointerEvents: 'none',
+          zIndex: 6,
+        }}
+      />
+      {/* Pastilles compactes J1..Jn synchronisées à 60 FPS sous chaque diorama 3D */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 8,
+        }}
+      >
+        {screenPins.map((pin) => {
+          const isSelected = activeDay === pin.day;
+          return (
+            <button
+              key={pin.day}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                threeCtrlRef.current?.triggerSelectionJuice(`compas-day-${pin.day}`);
+                vfxCtrlRef.current?.spawnTapRipple(pin.x, pin.y, '#226148');
+                onSelectDayRef.current?.(pin.day);
+              }}
+              aria-label={`Jour ${pin.day} — ${pin.title}`}
+              title={`J${pin.day} · ${pin.title}`}
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                transform: `translate3d(${pin.x}px, ${pin.y + 12}px, 0) translate(-50%, 0) scale(${isSelected ? 1.16 : 1})`,
+                pointerEvents: 'auto',
+                height: 22,
+                padding: '0 8px',
+                borderRadius: 9999,
+                border: '1.5px solid #ffffff',
+                background: isSelected ? '#226148' : 'rgba(23, 64, 44, 0.9)',
+                color: '#ffffff',
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.01em',
+                boxShadow: isSelected
+                  ? '0 0 0 4px rgba(34, 97, 72, 0.28), 0 4px 12px rgba(23, 64, 44, 0.35)'
+                  : '0 2px 8px rgba(23, 64, 44, 0.28)',
+                cursor: 'pointer',
+                transition: 'transform 200ms cubic-bezier(0.32, 0.72, 0, 1), background 180ms ease',
+              }}
+            >
+              J{pin.day}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Contrôles bas-droite Liquid Glass */}
       <div
         style={{
           position: 'absolute',
@@ -425,7 +711,7 @@ export function CompasMapView({
         <button
           type="button"
           className="cp6-glass-capsule"
-          onClick={() => setBaseMode((m) => (m === 'topo3d' ? 'ign-ortho' : 'topo3d'))}
+          onClick={() => setBaseStyle((m) => (m === 'relief' ? 'satellite' : 'relief'))}
           style={{
             border: 0,
             padding: '6px 12px',
@@ -436,7 +722,7 @@ export function CompasMapView({
           }}
           aria-label="Changer le fond de carte 3D"
         >
-          {baseMode === 'topo3d' ? 'Satellite' : 'Relief 3D'}
+          {baseStyle === 'relief' ? 'Satellite' : 'Relief 3D'}
         </button>
       </div>
     </div>
