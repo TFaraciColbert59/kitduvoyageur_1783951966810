@@ -23,11 +23,14 @@ import {
   ListChecks,
   Maximize2,
   MessageCircle,
+  Mic,
   Minimize2,
   Minus,
   Pencil,
   Plane,
   Plus,
+  RefreshCw,
+  RotateCcw,
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
@@ -83,12 +86,20 @@ function recalcPlanTotals(next: CompasV6Plan): CompasV6Plan {
 
 export function CompasLivingWorkspace({
   plan,
+  saveState = 'idle',
+  canUndo = false,
+  onUndo,
+  onOpenTrips,
   onPlanChange,
   onRefinePrompt,
   onOpenSettings,
   onNewTrip,
 }: {
   plan: CompasV6Plan;
+  saveState?: 'idle' | 'saving' | 'saved' | 'offline';
+  canUndo?: boolean;
+  onUndo?: () => void;
+  onOpenTrips?: () => void;
   onPlanChange: (next: CompasV6Plan) => void;
   onRefinePrompt: (prompt: string) => void;
   onOpenSettings: () => void;
@@ -109,6 +120,8 @@ export function CompasLivingWorkspace({
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
   const [mapExpanded, setMapExpanded] = useState(false);
   const [followUp, setFollowUp] = useState('');
+  const [listening, setListening] = useState(false);
+  const [offersBusy, setOffersBusy] = useState(false);
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [checkoutFeedback, setCheckoutFeedback] = useState<{
     message: string;
@@ -301,6 +314,64 @@ export function CompasLivingWorkspace({
     setNewSafetyNote('');
   };
 
+  const handleRefreshLiveOffers = async () => {
+    setOffersBusy(true);
+    setCheckoutFeedback(null);
+    try {
+      const res = await fetch('/api/compas/offers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          origin: plan.origin,
+          destination: plan.destination,
+          startDate: plan.startDate,
+          endDate: plan.endDate,
+          partySize: plan.partySize,
+        }),
+      });
+      const json = (await res.json()) as {
+        success?: boolean;
+        offers?: CompasV6BookingOffer[];
+        mode?: string;
+      };
+      if (res.ok && json.offers && json.offers.length > 0) {
+        onPlanChange({ ...plan, bookings: [...json.offers, ...plan.bookings.slice(0, 2)] });
+        setCheckoutFeedback({
+          message: `${json.offers.length} offre(s) en direct actualisée(s) (${json.mode}).`,
+        });
+      } else {
+        setCheckoutFeedback({
+          message: 'Tarifs estimés à jour (aucune offre partenaire supplémentaire sur ces dates).',
+        });
+      }
+    } catch {
+      setCheckoutFeedback({ message: 'Impossible de joindre les partenaires pour le moment.', isError: true });
+    } finally {
+      setOffersBusy(false);
+    }
+  };
+
+  const handleVoiceDictate = () => {
+    if (typeof window === 'undefined') return;
+    const SR =
+      (window as unknown as { SpeechRecognition?: new () => { lang: string; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; start: () => void }; webkitSpeechRecognition?: new () => { lang: string; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; start: () => void } }).SpeechRecognition ??
+      (window as unknown as { webkitSpeechRecognition?: new () => { lang: string; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; start: () => void } }).webkitSpeechRecognition;
+    if (!SR) return;
+    try {
+      const rec = new SR();
+      rec.lang = 'fr-FR';
+      setListening(true);
+      rec.onresult = (e) => {
+        const transcript = e.results?.[0]?.[0]?.transcript ?? '';
+        if (transcript) setFollowUp((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      };
+      rec.onend = () => setListening(false);
+      rec.start();
+    } catch {
+      setListening(false);
+    }
+  };
+
   const handleIntegratedCheckout = async (offer: {
     offerId: string;
     vertical: CompasV6BookingOffer['vertical'];
@@ -369,6 +440,8 @@ export function CompasLivingWorkspace({
       <div className="cp6-map-band" data-expanded={mapExpanded ? 'true' : 'false'}>
         <CompasMapView
           days={plan.days}
+          routeGeojson={plan.routeGeojson ?? null}
+          mapPois={plan.mapPois ?? []}
           expanded={mapExpanded}
           activeDay={expandedDay}
           onSelectDay={(dayNum) => {
@@ -377,11 +450,31 @@ export function CompasLivingWorkspace({
           }}
         />
         <div className="cp6-map-overlay-top">
-          <div className="cp6-brand-pill cp6-glass-capsule">
+          <button
+            type="button"
+            className="cp6-brand-pill cp6-glass-capsule"
+            style={{ border: 0, cursor: 'pointer' }}
+            onClick={onOpenTrips}
+            aria-label="Changer de voyage"
+          >
             <Compass size={15} />
             <span>{plan.title}</span>
-          </div>
+            {saveState === 'saving' && <small style={{ opacity: 0.7 }}>· …</small>}
+            {saveState === 'offline' && <small style={{ color: 'var(--cp6-warn)' }}>· Offline</small>}
+            <ChevronDown size={14} />
+          </button>
           <div style={{ display: 'flex', gap: 6 }}>
+            {canUndo && onUndo && (
+              <button
+                type="button"
+                className="cp6-icon-btn cp6-glass-capsule"
+                aria-label="Annuler la dernière modification"
+                title="Annuler (Ctrl/⌘+Z)"
+                onClick={onUndo}
+              >
+                <RotateCcw size={15} />
+              </button>
+            )}
             <button
               type="button"
               className="cp6-icon-btn cp6-glass-capsule"
@@ -959,6 +1052,25 @@ export function CompasLivingWorkspace({
         {/* VOLET 5 : RÉSAS EN TIMELINE + FICHES RÉSERVATION INTERCONNECTÉES CARTE */}
         {tab === 'logistique' && (
           <div className="cp6-list cp6-animate-in">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                className="cp6-btn-ghost"
+                style={{ minHeight: 36, fontSize: 12 }}
+                disabled={offersBusy}
+                onClick={() => void handleRefreshLiveOffers()}
+              >
+                <RefreshCw size={13} className={offersBusy ? 'animate-spin' : undefined} />
+                {offersBusy ? 'Recherche live…' : 'Prix en direct'}
+              </button>
+              <Link
+                href="/kit-studio"
+                className="cp6-btn-ghost"
+                style={{ minHeight: 36, fontSize: 12, textDecoration: 'none' }}
+              >
+                Sac 3D Kit Studio
+              </Link>
+            </div>
             <div className="cp6-timeline">
               {plan.bookings.map((b, idx) => {
                 const isOpen = expandedBookingId === b.id;
@@ -1216,6 +1328,15 @@ export function CompasLivingWorkspace({
           placeholder="Ajuste ton voyage… (ex. on part à 4, ajoute 1 jour)"
           aria-label="Ajuster le voyage par message"
         />
+        <button
+          type="button"
+          className="cp6-icon-btn"
+          aria-label="Dicter à la voix"
+          onClick={handleVoiceDictate}
+          style={listening ? { background: 'var(--cp6-warn-bg)', color: 'var(--cp6-warn)' } : undefined}
+        >
+          <Mic size={16} />
+        </button>
         <button
           type="submit"
           className="cp6-icon-btn"

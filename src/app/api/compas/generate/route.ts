@@ -22,6 +22,8 @@ import { pointsMaxAltitudeM } from '@/features/compas/server/elevation';
 import { getEurRate } from '@/features/compas/server/rates';
 import { getOfficialAlerts } from '@/features/compas/server/officialAlerts';
 import { getCompasWeather, getClimateNormals } from '@/features/compas/server/weather';
+import { referentialPoisAround } from '@/features/compas/server/geoPois';
+import { routeAttempt } from '@/features/adventure-prep/routingService';
 import { currencyOfCountry } from '@/features/compas/engine/currency';
 import { plugLineFor } from '@/features/compas/engine/plugs';
 import { setActiveAdventureAction } from '@/features/hub/context/activeAdventureServer';
@@ -39,6 +41,8 @@ import type {
   CompasHardSettings,
   CompasSseEvent,
   CompasV6Day,
+  CompasV6DayWeather,
+  CompasV6MapPoi,
   CompasV6Plan,
 } from '@/features/compas/v6/types';
 
@@ -329,12 +333,20 @@ export async function POST(req: NextRequest) {
           };
         });
 
-        // En parallèle : altitude réelle DEM (AWS Terrarium), taux de change live (Frankfurter), alertes officielles (MeteoAlarm/NWS)
+        // En parallèle : altitude réelle DEM, taux FX live, alertes officielles, vrai routage géométrique & vrais POIs/hébergements OSM
         const localCur = currencyOfCountry(countryCode);
-        const [demMaxAlt, fxRes, alertsRes] = await Promise.all([
-          pointsMaxAltitudeM(
-            days.filter((d) => d.lat != null && d.lon != null).map((d) => ({ lat: d.lat as number, lon: d.lon as number }))
-          ).catch(() => null),
+        const routeMode =
+          intent.activity === 'cycling'
+            ? 'bike'
+            : ['roadtrip', 'vanlife'].includes(intent.activity)
+              ? 'car'
+              : 'foot';
+        const stagePoints = days
+          .filter((d) => d.lat != null && d.lon != null)
+          .map((d) => ({ lat: d.lat as number, lon: d.lon as number }));
+
+        const [demMaxAlt, fxRes, alertsRes, routedRes, poisPerDay] = await Promise.all([
+          pointsMaxAltitudeM(stagePoints).catch(() => null),
           localCur && localCur !== 'EUR' ? getEurRate(localCur).catch(() => null) : Promise.resolve(null),
           getOfficialAlerts({
             point: { lat: destLat, lon: destLon },
@@ -342,7 +354,69 @@ export async function POST(req: NextRequest) {
             to: intent.endDate,
             timeZone: 'Europe/Paris',
           }).catch(() => null),
+          stagePoints.length >= 2
+            ? routeAttempt(
+                stagePoints.map((p) => ({ lat: p.lat, lng: p.lon })),
+                routeMode,
+                AbortSignal.timeout(6_000)
+              ).catch(() => null)
+            : Promise.resolve(null),
+          Promise.all(
+            days.slice(0, 6).map((d) =>
+              d.lat != null && d.lon != null
+                ? referentialPoisAround({ lat: d.lat, lon: d.lon, name: d.to }).catch(() => null)
+                : Promise.resolve(null)
+            )
+          ),
         ]);
+
+        // Construire la vraie géométrie routée si disponible
+        let routeGeojson: { type: 'LineString'; coordinates: [number, number][] } | null = null;
+        if (routedRes?.legs && routedRes.legs.length > 0) {
+          const allCoords: [number, number][] = [];
+          for (const leg of routedRes.legs) {
+            if (Array.isArray(leg.geometry)) {
+              for (const pt of leg.geometry) {
+                if (Array.isArray(pt) && pt.length >= 2) allCoords.push([pt[0], pt[1]]);
+              }
+            }
+          }
+          if (allCoords.length >= 2) {
+            routeGeojson = { type: 'LineString', coordinates: allCoords };
+          }
+        }
+
+        // Extraire vrais hébergements & POIs terrain (eau, refuges, hébergements, transports)
+        const mapPois: CompasV6MapPoi[] = [];
+        const seenPoiIds = new Set<string>();
+        poisPerDay.forEach((pois, idx) => {
+          if (!pois || !days[idx]) return;
+          const lodgingNames: string[] = [];
+          for (const p of pois) {
+            const cat = (p.category ?? '').toLowerCase();
+            const isStay = /(refuge|shelter|hotel|hostel|gite|camp|bivouac|lodging|hebergement)/.test(cat);
+            const isWater = /(water|eau|spring|source|fountain)/.test(cat);
+            const isTransit = /(train|station|bus|transport|gare)/.test(cat);
+            if (isStay && p.name && !lodgingNames.includes(p.name) && lodgingNames.length < 3) {
+              lodgingNames.push(p.name);
+            }
+            if ((isStay || isWater || isTransit) && p.name && !seenPoiIds.has(p.id) && mapPois.length < 32) {
+              seenPoiIds.add(p.id);
+              mapPois.push({
+                id: p.id,
+                name: p.name,
+                category: isWater ? 'water' : isTransit ? 'transit' : cat.includes('refuge') || cat.includes('shelter') ? 'shelter' : 'lodging',
+                lat: p.lat,
+                lon: p.lon,
+              });
+            }
+          }
+          if (lodgingNames.length > 0 && days[idx].stayName) {
+            days[idx].stayName = lodgingNames[0];
+            days[idx].stayAlternatives = lodgingNames;
+          }
+        });
+
         const officialAlertLabels =
           alertsRes && alertsRes.status === 'ok'
             ? alertsRes.alerts.map((a) => a.headline || a.event).filter(Boolean)
@@ -350,6 +424,7 @@ export async function POST(req: NextRequest) {
 
         // Météo réelle (MET Norway) ou normales climatiques NASA POWER
         let minTempC: number | null = null;
+        let dayWeather: CompasV6DayWeather[] = [];
         let weatherSummary = 'Météo favorable prévue — vérifie les rafales 48h avant le départ.';
         try {
           const w = await getCompasWeather({
@@ -362,6 +437,15 @@ export async function POST(req: NextRequest) {
           if (w && w.days.length > 0) {
             minTempC = Math.min(...w.days.map((d) => d.tempMinC));
             const maxT = Math.max(...w.days.map((d) => d.tempMaxC));
+            dayWeather = w.days.map((wd, idx) => ({
+              day: idx + 1,
+              date: wd.date,
+              minC: Math.round(wd.tempMinC),
+              maxC: Math.round(wd.tempMaxC),
+              precipMm: wd.precipMm ?? null,
+              windKmh: wd.windMaxKmh ?? null,
+              code: wd.code ?? 0,
+            }));
             weatherSummary = `Prévisions MET Norway : ${Math.round(minTempC)}°C à ${Math.round(maxT)}°C sur la période (${w.days.length} jours analysés).`;
           } else {
             const normals = await getClimateNormals(destLat, destLon);
@@ -523,6 +607,9 @@ export async function POST(req: NextRequest) {
           budgetAlert: econ.budgetAlert,
           bookings: econ.bookings,
           weatherSummary,
+          dayWeather,
+          routeGeojson,
+          mapPois,
           formalities: econ.formalities,
           safetyNotes: econ.safetyNotes,
           biomechanics,

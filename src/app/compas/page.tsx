@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { CompasV6Root } from '@/features/compas/v6/CompasV6Root';
 import { loadUserFusionContext } from '@/features/compas/v6/server/loadUserFusionContext';
 import { buildPersonalizedRecommendations } from '@/features/compas/v6/engine/recommendationsEngine';
+import { listCompasTrips } from '@/features/compas/server/myTrips';
 import type { CompasV6Plan } from '@/features/compas/v6/types';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +35,10 @@ export default async function CompasPage({
     redirect('/connexion?next=/compas');
   }
 
-  const fusion = await loadUserFusionContext(supabase, user.id);
+  const [fusion, initialTrips] = await Promise.all([
+    loadUserFusionContext(supabase, user.id),
+    listCompasTrips().catch(() => []),
+  ]);
   const recommendations = buildPersonalizedRecommendations(fusion, todayIso);
 
   // Charge le dernier plan V6 sauvegardé de l'utilisateur s'il existe
@@ -79,6 +83,7 @@ export default async function CompasPage({
         profileLabel={profileLabel}
         recommendations={recommendations}
         initialPlan={initialPlan}
+        initialTrips={initialTrips}
         forceWelcome={forceWelcome}
       />
     </AppShell>

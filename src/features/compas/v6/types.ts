@@ -117,6 +117,8 @@ export interface FusionKitItem {
   weightG: number | null;
   quantity: number;
   packed: boolean;
+  /** Membre de la cordée qui porte cet objet (matériel collectif). */
+  assignedTo?: string | null;
   status: FusionGearResolutionStatus;
   ownedItemName: string | null;
   ownedCondition: string | null;
@@ -153,9 +155,28 @@ export interface CompasV6Day {
   elevationGainM: number | null;
   move: string;
   stayName: string | null;
+  stayAlternatives?: string[];
   stayKind: 'bivouac' | 'refuge' | 'hebergement';
   stayPriceEur: number | null;
   notes: string | null;
+}
+
+export interface CompasV6DayWeather {
+  day: number;
+  date: string;
+  minC: number;
+  maxC: number;
+  precipMm: number | null;
+  windKmh: number | null;
+  code: number;
+}
+
+export interface CompasV6MapPoi {
+  id: string;
+  name: string;
+  category: 'water' | 'shelter' | 'lodging' | 'transit' | 'other';
+  lat: number;
+  lon: number;
 }
 
 export interface CompasV6BudgetLine {
@@ -211,6 +232,9 @@ export interface CompasV6Plan {
   budgetAlert?: string | null;
   bookings: CompasV6BookingOffer[];
   weatherSummary: string;
+  dayWeather?: CompasV6DayWeather[];
+  routeGeojson?: { type: 'LineString'; coordinates: [number, number][] } | null;
+  mapPois?: CompasV6MapPoi[];
   formalities: string[];
   safetyNotes: string[];
   biomechanics?: {

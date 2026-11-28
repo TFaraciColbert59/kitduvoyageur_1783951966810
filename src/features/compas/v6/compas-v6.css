@@ -755,6 +755,40 @@
   color: var(--cp6-info);
 }
 
+/* ---------- DESKTOP SPLIT 2 COLONNES (1024px+ : panneau gauche 460px + carte plein écran) ---------- */
+@media (min-width: 1024px) {
+  .cp6-workspace {
+    display: grid;
+    grid-template-columns: 460px minmax(0, 1fr);
+    height: 100dvh;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  .cp6-map-band,
+  .cp6-map-band[data-expanded='true'] {
+    order: 2;
+    height: 100dvh;
+    max-height: none;
+  }
+
+  .cp6-sheet-main {
+    order: 1;
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0 28px 28px 0;
+    overflow-y: auto;
+    padding: 16px 16px 136px;
+  }
+
+  .cp6-copilot-dock {
+    left: 230px;
+    width: 432px;
+    bottom: 20px;
+  }
+}
+
 .cp6-panel {
   padding: 14px;
   border-radius: 20px;

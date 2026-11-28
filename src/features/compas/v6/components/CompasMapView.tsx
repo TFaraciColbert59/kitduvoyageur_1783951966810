@@ -7,7 +7,7 @@ import {
   createMapStyle,
   type AtlasTileMode,
 } from '@/components/map/engine/createMapStyle';
-import type { CompasV6Day } from '../types';
+import type { CompasV6Day, CompasV6MapPoi } from '../types';
 
 interface MapLike {
   remove: () => void;
@@ -25,11 +25,15 @@ interface MapLike {
  */
 export function CompasMapView({
   days,
+  routeGeojson = null,
+  mapPois = [],
   expanded,
   activeDay = null,
   onSelectDay,
 }: {
   days: CompasV6Day[];
+  routeGeojson?: { type: 'LineString'; coordinates: [number, number][] } | null;
+  mapPois?: CompasV6MapPoi[];
   expanded: boolean;
   activeDay?: number | null;
   onSelectDay?: (day: number) => void;
@@ -42,6 +46,7 @@ export function CompasMapView({
   onSelectDayRef.current = onSelectDay;
 
   const [tileMode, setTileMode] = useState<AtlasTileMode>('topo');
+  const [showPois, setShowPois] = useState(true);
 
   const coords = useMemo(
     () =>
@@ -85,14 +90,17 @@ export function CompasMapView({
 
         const paintOverlay = () => {
           if (cancelled) return;
-          const lineCoords = coords.map((c) => [c.lon, c.lat]);
-          if (lineCoords.length >= 2 && !map.getSource('compas-v6-route')) {
+          const routedCoords =
+            routeGeojson?.coordinates && routeGeojson.coordinates.length >= 2
+              ? routeGeojson.coordinates
+              : coords.map((c) => [c.lon, c.lat] as [number, number]);
+          if (routedCoords.length >= 2 && !map.getSource('compas-v6-route')) {
             map.addSource('compas-v6-route', {
               type: 'geojson',
               data: {
                 type: 'Feature',
                 properties: {},
-                geometry: { type: 'LineString', coordinates: lineCoords },
+                geometry: { type: 'LineString', coordinates: routedCoords },
               },
             });
             map.addLayer({
@@ -117,9 +125,24 @@ export function CompasMapView({
             });
 
             const bounds = new maplibregl.LngLatBounds();
-            for (const c of lineCoords) bounds.extend(c as [number, number]);
+            for (const c of routedCoords) bounds.extend(c as [number, number]);
             boundsRef.current = bounds;
             map.fitBounds(bounds, { padding: 52, maxZoom: 12, duration: 450 });
+          }
+
+          if (showPois && mapPois.length > 0) {
+            for (const poi of mapPois.slice(0, 24)) {
+              const dot = document.createElement('div');
+              dot.title = poi.name;
+              const bg =
+                poi.category === 'water'
+                  ? '#3F93B8'
+                  : poi.category === 'shelter' || poi.category === 'lodging'
+                    ? '#8F671E'
+                    : '#5B7F55';
+              dot.style.cssText = `width:12px;height:12px;border-radius:9999px;background:${bg};border:2px solid #ffffff;box-shadow:0 2px 6px rgba(23,43,36,0.3);`;
+              new maplibregl.Marker({ element: dot }).setLngLat([poi.lon, poi.lat]).addTo(map);
+            }
           }
 
           for (const c of coords) {
@@ -163,7 +186,7 @@ export function CompasMapView({
       mapRef.current = null;
       pinMap.clear();
     };
-  }, [coords, coordsSignature, tileMode]);
+  }, [coords, coordsSignature, tileMode, showPois, mapPois, routeGeojson]);
 
   // Synchronisation animée Drawer → Carte (flyTo + mise en valeur du pin actif)
   useEffect(() => {
@@ -216,26 +239,51 @@ export function CompasMapView({
         }}
         aria-label="Carte interactive de l'itinéraire"
       />
-      <button
-        type="button"
-        className="cp6-glass-capsule"
-        onClick={() => setTileMode((m) => (m === 'topo' ? 'satellite' : 'topo'))}
+      <div
         style={{
           position: 'absolute',
           right: 12,
           bottom: 30,
           zIndex: 12,
-          border: 0,
-          padding: '6px 12px',
-          fontSize: 12,
-          fontWeight: 600,
-          color: '#17402C',
-          cursor: 'pointer',
+          display: 'flex',
+          gap: 6,
         }}
-        aria-label="Changer le fond de carte"
       >
-        {tileMode === 'topo' ? 'Satellite' : 'Relief'}
-      </button>
+        {mapPois.length > 0 && (
+          <button
+            type="button"
+            className="cp6-glass-capsule"
+            onClick={() => setShowPois((v) => !v)}
+            style={{
+              border: 0,
+              padding: '6px 12px',
+              fontSize: 12,
+              fontWeight: 600,
+              color: showPois ? '#17402C' : '#56665D',
+              cursor: 'pointer',
+            }}
+            aria-label="Afficher ou masquer les points terrain"
+          >
+            {showPois ? `POIs (${mapPois.length})` : 'POIs masqués'}
+          </button>
+        )}
+        <button
+          type="button"
+          className="cp6-glass-capsule"
+          onClick={() => setTileMode((m) => (m === 'topo' ? 'satellite' : 'topo'))}
+          style={{
+            border: 0,
+            padding: '6px 12px',
+            fontSize: 12,
+            fontWeight: 600,
+            color: '#17402C',
+            cursor: 'pointer',
+          }}
+          aria-label="Changer le fond de carte"
+        >
+          {tileMode === 'topo' ? 'Satellite' : 'Relief'}
+        </button>
+      </div>
     </div>
   );
 }

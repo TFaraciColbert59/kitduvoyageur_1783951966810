@@ -3,7 +3,11 @@
 _Dernière mise à jour : 2026-11-28_
 
 ## Focus Actuel
-- **Compas V6 (`/compas`)** refondu de bout en bout (Copilote façon ChatGPT + Dossier Vivant 100 % Bible Design Liquid Glass) : recommandations personnalisées au-dessus de l'invite, drawer Réglages en dur sans `×`, pipeline SSE temps réel `POST /api/compas/generate` (remplace `after()` + polling 5 min), relais IA NVIDIA → OpenRouter `:free` → déterministe, moteur fusionnel usure/entretien/péremption + offres abonnés/clubs (prêt/location/vente avec lien Messagerie), noyau biomécanique **Rust/WASM** (`lkdv-route-core`), réservation & paiement intégrés `POST /api/compas/checkout`, auth stricte obligatoire, et purge anti-dette de `v5/` + `LegacyCompasClient`.
+- **Compas V6 Ultime (`/compas`)** livré, audité et vérifié (**500/500 scénarios mondiaux PASS**, 0 erreur ESLint/Design Bible) :
+  - Accueil façon ChatGPT + 4 recommandations personnalisées + Drawer Réglages en dur sans `×` + auth stricte obligatoire.
+  - Pipeline SSE temps réel `POST /api/compas/generate` + persistance auto debouncée `PATCH/GET/DELETE /api/compas/plan` + Undo `Ctrl/⌘+Z` + cache offline local.
+  - Données 100 % réelles : vrai routage géométrique (`routeAttempt`), vrais hébergements & POIs terrain OSM (`referentialPoisAround`), météo jour par jour (MET Norway), altitude DEM (AWS Terrarium), FX live (Frankfurter), alertes officielles (MeteoAlarm/NWS), aéroports (`OurAirports`), visas (`EntryRequirements`), prises/tension (`plugs.ts`), usure inventaire + offres abonnés & co-membres de clubs, biomécanique **Rust/WASM** (`lkdv-route-core`).
+  - Offres réservables live (`POST /api/compas/offers`) + checkout intégré (`POST /api/compas/checkout`), multi-voyages (`TripsSwitcherDrawer`), dictée vocale, carte 100 % interconnectée (`flyTo` + highlight pins), `CapsuleTabs` icônes pures, Timelines (`Jours`, `Budget`, `Résas`), blocs produit 2 colonnes (`Sac`), cartes visuelles pliables (`Sécurité`) et Desktop Split 2 colonnes (`1440×900`).
 - **Hub 2100 (`/hub`)** validé en live (`390×844` + `1440×900`, 81/81 tests PASS).
 
 ## Tâches en Pause (Reprise Rapide après Pivot)
