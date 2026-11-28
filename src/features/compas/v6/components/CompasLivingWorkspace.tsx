@@ -9,21 +9,24 @@ import {
   AlertTriangle,
   ArrowUp,
   Backpack,
+  BedDouble,
   CalendarDays,
+  Car,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
   CloudSun,
   Compass,
   CreditCard,
+  FileCheck,
   ListChecks,
   Maximize2,
   MessageCircle,
   Minimize2,
   Minus,
   Pencil,
+  Plane,
   Plus,
   ShieldCheck,
   ShoppingBag,
@@ -95,6 +98,8 @@ export function CompasLivingWorkspace({
   const [sacLens, setSacLens] = useState<'all' | 'alerts' | 'todo'>('all');
   const [budgetLens, setBudgetLens] = useState<'lines' | 'timeline'>('lines');
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
+  const [expandedBookingId, setExpandedBookingId] = useState<string | null>(null);
+  const [openSafetySection, setOpenSafetySection] = useState<'weather' | 'papers' | 'safety' | null>(null);
   const [editingKitId, setEditingKitId] = useState<string | null>(null);
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [newKitName, setNewKitName] = useState('');
@@ -360,9 +365,17 @@ export function CompasLivingWorkspace({
 
   return (
     <div className="cp6-workspace">
-      {/* Zone Carte interactive */}
+      {/* Zone Carte interactive interconnectée avec les drawers */}
       <div className="cp6-map-band" data-expanded={mapExpanded ? 'true' : 'false'}>
-        <CompasMapView days={plan.days} expanded={mapExpanded} />
+        <CompasMapView
+          days={plan.days}
+          expanded={mapExpanded}
+          activeDay={expandedDay}
+          onSelectDay={(dayNum) => {
+            setTab('jours');
+            setExpandedDay((prev) => (prev === dayNum ? null : dayNum));
+          }}
+        />
         <div className="cp6-map-overlay-top">
           <div className="cp6-brand-pill cp6-glass-capsule">
             <Compass size={15} />
@@ -943,119 +956,236 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 5 : RÉSAS & PAIEMENT INTÉGRÉ (MONTANT AJUSTABLE + CHECKOUT 1 CLIC) */}
+        {/* VOLET 5 : RÉSAS EN TIMELINE + FICHES RÉSERVATION INTERCONNECTÉES CARTE */}
         {tab === 'logistique' && (
-          <div className="cp6-list">
-            {plan.bookings.map((b) => (
-              <article key={b.id} className="cp6-item-row">
-                <div className="cp6-item-head">
-                  <div>
-                    <strong style={{ fontSize: 14, display: 'block' }}>{b.title}</strong>
-                    <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>{b.subtitle}</span>
-                  </div>
-                  <input
-                    type="number"
-                    min={1}
-                    aria-label={`Montant ${b.title}`}
-                    className="cp6-inline-input"
-                    style={{ width: 88, textAlign: 'right', fontWeight: 700 }}
-                    value={b.amountEur}
-                    onChange={(e) => updateBookingAmount(b.id, Number(e.target.value) || 1)}
-                  />
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <button
-                    type="button"
-                    className="cp6-btn-primary"
-                    style={{ minHeight: 38, padding: '0 14px', fontSize: 13 }}
-                    disabled={checkoutBusyId === b.id}
-                    onClick={() =>
-                      void handleIntegratedCheckout({
-                        offerId: b.id,
-                        vertical: b.vertical,
-                        provider: b.provider,
-                        title: b.title,
-                        amountEur: b.amountEur,
-                        currency: b.currency,
-                      })
-                    }
-                  >
-                    <CreditCard size={14} />
-                    {checkoutBusyId === b.id ? 'Ajout au checkout…' : 'Réserver & payer'}
-                  </button>
-                </div>
-              </article>
-            ))}
+          <div className="cp6-list cp6-animate-in">
+            <div className="cp6-timeline">
+              {plan.bookings.map((b, idx) => {
+                const isOpen = expandedBookingId === b.id;
+                const TicketIcon =
+                  b.vertical === 'flight'
+                    ? Plane
+                    : b.vertical === 'car'
+                      ? Car
+                      : b.vertical === 'hotel'
+                        ? BedDouble
+                        : Compass;
+                const linkedDay = Math.min(plan.days.length, idx + 1);
+
+                return (
+                  <article key={b.id} className="cp6-tl-item">
+                    <span className="cp6-tl-dot" aria-hidden="true" />
+                    <button
+                      type="button"
+                      className="cp6-ticket-head"
+                      aria-expanded={isOpen}
+                      onClick={() => {
+                        setExpandedBookingId(isOpen ? null : b.id);
+                        setExpandedDay(isOpen ? null : linkedDay);
+                      }}
+                    >
+                      <span className="cp6-ticket-ico">
+                        <TicketIcon size={18} />
+                      </span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <strong style={{ fontSize: 14, color: 'var(--cp6-brand)', display: 'block' }}>
+                          {b.title}
+                        </strong>
+                        <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                          {b.date ?? plan.startDate} · {b.provider}
+                        </span>
+                      </div>
+                      <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', whiteSpace: 'nowrap' }}>
+                        {b.amountEur} €
+                      </strong>
+                      {isOpen ? <ChevronDown size={15} color="var(--cp6-ink2)" /> : <ChevronRight size={15} color="var(--cp6-ink2)" />}
+                    </button>
+
+                    {isOpen && (
+                      <div className="cp6-animate-in">
+                        <div className="cp6-ticket-divider" />
+                        <div style={{ padding: '10px 13px 13px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                            <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>{b.subtitle}</span>
+                            <input
+                              type="number"
+                              min={1}
+                              aria-label={`Montant ${b.title}`}
+                              className="cp6-inline-input"
+                              style={{ width: 88, textAlign: 'right', fontWeight: 700 }}
+                              value={b.amountEur}
+                              onChange={(e) => updateBookingAmount(b.id, Number(e.target.value) || 1)}
+                            />
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                            <span className="cp6-chip">Paiement intégré LKDV</span>
+                            <button
+                              type="button"
+                              className="cp6-btn-primary"
+                              style={{ minHeight: 38, padding: '0 14px', fontSize: 13 }}
+                              disabled={checkoutBusyId === b.id}
+                              onClick={() =>
+                                void handleIntegratedCheckout({
+                                  offerId: b.id,
+                                  vertical: b.vertical,
+                                  provider: b.provider,
+                                  title: b.title,
+                                  amountEur: b.amountEur,
+                                  currency: b.currency,
+                                })
+                              }
+                            >
+                              <CreditCard size={14} />
+                              {checkoutBusyId === b.id ? 'Ajout…' : 'Réserver & payer'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
           </div>
         )}
 
-        {/* VOLET 6 : SÉCURITÉ, MÉTÉO & FORMALITÉS (CHECKLIST INTERACTIVE + AJOUT) */}
+        {/* VOLET 6 : SÉCURITÉ, MÉTÉO & FORMALITÉS (FORMAT VISUEL RÉDUIT → DÉVELOPPABLE AU CLIC) */}
         {tab === 'securite' && (
-          <div className="cp6-list">
-            <div className="cp6-panel">
-              <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--cp6-brand)' }}>
-                <CloudSun size={16} />
-                Météo & saison
-              </strong>
-              <p style={{ margin: 0, fontSize: 13 }}>{plan.weatherSummary}</p>
-            </div>
+          <div className="cp6-list cp6-animate-in">
+            {/* Carte visuelle 1 : Météo & Saison */}
+            <article className="cp6-vis-card">
+              <button
+                type="button"
+                className="cp6-vis-head"
+                aria-expanded={openSafetySection === 'weather'}
+                onClick={() => setOpenSafetySection(openSafetySection === 'weather' ? null : 'weather')}
+              >
+                <span className="cp6-vis-ico" data-tone="info">
+                  <CloudSun size={20} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ fontSize: 14, color: 'var(--cp6-brand)', display: 'block' }}>
+                    Météo & saison
+                  </strong>
+                  <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                    {plan.startDate} → {plan.endDate}
+                  </span>
+                </div>
+                <span className="cp6-chip" data-tone="good">OK</span>
+                {openSafetySection === 'weather' ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
+              </button>
+              {openSafetySection === 'weather' && (
+                <div className="cp6-tl-body cp6-animate-in" style={{ paddingTop: 10 }}>
+                  <p style={{ margin: 0, fontSize: 13 }}>{plan.weatherSummary}</p>
+                </div>
+              )}
+            </article>
 
-            <div className="cp6-panel">
-              <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--cp6-brand)' }}>
-                <CheckCircle2 size={16} />
-                Papiers & formalités
-              </strong>
-              {plan.formalities.map((f, i) => {
-                const key = `f-${i}`;
-                return (
-                  <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(checkedSafety[key])}
-                      onChange={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
-                    />
-                    <span style={{ textDecoration: checkedSafety[key] ? 'line-through' : 'none' }}>{f}</span>
-                  </label>
-                );
-              })}
-            </div>
+            {/* Carte visuelle 2 : Papiers & Formalités */}
+            <article className="cp6-vis-card">
+              <button
+                type="button"
+                className="cp6-vis-head"
+                aria-expanded={openSafetySection === 'papers'}
+                onClick={() => setOpenSafetySection(openSafetySection === 'papers' ? null : 'papers')}
+              >
+                <span className="cp6-vis-ico">
+                  <FileCheck size={20} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ fontSize: 14, color: 'var(--cp6-brand)', display: 'block' }}>
+                    Papiers & prises
+                  </strong>
+                  <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                    {plan.countryCode ?? 'Local'} · {plan.formalities.length} point{plan.formalities.length > 1 ? 's' : ''}
+                  </span>
+                </div>
+                <span className="cp6-chip">
+                  {plan.formalities.filter((_, i) => checkedSafety[`f-${i}`]).length}/{plan.formalities.length}
+                </span>
+                {openSafetySection === 'papers' ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
+              </button>
+              {openSafetySection === 'papers' && (
+                <div className="cp6-tl-body cp6-animate-in" style={{ paddingTop: 10 }}>
+                  {plan.formalities.map((rawF, i) => {
+                    const key = `f-${i}`;
+                    const f = rawF.includes('(undefined)')
+                      ? 'Carte d’identité valide + carte Vitale / attestation mutuelle.'
+                      : rawF;
+                    return (
+                      <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(checkedSafety[key])}
+                          onChange={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
+                        />
+                        <span style={{ textDecoration: checkedSafety[key] ? 'line-through' : 'none' }}>{f}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </article>
 
-            <div className="cp6-panel cp6-panel-warn">
-              <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--cp6-warn)' }}>
-                <ShieldCheck size={16} />
-                Sécurité & hors-ligne
-              </strong>
-              {plan.safetyNotes.map((s, i) => {
-                const key = `s-${i}`;
-                return (
-                  <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+            {/* Carte visuelle 3 : Sécurité & Hors-ligne */}
+            <article className="cp6-vis-card">
+              <button
+                type="button"
+                className="cp6-vis-head"
+                aria-expanded={openSafetySection === 'safety'}
+                onClick={() => setOpenSafetySection(openSafetySection === 'safety' ? null : 'safety')}
+              >
+                <span className="cp6-vis-ico" data-tone="warn">
+                  <ShieldCheck size={20} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ fontSize: 14, color: 'var(--cp6-brand)', display: 'block' }}>
+                    Sécurité & offline
+                  </strong>
+                  <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                    {plan.safetyNotes.length} vérifications terrain
+                  </span>
+                </div>
+                <span className="cp6-chip" data-tone="warn">
+                  {plan.safetyNotes.filter((_, i) => checkedSafety[`s-${i}`]).length}/{plan.safetyNotes.length}
+                </span>
+                {openSafetySection === 'safety' ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
+              </button>
+              {openSafetySection === 'safety' && (
+                <div className="cp6-tl-body cp6-animate-in" style={{ paddingTop: 10 }}>
+                  {plan.safetyNotes.map((s, i) => {
+                    const key = `s-${i}`;
+                    return (
+                      <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(checkedSafety[key])}
+                          onChange={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
+                        />
+                        <span style={{ textDecoration: checkedSafety[key] ? 'line-through' : 'none' }}>
+                          <Check size={12} style={{ display: 'inline', marginRight: 4 }} />
+                          {s}
+                        </span>
+                      </label>
+                    );
+                  })}
+                  <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                     <input
-                      type="checkbox"
-                      checked={Boolean(checkedSafety[key])}
-                      onChange={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
+                      className="cp6-inline-input"
+                      placeholder="Ajouter un rappel…"
+                      value={newSafetyNote}
+                      onChange={(e) => setNewSafetyNote(e.target.value)}
                     />
-                    <span style={{ textDecoration: checkedSafety[key] ? 'line-through' : 'none' }}>
-                      <Check size={12} style={{ display: 'inline', marginRight: 4 }} />
-                      {s}
-                    </span>
-                  </label>
-                );
-              })}
-              <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                <input
-                  className="cp6-inline-input"
-                  placeholder="Ajouter un rappel sécurité…"
-                  value={newSafetyNote}
-                  onChange={(e) => setNewSafetyNote(e.target.value)}
-                />
-                <button type="button" className="cp6-btn-ghost" style={{ minHeight: 36 }} onClick={addSafetyReminder}>
-                  <Plus size={14} />
-                </button>
-              </div>
-              <Link href="/explorer" className="cp6-btn-ghost" style={{ alignSelf: 'flex-start', minHeight: 36, textDecoration: 'none' }}>
-                Ouvrir la carte offline dans Explorer
-              </Link>
-            </div>
+                    <button type="button" className="cp6-btn-ghost" style={{ minHeight: 36 }} onClick={addSafetyReminder}>
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                  <Link href="/explorer" className="cp6-btn-ghost" style={{ alignSelf: 'flex-start', minHeight: 36, textDecoration: 'none' }}>
+                    Carte offline Explorer
+                  </Link>
+                </div>
+              )}
+            </article>
           </div>
         )}
       </section>

@@ -9,21 +9,38 @@ import {
 } from '@/components/map/engine/createMapStyle';
 import type { CompasV6Day } from '../types';
 
+interface MapLike {
+  remove: () => void;
+  resize: () => void;
+  flyTo: (opts: { center: [number, number]; zoom: number; duration: number }) => void;
+  fitBounds: (bounds: unknown, opts: { padding: number; maxZoom: number; duration: number }) => void;
+}
+
 /**
  * Carte interactive MapLibre GL pour Compas V6 :
- * utilise le style officiel LKDV (`createMapStyle`, 100 % compatible CSP & 0 €),
- * la physique fluide 120Hz (`applySmoothMapPhysics`), trace l'itinéraire jour par jour
- * et place les marqueurs numérotés J1..Jn.
+ * - Style officiel LKDV (`createMapStyle`, 100 % CSP-safe & 0 €)
+ * - Physique 120Hz (`applySmoothMapPhysics`)
+ * - Interconnexion bidirectionnelle : clic sur un marqueur J# → ouvre le jour dans le drawer ;
+ *   sélection d'un jour dans le drawer → flyTo animé + mise en valeur du marqueur sur la carte.
  */
 export function CompasMapView({
   days,
   expanded,
+  activeDay = null,
+  onSelectDay,
 }: {
   days: CompasV6Day[];
   expanded: boolean;
+  activeDay?: number | null;
+  onSelectDay?: (day: number) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<unknown>(null);
+  const mapRef = useRef<MapLike | null>(null);
+  const boundsRef = useRef<unknown>(null);
+  const pinsRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const onSelectDayRef = useRef(onSelectDay);
+  onSelectDayRef.current = onSelectDay;
+
   const [tileMode, setTileMode] = useState<AtlasTileMode>('topo');
 
   const coords = useMemo(
@@ -44,8 +61,10 @@ export function CompasMapView({
     if (!el || coords.length === 0) return;
 
     let cancelled = false;
-    let instance: { remove: () => void; resize: () => void } | null = null;
+    let instance: MapLike | null = null;
     let ro: ResizeObserver | null = null;
+    const pinMap = new Map<number, HTMLDivElement>();
+    pinsRef.current = pinMap;
 
     void import('maplibre-gl')
       .then((ml) => {
@@ -61,8 +80,8 @@ export function CompasMapView({
         });
 
         applySmoothMapPhysics(map);
-        instance = map;
-        mapRef.current = map;
+        instance = map as unknown as MapLike;
+        mapRef.current = instance;
 
         const paintOverlay = () => {
           if (cancelled) return;
@@ -83,7 +102,7 @@ export function CompasMapView({
               paint: {
                 'line-color': '#ffffff',
                 'line-width': 6,
-                'line-opacity': 0.85,
+                'line-opacity': 0.88,
               },
             });
             map.addLayer({
@@ -99,6 +118,7 @@ export function CompasMapView({
 
             const bounds = new maplibregl.LngLatBounds();
             for (const c of lineCoords) bounds.extend(c as [number, number]);
+            boundsRef.current = bounds;
             map.fitBounds(bounds, { padding: 52, maxZoom: 12, duration: 450 });
           }
 
@@ -107,7 +127,12 @@ export function CompasMapView({
             pin.textContent = `J${c.day}`;
             pin.title = c.title;
             pin.style.cssText =
-              'width:28px;height:28px;border-radius:9999px;background:#17402C;color:#ffffff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(23,64,44,0.35);border:2px solid #ffffff;cursor:pointer;';
+              'width:30px;height:30px;border-radius:9999px;background:#17402C;color:#ffffff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(23,64,44,0.35);border:2px solid #ffffff;cursor:pointer;transition:transform 220ms cubic-bezier(0.32,0.72,0,1),box-shadow 220ms ease,background 220ms ease;';
+            pin.addEventListener('click', (e) => {
+              e.stopPropagation();
+              onSelectDayRef.current?.(c.day);
+            });
+            pinMap.set(c.day, pin);
             new maplibregl.Marker({ element: pin }).setLngLat([c.lon, c.lat]).addTo(map);
           }
         };
@@ -136,13 +161,46 @@ export function CompasMapView({
       ro?.disconnect();
       instance?.remove();
       mapRef.current = null;
+      pinMap.clear();
     };
   }, [coords, coordsSignature, tileMode]);
 
+  // Synchronisation animée Drawer → Carte (flyTo + mise en valeur du pin actif)
   useEffect(() => {
-    const m = mapRef.current as { resize?: () => void } | null;
+    const map = mapRef.current;
+    pinsRef.current.forEach((pin, dayNum) => {
+      const isSelected = activeDay === dayNum;
+      pin.style.transform = isSelected ? 'scale(1.28)' : 'scale(1)';
+      pin.style.background = isSelected ? '#226148' : '#17402C';
+      pin.style.boxShadow = isSelected
+        ? '0 0 0 6px rgba(34, 97, 72, 0.28), 0 6px 16px rgba(23, 64, 44, 0.45)'
+        : '0 3px 10px rgba(23, 64, 44, 0.35)';
+      pin.style.zIndex = isSelected ? '10' : '1';
+    });
+
+    if (!map) return;
+    if (activeDay != null) {
+      const target = coords.find((c) => c.day === activeDay);
+      if (target) {
+        try {
+          map.flyTo({ center: [target.lon, target.lat], zoom: 12.2, duration: 650 });
+        } catch {
+          /* ignore */
+        }
+      }
+    } else if (boundsRef.current) {
+      try {
+        map.fitBounds(boundsRef.current, { padding: 52, maxZoom: 12, duration: 550 });
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [activeDay, coords]);
+
+  useEffect(() => {
+    const m = mapRef.current;
     if (m?.resize) {
-      const id = window.setTimeout(() => m.resize?.(), 340);
+      const id = window.setTimeout(() => m.resize(), 340);
       return () => window.clearTimeout(id);
     }
   }, [expanded]);

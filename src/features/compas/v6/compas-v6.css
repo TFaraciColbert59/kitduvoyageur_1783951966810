@@ -662,6 +662,99 @@
   font-size: 13px;
 }
 
+/* Animations fluides spring sur onglets et accordéons */
+@keyframes cp6FadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cp6-animate-in {
+  animation: cp6FadeSlide 220ms var(--cp6-spring) both;
+}
+
+/* Fiche Réservation style ticket Liquid Glass */
+.cp6-ticket-head {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 12px 13px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cp6-ticket-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--cp6-mint);
+  color: var(--cp6-brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.cp6-ticket-divider {
+  border-top: 1.5px dashed rgba(23, 64, 44, 0.16);
+  margin: 0 13px;
+}
+
+/* Tuiles visuelles compactes (Sécurité / Météo / Formalités) */
+.cp6-vis-card {
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid var(--cp6-border-subtle);
+  overflow: hidden;
+  transition: box-shadow 200ms var(--cp6-spring);
+}
+
+.cp6-vis-card:hover {
+  box-shadow: 0 6px 20px rgba(23, 64, 44, 0.08);
+}
+
+.cp6-vis-head {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cp6-vis-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: var(--cp6-mint);
+  color: var(--cp6-brand);
+}
+
+.cp6-vis-ico[data-tone='warn'] {
+  background: var(--cp6-warn-bg);
+  color: var(--cp6-warn);
+}
+
+.cp6-vis-ico[data-tone='info'] {
+  background: var(--cp6-info-bg);
+  color: var(--cp6-info);
+}
+
 .cp6-panel {
   padding: 14px;
   border-radius: 20px;

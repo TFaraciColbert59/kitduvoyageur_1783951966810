@@ -423,9 +423,21 @@ export async function POST(req: NextRequest) {
           detail: 'Calcul biomécanique Rust/WASM, barèmes pays et préparation du checkout…',
         });
 
-        const entryReq = countryCode ? entryRequirement(homeCountry, countryCode) : null;
-        const entryRequirementSummary = entryReq
-          ? `Entrée ${countryCode} (${entryReq.requirement}${entryReq.days ? ` · ${entryReq.days} j` : ''}) — vérifié sur la table officielle.`
+        const ENTRY_LABELS: Record<string, string> = {
+          libre_circulation: 'Libre circulation (carte d’identité ou passeport)',
+          sans_visa: 'Sans visa requis',
+          visa_arrivee: 'Visa à l’arrivée',
+          e_visa: 'e-Visa à demander en ligne',
+          autorisation: 'Autorisation électronique requise (ETA / ESTA)',
+          visa_a_demander: 'Visa ambassade requis avant le départ',
+          permis: 'Permis d’entrée spécifique requis',
+          interdit: 'Accès restreint — vérifier les consignes officielles',
+        };
+        const isAbroadEntry = Boolean(countryCode && countryCode.toUpperCase() !== homeCountry.toUpperCase());
+        const entryReq = isAbroadEntry && countryCode ? entryRequirement(homeCountry, countryCode) : null;
+        const entryKindLabel = entryReq && entryReq.kind !== 'non_confirme' ? ENTRY_LABELS[entryReq.kind] : null;
+        const entryRequirementSummary = entryKindLabel
+          ? `${entryKindLabel}${entryReq?.maxStayDays ? ` (jusqu’à ${entryReq.maxStayDays} j)` : ''} — vérifié`
           : null;
 
         const econ = assembleRealWorldEconomicsAndSafety({
