@@ -24,8 +24,8 @@ const ALLOWLISTED_CHECKOUT_HOSTS = [
 
 const checkoutSchema = z.object({
   tripId: z.string().uuid().optional().nullable(),
-  offerId: z.string().min(1).max(160),
-  providerReference: z.string().max(255).optional().nullable(),
+  offerId: z.string().min(1).max(4096),
+  providerReference: z.string().max(4096).optional().nullable(),
   externalUrl: z.string().max(1000).optional().nullable(),
   vertical: z.enum(['flight', 'car', 'activity', 'hotel', 'gear']),
   provider: z.string().min(1).max(80),

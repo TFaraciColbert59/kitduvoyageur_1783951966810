@@ -146,7 +146,7 @@ describe('nuiteeBookingProvider', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe('https://sandbox.liteapi.travel/v3.0/hotels/rates');
+    expect(url).toBe('https://api.liteapi.travel/v3.0/hotels/rates');
     expect(init?.method).toBe('POST');
     expect((init?.headers as Record<string, string>)['X-API-Key']).toBe('sand_key_123');
     expect(JSON.parse(String(init?.body))).toMatchObject({
@@ -155,7 +155,8 @@ describe('nuiteeBookingProvider', () => {
       guestNationality: 'FR',
       checkin: '2026-12-10',
       checkout: '2026-12-12',
-      cityName: 'Chamonix',
+      aiSearch: 'Chamonix',
+      includeHotelData: true,
       margin: 12,
       maxRatesPerHotel: 1,
       limit: 5,
@@ -225,7 +226,7 @@ describe('nuiteeBookingProvider', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe('https://sandbox.liteapi.travel/v3.0/rates/prebook');
+    expect(url).toBe('https://book.liteapi.travel/v3.0/rates/prebook');
     expect(JSON.parse(String(init?.body))).toEqual({
       offerId: 'off_abc_999',
       usePaymentSdk: true,
@@ -272,7 +273,7 @@ describe('nuiteeBookingProvider', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe('https://sandbox.liteapi.travel/v3.0/rates/book');
+    expect(url).toBe('https://book.liteapi.travel/v3.0/rates/book');
     expect(JSON.parse(String(init?.body))).toEqual({
       prebookId: 'pb_789',
       holder: {

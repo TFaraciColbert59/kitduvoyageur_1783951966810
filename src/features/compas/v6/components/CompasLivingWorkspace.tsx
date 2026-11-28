@@ -4,7 +4,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUp,
@@ -321,6 +321,8 @@ export function CompasLivingWorkspace({
     setNewSafetyNote('');
   };
 
+  const autoOffersFetchedKeyRef = useRef<string | null>(null);
+
   const handleRefreshLiveOffers = async () => {
     setOffersRefreshing(true);
     setOffersNotice(null);
@@ -365,6 +367,20 @@ export function CompasLivingWorkspace({
       setOffersRefreshing(false);
     }
   };
+
+  // Charge automatiquement les vraies offres MoR (Nuitée / RouteStack / Viator) à l'ouverture de l'onglet Résas
+  useEffect(() => {
+    if (tab !== 'logistique') return;
+    const key = `${plan.tripId ?? plan.destination}:${plan.startDate}:${plan.endDate}:${plan.partySize}`;
+    if (autoOffersFetchedKeyRef.current === key) return;
+    if (plan.bookings.some((b) => Boolean(b.providerReference))) {
+      autoOffersFetchedKeyRef.current = key;
+      return;
+    }
+    autoOffersFetchedKeyRef.current = key;
+    void handleRefreshLiveOffers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, plan.tripId, plan.destination, plan.startDate, plan.endDate, plan.partySize]);
 
   const handleVoiceDictate = () => {
     if (typeof window === 'undefined') return;

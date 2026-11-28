@@ -139,7 +139,7 @@ export async function startCheckout(
   const payload: BookingCreateInput = bookingCreateSchema.parse({
     vertical: candidate.vertical,
     provider: toStoredProvider(candidate.provider),
-    external_ref: candidate.providerReference ?? candidate.id,
+    external_ref: (candidate.providerReference ?? candidate.id).slice(0, 255),
     amount_eur: amountEur,
     currency,
     status: 'pending',

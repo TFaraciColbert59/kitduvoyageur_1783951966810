@@ -17,8 +17,8 @@ import type {
   CheckoutResult,
 } from './bookingProviderTypes';
 
-const DEFAULT_SANDBOX_BASE_URL = 'https://sandbox.liteapi.travel/v3.0';
-const DEFAULT_LIVE_BASE_URL = 'https://api.liteapi.travel/v3.0';
+const DEFAULT_API_BASE_URL = 'https://api.liteapi.travel/v3.0';
+const DEFAULT_BOOK_BASE_URL = 'https://book.liteapi.travel/v3.0';
 const DEFAULT_MARGIN_PCT = 12;
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_LIMIT = 5;
@@ -54,6 +54,7 @@ interface ResolvedNuiteeConfig {
   mode: BookingProviderMode;
   apiKey: string | null;
   baseUrl: string;
+  bookBaseUrl: string;
   marginPct: number;
   timeoutMs: number;
 }
@@ -86,12 +87,16 @@ function resolveNuiteeConfig(env: BookingProviderEnv): ResolvedNuiteeConfig {
   const marginPct = parseMarginPct(env.NUITEE_MARGIN_PCT);
   const timeoutMs = parseTimeoutMs(env.NUITEE_TIMEOUT_MS);
   const rawBaseUrl = trimmed(env.NUITEE_API_BASE_URL);
+  const rawBookBaseUrl = trimmed(env.NUITEE_BOOK_BASE_URL);
+  const baseUrl = (rawBaseUrl ?? DEFAULT_API_BASE_URL).replace(/\/+$/, '');
+  const bookBaseUrl = (rawBookBaseUrl ?? rawBaseUrl ?? DEFAULT_BOOK_BASE_URL).replace(/\/+$/, '');
 
   if (explicitMode !== null && !VALID_MODES.has(explicitMode)) {
     return {
       mode: 'disabled',
       apiKey: null,
-      baseUrl: (rawBaseUrl ?? DEFAULT_SANDBOX_BASE_URL).replace(/\/+$/, ''),
+      baseUrl,
+      bookBaseUrl,
       marginPct,
       timeoutMs,
     };
@@ -102,15 +107,12 @@ function resolveNuiteeConfig(env: BookingProviderEnv): ResolvedNuiteeConfig {
     ? trimmed(env.NUITEE_FULL_API_KEY)
     : trimmed(env.NUITEE_SANDBOX_API_KEY) ?? trimmed(env.NUITEE_API_KEY);
 
-  const baseUrl = (
-    rawBaseUrl ?? (wantsLive ? DEFAULT_LIVE_BASE_URL : DEFAULT_SANDBOX_BASE_URL)
-  ).replace(/\/+$/, '');
-
   if (!isUsableApiKey(apiKey)) {
     return {
       mode: 'disabled',
       apiKey: null,
       baseUrl,
+      bookBaseUrl,
       marginPct,
       timeoutMs,
     };
@@ -120,6 +122,7 @@ function resolveNuiteeConfig(env: BookingProviderEnv): ResolvedNuiteeConfig {
     mode: wantsLive ? 'live' : 'sandbox',
     apiKey,
     baseUrl,
+    bookBaseUrl,
     marginPct,
     timeoutMs,
   };
@@ -239,6 +242,19 @@ function normalizeHotelRates(
   limit: number
 ): BookingCandidate[] {
   const rows = Array.isArray(payload.data) ? payload.data : [];
+  const hotelMetaById = new Map<string, { name: string | null; address: string | null }>();
+  if (Array.isArray(payload.hotels)) {
+    for (const rawMeta of payload.hotels) {
+      const meta = asRecord(rawMeta);
+      const id = readString(meta?.id ?? meta?.hotelId);
+      if (id) {
+        hotelMetaById.set(id, {
+          name: readString(meta?.name ?? meta?.hotelName),
+          address: readString(meta?.address),
+        });
+      }
+    }
+  }
   const offers: BookingCandidate[] = [];
   const seen = new Set<string>();
 
@@ -247,8 +263,9 @@ function normalizeHotelRates(
     if (!hotel) continue;
 
     const hotelId = readString(hotel.hotelId ?? hotel.id);
-    const hotelName = readString(hotel.name ?? hotel.hotelName);
-    const address = readString(hotel.address);
+    const meta = hotelId ? hotelMetaById.get(hotelId) : undefined;
+    const hotelName = readString(hotel.name ?? hotel.hotelName) ?? meta?.name ?? null;
+    const address = readString(hotel.address) ?? meta?.address ?? null;
     const roomTypes = Array.isArray(hotel.roomTypes) ? hotel.roomTypes : [];
 
     for (const rawRoomType of roomTypes) {
@@ -347,7 +364,8 @@ export function createNuiteeBookingProvider(
           guestNationality: 'FR',
           checkin: validated.checkIn,
           checkout: validated.checkOut,
-          cityName: validated.destination,
+          aiSearch: validated.destination,
+          includeHotelData: true,
           margin: config.marginPct,
           maxRatesPerHotel: 1,
           limit,
@@ -395,7 +413,7 @@ export function createNuiteeBookingProvider(
 
       const responseJson = await postNuiteeJson(
         fetchImpl,
-        `${config.baseUrl}/rates/prebook`,
+        `${config.bookBaseUrl}/rates/prebook`,
         config.apiKey,
         {
           offerId,
@@ -462,7 +480,7 @@ export async function confirmNuiteeBooking(
 
   const responseJson = await postNuiteeJson(
     fetchImpl,
-    `${config.baseUrl}/rates/book`,
+    `${config.bookBaseUrl}/rates/book`,
     config.apiKey,
     {
       prebookId: args.prebookId,
