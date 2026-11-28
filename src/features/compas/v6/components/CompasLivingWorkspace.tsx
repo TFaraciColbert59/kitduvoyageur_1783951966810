@@ -49,6 +49,10 @@ import type {
   CompasV6Plan,
   FusionKitItem,
 } from '../types';
+import {
+  CompasInAppCheckoutSheet,
+  type CompasInAppCheckoutSession,
+} from './CompasInAppCheckoutSheet';
 
 const CompasMapView = dynamic(
   () => import('./CompasMapView').then((m) => m.CompasMapView),
@@ -121,7 +125,10 @@ export function CompasLivingWorkspace({
   const [mapExpanded, setMapExpanded] = useState(false);
   const [followUp, setFollowUp] = useState('');
   const [listening, setListening] = useState(false);
-  const [offersBusy, setOffersBusy] = useState(false);
+  const [offersRefreshing, setOffersRefreshing] = useState(false);
+  const [offersNotice, setOffersNotice] = useState<string | null>(null);
+  const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
+  const [bookedRefs, setBookedRefs] = useState<Record<string, string>>({});
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [checkoutFeedback, setCheckoutFeedback] = useState<{
     message: string;
@@ -315,7 +322,8 @@ export function CompasLivingWorkspace({
   };
 
   const handleRefreshLiveOffers = async () => {
-    setOffersBusy(true);
+    setOffersRefreshing(true);
+    setOffersNotice(null);
     setCheckoutFeedback(null);
     try {
       const res = await fetch('/api/compas/offers', {
@@ -327,6 +335,7 @@ export function CompasLivingWorkspace({
           startDate: plan.startDate,
           endDate: plan.endDate,
           partySize: plan.partySize,
+          carFree: plan.carFree,
         }),
       });
       const json = (await res.json()) as {
@@ -335,19 +344,25 @@ export function CompasLivingWorkspace({
         mode?: string;
       };
       if (res.ok && json.offers && json.offers.length > 0) {
-        onPlanChange({ ...plan, bookings: [...json.offers, ...plan.bookings.slice(0, 2)] });
-        setCheckoutFeedback({
-          message: `${json.offers.length} offre(s) en direct actualisée(s) (${json.mode}).`,
-        });
+        const liveVerticals = new Set(json.offers.map((o) => o.vertical));
+        const liveIds = new Set(json.offers.map((o) => o.id));
+        const keptExisting = plan.bookings.filter(
+          (b) => !liveVerticals.has(b.vertical) && !liveIds.has(b.id)
+        );
+        const merged = [...json.offers, ...keptExisting];
+        onPlanChange({ ...plan, bookings: merged });
+        setOffersNotice(
+          `${json.offers.length} offre(s) en direct actualisée(s)${json.mode ? ` (${json.mode})` : ''}.`
+        );
       } else {
-        setCheckoutFeedback({
-          message: 'Tarifs estimés à jour (aucune offre partenaire supplémentaire sur ces dates).',
-        });
+        setOffersNotice(
+          'Tarifs estimés à jour (aucune offre partenaire supplémentaire sur ces dates).'
+        );
       }
     } catch {
-      setCheckoutFeedback({ message: 'Impossible de joindre les partenaires pour le moment.', isError: true });
+      setOffersNotice('Impossible de joindre les partenaires pour le moment.');
     } finally {
-      setOffersBusy(false);
+      setOffersRefreshing(false);
     }
   };
 
@@ -376,6 +391,8 @@ export function CompasLivingWorkspace({
     offerId: string;
     vertical: CompasV6BookingOffer['vertical'];
     provider: string;
+    providerReference?: string | null;
+    externalUrl?: string | null;
     title: string;
     amountEur: number;
     currency?: string;
@@ -390,6 +407,8 @@ export function CompasLivingWorkspace({
         body: JSON.stringify({
           tripId: plan.tripId,
           offerId: offer.offerId,
+          providerReference: offer.providerReference ?? null,
+          externalUrl: offer.externalUrl ?? null,
           vertical: offer.vertical,
           provider: offer.provider,
           title: offer.title,
@@ -400,7 +419,11 @@ export function CompasLivingWorkspace({
       });
       const json = (await res.json()) as {
         success?: boolean;
-        checkoutUrl?: string;
+        checkoutChannel?: 'nuitee_sdk' | 'in_app_sheet' | 'lkdv_shop';
+        checkoutUrl?: string | null;
+        paymentSdk?: CompasInAppCheckoutSession['paymentSdk'];
+        provider?: string;
+        morLabel?: string;
         message?: string;
         error?: string;
       };
@@ -408,6 +431,22 @@ export function CompasLivingWorkspace({
         setCheckoutFeedback({
           message: json.error ?? 'Impossible de lancer le checkout pour le moment.',
           isError: true,
+        });
+      } else if (
+        json.checkoutChannel === 'nuitee_sdk' ||
+        json.checkoutChannel === 'in_app_sheet'
+      ) {
+        setCheckoutFeedback(null);
+        setActiveCheckoutSession({
+          offerId: offer.offerId,
+          title: offer.title,
+          amountEur: offer.amountEur,
+          currency: offer.currency ?? 'EUR',
+          provider: json.provider ?? offer.provider,
+          morLabel: json.morLabel ?? offer.provider,
+          checkoutChannel: json.checkoutChannel,
+          checkoutUrl: json.checkoutUrl ?? null,
+          paymentSdk: json.paymentSdk ?? null,
         });
       } else {
         setCheckoutFeedback({
@@ -1052,16 +1091,16 @@ export function CompasLivingWorkspace({
         {/* VOLET 5 : RÉSAS EN TIMELINE + FICHES RÉSERVATION INTERCONNECTÉES CARTE */}
         {tab === 'logistique' && (
           <div className="cp6-list cp6-animate-in">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="cp6-btn-ghost"
                 style={{ minHeight: 36, fontSize: 12 }}
-                disabled={offersBusy}
+                disabled={offersRefreshing}
                 onClick={() => void handleRefreshLiveOffers()}
               >
-                <RefreshCw size={13} className={offersBusy ? 'animate-spin' : undefined} />
-                {offersBusy ? 'Recherche live…' : 'Prix en direct'}
+                <RefreshCw size={13} className={offersRefreshing ? 'animate-spin' : undefined} />
+                {offersRefreshing ? 'Actualisation…' : 'Actualiser les offres en direct'}
               </button>
               <Link
                 href="/kit-studio"
@@ -1071,9 +1110,15 @@ export function CompasLivingWorkspace({
                 Sac 3D Kit Studio
               </Link>
             </div>
+            {offersNotice && (
+              <div className="cp6-panel cp6-panel-good" role="status">
+                <span style={{ fontSize: 12, fontWeight: 600 }}>{offersNotice}</span>
+              </div>
+            )}
             <div className="cp6-timeline">
               {plan.bookings.map((b, idx) => {
                 const isOpen = expandedBookingId === b.id;
+                const bookedRef = bookedRefs[b.id];
                 const TicketIcon =
                   b.vertical === 'flight'
                     ? Plane
@@ -1104,9 +1149,14 @@ export function CompasLivingWorkspace({
                           {b.title}
                         </strong>
                         <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
-                          {b.date ?? plan.startDate} · {b.provider}
+                          {b.date ?? plan.startDate} · {b.morLabel ?? b.provider}
                         </span>
                       </div>
+                      {bookedRef && (
+                        <span className="cp6-chip" data-tone="good">
+                          Réservé
+                        </span>
+                      )}
                       <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', whiteSpace: 'nowrap' }}>
                         {b.amountEur} €
                       </strong>
@@ -1129,27 +1179,38 @@ export function CompasLivingWorkspace({
                               onChange={(e) => updateBookingAmount(b.id, Number(e.target.value) || 1)}
                             />
                           </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                            <span className="cp6-chip">Paiement intégré LKDV</span>
-                            <button
-                              type="button"
-                              className="cp6-btn-primary"
-                              style={{ minHeight: 38, padding: '0 14px', fontSize: 13 }}
-                              disabled={checkoutBusyId === b.id}
-                              onClick={() =>
-                                void handleIntegratedCheckout({
-                                  offerId: b.id,
-                                  vertical: b.vertical,
-                                  provider: b.provider,
-                                  title: b.title,
-                                  amountEur: b.amountEur,
-                                  currency: b.currency,
-                                })
-                              }
-                            >
-                              <CreditCard size={14} />
-                              {checkoutBusyId === b.id ? 'Ajout…' : 'Réserver & payer'}
-                            </button>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <span className="cp6-chip">
+                              Paiement sécurisé · {b.morLabel ?? b.provider}
+                            </span>
+                            {bookedRef ? (
+                              <span className="cp6-chip" data-tone="good">
+                                <Check size={13} aria-hidden="true" />
+                                {bookedRef === 'Confirmé' ? 'Réservé' : `Réservé · ${bookedRef}`}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="cp6-btn-primary"
+                                style={{ minHeight: 38, padding: '0 14px', fontSize: 13 }}
+                                disabled={checkoutBusyId === b.id}
+                                onClick={() =>
+                                  void handleIntegratedCheckout({
+                                    offerId: b.id,
+                                    vertical: b.vertical,
+                                    provider: b.provider,
+                                    providerReference: b.providerReference ?? null,
+                                    externalUrl: b.externalUrl ?? null,
+                                    title: b.title,
+                                    amountEur: b.amountEur,
+                                    currency: b.currency,
+                                  })
+                                }
+                              >
+                                <CreditCard size={14} />
+                                {checkoutBusyId === b.id ? 'Ouverture…' : 'Réserver & payer'}
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1347,6 +1408,22 @@ export function CompasLivingWorkspace({
           <ArrowUp size={17} />
         </button>
       </form>
+      {activeCheckoutSession && (
+        <CompasInAppCheckoutSheet
+          key={activeCheckoutSession.offerId}
+          session={activeCheckoutSession}
+          onClose={() => setActiveCheckoutSession(null)}
+          onBooked={(offerId, confirmationRef) => {
+            setBookedRefs((prev) => ({
+              ...prev,
+              [offerId]: confirmationRef ?? 'Confirmé',
+            }));
+            if (activeCheckoutSession.checkoutChannel === 'in_app_sheet') {
+              setActiveCheckoutSession(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
