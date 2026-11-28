@@ -1,0 +1,747 @@
+/* ==========================================================================
+ * Compas V6 — 100 % Bible Design LKDV (Mode Clair Liquid Glass, Palette Verte)
+ * Zéro noir pur · Zéro croix redondante · Verres g1/g2/g3/gc · Mobile & Desktop
+ * ========================================================================== */
+
+.cp6-root {
+  --cp6-canvas: var(--bg-body, #fbfaf6);
+  --cp6-page: #f5f2ec;
+  --cp6-mint: #ebf2ec;
+  --cp6-grouped: #f0f5ee;
+  --cp6-ink: #172b24;
+  --cp6-ink2: #56665d;
+  --cp6-ink3: #46584d;
+  --cp6-brand: #17402c;
+  --cp6-action: #226148;
+  --cp6-action-hover: #1b4f3a;
+  --cp6-sage: #5b7f55;
+  --cp6-subtle: #d3ebd9;
+  --cp6-good: #3d6038;
+  --cp6-good-bg: #eaf3e9;
+  --cp6-warn: #8f671e;
+  --cp6-warn-bg: #fbf1dc;
+  --cp6-bad: #85261e;
+  --cp6-bad-bg: #f5ddd9;
+  --cp6-info: #2c4c5e;
+  --cp6-info-bg: #dde7ee;
+  --cp6-border: rgba(23, 43, 36, 0.12);
+  --cp6-border-subtle: rgba(23, 43, 36, 0.07);
+  --cp6-g1: rgba(255, 255, 255, 0.68);
+  --cp6-g2: rgba(255, 255, 255, 0.86);
+  --cp6-g3: rgba(235, 242, 236, 0.9);
+  --cp6-gc: rgba(255, 255, 255, 0.78);
+  --cp6-shadow: 0 10px 32px rgba(23, 64, 44, 0.11);
+  --cp6-shadow-lg: 0 18px 48px rgba(23, 64, 44, 0.16);
+  --cp6-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --cp6-nav-clear: calc(max(var(--bottom-nav-height, 68px), env(safe-area-inset-bottom, 0px)) + 24px);
+
+  position: relative;
+  min-height: 100dvh;
+  color: var(--cp6-ink);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.cp6-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 15% 0%, rgba(211, 235, 217, 0.55), transparent 55%),
+    radial-gradient(90% 70% at 90% 10%, rgba(235, 242, 236, 0.75), transparent 60%),
+    linear-gradient(180deg, var(--cp6-canvas) 0%, var(--cp6-page) 100%);
+}
+
+/* Surfaces Liquid Glass */
+.cp6-glass-card {
+  background: var(--cp6-g2);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 0.5px var(--cp6-border),
+    var(--cp6-shadow);
+}
+
+.cp6-glass-capsule {
+  background: var(--cp6-gc);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 0 0 0.5px var(--cp6-border),
+    0 6px 20px rgba(23, 64, 44, 0.09);
+}
+
+/* ---------- ÉTAT 1 : ACCUEIL COPILOTE (FAÇON CHATGPT + RECOS) ---------- */
+.cp6-welcome {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top, 16px)) 16px calc(var(--cp6-nav-clear) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100dvh;
+  justify-content: center;
+}
+
+.cp6-welcome-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cp6-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cp6-brand);
+}
+
+.cp6-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cp6-hero h1 {
+  margin: 0;
+  font-size: clamp(26px, 4.5vw, 36px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--cp6-brand);
+}
+
+.cp6-hero p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--cp6-ink2);
+  max-width: 58ch;
+}
+
+/* Recommandations personnalisées au-dessus de l'invite */
+.cp6-recs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .cp6-recs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cp6-rec-card {
+  text-align: left;
+  padding: 16px;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 200ms var(--cp6-spring), box-shadow 200ms var(--cp6-spring);
+}
+
+.cp6-rec-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 0 0 0.5px rgba(23, 64, 44, 0.22),
+    var(--cp6-shadow-lg);
+}
+
+.cp6-rec-card:active {
+  transform: scale(0.985);
+}
+
+.cp6-rec-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cp6-rec-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--cp6-mint);
+  color: var(--cp6-brand);
+}
+
+.cp6-rec-budget {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp6-ink2);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp6-rec-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cp6-ink);
+}
+
+.cp6-rec-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--cp6-ink2);
+}
+
+/* Invite Copilote façon ChatGPT */
+.cp6-composer {
+  padding: 14px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 0 0 1px rgba(23, 64, 44, 0.14),
+    var(--cp6-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cp6-composer textarea {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--cp6-ink);
+  min-height: 54px;
+  max-height: 180px;
+}
+
+.cp6-composer textarea::placeholder {
+  color: rgba(23, 43, 36, 0.48);
+}
+
+.cp6-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cp6-composer-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cp6-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--cp6-border);
+  background: var(--cp6-grouped);
+  color: var(--cp6-brand);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 180ms ease, transform 160ms var(--cp6-spring);
+}
+
+.cp6-btn-ghost:hover {
+  background: var(--cp6-subtle);
+}
+
+.cp6-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--cp6-action);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 180ms ease, transform 160ms var(--cp6-spring), opacity 180ms ease;
+}
+
+.cp6-btn-primary:hover:not(:disabled) {
+  background: var(--cp6-action-hover);
+}
+
+.cp6-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cp6-badge-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: var(--cp6-brand);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ---------- ÉTAT 2 : STREAMING LIVE ---------- */
+.cp6-stream-wrap {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 40px 16px calc(var(--cp6-nav-clear) + 24px);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+
+.cp6-stream-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cp6-stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cp6-stage-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--cp6-grouped);
+  font-size: 14px;
+}
+
+.cp6-stage-row[data-state='active'] {
+  background: var(--cp6-subtle);
+  color: var(--cp6-brand);
+  font-weight: 600;
+}
+
+.cp6-stage-row[data-state='done'] {
+  background: var(--cp6-good-bg);
+  color: var(--cp6-good);
+}
+
+/* ---------- ÉTAT 3 : DOSSIER VIVANT (COCKPIT SPATIAL) ---------- */
+.cp6-workspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--cp6-nav-clear) + 78px);
+}
+
+.cp6-map-band {
+  position: relative;
+  width: 100%;
+  height: 34dvh;
+  min-height: 230px;
+  max-height: 380px;
+  overflow: hidden;
+  transition: height 320ms var(--cp6-spring);
+}
+
+.cp6-map-band[data-expanded='true'] {
+  height: 62dvh;
+  max-height: 680px;
+}
+
+.cp6-map-overlay-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 12px));
+  left: 12px;
+  right: 12px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.cp6-map-overlay-top > * {
+  pointer-events: auto;
+}
+
+/* Drawer principal (Bible Design : grabber centré, zéro ×, CapsuleTabs 56px haut, lentilles bas-droite) */
+.cp6-sheet-main {
+  position: relative;
+  margin: -22px auto 0;
+  width: min(860px, calc(100% - 16px));
+  z-index: 14;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(251, 250, 246, 0.94) 100%);
+  -webkit-backdrop-filter: blur(36px) saturate(140%);
+  backdrop-filter: blur(36px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 0.5px rgba(23, 64, 44, 0.12),
+    var(--cp6-shadow-lg);
+  padding: 10px 14px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cp6-grabber {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 6px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cp6-grabber span {
+  width: 38px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(23, 43, 36, 0.22);
+}
+
+/* CapsuleTabs 56px en haut */
+.cp6-topnav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  height: 56px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--cp6-grouped);
+  box-shadow: inset 0 0 0 0.5px var(--cp6-border);
+}
+
+.cp6-tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--cp6-ink2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 200ms var(--cp6-spring), color 180ms ease;
+}
+
+.cp6-tab-btn[aria-selected='true'] {
+  background: #ffffff;
+  color: var(--cp6-brand);
+  box-shadow: 0 2px 8px rgba(23, 64, 44, 0.12);
+}
+
+/* Sous-volets icônes bas-droite (règle immuable Bible Design) */
+.cp6-bottom-right-lenses {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--cp6-gc);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 0.5px var(--cp6-border),
+    0 6px 18px rgba(23, 64, 44, 0.12);
+}
+
+.cp6-lens-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--cp6-ink2);
+  cursor: pointer;
+}
+
+.cp6-lens-btn[aria-pressed='true'] {
+  background: var(--cp6-brand);
+  color: #ffffff;
+}
+
+/* Cartes internes, KPIs, Alertes fusionnelles */
+.cp6-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 540px) {
+  .cp6-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cp6-kpi {
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--cp6-grouped);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cp6-kpi strong {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cp6-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp6-kpi span {
+  font-size: 12px;
+  color: var(--cp6-ink2);
+}
+
+.cp6-panel {
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--cp6-grouped);
+  border: 1px solid var(--cp6-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cp6-panel-warn {
+  background: var(--cp6-warn-bg);
+  border-color: rgba(143, 103, 30, 0.28);
+}
+
+.cp6-panel-good {
+  background: var(--cp6-good-bg);
+  border-color: rgba(61, 96, 56, 0.25);
+}
+
+.cp6-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cp6-item-row {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid var(--cp6-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cp6-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cp6-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--cp6-mint);
+  color: var(--cp6-brand);
+}
+
+.cp6-chip[data-tone='warn'] {
+  background: var(--cp6-warn-bg);
+  color: var(--cp6-warn);
+}
+
+.cp6-chip[data-tone='bad'] {
+  background: var(--cp6-bad-bg);
+  color: var(--cp6-bad);
+}
+
+.cp6-chip[data-tone='good'] {
+  background: var(--cp6-good-bg);
+  color: var(--cp6-good);
+}
+
+/* Offre sociale abonné dans le sac */
+.cp6-social-offer {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--cp6-mint);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Barre Copilote flottante en bas du Dossier Vivant */
+.cp6-copilot-dock {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(max(var(--bottom-nav-height, 64px), env(safe-area-inset-bottom, 0px)) + 12px);
+  width: min(760px, calc(100% - 24px));
+  z-index: 40;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp6-copilot-dock input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 10px 8px;
+  font-size: 14px;
+  color: var(--cp6-ink);
+}
+
+.cp6-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cp6-grouped);
+  color: var(--cp6-brand);
+  cursor: pointer;
+  flex: none;
+}
+
+.cp6-icon-btn[data-primary='true'] {
+  background: var(--cp6-action);
+  color: #ffffff;
+}
+
+/* ---------- DRAWER RÉGLAGES EN DUR (SANS CROIX ×, GRABBER CENTRÉ) ---------- */
+.cp6-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: rgba(23, 43, 36, 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.cp6-drawer-panel {
+  width: min(560px, 100%);
+  max-height: 88dvh;
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(251, 250, 246, 0.96) 100%);
+  -webkit-backdrop-filter: blur(36px) saturate(140%);
+  backdrop-filter: blur(36px) saturate(140%);
+  box-shadow: 0 -12px 40px rgba(23, 64, 44, 0.18);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cp6-drawer-body {
+  padding: 8px 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cp6-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .cp6-field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cp6-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cp6-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp6-ink2);
+}
+
+.cp6-field input,
+.cp6-field select {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--cp6-border);
+  background: #ffffff;
+  color: var(--cp6-ink);
+  font-size: 14px;
+}
+
+.cp6-drawer-footer {
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--cp6-border-subtle);
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}

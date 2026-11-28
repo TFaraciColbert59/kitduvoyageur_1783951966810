@@ -3,9 +3,8 @@
 _Dernière mise à jour : 2026-11-28_
 
 ## Focus Actuel
-- **Hub 2100 (`/hub`)** refondu, modularisé et validé en live (`390×844` + `1440×900`, 0 erreur, 81/81 tests Hub PASS) : Command Bar Liquid Glass + Readiness Ring SVG (`cockpitReadiness.ts`), Bento Spatial, Drawer unifié Bible Design (Capsule 8 volets haut + sous-volets icônes bas-droite + zéro `×`), bridge social in-place lazy (`HubSocialBridge`), fallback météo MET Norway, et dock desktop Liquid Glass centré.
-- **Environnement `~/LKDV/`** + **BillyBoy** + **Wiki IA** + **Bible Design 5 volets** + **README Investisseur** synchronisés sur `origin/main`.
-- **Prochaine étape prévue** : Construction de la bibliothèque de skills & patterns dans `~/LKDV/library/` ou prochain pivot produit.
+- **Compas V6 (`/compas`)** refondu de bout en bout (Copilote façon ChatGPT + Dossier Vivant 100 % Bible Design Liquid Glass) : recommandations personnalisées au-dessus de l'invite, drawer Réglages en dur sans `×`, pipeline SSE temps réel `POST /api/compas/generate` (remplace `after()` + polling 5 min), relais IA NVIDIA → OpenRouter `:free` → déterministe, moteur fusionnel usure/entretien/péremption + offres abonnés/clubs (prêt/location/vente avec lien Messagerie), noyau biomécanique **Rust/WASM** (`lkdv-route-core`), réservation & paiement intégrés `POST /api/compas/checkout`, auth stricte obligatoire, et purge anti-dette de `v5/` + `LegacyCompasClient`.
+- **Hub 2100 (`/hub`)** validé en live (`390×844` + `1440×900`, 81/81 tests PASS).
 
 ## Tâches en Pause (Reprise Rapide après Pivot)
 - **Explorer v2** (en pause volontaire) : 6 onglets + Studio Analyse Avancée 6 volets + Handoff universel livrés & vérifiés. Améliorations naturelles futures : ouvrir `*FormV2` / `PostSharePanel` **en drawer sur place** depuis `ExplorerSummarySheet`, et mapper `'rando'` sans `variantId` dans `resolveActivityProfile`.
