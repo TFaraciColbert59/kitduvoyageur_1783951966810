@@ -199,10 +199,10 @@ export function HardSettingsDrawer({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        <div className="cp6-drawer-panel">
+        <div className="cp6-drawer-panel lkdv-club-carnet-drawer lkdv-carnet-drawer">
           <button
             type="button"
-            className="cp6-grabber"
+            className="lkdv-mgrab"
             aria-label="Fermer les réglages"
             onClick={onClose}
             onPointerDown={(e) => {
@@ -218,7 +218,7 @@ export function HardSettingsDrawer({
               dragStartY.current = null;
             }}
           >
-            <span />
+            <span aria-hidden="true" />
           </button>
 
           <div className="cp6-drawer-body">
@@ -226,7 +226,7 @@ export function HardSettingsDrawer({
               <h2 className="cp6-drawer-title">Réglages</h2>
               <button
                 type="button"
-                className="cp6-btn-ghost"
+                className="cp6-btn-ghost lkdv-carnet-btn-soft"
                 style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }}
                 onClick={onReset}
               >
@@ -398,7 +398,7 @@ export function HardSettingsDrawer({
           <div className="cp6-drawer-footer cp6-drawer-footer-sticky">
             <button
               type="button"
-              className="cp6-btn-primary"
+              className="cp6-btn-primary lkdv-carnet-btn-primary"
               style={{ width: '100%' }}
               onClick={onClose}
             >

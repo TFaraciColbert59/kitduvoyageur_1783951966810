@@ -250,7 +250,7 @@ export function CompasInAppCheckoutSheet({
         }}
       >
       <div
-        className="cp6-checkout-sheet"
+        className="cp6-checkout-sheet lkdv-club-carnet-drawer lkdv-carnet-drawer"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -258,7 +258,7 @@ export function CompasInAppCheckoutSheet({
         {/* Poignée centrale Bible Design — zéro croix × */}
         <button
           type="button"
-          className="cp6-sheet-handle"
+          className="lkdv-mgrab cp6-sheet-handle"
           aria-label="Fermer le paiement"
           onClick={onClose}
         >
@@ -317,7 +317,7 @@ export function CompasInAppCheckoutSheet({
                   href={safeCheckoutUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="cp6-btn-ghost"
+                  className="cp6-btn-ghost lkdv-carnet-btn-soft"
                   style={{ textDecoration: 'none' }}
                 >
                   <ExternalLink size={14} aria-hidden="true" />
@@ -326,7 +326,7 @@ export function CompasInAppCheckoutSheet({
               )}
               <button
                 type="button"
-                className="cp6-btn-primary"
+                className="cp6-btn-primary lkdv-carnet-btn-primary"
                 onClick={() => onBooked(session.offerId)}
               >
                 <CheckCircle2 size={15} aria-hidden="true" />
@@ -352,7 +352,7 @@ export function CompasInAppCheckoutSheet({
                   <span>{confirmedRef}</span>
                   <button
                     type="button"
-                    className="cp6-btn-ghost"
+                    className="cp6-btn-ghost lkdv-carnet-btn-soft"
                     onClick={() => {
                       void navigator.clipboard?.writeText(confirmedRef);
                       setCopiedCode(true);
@@ -378,7 +378,7 @@ export function CompasInAppCheckoutSheet({
                 <div className="cp6-boarding-actions">
                   <button
                     type="button"
-                    className="cp6-btn-primary"
+                    className="cp6-btn-primary lkdv-carnet-btn-primary"
                     onClick={onClose}
                   >
                     Retour au voyage
@@ -469,7 +469,7 @@ export function CompasInAppCheckoutSheet({
                   </span>
                   <button
                     type="submit"
-                    className="cp6-btn-primary"
+                    className="cp6-btn-primary lkdv-carnet-btn-primary"
                     disabled={submitting}
                   >
                     <Lock size={14} aria-hidden="true" />

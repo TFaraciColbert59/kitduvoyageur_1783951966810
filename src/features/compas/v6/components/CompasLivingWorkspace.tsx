@@ -29,7 +29,6 @@ import {
   Mic,
   Minimize2,
   Minus,
-  MoreHorizontal,
   Mountain,
   Pencil,
   Plane,
@@ -52,9 +51,13 @@ import {
   WifiOff,
   Wind,
 } from 'lucide-react';
+import { DRAWER_V2_CSS, SlotShell, type SlotLens } from '@/components/compte/drawer/SlotShell';
 import { CapsuleTabs } from '@/components/ui/CapsuleTabs';
 import { resolveGearProductImage } from '@/components/clubs/drawer/ClubGearProductCard';
 import { WearBar } from '@/features/community/create/kit/WearBar';
+import '@/styles/carnet-v2.css';
+import '@/components/clubs/drawer/club-drawers-v2.css';
+import '@/styles/explorer-glass.css';
 import type {
   CompasV6BookingOffer,
   CompasV6BudgetLine,
@@ -96,6 +99,24 @@ const TAB_ITEMS = [
   { id: 'logistique', label: 'Résas', icon: <Ticket size={19} /> },
   { id: 'securite', label: 'Sécurité', icon: <ShieldCheck size={19} /> },
 ] as const;
+
+const SAC_LENSES: SlotLens[] = [
+  { id: 'all', label: 'Tout', icon: <Backpack size={15} /> },
+  { id: 'alerts', label: 'Alertes', icon: <AlertTriangle size={15} /> },
+  { id: 'todo', label: 'À faire', icon: <ListChecks size={15} /> },
+];
+
+const BUDGET_LENSES: SlotLens[] = [
+  { id: 'lines', label: 'Postes', icon: <Wallet size={15} /> },
+  { id: 'timeline', label: 'Timeline', icon: <Clock size={15} /> },
+];
+
+const RESA_LENSES: SlotLens[] = [
+  { id: 'all', label: 'Tous', icon: <Ticket size={15} /> },
+  { id: 'hotel', label: 'Hôtels', icon: <BedDouble size={15} /> },
+  { id: 'flight', label: 'Transports', icon: <Plane size={15} /> },
+  { id: 'activity', label: 'Activités', icon: <Compass size={15} /> },
+];
 
 const COVER_POOL = [
   '/assets/images/club-alpin.jpg',
@@ -782,8 +803,44 @@ export function CompasLivingWorkspace({
   const papersChecked = plan.formalities.filter((_, i) => checkedSafety[`f-${i}`]).length;
   const safetyChecked = plan.safetyNotes.filter((_, i) => checkedSafety[`s-${i}`]).length;
 
+  const activeTabLabel = TAB_ITEMS.find((t) => t.id === tab)?.label ?? 'Compas';
+  const activeLenses: SlotLens[] =
+    tab === 'sac'
+      ? SAC_LENSES
+      : tab === 'budget'
+        ? BUDGET_LENSES
+        : tab === 'logistique'
+          ? RESA_LENSES
+          : [{ id: 'main', label: activeTabLabel }];
+
+  const activeLensIndex =
+    tab === 'sac'
+      ? Math.max(0, SAC_LENSES.findIndex((l) => l.id === sacLens))
+      : tab === 'budget'
+        ? Math.max(0, BUDGET_LENSES.findIndex((l) => l.id === budgetLens))
+        : tab === 'logistique'
+          ? Math.max(0, RESA_LENSES.findIndex((l) => l.id === resaLens))
+          : 0;
+
+  const handleLensChange = (index: number) => {
+    triggerHaptic(8);
+    if (tab === 'sac') {
+      const next = SAC_LENSES[index]?.id;
+      if (next === 'all' || next === 'alerts' || next === 'todo') setSacLens(next);
+    } else if (tab === 'budget') {
+      const next = BUDGET_LENSES[index]?.id;
+      if (next === 'lines' || next === 'timeline') setBudgetLens(next);
+    } else if (tab === 'logistique') {
+      const next = RESA_LENSES[index]?.id;
+      if (next === 'all' || next === 'hotel' || next === 'flight' || next === 'activity') {
+        setResaLens(next);
+      }
+    }
+  };
+
   return (
     <div className="cp6-workspace">
+      <style dangerouslySetInnerHTML={{ __html: DRAWER_V2_CSS }} />
       {/* Toast Liquid Glass flottant (zéro saut de layout, dismiss au tap) */}
       {statusToast && (
         <div
@@ -829,10 +886,10 @@ export function CompasLivingWorkspace({
             if (sheetDetent === 'peek') stepDetent('half');
           }}
         />
-        <div className="cp6-map-overlay-top">
+        <div className="xp20-top-chrome cp6-map-overlay-top">
           <button
             type="button"
-            className="cp6-brand-pill cp6-glass-capsule"
+            className="xp20-loc-pill cp6-brand-pill"
             style={{ cursor: 'pointer' }}
             onClick={onOpenTrips}
             aria-label="Changer de voyage"
@@ -843,7 +900,7 @@ export function CompasLivingWorkspace({
             {saveState === 'offline' && <small style={{ color: 'var(--cp6-warn)' }}>· Offline</small>}
             <ChevronDown size={14} />
           </button>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="cp6-top-actions">
             {canUndo && onUndo && (
               <button
                 type="button"
@@ -898,38 +955,64 @@ export function CompasLivingWorkspace({
         </div>
       </div>
 
-      {/* Drawer Principal Bible Design : Contenu plein cadre qui défile SOUS l'encoche & CapsuleTabs Liquid Glass */}
+      {/* Drawer Principal Bible Design : vrai moteur partagé SlotShell + lkdv-club-carnet-drawer */}
       <section
-        className="cp6-sheet-main"
+        className="cp6-sheet-main lkdv-club-carnet-drawer lkdv-carnet-drawer"
         data-detent={sheetDetent}
         aria-label={`Dossier voyage ${plan.title}`}
       >
-        <div className="cp6-sheet-chrome-top">
-          <button
-            type="button"
-            className="cp6-grabber"
-            aria-label="Ajuster la hauteur du panneau"
-            onPointerDown={handleGrabberPointerDown}
-            onPointerUp={handleGrabberPointerUp}
-            onClick={handleGrabberClick}
-          >
-            <span />
-          </button>
+        <button
+          type="button"
+          className="lkdv-mgrab"
+          aria-label="Ajuster la hauteur du panneau"
+          onPointerDown={handleGrabberPointerDown}
+          onPointerUp={handleGrabberPointerUp}
+          onClick={handleGrabberClick}
+        >
+          <span aria-hidden="true" />
+        </button>
 
-          <CapsuleTabs
-            items={TAB_ITEMS}
-            value={tab}
-            onChange={(id) => {
-              triggerHaptic(8);
-              setTab(id as TabId);
-            }}
-            ariaLabel="Sections du voyage"
-            showLabels={false}
-            className="cp6-tabs-glass"
-          />
-        </div>
-
-        <div className="cp6-sheet-scroll">
+        <SlotShell
+          slot={tab}
+          viewer="owner"
+          title={activeTabLabel}
+          lenses={activeLenses}
+          activeLensIndex={activeLensIndex}
+          onLensChange={handleLensChange}
+          selector={
+            <CapsuleTabs
+              items={TAB_ITEMS}
+              value={tab}
+              onChange={(id) => {
+                triggerHaptic(8);
+                setTab(id as TabId);
+              }}
+              ariaLabel="Sections du voyage"
+              className="lkdv-slot-selector"
+              showLabels={false}
+              idFor={(id) => `lkdv-slot-tab-${id}`}
+              panelIdFor={(id) => `lkdv-slot-panel-${id}`}
+              dataSlot
+            />
+          }
+          bottomRightFilter={
+            tab === 'logistique' ? (
+              <button
+                type="button"
+                className="lkdv-sort-btn"
+                aria-label="Actualiser les offres en direct"
+                title="Actualiser les offres en direct"
+                disabled={offersRefreshing}
+                onClick={() => {
+                  triggerHaptic(10);
+                  void handleRefreshLiveOffers();
+                }}
+              >
+                <RefreshCw size={15} className={offersRefreshing ? 'animate-spin' : undefined} />
+              </button>
+            ) : undefined
+          }
+        >
         {/* VOLET 1 : SYNTHÈSE (HERO THÉMATIQUE + 4 KPI VISUELS + CHIPS DÉDUITES + BANDEAU ALERTES) */}
         {tab === 'synthese' && (
           <div className="cp6-list cp6-animate-in">
@@ -1541,49 +1624,6 @@ export function CompasLivingWorkspace({
                 );
               })}
             </div>
-
-            {/* Lentilles icônes bas-droite (Sac) */}
-            <div className="cp6-bottom-right-lenses lkdv-lens-tabs" role="group" aria-label="Filtrer le sac">
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={sacLens === 'all'}
-                aria-label="Tout le sac"
-                title="Tout le sac"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setSacLens('all');
-                }}
-              >
-                <Backpack size={15} />
-              </button>
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={sacLens === 'alerts'}
-                aria-label="Alertes et réseau"
-                title="Alertes et réseau"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setSacLens('alerts');
-                }}
-              >
-                <AlertTriangle size={15} />
-              </button>
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={sacLens === 'todo'}
-                aria-label="Reste à préparer"
-                title="Reste à préparer"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setSacLens('todo');
-                }}
-              >
-                <ListChecks size={15} />
-              </button>
-            </div>
           </div>
         )}
 
@@ -1736,36 +1776,6 @@ export function CompasLivingWorkspace({
                 ))}
               </div>
             )}
-
-            {/* Lentilles icônes bas-droite (Budget : Postes ↔ Timeline) */}
-            <div className="cp6-bottom-right-lenses lkdv-lens-tabs" role="group" aria-label="Vue budget">
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={budgetLens === 'lines'}
-                aria-label="Postes de dépenses"
-                title="Postes de dépenses"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setBudgetLens('lines');
-                }}
-              >
-                <Wallet size={15} />
-              </button>
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={budgetLens === 'timeline'}
-                aria-label="Timeline des dépenses"
-                title="Timeline des dépenses"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setBudgetLens('timeline');
-                }}
-              >
-                <Clock size={15} />
-              </button>
-            </div>
           </div>
         )}
 
@@ -1838,75 +1848,6 @@ export function CompasLivingWorkspace({
                   </button>
                 </div>
               )}
-            </div>
-
-            {/* Lentilles icônes bas-droite (Résas : Toutes / Hôtels / Transports / Activités + Actualiser) */}
-            <div className="cp6-bottom-right-lenses lkdv-lens-tabs" role="group" aria-label="Filtrer les réservations">
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={resaLens === 'all'}
-                aria-label="Toutes les réservations"
-                title="Toutes"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setResaLens('all');
-                }}
-              >
-                <Ticket size={15} />
-              </button>
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={resaLens === 'hotel'}
-                aria-label="Hébergements"
-                title="Hébergements"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setResaLens('hotel');
-                }}
-              >
-                <BedDouble size={15} />
-              </button>
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={resaLens === 'flight'}
-                aria-label="Transports"
-                title="Transports"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setResaLens('flight');
-                }}
-              >
-                <Plane size={15} />
-              </button>
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-pressed={resaLens === 'activity'}
-                aria-label="Activités"
-                title="Activités"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setResaLens('activity');
-                }}
-              >
-                <Compass size={15} />
-              </button>
-              <button
-                type="button"
-                className="cp6-lens-btn"
-                aria-label="Actualiser les offres en direct"
-                title="Actualiser les offres en direct"
-                disabled={offersRefreshing}
-                onClick={() => {
-                  triggerHaptic(10);
-                  void handleRefreshLiveOffers();
-                }}
-              >
-                <RefreshCw size={15} className={offersRefreshing ? 'animate-spin' : undefined} />
-              </button>
             </div>
           </div>
         )}
@@ -2112,7 +2053,7 @@ export function CompasLivingWorkspace({
             </article>
           </div>
         )}
-        </div>
+        </SlotShell>
       </section>
 
       {/* Pilule Liquid Glass « 3 petits points » pour rouvrir le drawer quand fermé */}
@@ -2123,7 +2064,11 @@ export function CompasLivingWorkspace({
           aria-label="Rouvrir le dossier voyage"
           onClick={() => stepDetent('peek')}
         >
-          <MoreHorizontal size={22} aria-hidden="true" />
+          <span className="xp20-peek-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
         </button>
       )}
 

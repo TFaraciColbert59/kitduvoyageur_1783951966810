@@ -105,10 +105,10 @@ export function TripsSwitcherDrawer({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        <div className="cp6-drawer-panel">
+        <div className="cp6-drawer-panel lkdv-club-carnet-drawer lkdv-carnet-drawer">
           <button
             type="button"
-            className="cp6-grabber"
+            className="lkdv-mgrab"
             aria-label="Fermer la liste des voyages"
             onClick={onClose}
             onPointerDown={(e) => {
@@ -124,7 +124,7 @@ export function TripsSwitcherDrawer({
               dragStartY.current = null;
             }}
           >
-            <span />
+            <span aria-hidden="true" />
           </button>
 
           <div className="cp6-drawer-body">
@@ -132,7 +132,7 @@ export function TripsSwitcherDrawer({
               <h2 className="cp6-drawer-title">Mes voyages ({trips.length})</h2>
               <button
                 type="button"
-                className="cp6-btn-primary"
+                className="cp6-btn-primary lkdv-carnet-btn-primary"
                 style={{ minHeight: 36, padding: '0 14px', fontSize: 13 }}
                 onClick={() => {
                   onClose();
