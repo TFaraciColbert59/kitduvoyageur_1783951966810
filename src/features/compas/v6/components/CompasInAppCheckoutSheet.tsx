@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, ExternalLink, Lock, ShieldCheck } from 'lucide-react';
+import { Check, CheckCircle2, Copy, ExternalLink, Lock, ShieldCheck, Star } from 'lucide-react';
 
 interface LiteAPIPaymentConfig {
   publicKey: 'sandbox' | 'live';
@@ -35,6 +35,8 @@ export interface CompasInAppCheckoutSession {
   morLabel: string;
   checkoutChannel: 'nuitee_sdk' | 'in_app_sheet';
   checkoutUrl: string | null;
+  imageUrl?: string | null;
+  stars?: number | null;
   paymentSdk?: {
     provider: 'nuitee';
     prebookId: string;
@@ -92,9 +94,23 @@ export function CompasInAppCheckoutSheet({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [sdkStatus, setSdkStatus] = useState<'idle' | 'loading' | 'ready' | 'fallback'>('idle');
 
   const safeCheckoutUrl = sanitizeCheckoutUrl(session.checkoutUrl);
+  const travelerFilled = Boolean(firstName.trim() && lastName.trim() && email.trim());
+  const safeImageUrl =
+    session.imageUrl && session.imageUrl.trim().startsWith('https://')
+      ? session.imageUrl.trim()
+      : null;
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.classList.add('lkdv-dialog-open');
+    return () => {
+      document.body.classList.remove('lkdv-dialog-open');
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -250,11 +266,25 @@ export function CompasInAppCheckoutSheet({
         </button>
 
         <header className="cp6-checkout-header">
+          {safeImageUrl && (
+            <div className="cp6-checkout-thumb">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={safeImageUrl} alt={session.title} />
+            </div>
+          )}
           <div style={{ minWidth: 0, flex: 1 }}>
-            <span className="cp6-chip" data-tone="good">
-              <ShieldCheck size={13} aria-hidden="true" />
-              Paiement sécurisé · {session.morLabel}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span className="cp6-chip" data-tone="good">
+                <ShieldCheck size={13} aria-hidden="true" />
+                Paiement sécurisé · {session.morLabel}
+              </span>
+              {typeof session.stars === 'number' && session.stars > 0 && (
+                <span className="cp6-checkout-stars">
+                  <Star size={11} fill="currentColor" aria-hidden="true" />
+                  {session.stars}★
+                </span>
+              )}
+            </div>
             <h2 id={titleId} className="cp6-checkout-title">
               {session.title}
             </h2>
@@ -307,25 +337,69 @@ export function CompasInAppCheckoutSheet({
         ) : (
           <form className="cp6-checkout-body" onSubmit={(e) => void handleConfirmNuitee(e)}>
             {confirmedRef ? (
-              <div className="cp6-panel cp6-panel-good" role="status">
-                <span style={{ fontSize: 14, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <CheckCircle2 size={17} aria-hidden="true" />
+              <div className="cp6-boarding-pass" role="status">
+                <div className="cp6-boarding-pass-head">
+                  <span className="cp6-chip" data-tone="good">
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                    Validé · {session.morLabel}
+                  </span>
+                  <span className="cp6-boarding-amount">{session.amountEur} €</span>
+                </div>
+                <strong className="cp6-boarding-title">
                   Réservation confirmée · {confirmedRef}
-                </span>
+                </strong>
+                <div className="cp6-boarding-code">
+                  <span>{confirmedRef}</span>
+                  <button
+                    type="button"
+                    className="cp6-btn-ghost"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(confirmedRef);
+                      setCopiedCode(true);
+                      window.setTimeout(() => setCopiedCode(false), 2000);
+                    }}
+                  >
+                    {copiedCode ? (
+                      <>
+                        <Check size={13} aria-hidden="true" />
+                        Copié
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={13} aria-hidden="true" />
+                        Copier le code
+                      </>
+                    )}
+                  </button>
+                </div>
                 <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
                   Ton justificatif est géré directement par {session.morLabel}.
                 </span>
-                <button
-                  type="button"
-                  className="cp6-btn-primary"
-                  style={{ alignSelf: 'flex-start', marginTop: 4 }}
-                  onClick={onClose}
-                >
-                  Retour au voyage
-                </button>
+                <div className="cp6-boarding-actions">
+                  <button
+                    type="button"
+                    className="cp6-btn-primary"
+                    onClick={onClose}
+                  >
+                    Retour au voyage
+                  </button>
+                </div>
               </div>
             ) : (
               <>
+                <div className="cp6-checkout-steps" aria-label="Étapes du paiement">
+                  <span className="cp6-checkout-step" data-state={travelerFilled ? 'done' : 'active'}>
+                    1. Voyageur
+                  </span>
+                  <span className="cp6-checkout-step-sep" aria-hidden="true">→</span>
+                  <span
+                    className="cp6-checkout-step"
+                    data-state={travelerFilled || sdkStatus === 'ready' ? 'active' : 'pending'}
+                  >
+                    2. Carte chiffrée
+                  </span>
+                </div>
+
                 <div className="cp6-field-grid">
                   <div className="cp6-field">
                     <label htmlFor={firstNameId}>Prénom</label>

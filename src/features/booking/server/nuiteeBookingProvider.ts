@@ -242,7 +242,16 @@ function normalizeHotelRates(
   limit: number
 ): BookingCandidate[] {
   const rows = Array.isArray(payload.data) ? payload.data : [];
-  const hotelMetaById = new Map<string, { name: string | null; address: string | null }>();
+  const hotelMetaById = new Map<
+    string,
+    {
+      name: string | null;
+      address: string | null;
+      imageUrl: string | null;
+      stars: number | null;
+      rating: number | null;
+    }
+  >();
   if (Array.isArray(payload.hotels)) {
     for (const rawMeta of payload.hotels) {
       const meta = asRecord(rawMeta);
@@ -251,6 +260,9 @@ function normalizeHotelRates(
         hotelMetaById.set(id, {
           name: readString(meta?.name ?? meta?.hotelName),
           address: readString(meta?.address),
+          imageUrl: readString(meta?.main_photo ?? meta?.thumbnail),
+          stars: typeof meta?.stars === 'number' && Number.isFinite(meta.stars) ? meta.stars : null,
+          rating: typeof meta?.rating === 'number' && Number.isFinite(meta.rating) ? meta.rating : null,
         });
       }
     }
@@ -266,6 +278,15 @@ function normalizeHotelRates(
     const meta = hotelId ? hotelMetaById.get(hotelId) : undefined;
     const hotelName = readString(hotel.name ?? hotel.hotelName) ?? meta?.name ?? null;
     const address = readString(hotel.address) ?? meta?.address ?? null;
+    const imageUrl = readString(hotel.main_photo ?? hotel.thumbnail) ?? meta?.imageUrl ?? null;
+    const stars =
+      typeof hotel.stars === 'number' && Number.isFinite(hotel.stars)
+        ? hotel.stars
+        : (meta?.stars ?? null);
+    const rating =
+      typeof hotel.rating === 'number' && Number.isFinite(hotel.rating)
+        ? hotel.rating
+        : (meta?.rating ?? null);
     const roomTypes = Array.isArray(hotel.roomTypes) ? hotel.roomTypes : [];
 
     for (const rawRoomType of roomTypes) {
@@ -306,6 +327,9 @@ function normalizeHotelRates(
           offerId,
           hotelId,
           usePaymentSdk: true,
+          imageUrl,
+          stars,
+          rating,
         },
       });
 

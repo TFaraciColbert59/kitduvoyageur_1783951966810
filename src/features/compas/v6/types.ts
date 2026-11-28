@@ -202,6 +202,9 @@ export interface CompasV6BookingOffer {
   externalUrl?: string | null;
   checkoutChannel?: 'nuitee_sdk' | 'in_app_sheet' | 'lkdv_shop';
   morLabel?: string | null;
+  imageUrl?: string | null;
+  stars?: number | null;
+  rating?: number | null;
 }
 
 /** Plan complet Compas V6 renvoyé par le pipeline SSE et persisté dans `trips`. */

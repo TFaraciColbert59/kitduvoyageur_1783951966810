@@ -132,6 +132,33 @@ function defaultSearchProducts(env: BookingProviderEnv): ViatorSearchProductsLik
     });
 }
 
+function extractViatorImageUrl(
+  images: Array<{
+    isCover?: boolean | null;
+    variants?: Array<{ url?: string | null; width?: number | null; height?: number | null }> | null;
+  }> | null | undefined
+): string | null {
+  if (!Array.isArray(images) || images.length === 0) return null;
+  const ordered = [
+    ...images.filter((img) => img?.isCover),
+    ...images.filter((img) => !img?.isCover),
+  ];
+  let fallbackUrl: string | null = null;
+  for (const image of ordered) {
+    const variants = Array.isArray(image?.variants) ? image.variants : [];
+    for (const variant of variants) {
+      const rawUrl = typeof variant?.url === 'string' ? variant.url.trim() : '';
+      if (!rawUrl.startsWith('https://')) continue;
+      if (!fallbackUrl) fallbackUrl = rawUrl;
+      const width = typeof variant?.width === 'number' ? variant.width : null;
+      if (width !== null && width >= 200 && width <= 600) {
+        return rawUrl;
+      }
+    }
+  }
+  return fallbackUrl;
+}
+
 function normalizeOffers(
   rawProducts: unknown[],
   limit: number,
@@ -151,6 +178,7 @@ function normalizeOffers(
     const amount = product.pricing?.summary?.fromPrice;
     const currency = product.pricing?.currency?.trim().toUpperCase();
     const deeplink = normalizeHttpsUrl(product.productUrl);
+    const imageUrl = extractViatorImageUrl(product.images);
     offers.push({
       id,
       provider: 'viator',
@@ -165,6 +193,7 @@ function normalizeOffers(
       providerReference: id,
       metadata: {
         productCode: id,
+        imageUrl,
         durationMinutes:
           product.duration?.fixedDurationInMinutes ??
           product.duration?.variableDurationFromMinutes ??

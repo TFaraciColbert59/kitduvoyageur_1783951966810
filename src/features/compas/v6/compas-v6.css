@@ -1129,3 +1129,445 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
+.cp6-checkout-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  overflow: hidden;
+  flex: none;
+  border: 1px solid var(--cp6-border-subtle);
+  background: var(--cp6-mint);
+}
+
+.cp6-checkout-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cp6-checkout-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: var(--cp6-warn-bg);
+  color: var(--cp6-warn);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cp6-checkout-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  background: var(--cp6-grouped);
+  border: 1px solid var(--cp6-border-subtle);
+}
+
+.cp6-checkout-step {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp6-ink2);
+  padding: 3px 8px;
+  border-radius: 9999px;
+  transition: background 180ms var(--cp6-spring), color 180ms var(--cp6-spring);
+}
+
+.cp6-checkout-step[data-state='active'] {
+  background: var(--cp6-action);
+  color: #ffffff;
+}
+
+.cp6-checkout-step[data-state='done'] {
+  background: var(--cp6-good-bg);
+  color: var(--cp6-good);
+}
+
+.cp6-checkout-step-sep {
+  font-size: 12px;
+  color: var(--cp6-ink2);
+}
+
+.cp6-boarding-pass {
+  position: relative;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--cp6-good-bg);
+  border: 1px solid rgba(61, 96, 56, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), var(--cp6-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cp6-boarding-pass-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cp6-boarding-amount {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cp6-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp6-boarding-title {
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--cp6-brand);
+}
+
+.cp6-boarding-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--cp6-g2);
+  border: 1px dashed rgba(61, 96, 56, 0.35);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--cp6-brand);
+}
+
+.cp6-boarding-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 2px;
+}
+
+/* ---------- BILLET DE RÉSERVATION PERFORÉ (ANATOMIE EVENTTICKET LKDV) ---------- */
+.cp6-ticket-card {
+  position: relative;
+  border-radius: 20px;
+  background: var(--cp6-g2);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--cp6-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 6px 20px rgba(23, 64, 44, 0.08);
+  overflow: hidden;
+  transition: transform 180ms var(--cp6-spring), box-shadow 180ms var(--cp6-spring), border-color 180ms var(--cp6-spring);
+}
+
+.cp6-ticket-card:hover {
+  border-color: rgba(34, 97, 72, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 26px rgba(23, 64, 44, 0.12);
+}
+
+.cp6-ticket-card.is-booked {
+  background: linear-gradient(135deg, var(--cp6-good-bg) 0%, var(--cp6-g2) 70%);
+  border-color: rgba(61, 96, 56, 0.3);
+}
+
+.cp6-ticket-main {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 52px 14px minmax(0, 1fr) 76px;
+  align-items: stretch;
+  gap: 8px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cp6-ticket-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  background: var(--cp6-mint);
+  color: var(--cp6-brand);
+}
+
+.cp6-ticket-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cp6-action);
+  margin-bottom: 2px;
+}
+
+.cp6-ticket-day {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 19px;
+  line-height: 1.05;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--cp6-brand);
+}
+
+.cp6-ticket-month {
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cp6-ink2);
+}
+
+.cp6-ticket-perf {
+  position: relative;
+  display: block;
+  width: 14px;
+  align-self: stretch;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--cp6-border) 0,
+    var(--cp6-border) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  background-position: center;
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+}
+
+.cp6-ticket-perf::before,
+.cp6-ticket-perf::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 7px;
+  background: var(--cp6-page);
+  border: 1px solid var(--cp6-border);
+  pointer-events: none;
+}
+
+.cp6-ticket-perf::before {
+  top: -13px;
+  border-top: 0;
+  border-radius: 0 0 9999px 9999px;
+}
+
+.cp6-ticket-perf::after {
+  bottom: -13px;
+  border-bottom: 0;
+  border-radius: 9999px 9999px 0 0;
+}
+
+.cp6-ticket-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.cp6-ticket-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cp6-ticket-top .cp6-chip {
+  padding: 2px 8px;
+  font-size: 11px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp6-ticket-title {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--cp6-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cp6-ticket-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--cp6-ink2);
+  min-width: 0;
+}
+
+.cp6-ticket-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
+  color: var(--cp6-warn);
+  flex: none;
+}
+
+.cp6-ticket-rating {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--cp6-mint);
+  color: var(--cp6-brand);
+  flex: none;
+}
+
+.cp6-ticket-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp6-ticket-price-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.cp6-ticket-price {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 16px;
+  line-height: 1.1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--cp6-brand);
+}
+
+.cp6-ticket-chevron {
+  color: var(--cp6-ink2);
+  transition: transform 180ms var(--cp6-spring);
+}
+
+.cp6-ticket-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.cp6-ticket-thumb {
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+  overflow: hidden;
+  align-self: center;
+  background: var(--cp6-mint);
+  border: 1px solid var(--cp6-border-subtle);
+  flex: none;
+}
+
+.cp6-ticket-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cp6-ticket-footer {
+  padding: 12px 14px 14px;
+  border-top: 1px dashed var(--cp6-border);
+  background: var(--cp6-gc);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cp6-ticket-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cp6-ticket-amount-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp6-ink2);
+}
+
+.cp6-ticket-amount-input {
+  width: 88px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--cp6-border);
+  background: var(--cp6-canvas);
+  color: var(--cp6-brand);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp6-ticket-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cp6-ticket-footer-note {
+  font-size: 12px;
+  color: var(--cp6-ink2);
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+/* Shimmer Liquid Glass skeleton */
+.cp6-ticket-skeleton .cp6-ticket-main {
+  cursor: default;
+}
+
+.cp6-skeleton {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    var(--cp6-mint) 0%,
+    rgba(255, 255, 255, 0.85) 50%,
+    var(--cp6-mint) 100%
+  );
+  background-size: 200% 100%;
+  animation: cp6-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes cp6-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp6-skeleton {
+    animation: none;
+  }
+}

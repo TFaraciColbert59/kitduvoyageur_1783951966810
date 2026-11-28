@@ -127,6 +127,16 @@ export async function POST(req: NextRequest) {
 
         for (const c of res.value.offers.slice(0, 3)) {
           if (c.amount != null && c.amount > 0) {
+            const meta = c.metadata ?? {};
+            const imageUrl =
+              typeof meta.imageUrl === 'string' && meta.imageUrl.trim().startsWith('https://')
+                ? meta.imageUrl.trim()
+                : null;
+            const stars =
+              typeof meta.stars === 'number' && Number.isFinite(meta.stars) ? meta.stars : null;
+            const rating =
+              typeof meta.rating === 'number' && Number.isFinite(meta.rating) ? meta.rating : null;
+
             offers.push({
               id: c.id,
               vertical: c.vertical,
@@ -141,6 +151,9 @@ export async function POST(req: NextRequest) {
               externalUrl: c.deeplink,
               checkoutChannel: c.provider === 'nuitee' ? 'nuitee_sdk' : 'in_app_sheet',
               morLabel: morLabelForProvider(c.provider),
+              imageUrl,
+              stars,
+              rating,
             });
           }
         }
