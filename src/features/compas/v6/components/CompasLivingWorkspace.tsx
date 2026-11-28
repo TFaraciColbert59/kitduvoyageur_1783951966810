@@ -833,7 +833,7 @@ export function CompasLivingWorkspace({
           <button
             type="button"
             className="cp6-brand-pill cp6-glass-capsule"
-            style={{ border: 0, cursor: 'pointer' }}
+            style={{ cursor: 'pointer' }}
             onClick={onOpenTrips}
             aria-label="Changer de voyage"
           >
@@ -1555,7 +1555,7 @@ export function CompasLivingWorkspace({
                   setSacLens('all');
                 }}
               >
-                <Backpack size={18} />
+                <Backpack size={15} />
               </button>
               <button
                 type="button"
@@ -1568,7 +1568,7 @@ export function CompasLivingWorkspace({
                   setSacLens('alerts');
                 }}
               >
-                <AlertTriangle size={18} />
+                <AlertTriangle size={15} />
               </button>
               <button
                 type="button"
@@ -1581,7 +1581,7 @@ export function CompasLivingWorkspace({
                   setSacLens('todo');
                 }}
               >
-                <ListChecks size={18} />
+                <ListChecks size={15} />
               </button>
             </div>
           </div>
@@ -1750,7 +1750,7 @@ export function CompasLivingWorkspace({
                   setBudgetLens('lines');
                 }}
               >
-                <Wallet size={18} />
+                <Wallet size={15} />
               </button>
               <button
                 type="button"
@@ -1763,7 +1763,7 @@ export function CompasLivingWorkspace({
                   setBudgetLens('timeline');
                 }}
               >
-                <Clock size={18} />
+                <Clock size={15} />
               </button>
             </div>
           </div>
@@ -1853,7 +1853,7 @@ export function CompasLivingWorkspace({
                   setResaLens('all');
                 }}
               >
-                <Ticket size={17} />
+                <Ticket size={15} />
               </button>
               <button
                 type="button"
@@ -1866,7 +1866,7 @@ export function CompasLivingWorkspace({
                   setResaLens('hotel');
                 }}
               >
-                <BedDouble size={17} />
+                <BedDouble size={15} />
               </button>
               <button
                 type="button"
@@ -1879,7 +1879,7 @@ export function CompasLivingWorkspace({
                   setResaLens('flight');
                 }}
               >
-                <Plane size={17} />
+                <Plane size={15} />
               </button>
               <button
                 type="button"
@@ -1892,7 +1892,7 @@ export function CompasLivingWorkspace({
                   setResaLens('activity');
                 }}
               >
-                <Compass size={17} />
+                <Compass size={15} />
               </button>
               <button
                 type="button"
@@ -1905,7 +1905,7 @@ export function CompasLivingWorkspace({
                   void handleRefreshLiveOffers();
                 }}
               >
-                <RefreshCw size={16} className={offersRefreshing ? 'animate-spin' : undefined} />
+                <RefreshCw size={15} className={offersRefreshing ? 'animate-spin' : undefined} />
               </button>
             </div>
           </div>

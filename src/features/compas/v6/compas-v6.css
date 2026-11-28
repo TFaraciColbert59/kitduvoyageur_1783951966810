@@ -99,11 +99,35 @@
 .cp6-brand-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--cp6-brand);
+  gap: 6px;
+  height: 38px;
+  max-width: min(210px, calc(100vw - 178px));
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(23, 43, 36, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 18px rgba(23, 43, 36, 0.12);
+  font: 600 13px/1 var(--font-sans, -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif);
+  color: #17402c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cp6-brand-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.cp6-brand-pill > svg,
+.cp6-brand-pill > small {
+  flex: none;
 }
 
 .cp6-hero {
@@ -255,21 +279,25 @@
 .cp6-btn-ghost {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   min-height: 44px;
   padding: 0 14px;
-  border-radius: 9999px;
-  border: 1px solid var(--cp6-border);
-  background: var(--cp6-grouped);
-  color: var(--cp6-brand);
-  font-size: 13px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(23, 64, 44, 0.16);
+  background: rgba(255, 255, 255, 0.88);
+  color: #17402c;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 8px rgba(16, 32, 25, 0.06);
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background 180ms ease, transform 160ms var(--cp6-spring);
 }
 
 .cp6-btn-ghost:hover {
-  background: var(--cp6-subtle);
+  background: var(--cp6-mint);
 }
 
 .cp6-btn-primary {
@@ -279,18 +307,21 @@
   gap: 7px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 9999px;
-  border: 0;
-  background: var(--cp6-action);
+  border-radius: 999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, #1f543a 0%, #17402c 100%);
   color: #ffffff;
-  font-size: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 12px rgba(23, 64, 44, 0.2);
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 180ms ease, transform 160ms var(--cp6-spring), opacity 180ms ease;
+  transition: filter 180ms ease, transform 160ms var(--cp6-spring), opacity 180ms ease;
 }
 
 .cp6-btn-primary:hover:not(:disabled) {
-  background: var(--cp6-action-hover);
+  filter: brightness(1.06);
 }
 
 .cp6-btn-primary:disabled {
@@ -404,6 +435,21 @@
   pointer-events: auto;
 }
 
+.cp6-map-overlay-top .cp6-icon-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(23, 43, 36, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 18px rgba(23, 43, 36, 0.12);
+  color: #17402c;
+}
+
 /* Drawer principal (Bible Design : contenu plein cadre sous l'encoche & CapsuleTabs Liquid Glass) */
 .cp6-sheet-main {
   position: fixed;
@@ -416,14 +462,14 @@
   max-height: 35dvh;
   min-height: 0;
   z-index: 14;
-  border-radius: 28px 28px 0 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(251, 250, 246, 0.96) 100%);
-  -webkit-backdrop-filter: blur(36px) saturate(140%);
-  backdrop-filter: blur(36px) saturate(140%);
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(251, 250, 246, 0.96) 100%);
+  -webkit-backdrop-filter: blur(36px) saturate(1.1);
+  backdrop-filter: blur(36px) saturate(1.1);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 0 0 0.5px rgba(23, 64, 44, 0.12),
-    var(--cp6-shadow-lg);
+    inset 0 0 0 0.5px rgba(27, 67, 50, 0.12),
+    0 18px 48px rgba(16, 32, 25, 0.16);
   padding: 0;
   display: block;
   overflow: hidden;
@@ -452,18 +498,33 @@
 
 /* Sélecteur principal CapsuleTabs en vrai Liquid Glass LKDV */
 .cp6-tabs-glass {
-  background: rgba(255, 255, 255, 0.62) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
-  backdrop-filter: blur(28px) saturate(190%) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    0 0 0 0.5px rgba(23, 64, 44, 0.14),
-    0 8px 24px rgba(23, 64, 44, 0.1) !important;
+  height: 52px !important;
+  min-height: 52px !important;
+  padding: 4px !important;
   border-radius: 9999px !important;
+  background: var(--lg-bar-bg, linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.72))) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 0.5px solid rgba(23, 64, 44, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 8px 24px rgba(16, 32, 25, 0.1) !important;
 }
 
-.cp6-tabs-glass [aria-selected='true'] {
-  color: var(--cp6-brand) !important;
+.cp6-tabs-glass .sel-lens {
+  background: rgba(255, 255, 255, 0.96) !important;
+  box-shadow:
+    0 2px 8px rgba(16, 32, 25, 0.1),
+    inset 0 1px 0 #ffffff !important;
+}
+
+.cp6-tabs-glass button {
+  color: #56665d !important;
+}
+
+.cp6-tabs-glass button[aria-selected='true'],
+.cp6-tabs-glass button.active {
+  color: #17402c !important;
 }
 
 /* Zone de contenu plein cadre : défile sous l'encoche, le sélecteur et les lentilles */
@@ -473,7 +534,7 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 74px 14px calc(76px + env(safe-area-inset-bottom, 0px));
+  padding: 68px 12px calc(62px + env(safe-area-inset-bottom, 0px));
 }
 
 .cp6-grabber {
@@ -490,10 +551,8 @@
   width: 38px;
   height: 5px;
   border-radius: 9999px;
-  background: rgba(23, 43, 36, 0.24);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 1px 4px rgba(255, 255, 255, 0.65);
+  background: rgba(23, 43, 36, 0.22);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 /* CapsuleTabs 56px en haut */
@@ -533,39 +592,45 @@
 /* Sous-volets icônes bas-droite (règle immuable Bible Design) */
 .cp6-bottom-right-lenses {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: 10px;
+  bottom: 10px;
   z-index: 15;
+  height: 38px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: 2px;
+  padding: 3px;
   border-radius: 9999px;
-  background: var(--cp6-gc);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.76));
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid rgba(23, 64, 44, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 0 0 0.5px var(--cp6-border),
-    0 6px 18px rgba(23, 64, 44, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 8px 22px rgba(16, 32, 25, 0.14),
+    0 0 0 4px rgba(251, 250, 246, 0.48);
 }
 
 .cp6-lens-btn {
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   border-radius: 9999px;
   border: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: transparent;
-  color: var(--cp6-ink2);
+  color: #56665d;
   cursor: pointer;
+  transition: background 180ms var(--cp6-spring), color 160ms ease, box-shadow 180ms ease;
 }
 
 .cp6-lens-btn[aria-pressed='true'] {
-  background: var(--cp6-brand);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.98);
+  color: #17402c;
+  box-shadow:
+    0 2px 8px rgba(16, 32, 25, 0.12),
+    inset 0 1px 0 #ffffff;
 }
 
 /* Cartes internes, KPIs, Alertes fusionnelles */
@@ -585,19 +650,24 @@
 .cp6-kpi {
   padding: 12px;
   border-radius: 18px;
-  background: var(--cp6-grouped);
-  border: 1px solid var(--cp6-border-subtle);
+  background: rgba(255, 255, 255, 0.78);
+  border: 0;
+  box-shadow:
+    0 4px 14px rgba(23, 43, 36, 0.06),
+    inset 0 0 0 0.5px rgba(23, 43, 36, 0.09);
   display: flex;
   flex-direction: column;
   gap: 2px;
   text-align: left;
   cursor: pointer;
-  transition: transform 180ms var(--cp6-spring), background 180ms ease, border-color 180ms ease;
+  transition: transform 180ms var(--cp6-spring), background 180ms ease, box-shadow 180ms ease;
 }
 
 .cp6-kpi:hover {
   background: var(--cp6-mint);
-  border-color: rgba(23, 64, 44, 0.22);
+  box-shadow:
+    0 6px 18px rgba(23, 43, 36, 0.08),
+    inset 0 0 0 0.5px rgba(23, 64, 44, 0.22);
 }
 
 .cp6-kpi:active {
@@ -690,9 +760,11 @@
   gap: 7px;
   padding: 8px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid var(--cp6-border-subtle);
-  box-shadow: 0 4px 14px rgba(23, 64, 44, 0.06);
+  background: rgba(255, 255, 255, 0.78);
+  border: 0;
+  box-shadow:
+    0 4px 14px rgba(23, 43, 36, 0.06),
+    inset 0 0 0 0.5px rgba(23, 43, 36, 0.09);
   min-width: 0;
 }
 
@@ -771,15 +843,20 @@
 
 /* Tuiles visuelles compactes (Sécurité / Météo / Formalités) */
 .cp6-vis-card {
-  border-radius: 20px;
-  background: #ffffff;
-  border: 1px solid var(--cp6-border-subtle);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 0;
+  box-shadow:
+    0 4px 14px rgba(23, 43, 36, 0.06),
+    inset 0 0 0 0.5px rgba(23, 43, 36, 0.09);
   overflow: hidden;
   transition: box-shadow 200ms var(--cp6-spring);
 }
 
 .cp6-vis-card:hover {
-  box-shadow: 0 6px 20px rgba(23, 64, 44, 0.08);
+  box-shadow:
+    0 6px 20px rgba(23, 64, 44, 0.08),
+    inset 0 0 0 0.5px rgba(23, 43, 36, 0.14);
 }
 
 .cp6-vis-head {
@@ -866,9 +943,12 @@
 
 .cp6-panel {
   padding: 14px;
-  border-radius: 20px;
-  background: var(--cp6-grouped);
-  border: 1px solid var(--cp6-border-subtle);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 0;
+  box-shadow:
+    0 4px 14px rgba(23, 43, 36, 0.06),
+    inset 0 0 0 0.5px rgba(23, 43, 36, 0.09);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -876,12 +956,16 @@
 
 .cp6-panel-warn {
   background: var(--cp6-warn-bg);
-  border-color: rgba(143, 103, 30, 0.28);
+  box-shadow:
+    0 4px 14px rgba(23, 43, 36, 0.06),
+    inset 0 0 0 0.5px rgba(143, 103, 30, 0.28);
 }
 
 .cp6-panel-good {
   background: var(--cp6-good-bg);
-  border-color: rgba(61, 96, 56, 0.25);
+  box-shadow:
+    0 4px 14px rgba(23, 43, 36, 0.06),
+    inset 0 0 0 0.5px rgba(61, 96, 56, 0.25);
 }
 
 .cp6-list {
@@ -893,8 +977,11 @@
 .cp6-item-row {
   padding: 12px 14px;
   border-radius: 18px;
-  background: #ffffff;
-  border: 1px solid var(--cp6-border-subtle);
+  background: rgba(255, 255, 255, 0.78);
+  border: 0;
+  box-shadow:
+    0 4px 14px rgba(23, 43, 36, 0.06),
+    inset 0 0 0 0.5px rgba(23, 43, 36, 0.09);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -911,9 +998,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
   font-weight: 600;
   background: var(--cp6-mint);
   color: var(--cp6-brand);
@@ -995,9 +1082,9 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(23, 43, 36, 0.28);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(16, 32, 25, 0.24);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1006,11 +1093,14 @@
 .cp6-drawer-panel {
   width: min(560px, 100%);
   max-height: 88dvh;
-  border-radius: 28px 28px 0 0;
+  border-radius: 24px 24px 0 0;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(251, 250, 246, 0.96) 100%);
-  -webkit-backdrop-filter: blur(36px) saturate(140%);
-  backdrop-filter: blur(36px) saturate(140%);
-  box-shadow: 0 -12px 40px rgba(23, 64, 44, 0.18);
+  -webkit-backdrop-filter: blur(36px) saturate(1.1);
+  backdrop-filter: blur(36px) saturate(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 0.5px rgba(27, 67, 50, 0.12),
+    0 18px 48px rgba(16, 32, 25, 0.16);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1069,7 +1159,7 @@
   gap: 10px;
 }
 
-/* ---------- IN-APP CHECKOUT SHEET (100 % LIGHT LIQUID GLASS, ZERO #000, ZERO ×) ---------- */
+/* ---------- IN-APP CHECKOUT SHEET (100 % LIGHT LIQUID GLASS, ZERO NOIR PUR, ZERO ×) ---------- */
 .cp6-checkout-portal {
   min-height: 0;
   position: static;
@@ -1079,7 +1169,7 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(23, 43, 36, 0.28);
+  background: rgba(16, 32, 25, 0.24);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   display: flex;
@@ -1090,12 +1180,14 @@
 .cp6-checkout-sheet {
   width: min(620px, 100%);
   max-height: 92dvh;
-  border-radius: 28px 28px 0 0;
-  background: var(--cp6-g2);
-  -webkit-backdrop-filter: blur(36px) saturate(180%);
-  backdrop-filter: blur(36px) saturate(180%);
-  border-top: 1px solid var(--cp6-border);
-  box-shadow: var(--cp6-shadow-lg);
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(251, 250, 246, 0.96) 100%);
+  -webkit-backdrop-filter: blur(36px) saturate(1.1);
+  backdrop-filter: blur(36px) saturate(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 0.5px rgba(27, 67, 50, 0.12),
+    0 18px 48px rgba(16, 32, 25, 0.16);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1116,10 +1208,11 @@
 
 .cp6-sheet-handle span {
   display: block;
-  width: 44px;
+  width: 38px;
   height: 5px;
   border-radius: 9999px;
   background: rgba(23, 43, 36, 0.22);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
   transition: background 180ms var(--cp6-spring), width 180ms var(--cp6-spring);
 }
 
