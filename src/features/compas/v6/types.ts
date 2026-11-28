@@ -192,6 +192,7 @@ export interface CompasV6BookingOffer {
   id: string;
   vertical: 'flight' | 'car' | 'activity' | 'hotel' | 'gear';
   provider: string;
+  providerReference?: string | null;
   title: string;
   subtitle: string;
   amountEur: number;
@@ -199,6 +200,8 @@ export interface CompasV6BookingOffer {
   date: string | null;
   bookableInApp: boolean;
   externalUrl?: string | null;
+  checkoutChannel?: 'nuitee_sdk' | 'in_app_sheet' | 'lkdv_shop';
+  morLabel?: string | null;
 }
 
 /** Plan complet Compas V6 renvoyé par le pipeline SSE et persisté dans `trips`. */
