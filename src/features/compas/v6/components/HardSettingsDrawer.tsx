@@ -1,24 +1,73 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  BedDouble,
+  Bike,
+  Building2,
+  Car,
+  Coffee,
+  Compass,
+  Flame,
+  Footprints,
+  Gauge,
+  Home,
+  Landmark,
+  Layers,
+  Minus,
+  Mountain,
+  Plus,
+  RotateCcw,
+  Snowflake,
+  Sparkles,
+  Sun,
+  Tent,
+  TrainFront,
+  Truck,
+  Waves,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import type { CompasActivity } from '../../engine/compasModel';
 import type { CompasHardSettings } from '../types';
 
-const ACTIVITY_OPTIONS: Array<{ value: CompasActivity; label: string }> = [
-  { value: 'mixed', label: 'Découverte / Mixte' },
-  { value: 'hiking', label: 'Randonnée' },
-  { value: 'trekking', label: 'Trek itinérant' },
-  { value: 'bivouac', label: 'Bivouac' },
-  { value: 'citytrip', label: 'City-trip' },
-  { value: 'roadtrip', label: 'Road-trip' },
-  { value: 'vanlife', label: 'Vanlife' },
-  { value: 'beach', label: 'Plage & Mer' },
-  { value: 'cultural', label: 'Culturel' },
-  { value: 'cycling', label: 'Vélo / Bikepacking' },
-  { value: 'ski', label: 'Ski / Raquettes' },
-  { value: 'mountaineering', label: 'Alpinisme' },
-  { value: 'water', label: 'Sports d’eau' },
-  { value: 'trail', label: 'Trail' },
+const ACTIVITY_OPTIONS: Array<{ value: CompasActivity; label: string; Icon: LucideIcon }> = [
+  { value: 'mixed', label: 'Mixte', Icon: Sparkles },
+  { value: 'hiking', label: 'Rando', Icon: Footprints },
+  { value: 'trekking', label: 'Trek', Icon: Compass },
+  { value: 'bivouac', label: 'Bivouac', Icon: Tent },
+  { value: 'citytrip', label: 'Ville', Icon: Building2 },
+  { value: 'roadtrip', label: 'Route', Icon: Car },
+  { value: 'vanlife', label: 'Vanlife', Icon: Truck },
+  { value: 'beach', label: 'Plage', Icon: Sun },
+  { value: 'cultural', label: 'Culture', Icon: Landmark },
+  { value: 'cycling', label: 'Vélo', Icon: Bike },
+  { value: 'ski', label: 'Ski', Icon: Snowflake },
+  { value: 'mountaineering', label: 'Alpin', Icon: Mountain },
+  { value: 'water', label: 'Eau', Icon: Waves },
+  { value: 'trail', label: 'Trail', Icon: Flame },
+];
+
+const NIGHTS_OPTIONS: Array<{
+  value: NonNullable<CompasHardSettings['nights']>;
+  label: string;
+  Icon: LucideIcon;
+}> = [
+  { value: 'bivouac', label: 'Bivouac', Icon: Tent },
+  { value: 'refuge', label: 'Refuge', Icon: Home },
+  { value: 'hebergement', label: 'Confort', Icon: BedDouble },
+  { value: 'mixte', label: 'Mixte', Icon: Layers },
+];
+
+const PACE_OPTIONS: Array<{
+  value: NonNullable<CompasHardSettings['pace']>;
+  label: string;
+  Icon: LucideIcon;
+}> = [
+  { value: 'tranquille', label: 'Tranquille', Icon: Coffee },
+  { value: 'normal', label: 'Équilibré', Icon: Gauge },
+  { value: 'soutenu', label: 'Soutenu', Icon: Zap },
 ];
 
 export function countHardSettings(s: CompasHardSettings): number {
@@ -33,14 +82,77 @@ export function countHardSettings(s: CompasHardSettings): number {
   if (s.pace) n++;
   if (s.nights) n++;
   if (s.budgetEur) n++;
+  if (s.maxPackKg) n++;
   if (s.level) n++;
   if (s.carFree) n++;
   return n;
 }
 
+function NumberStepper({
+  label,
+  value,
+  unit,
+  min,
+  max,
+  step = 1,
+  initialValue,
+  onChange,
+}: {
+  label: string;
+  value: number | null | undefined;
+  unit: string;
+  min: number;
+  max: number;
+  step?: number;
+  initialValue: number;
+  onChange: (next: number | null) => void;
+}) {
+  const decrement = () => {
+    if (value == null) return;
+    const next = value - step;
+    onChange(next < min ? null : next);
+  };
+
+  const increment = () => {
+    if (value == null) {
+      onChange(initialValue);
+      return;
+    }
+    onChange(Math.min(max, value + step));
+  };
+
+  return (
+    <div className="cp6-stepper">
+      <span className="cp6-stepper-label">{label}</span>
+      <div className="cp6-stepper-ctrl">
+        <button
+          type="button"
+          className="cp6-stepper-btn"
+          aria-label={`Diminuer ${label}`}
+          disabled={value == null}
+          onClick={decrement}
+        >
+          <Minus size={14} />
+        </button>
+        <span className="cp6-stepper-val" data-auto={value == null ? 'true' : undefined}>
+          {value == null ? 'Auto' : `${value} ${unit}`}
+        </span>
+        <button
+          type="button"
+          className="cp6-stepper-btn"
+          aria-label={`Augmenter ${label}`}
+          disabled={value != null && value >= max}
+          onClick={increment}
+        >
+          <Plus size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
- * Drawer de réglages en dur (Bible Design : encoche grabber centrée sans croix × redondante).
- * Tout réglage saisi ici a priorité absolue sur la déduction automatique.
+ * Drawer de réglages en dur (Bible Design : portail z-9999, sélecteurs 100 % visuels, grabber centré sans ×).
  */
 export function HardSettingsDrawer({
   open,
@@ -70,208 +182,232 @@ export function HardSettingsDrawer({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const set = <K extends keyof CompasHardSettings>(key: K, val: CompasHardSettings[K]) => {
     onChange({ ...settings, [key]: val });
   };
 
-  return (
-    <div
-      className="cp6-drawer-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Réglages précis du voyage"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="cp6-drawer-panel">
-        <button
-          type="button"
-          className="cp6-grabber"
-          aria-label="Fermer les réglages"
-          onClick={onClose}
-          onPointerDown={(e) => {
-            dragStartY.current = e.clientY;
-          }}
-          onPointerMove={(e) => {
-            if (dragStartY.current != null && e.clientY - dragStartY.current > 44) {
+  return createPortal(
+    <div className="cp6-root cp6-checkout-portal">
+      <div
+        className="cp6-drawer-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Réglages du voyage"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <div className="cp6-drawer-panel">
+          <button
+            type="button"
+            className="cp6-grabber"
+            aria-label="Fermer les réglages"
+            onClick={onClose}
+            onPointerDown={(e) => {
+              dragStartY.current = e.clientY;
+            }}
+            onPointerMove={(e) => {
+              if (dragStartY.current != null && e.clientY - dragStartY.current > 44) {
+                dragStartY.current = null;
+                onClose();
+              }
+            }}
+            onPointerUp={() => {
               dragStartY.current = null;
-              onClose();
-            }
-          }}
-          onPointerUp={() => {
-            dragStartY.current = null;
-          }}
-        >
-          <span />
-        </button>
-
-        <div className="cp6-drawer-body">
-          <div>
-            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700, color: 'var(--cp6-brand)' }}>
-              Réglages précis
-            </h2>
-            <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--cp6-ink2)' }}>
-              Tout champ laissé vide sera déduit intelligemment depuis ton profil et ton message.
-            </p>
-          </div>
-
-          <div className="cp6-field-grid">
-            <div className="cp6-field">
-              <label htmlFor="cp6-origin">Lieu de départ</label>
-              <input
-                id="cp6-origin"
-                type="text"
-                placeholder="Ex. Lyon, Paris…"
-                value={settings.origin ?? ''}
-                onChange={(e) => set('origin', e.target.value || null)}
-              />
-            </div>
-            <div className="cp6-field">
-              <label htmlFor="cp6-dest">Destination / Arrivée</label>
-              <input
-                id="cp6-dest"
-                type="text"
-                placeholder="Ex. Vercors, Lisbonne, Japon…"
-                value={settings.destination ?? ''}
-                onChange={(e) => set('destination', e.target.value || null)}
-              />
-            </div>
-            <div className="cp6-field">
-              <label htmlFor="cp6-start">Date de départ</label>
-              <input
-                id="cp6-start"
-                type="date"
-                value={settings.startDate ?? ''}
-                onChange={(e) => set('startDate', e.target.value || null)}
-              />
-            </div>
-            <div className="cp6-field">
-              <label htmlFor="cp6-end">Date de retour</label>
-              <input
-                id="cp6-end"
-                type="date"
-                value={settings.endDate ?? ''}
-                onChange={(e) => set('endDate', e.target.value || null)}
-              />
-            </div>
-            <div className="cp6-field">
-              <label htmlFor="cp6-days">Durée (jours)</label>
-              <input
-                id="cp6-days"
-                type="number"
-                min={1}
-                max={21}
-                placeholder="Auto"
-                value={settings.durationDays ?? ''}
-                onChange={(e) => set('durationDays', e.target.value ? Number(e.target.value) : null)}
-              />
-            </div>
-            <div className="cp6-field">
-              <label htmlFor="cp6-party">Voyageurs</label>
-              <input
-                id="cp6-party"
-                type="number"
-                min={1}
-                max={20}
-                placeholder="Auto"
-                value={settings.partySize ?? ''}
-                onChange={(e) => set('partySize', e.target.value ? Number(e.target.value) : null)}
-              />
-            </div>
-            <div className="cp6-field">
-              <label htmlFor="cp6-activity">Activité</label>
-              <select
-                id="cp6-activity"
-                value={settings.activity ?? ''}
-                onChange={(e) => set('activity', (e.target.value || null) as CompasActivity | null)}
-              >
-                <option value="">Déduite automatiquement</option>
-                {ACTIVITY_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="cp6-field">
-              <label htmlFor="cp6-nights">Hébergement</label>
-              <select
-                id="cp6-nights"
-                value={settings.nights ?? ''}
-                onChange={(e) =>
-                  set('nights', (e.target.value || null) as CompasHardSettings['nights'])
-                }
-              >
-                <option value="">Déduit automatiquement</option>
-                <option value="hebergement">Hôtel / Gîte / Confort</option>
-                <option value="refuge">Refuges</option>
-                <option value="bivouac">Bivouac</option>
-                <option value="mixte">Mixte</option>
-              </select>
-            </div>
-            <div className="cp6-field">
-              <label htmlFor="cp6-pace">Rythme</label>
-              <select
-                id="cp6-pace"
-                value={settings.pace ?? ''}
-                onChange={(e) =>
-                  set('pace', (e.target.value || null) as CompasHardSettings['pace'])
-                }
-              >
-                <option value="">Calibré sur ton profil</option>
-                <option value="tranquille">Tranquille</option>
-                <option value="normal">Équilibré</option>
-                <option value="soutenu">Soutenu</option>
-              </select>
-            </div>
-            <div className="cp6-field">
-              <label htmlFor="cp6-budget">Budget max (€)</label>
-              <input
-                id="cp6-budget"
-                type="number"
-                min={0}
-                step={50}
-                placeholder="Auto"
-                value={settings.budgetEur ?? ''}
-                onChange={(e) => set('budgetEur', e.target.value ? Number(e.target.value) : null)}
-              />
-            </div>
-          </div>
-
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              padding: '10px 12px',
-              borderRadius: 14,
-              background: 'var(--cp6-grouped)',
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: 'pointer',
             }}
           >
-            <input
-              type="checkbox"
-              checked={Boolean(settings.carFree)}
-              onChange={(e) => set('carFree', e.target.checked)}
-            />
-            Sans voiture (train, bus, transports en commun uniquement)
-          </label>
-        </div>
+            <span />
+          </button>
 
-        <div className="cp6-drawer-footer">
-          <button type="button" className="cp6-btn-ghost" onClick={onReset}>
-            Tout remettre en auto
-          </button>
-          <button type="button" className="cp6-btn-primary" onClick={onClose}>
-            Valider les réglages
-          </button>
+          <div className="cp6-drawer-body">
+            <div className="cp6-drawer-head">
+              <h2 className="cp6-drawer-title">Réglages</h2>
+              <button
+                type="button"
+                className="cp6-btn-ghost"
+                style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }}
+                onClick={onReset}
+              >
+                <RotateCcw size={13} />
+                Réinitialiser
+              </button>
+            </div>
+
+            <div className="cp6-field-grid">
+              <div className="cp6-field">
+                <label htmlFor="cp6-origin">Départ</label>
+                <input
+                  id="cp6-origin"
+                  type="text"
+                  placeholder="Lyon, Paris…"
+                  value={settings.origin ?? ''}
+                  onChange={(e) => set('origin', e.target.value || null)}
+                />
+              </div>
+              <div className="cp6-field">
+                <label htmlFor="cp6-dest">Destination</label>
+                <input
+                  id="cp6-dest"
+                  type="text"
+                  placeholder="Vercors, Lisbonne…"
+                  value={settings.destination ?? ''}
+                  onChange={(e) => set('destination', e.target.value || null)}
+                />
+              </div>
+              <div className="cp6-field">
+                <label htmlFor="cp6-start">Aller</label>
+                <input
+                  id="cp6-start"
+                  type="date"
+                  value={settings.startDate ?? ''}
+                  onChange={(e) => set('startDate', e.target.value || null)}
+                />
+              </div>
+              <div className="cp6-field">
+                <label htmlFor="cp6-end">Retour</label>
+                <input
+                  id="cp6-end"
+                  type="date"
+                  value={settings.endDate ?? ''}
+                  onChange={(e) => set('endDate', e.target.value || null)}
+                />
+              </div>
+            </div>
+
+            <div className="cp6-stepper-grid">
+              <NumberStepper
+                label="Voyageurs"
+                value={settings.partySize}
+                unit="pers."
+                min={1}
+                max={20}
+                step={1}
+                initialValue={2}
+                onChange={(v) => set('partySize', v)}
+              />
+              <NumberStepper
+                label="Durée"
+                value={settings.durationDays}
+                unit="j"
+                min={1}
+                max={21}
+                step={1}
+                initialValue={3}
+                onChange={(v) => set('durationDays', v)}
+              />
+              <NumberStepper
+                label="Budget max"
+                value={settings.budgetEur}
+                unit="€"
+                min={50}
+                max={10000}
+                step={50}
+                initialValue={300}
+                onChange={(v) => set('budgetEur', v)}
+              />
+              <NumberStepper
+                label="Sac max"
+                value={settings.maxPackKg}
+                unit="kg"
+                min={2}
+                max={25}
+                step={1}
+                initialValue={10}
+                onChange={(v) => set('maxPackKg', v)}
+              />
+            </div>
+
+            <div className="cp6-field">
+              <span className="cp6-section-label">Activité</span>
+              <div className="cp6-activity-grid" role="group" aria-label="Activité">
+                {ACTIVITY_OPTIONS.map(({ value, label, Icon }) => {
+                  const selected = settings.activity === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      className="cp6-activity-chip"
+                      aria-pressed={selected}
+                      onClick={() => set('activity', selected ? null : value)}
+                    >
+                      <Icon size={15} />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="cp6-field">
+              <span className="cp6-section-label">Nuits</span>
+              <div className="cp6-seg-group" role="group" aria-label="Hébergement">
+                {NIGHTS_OPTIONS.map(({ value, label, Icon }) => {
+                  const selected = settings.nights === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      className="cp6-seg-pill"
+                      aria-pressed={selected}
+                      onClick={() => set('nights', selected ? null : value)}
+                    >
+                      <Icon size={14} />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="cp6-field">
+              <span className="cp6-section-label">Rythme</span>
+              <div className="cp6-seg-group cp6-seg-3" role="group" aria-label="Rythme">
+                {PACE_OPTIONS.map(({ value, label, Icon }) => {
+                  const selected = settings.pace === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      className="cp6-seg-pill"
+                      aria-pressed={selected}
+                      onClick={() => set('pace', selected ? null : value)}
+                    >
+                      <Icon size={14} />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <label className="cp6-carfree-row">
+              <span className="cp6-carfree-label">
+                <TrainFront size={16} />
+                Sans voiture (train & bus)
+              </span>
+              <input
+                type="checkbox"
+                checked={Boolean(settings.carFree)}
+                onChange={(e) => set('carFree', e.target.checked)}
+              />
+            </label>
+          </div>
+
+          <div className="cp6-drawer-footer cp6-drawer-footer-sticky">
+            <button
+              type="button"
+              className="cp6-btn-primary"
+              style={{ width: '100%' }}
+              onClick={onClose}
+            >
+              Appliquer
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

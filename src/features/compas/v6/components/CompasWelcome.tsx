@@ -5,6 +5,13 @@ import { ArrowUp, Compass, SlidersHorizontal, Sparkles, FolderOpen } from 'lucid
 import type { CompasHardSettings, PersonalizedRecommendation } from '../types';
 import { countHardSettings } from './HardSettingsDrawer';
 
+const REC_TONE_COVER: Record<PersonalizedRecommendation['tone'], string> = {
+  mountain: '/assets/images/club-alpin.jpg',
+  nature: '/assets/images/adventure-bivouac.jpg',
+  coast: '/assets/images/adventure-kayak.jpg',
+  city: '/assets/images/hero-editorial.jpg',
+};
+
 export function CompasWelcome({
   displayName,
   profileLabel,
@@ -72,15 +79,20 @@ export function CompasWelcome({
               className="cp6-rec-card cp6-glass-card"
               onClick={() => onSubmitPrompt(rec.prompt)}
             >
-              <div className="cp6-rec-top">
-                <span className="cp6-rec-tag">
-                  <Sparkles size={12} />
+              <div className="cp6-rec-cover">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={REC_TONE_COVER[rec.tone]} alt="" loading="lazy" />
+                <span className="cp6-rec-cover-fade" aria-hidden="true" />
+                <span className="cp6-rec-tag cp6-rec-tag-float">
+                  <Sparkles size={11} />
                   {rec.reasonTag}
                 </span>
-                <span className="cp6-rec-budget">~{rec.estimatedBudgetEur} €</span>
+                <span className="cp6-rec-budget-pill">~{rec.estimatedBudgetEur} €</span>
               </div>
-              <h2 className="cp6-rec-title">{rec.title}</h2>
-              <p className="cp6-rec-sub">{rec.subtitle}</p>
+              <div className="cp6-rec-body">
+                <h2 className="cp6-rec-title">{rec.title}</h2>
+                <p className="cp6-rec-sub">{rec.subtitle}</p>
+              </div>
             </button>
           ))}
         </div>
