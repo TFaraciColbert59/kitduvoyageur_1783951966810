@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, ExternalLink, Lock, ShieldCheck } from 'lucide-react';
 
 interface LiteAPIPaymentConfig {
@@ -224,13 +225,14 @@ export function CompasInAppCheckoutSheet({
     }
   };
 
-  return (
-    <div
-      className="cp6-checkout-scrim"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+  const sheetNode = (
+    <div className="cp6-root cp6-checkout-portal">
+      <div
+        className="cp6-checkout-scrim"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
       <div
         className="cp6-checkout-sheet"
         role="dialog"
@@ -406,5 +408,8 @@ export function CompasInAppCheckoutSheet({
         )}
       </div>
     </div>
+    </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(sheetNode, document.body) : sheetNode;
 }

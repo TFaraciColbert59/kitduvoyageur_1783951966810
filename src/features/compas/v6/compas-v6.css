@@ -995,10 +995,15 @@
 }
 
 /* ---------- IN-APP CHECKOUT SHEET (100 % LIGHT LIQUID GLASS, ZERO #000, ZERO ×) ---------- */
+.cp6-checkout-portal {
+  min-height: 0;
+  position: static;
+}
+
 .cp6-checkout-scrim {
   position: fixed;
   inset: 0;
-  z-index: 560;
+  z-index: 9999;
   background: rgba(23, 43, 36, 0.28);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -1078,13 +1083,19 @@
 }
 
 .cp6-checkout-body {
-  padding: 14px 18px 16px;
+  padding: 14px 18px calc(32px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
+}
+
+.cp6-checkout-body > * {
+  flex: 0 0 auto;
 }
 
 .cp6-checkout-frame {
@@ -1103,8 +1114,9 @@
   background: var(--cp6-gc);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   min-height: 84px;
+  overflow: visible;
 }
 
 .cp6-checkout-footer {
