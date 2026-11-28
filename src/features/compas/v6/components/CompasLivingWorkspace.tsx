@@ -261,6 +261,7 @@ export function CompasLivingWorkspace({
   const [newSafetyNote, setNewSafetyNote] = useState('');
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
   const [sheetDetent, setSheetDetent] = useState<SheetDetent>('peek');
+  const [copilotOpen, setCopilotOpen] = useState(false);
   const [followUp, setFollowUp] = useState('');
   const [listening, setListening] = useState(false);
   const [offersRefreshing, setOffersRefreshing] = useState(false);
@@ -841,6 +842,20 @@ export function CompasLivingWorkspace({
                 <RotateCcw size={15} />
               </button>
             )}
+            <button
+              type="button"
+              className="cp6-icon-btn cp6-glass-capsule"
+              aria-label="Ajuster le voyage avec Compas"
+              aria-expanded={copilotOpen}
+              title="Ajuster avec Compas"
+              onClick={() => {
+                triggerHaptic(8);
+                setCopilotOpen((prev) => !prev);
+              }}
+              style={copilotOpen ? { background: 'var(--cp6-mint)', color: 'var(--cp6-brand)' } : undefined}
+            >
+              <Sparkles size={16} />
+            </button>
             <button
               type="button"
               className="cp6-icon-btn cp6-glass-capsule"
@@ -2084,51 +2099,61 @@ export function CompasLivingWorkspace({
         </div>
       </section>
 
-      {/* Barre Copilote flottante en bas */}
-      <form
-        className="cp6-copilot-dock cp6-glass-capsule"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = followUp.trim();
-          if (q.length < 2) return;
-          setFollowUp('');
-          onRefinePrompt(`${plan.prompt}. Ajustement : ${q}`);
-        }}
-      >
-        <button
-          type="button"
-          className="cp6-icon-btn"
-          aria-label="Ouvrir les réglages en dur"
-          onClick={onOpenSettings}
+      {/* Popover Copilote déployé depuis le bouton haut-droite */}
+      {copilotOpen && (
+        <form
+          className="cp6-copilot-popover cp6-glass-capsule cp6-animate-in"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = followUp.trim();
+            if (q.length < 2) return;
+            setFollowUp('');
+            setCopilotOpen(false);
+            onRefinePrompt(`${plan.prompt}. Ajustement : ${q}`);
+          }}
         >
-          <SlidersHorizontal size={17} />
-        </button>
-        <input
-          type="text"
-          value={followUp}
-          onChange={(e) => setFollowUp(e.target.value)}
-          placeholder="Ajuste ton voyage… (ex. on part à 4, ajoute 1 jour)"
-          aria-label="Ajuster le voyage par message"
-        />
-        <button
-          type="button"
-          className="cp6-icon-btn"
-          aria-label="Dicter à la voix"
-          onClick={handleVoiceDictate}
-          style={listening ? { background: 'var(--cp6-warn-bg)', color: 'var(--cp6-warn)' } : undefined}
-        >
-          <Mic size={16} />
-        </button>
-        <button
-          type="submit"
-          className="cp6-icon-btn"
-          data-primary="true"
-          disabled={followUp.trim().length < 2}
-          aria-label="Mettre à jour le voyage"
-        >
-          <ArrowUp size={17} />
-        </button>
-      </form>
+          <button
+            type="button"
+            className="cp6-icon-btn"
+            aria-label="Ouvrir les réglages en dur"
+            onClick={() => {
+              setCopilotOpen(false);
+              onOpenSettings();
+            }}
+          >
+            <SlidersHorizontal size={17} />
+          </button>
+          <input
+            type="text"
+            autoFocus
+            value={followUp}
+            onChange={(e) => setFollowUp(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setCopilotOpen(false);
+            }}
+            placeholder="Ajuste ton voyage… (ex. à 4, +1 jour)"
+            aria-label="Ajuster le voyage par message"
+          />
+          <button
+            type="button"
+            className="cp6-icon-btn"
+            aria-label="Dicter à la voix"
+            onClick={handleVoiceDictate}
+            style={listening ? { background: 'var(--cp6-warn-bg)', color: 'var(--cp6-warn)' } : undefined}
+          >
+            <Mic size={16} />
+          </button>
+          <button
+            type="submit"
+            className="cp6-icon-btn"
+            data-primary="true"
+            disabled={followUp.trim().length < 2}
+            aria-label="Mettre à jour le voyage"
+          >
+            <ArrowUp size={17} />
+          </button>
+        </form>
+      )}
       {activeCheckoutSession && (
         <CompasInAppCheckoutSheet
           key={activeCheckoutSession.offerId}

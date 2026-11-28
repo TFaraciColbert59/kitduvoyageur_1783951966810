@@ -409,7 +409,7 @@
   position: fixed;
   left: 8px;
   right: 8px;
-  bottom: calc(var(--cp6-nav-clear) + 60px);
+  bottom: calc(var(--cp6-nav-clear) - 8px);
   margin: 0 auto;
   width: min(860px, calc(100% - 16px));
   height: 35dvh;
@@ -2069,9 +2069,40 @@
 }
 
 .cp6-sheet-main[data-detent='full'] {
-  height: calc(100dvh - var(--cp6-nav-clear) - 122px);
-  max-height: 78dvh;
+  height: calc(100dvh - var(--cp6-nav-clear) - 66px);
+  max-height: 82dvh;
   min-height: 0;
+}
+
+/* Popover Copilote déployé depuis le bouton haut-droite */
+.cp6-copilot-popover {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top, 12px)) + 52px);
+  left: 12px;
+  right: 12px;
+  margin: 0 auto;
+  width: min(520px, calc(100% - 24px));
+  z-index: 40;
+  padding: 6px 6px 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp6-copilot-popover input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--cp6-ink);
+  padding: 6px 4px;
+}
+
+.cp6-copilot-popover input::placeholder {
+  color: rgba(23, 43, 36, 0.5);
 }
 
 /* Toast Liquid Glass flottant (zéro saut de layout) */
