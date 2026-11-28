@@ -1,6 +1,6 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element -- vignettes produits locales /assets/images/product-*.jpg */
+/* eslint-disable @next/next/no-img-element -- vignettes produits locales /assets/images/*.jpg */
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -11,44 +11,61 @@ import {
   Backpack,
   BedDouble,
   CalendarDays,
-  Car,
   Check,
   ChevronDown,
   ChevronRight,
   Clock,
+  CloudDrizzle,
+  CloudRain,
   CloudSun,
   Compass,
   CreditCard,
   FileCheck,
+  Flame,
+  Home,
   ListChecks,
   Maximize2,
   MessageCircle,
   Mic,
   Minimize2,
   Minus,
+  Mountain,
   Pencil,
   Plane,
+  Plug,
   Plus,
   RefreshCw,
   RotateCcw,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
   Sparkles,
+  Sun,
+  Tent,
   Ticket,
   Trash2,
   Users,
+  Utensils,
   Wallet,
+  WifiOff,
+  Wind,
 } from 'lucide-react';
 import { CapsuleTabs } from '@/components/ui/CapsuleTabs';
 import { resolveGearProductImage } from '@/components/clubs/drawer/ClubGearProductCard';
+import { WearBar } from '@/features/community/create/kit/WearBar';
 import type {
   CompasV6BookingOffer,
   CompasV6BudgetLine,
   CompasV6Day,
   CompasV6Plan,
+  FusionGearResolutionStatus,
   FusionKitItem,
 } from '../types';
+import {
+  CompasBookingTicket,
+  CompasBookingTicketSkeleton,
+} from './CompasBookingTicket';
 import {
   CompasInAppCheckoutSheet,
   type CompasInAppCheckoutSession,
@@ -60,6 +77,15 @@ const CompasMapView = dynamic(
 );
 
 type TabId = 'synthese' | 'jours' | 'sac' | 'budget' | 'logistique' | 'securite';
+type SheetDetent = 'peek' | 'half' | 'full';
+type ResaLens = 'all' | 'hotel' | 'flight' | 'activity';
+
+interface StatusToast {
+  message: string;
+  tone: 'good' | 'warn' | 'info';
+  actionHref?: string;
+  actionLabel?: string;
+}
 
 const TAB_ITEMS = [
   { id: 'synthese', label: 'Synthèse', icon: <Compass size={19} /> },
@@ -69,6 +95,118 @@ const TAB_ITEMS = [
   { id: 'logistique', label: 'Résas', icon: <Ticket size={19} /> },
   { id: 'securite', label: 'Sécurité', icon: <ShieldCheck size={19} /> },
 ] as const;
+
+const COVER_POOL = [
+  '/assets/images/club-alpin.jpg',
+  '/assets/images/adventure-bivouac.jpg',
+  '/assets/images/adventure-hiking.jpg',
+  '/assets/images/lake-1.jpg',
+  '/assets/images/mountain-1.jpg',
+  '/assets/images/journal-refuge.jpg',
+  '/assets/images/hero-editorial.jpg',
+] as const;
+
+function resolveDestinationCover(plan: CompasV6Plan): string {
+  const hay = `${plan.destination} ${plan.title} ${plan.activity} ${plan.nights}`.toLowerCase();
+  if (hay.includes('ski') || hay.includes('raquette') || hay.includes('neige') || hay.includes('hiver')) {
+    return '/assets/images/club-ski.jpg';
+  }
+  if (plan.nights === 'bivouac' || hay.includes('bivouac') || hay.includes('camp')) {
+    return '/assets/images/adventure-bivouac.jpg';
+  }
+  if (plan.nights === 'refuge' || hay.includes('refuge') || hay.includes('gr20')) {
+    return '/assets/images/journal-refuge.jpg';
+  }
+  if (hay.includes('lac') || hay.includes('kayak') || hay.includes('mer') || hay.includes('corse') || hay.includes('bretagne')) {
+    return '/assets/images/lake-1.jpg';
+  }
+  if (hay.includes('alpin') || hay.includes('chamonix') || hay.includes('mont') || hay.includes('vercors') || hay.includes('pyr')) {
+    return '/assets/images/club-alpin.jpg';
+  }
+  if (hay.includes('city') || hay.includes('ville') || hay.includes('lisbonne') || hay.includes('tokyo') || hay.includes('paris')) {
+    return '/assets/images/hero-editorial.jpg';
+  }
+  let hash = 0;
+  for (let i = 0; i < hay.length; i++) {
+    hash = (hash * 31 + hay.charCodeAt(i)) >>> 0;
+  }
+  return COVER_POOL[hash % COVER_POOL.length];
+}
+
+function wearPercentForStatus(status: FusionGearResolutionStatus): number {
+  switch (status) {
+    case 'owned_ok':
+      return 15;
+    case 'owned_maintenance':
+      return 55;
+    case 'owned_worn':
+      return 85;
+    case 'owned_expired':
+      return 100;
+    case 'owned_lent_out':
+      return 40;
+    case 'missing':
+    default:
+      return 0;
+  }
+}
+
+function triggerHaptic(ms = 10) {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(ms);
+    } catch {
+      // Haptics non disponibles
+    }
+  }
+}
+
+function buildMiniElevationPath(distanceKm: number | null, elevationGainM: number | null, seed: number): string {
+  const dist = Math.max(2, Math.min(40, distanceKm ?? 10));
+  const elev = Math.max(0, Math.min(2000, elevationGainM ?? 250));
+  const peak = Math.max(4, Math.min(20, Math.round((elev / 1600) * 18) + 4));
+  const midX = 18 + ((seed * 7) % 16);
+  const peakY = 24 - peak;
+  const shoulderY = Math.min(22, peakY + Math.round(peak * 0.38));
+  const endY = dist > 15 ? Math.min(22, peakY + Math.round(peak * 0.55)) : Math.min(22, peakY + Math.round(peak * 0.25));
+  return `M 2 22 C 10 21, ${midX - 6} ${shoulderY}, ${midX} ${peakY} C ${midX + 8} ${peakY}, 42 ${shoulderY}, 54 ${endY}`;
+}
+
+function WeatherCodeIcon({ code, size = 14 }: { code: number; size?: number }) {
+  if (code >= 61) return <CloudRain size={size} aria-hidden="true" />;
+  if (code >= 51) return <CloudDrizzle size={size} aria-hidden="true" />;
+  if (code <= 1) return <Sun size={size} aria-hidden="true" />;
+  return <CloudSun size={size} aria-hidden="true" />;
+}
+
+const BUDGET_CATEGORY_META: Record<
+  CompasV6BudgetLine['category'],
+  { label: string; color: string }
+> = {
+  transport: { label: 'Transport', color: 'var(--cp6-brand)' },
+  hebergement: { label: 'Nuits', color: 'var(--cp6-action)' },
+  repas: { label: 'Repas', color: 'var(--cp6-sage)' },
+  activites: { label: 'Activités', color: 'var(--cp6-info)' },
+  materiel: { label: 'Matériel', color: 'var(--cp6-warn)' },
+  divers: { label: 'Divers', color: 'var(--cp6-ink2)' },
+};
+
+function BudgetCategoryIcon({ category }: { category: CompasV6BudgetLine['category'] }) {
+  switch (category) {
+    case 'transport':
+      return <Plane size={12} aria-hidden="true" />;
+    case 'hebergement':
+      return <BedDouble size={12} aria-hidden="true" />;
+    case 'repas':
+      return <Utensils size={12} aria-hidden="true" />;
+    case 'activites':
+      return <Compass size={12} aria-hidden="true" />;
+    case 'materiel':
+      return <Backpack size={12} aria-hidden="true" />;
+    default:
+      return <Wallet size={12} aria-hidden="true" />;
+  }
+}
 
 function recalcPlanTotals(next: CompasV6Plan): CompasV6Plan {
   const totalBudgetEur = next.budgetLines.reduce((s, b) => s + Math.max(0, Math.round(b.amountEur)), 0);
@@ -112,8 +250,8 @@ export function CompasLivingWorkspace({
   const [tab, setTab] = useState<TabId>('synthese');
   const [sacLens, setSacLens] = useState<'all' | 'alerts' | 'todo'>('all');
   const [budgetLens, setBudgetLens] = useState<'lines' | 'timeline'>('lines');
+  const [resaLens, setResaLens] = useState<ResaLens>('all');
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
-  const [expandedBookingId, setExpandedBookingId] = useState<string | null>(null);
   const [openSafetySection, setOpenSafetySection] = useState<'weather' | 'papers' | 'safety' | null>(null);
   const [editingKitId, setEditingKitId] = useState<string | null>(null);
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
@@ -122,24 +260,35 @@ export function CompasLivingWorkspace({
   const [newExpenseAmount, setNewExpenseAmount] = useState('');
   const [newSafetyNote, setNewSafetyNote] = useState('');
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
-  const [mapExpanded, setMapExpanded] = useState(false);
+  const [sheetDetent, setSheetDetent] = useState<SheetDetent>('half');
   const [followUp, setFollowUp] = useState('');
   const [listening, setListening] = useState(false);
   const [offersRefreshing, setOffersRefreshing] = useState(false);
-  const [offersNotice, setOffersNotice] = useState<string | null>(null);
   const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
   const [bookedRefs, setBookedRefs] = useState<Record<string, string>>({});
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
-  const [checkoutFeedback, setCheckoutFeedback] = useState<{
-    message: string;
-    checkoutUrl?: string;
-    isError?: boolean;
-  } | null>(null);
+  const [statusToast, setStatusToast] = useState<StatusToast | null>(null);
+
+  const grabberStartYRef = useRef<number | null>(null);
+  const grabberSwipedRef = useRef(false);
+
+  useEffect(() => {
+    if (!statusToast || statusToast.actionHref) return;
+    const timer = window.setTimeout(() => setStatusToast(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [statusToast]);
 
   const totalKm = useMemo(
     () => Math.round(plan.days.reduce((s, d) => s + (d.distanceKm ?? 0), 0)),
     [plan.days]
   );
+
+  const totalElevationM = useMemo(
+    () => Math.round(plan.days.reduce((s, d) => s + (d.elevationGainM ?? 0), 0)),
+    [plan.days]
+  );
+
+  const heroCover = useMemo(() => resolveDestinationCover(plan), [plan]);
 
   const kitStats = useMemo(() => {
     const total = plan.kit.length || 1;
@@ -148,11 +297,59 @@ export function CompasLivingWorkspace({
     return { readyPct: Math.round((ready / total) * 100), alerts };
   }, [plan.kit]);
 
+  const shopRailItems = useMemo(
+    () => plan.kit.filter((k) => k.status !== 'owned_ok' && Boolean(k.shopOffer)),
+    [plan.kit]
+  );
+
   const filteredKit = useMemo(() => {
     if (sacLens === 'alerts') return plan.kit.filter((k) => k.status !== 'owned_ok');
     if (sacLens === 'todo') return plan.kit.filter((k) => !k.packed);
     return plan.kit;
   }, [plan.kit, sacLens]);
+
+  const filteredBookings = useMemo(() => {
+    if (resaLens === 'all') return plan.bookings;
+    if (resaLens === 'flight') {
+      return plan.bookings.filter((b) => b.vertical === 'flight' || b.vertical === 'car');
+    }
+    return plan.bookings.filter((b) => b.vertical === resaLens);
+  }, [plan.bookings, resaLens]);
+
+  const budgetSegments = useMemo(() => {
+    const order: CompasV6BudgetLine['category'][] = [
+      'transport',
+      'hebergement',
+      'repas',
+      'activites',
+      'materiel',
+      'divers',
+    ];
+    const totals = new Map<CompasV6BudgetLine['category'], number>();
+    for (const line of plan.budgetLines) {
+      totals.set(line.category, (totals.get(line.category) ?? 0) + Math.max(0, line.amountEur));
+    }
+    const grandTotal = Math.max(1, Array.from(totals.values()).reduce((a, b) => a + b, 0));
+    return order
+      .map((category) => {
+        const amountEur = totals.get(category) ?? 0;
+        return {
+          category,
+          amountEur,
+          pct: Math.round((amountEur / grandTotal) * 100),
+          meta: BUDGET_CATEGORY_META[category],
+        };
+      })
+      .filter((s) => s.amountEur > 0);
+  }, [plan.budgetLines]);
+
+  const weatherByDay = useMemo(() => {
+    const map = new Map<number, NonNullable<CompasV6Plan['dayWeather']>[number]>();
+    for (const w of plan.dayWeather ?? []) {
+      map.set(w.day, w);
+    }
+    return map;
+  }, [plan.dayWeather]);
 
   // Répartition chronologique du budget (Avant départ → J1 → … → Jn)
   const budgetTimeline = useMemo(() => {
@@ -178,10 +375,69 @@ export function CompasLivingWorkspace({
     ];
   }, [plan.budgetLines, plan.days, plan.partySize]);
 
+  /* ---- Gestes & detents du drawer principal ---- */
+  const stepDetent = (next: SheetDetent) => {
+    setSheetDetent(next);
+    triggerHaptic(10);
+  };
+
+  const handleGrabberPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    grabberStartYRef.current = e.clientY;
+    grabberSwipedRef.current = false;
+  };
+
+  const handleGrabberPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (grabberStartYRef.current === null) return;
+    const deltaY = e.clientY - grabberStartYRef.current;
+    grabberStartYRef.current = null;
+    if (Math.abs(deltaY) < 24) return;
+    grabberSwipedRef.current = true;
+    if (deltaY > 24) {
+      // Swipe down: full -> half -> peek
+      stepDetent(sheetDetent === 'full' ? 'half' : 'peek');
+    } else {
+      // Swipe up: peek -> half -> full
+      stepDetent(sheetDetent === 'peek' ? 'half' : 'full');
+    }
+  };
+
+  const handleGrabberClick = () => {
+    if (grabberSwipedRef.current) {
+      grabberSwipedRef.current = false;
+      return;
+    }
+    if (sheetDetent === 'peek') stepDetent('half');
+    else if (sheetDetent === 'half') stepDetent('full');
+    else stepDetent('half');
+  };
+
+  const handleShareTrip = async () => {
+    triggerHaptic(12);
+    const shareTitle = `${plan.title} — Le Kit du Voyageur`;
+    const shareText = `${plan.destination} · ${plan.durationDays}j · ${plan.budgetPerPersonEur} €/pers · ${totalKm} km`;
+    const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+        setStatusToast({ message: 'Voyage partagé', tone: 'good' });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${shareTitle} — ${shareText}${shareUrl ? `\n${shareUrl}` : ''}`);
+        setStatusToast({ message: 'Lien du voyage copié', tone: 'good' });
+        return;
+      }
+      setStatusToast({ message: 'Partage prêt', tone: 'info' });
+    } catch {
+      // Annulation utilisateur
+    }
+  };
+
   /* ---- Mutations réactives (tout est modifiable et le reste s'adapte) ---- */
   const updatePartySize = (delta: number) => {
     const nextParty = Math.max(1, Math.min(20, plan.partySize + delta));
     if (nextParty === plan.partySize) return;
+    triggerHaptic(8);
     const ratio = nextParty / Math.max(1, plan.partySize);
     const nextLines = plan.budgetLines.map((b) =>
       b.category === 'hebergement' || b.category === 'repas' || b.category === 'divers'
@@ -325,8 +581,6 @@ export function CompasLivingWorkspace({
 
   const handleRefreshLiveOffers = async () => {
     setOffersRefreshing(true);
-    setOffersNotice(null);
-    setCheckoutFeedback(null);
     try {
       const res = await fetch('/api/compas/offers', {
         method: 'POST',
@@ -353,16 +607,21 @@ export function CompasLivingWorkspace({
         );
         const merged = [...json.offers, ...keptExisting];
         onPlanChange({ ...plan, bookings: merged });
-        setOffersNotice(
-          `${json.offers.length} offre(s) en direct actualisée(s)${json.mode ? ` (${json.mode})` : ''}.`
-        );
+        setStatusToast({
+          message: `${json.offers.length} offre(s) en direct actualisée(s)`,
+          tone: 'good',
+        });
       } else {
-        setOffersNotice(
-          'Tarifs estimés à jour (aucune offre partenaire supplémentaire sur ces dates).'
-        );
+        setStatusToast({
+          message: 'Tarifs estimés à jour',
+          tone: 'info',
+        });
       }
     } catch {
-      setOffersNotice('Impossible de joindre les partenaires pour le moment.');
+      setStatusToast({
+        message: 'Partenaires momentanément indisponibles',
+        tone: 'warn',
+      });
     } finally {
       setOffersRefreshing(false);
     }
@@ -413,17 +672,18 @@ export function CompasLivingWorkspace({
     amountEur: number;
     currency?: string;
     productId?: string | null;
+    imageUrl?: string | null;
+    stars?: number | null;
   }) => {
     if (offer.vertical !== 'gear' && !offer.providerReference && !offer.externalUrl) {
-      setCheckoutFeedback({
-        message: 'Offre estimée — chargement des offres réelles réservables (Nuitée / Viator)…',
-        isError: false,
+      setStatusToast({
+        message: 'Chargement des offres réservables en direct…',
+        tone: 'info',
       });
       if (!offersRefreshing) void handleRefreshLiveOffers();
       return;
     }
     setCheckoutBusyId(offer.offerId);
-    setCheckoutFeedback(null);
     try {
       const res = await fetch('/api/compas/checkout', {
         method: 'POST',
@@ -452,15 +712,15 @@ export function CompasLivingWorkspace({
         error?: string;
       };
       if (!res.ok || !json.success) {
-        setCheckoutFeedback({
-          message: json.error ?? 'Impossible de lancer le checkout pour le moment.',
-          isError: true,
+        setStatusToast({
+          message: json.error ?? 'Checkout indisponible pour le moment',
+          tone: 'warn',
         });
       } else if (
         json.checkoutChannel === 'nuitee_sdk' ||
         json.checkoutChannel === 'in_app_sheet'
       ) {
-        setCheckoutFeedback(null);
+        setStatusToast(null);
         setActiveCheckoutSession({
           offerId: offer.offerId,
           title: offer.title,
@@ -470,18 +730,22 @@ export function CompasLivingWorkspace({
           morLabel: json.morLabel ?? offer.provider,
           checkoutChannel: json.checkoutChannel,
           checkoutUrl: json.checkoutUrl ?? null,
+          imageUrl: offer.imageUrl ?? null,
+          stars: offer.stars ?? null,
           paymentSdk: json.paymentSdk ?? null,
         });
       } else {
-        setCheckoutFeedback({
-          message: json.message ?? 'Ajouté au checkout LKDV.',
-          checkoutUrl: json.checkoutUrl ?? '/checkout',
+        setStatusToast({
+          message: json.message ?? 'Ajouté au panier LKDV',
+          tone: 'good',
+          actionHref: json.checkoutUrl ?? '/checkout',
+          actionLabel: 'Payer',
         });
       }
     } catch {
-      setCheckoutFeedback({
-        message: 'Erreur réseau lors de la réservation.',
-        isError: true,
+      setStatusToast({
+        message: 'Erreur réseau lors de la réservation',
+        tone: 'warn',
       });
     } finally {
       setCheckoutBusyId(null);
@@ -497,19 +761,58 @@ export function CompasLivingWorkspace({
     return <span className="cp6-chip" data-tone="warn">À prévoir</span>;
   };
 
+  const ringRadius = 15;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (kitStats.readyPct / 100) * ringCircumference;
+
+  const papersChecked = plan.formalities.filter((_, i) => checkedSafety[`f-${i}`]).length;
+  const safetyChecked = plan.safetyNotes.filter((_, i) => checkedSafety[`s-${i}`]).length;
+
   return (
     <div className="cp6-workspace">
-      {/* Zone Carte interactive interconnectée avec les drawers */}
-      <div className="cp6-map-band" data-expanded={mapExpanded ? 'true' : 'false'}>
+      {/* Toast Liquid Glass flottant (zéro saut de layout, dismiss au tap) */}
+      {statusToast && (
+        <div
+          className="cp6-toast"
+          data-tone={statusToast.tone}
+          role="status"
+          onClick={() => setStatusToast(null)}
+        >
+          <span className="cp6-toast-dot" aria-hidden="true">
+            {statusToast.tone === 'warn' ? (
+              <AlertTriangle size={14} />
+            ) : statusToast.tone === 'good' ? (
+              <Check size={14} />
+            ) : (
+              <Sparkles size={14} />
+            )}
+          </span>
+          <span className="cp6-toast-msg">{statusToast.message}</span>
+          {statusToast.actionHref && (
+            <Link
+              href={statusToast.actionHref}
+              className="cp6-toast-link"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <CreditCard size={12} aria-hidden="true" />
+              {statusToast.actionLabel ?? 'Finaliser'}
+            </Link>
+          )}
+        </div>
+      )}
+
+      {/* Zone Carte interactive interconnectée avec les 3 detents */}
+      <div className="cp6-map-band" data-detent={sheetDetent}>
         <CompasMapView
           days={plan.days}
           routeGeojson={plan.routeGeojson ?? null}
           mapPois={plan.mapPois ?? []}
-          expanded={mapExpanded}
+          expanded={sheetDetent === 'peek'}
           activeDay={expandedDay}
           onSelectDay={(dayNum) => {
             setTab('jours');
             setExpandedDay((prev) => (prev === dayNum ? null : dayNum));
+            if (sheetDetent === 'peek') stepDetent('half');
           }}
         />
         <div className="cp6-map-overlay-top">
@@ -541,10 +844,19 @@ export function CompasLivingWorkspace({
             <button
               type="button"
               className="cp6-icon-btn cp6-glass-capsule"
-              aria-label={mapExpanded ? 'Réduire la carte' : 'Agrandir la carte'}
-              onClick={() => setMapExpanded((v) => !v)}
+              aria-label="Partager ce voyage"
+              title="Partager"
+              onClick={() => void handleShareTrip()}
             >
-              {mapExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              <Share2 size={15} />
+            </button>
+            <button
+              type="button"
+              className="cp6-icon-btn cp6-glass-capsule"
+              aria-label={sheetDetent === 'peek' ? 'Réduire la carte' : 'Agrandir la carte'}
+              onClick={() => stepDetent(sheetDetent === 'peek' ? 'half' : 'peek')}
+            >
+              {sheetDetent === 'peek' ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             </button>
             <button
               type="button"
@@ -558,13 +870,19 @@ export function CompasLivingWorkspace({
         </div>
       </div>
 
-      {/* Drawer Principal Bible Design : Grabber centré (zéro ×) + CapsuleTabs ICÔNES PURES SANS LIBELLÉ */}
-      <section className="cp6-sheet-main" aria-label={`Dossier voyage ${plan.title}`}>
+      {/* Drawer Principal Bible Design : Grabber centré 3 detents (zéro ×) + CapsuleTabs ICÔNES PURES */}
+      <section
+        className="cp6-sheet-main"
+        data-detent={sheetDetent}
+        aria-label={`Dossier voyage ${plan.title}`}
+      >
         <button
           type="button"
           className="cp6-grabber"
-          aria-label="Ajuster la hauteur de la carte"
-          onClick={() => setMapExpanded((v) => !v)}
+          aria-label="Ajuster la hauteur du panneau"
+          onPointerDown={handleGrabberPointerDown}
+          onPointerUp={handleGrabberPointerUp}
+          onClick={handleGrabberClick}
         >
           <span />
         </button>
@@ -572,169 +890,303 @@ export function CompasLivingWorkspace({
         <CapsuleTabs
           items={TAB_ITEMS}
           value={tab}
-          onChange={(id) => setTab(id as TabId)}
+          onChange={(id) => {
+            triggerHaptic(8);
+            setTab(id as TabId);
+            if (sheetDetent === 'peek') stepDetent('half');
+          }}
           ariaLabel="Sections du voyage"
           showLabels={false}
         />
 
-        {checkoutFeedback && (
-          <div
-            className={`cp6-panel ${checkoutFeedback.isError ? 'cp6-panel-warn' : 'cp6-panel-good'}`}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}
-          >
-            <span style={{ fontSize: 13, fontWeight: 600 }}>{checkoutFeedback.message}</span>
-            {checkoutFeedback.checkoutUrl && (
-              <Link
-                href={checkoutFeedback.checkoutUrl}
-                className="cp6-btn-primary"
-                style={{ minHeight: 36, padding: '0 14px', fontSize: 13, textDecoration: 'none' }}
-              >
-                <CreditCard size={14} />
-                Finaliser le paiement
-              </Link>
-            )}
-          </div>
-        )}
-
-        {/* VOLET 1 : SYNTHÈSE (KPIs 100 % INTERACTIFS + RETOUCHE RAPIDE) */}
+        {/* VOLET 1 : SYNTHÈSE (HERO THÉMATIQUE + 4 KPI VISUELS + CHIPS DÉDUITES + BANDEAU ALERTES) */}
         {tab === 'synthese' && (
-          <div className="cp6-list">
-            <div className="cp6-kpi-grid">
-              <button type="button" className="cp6-kpi" onClick={onOpenSettings} aria-label="Modifier les dates et la durée">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>{plan.durationDays} j</strong>
-                  <Pencil size={13} color="var(--cp6-ink2)" />
-                </div>
-                <span>{plan.startDate}</span>
-              </button>
-              <button type="button" className="cp6-kpi" onClick={() => setTab('jours')} aria-label="Ouvrir la timeline des jours">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>{totalKm} km</strong>
-                  <ChevronRight size={14} color="var(--cp6-ink2)" />
-                </div>
-                <span>{plan.partySize} pers.</span>
-              </button>
-              <button type="button" className="cp6-kpi" onClick={() => setTab('budget')} aria-label="Ouvrir le budget détaillé">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>{plan.budgetPerPersonEur} €</strong>
-                  <ChevronRight size={14} color="var(--cp6-ink2)" />
-                </div>
-                <span>par personne</span>
-              </button>
-              <button type="button" className="cp6-kpi" onClick={() => setTab('sac')} aria-label="Ouvrir le sac intelligent">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>{kitStats.readyPct} %</strong>
-                  <ChevronRight size={14} color="var(--cp6-ink2)" />
-                </div>
-                <span>sac prêt</span>
-              </button>
-            </div>
-
-            {/* Ajustement instantané du groupe (adapte le budget en direct) */}
-            <div className="cp6-panel" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cp6-brand)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Users size={15} />
-                Voyageurs ({plan.partySize})
-              </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button type="button" className="cp6-icon-btn" style={{ width: 34, height: 34 }} aria-label="Retirer un voyageur" onClick={() => updatePartySize(-1)}>
-                  <Minus size={15} />
-                </button>
-                <strong style={{ minWidth: 20, textAlign: 'center' }}>{plan.partySize}</strong>
-                <button type="button" className="cp6-icon-btn" style={{ width: 34, height: 34 }} aria-label="Ajouter un voyageur" onClick={() => updatePartySize(1)}>
-                  <Plus size={15} />
-                </button>
+          <div className="cp6-list cp6-animate-in">
+            {/* Hero Strip compact avec photo destination + badge profil + contrôle groupe */}
+            <div className="cp6-synth-hero">
+              <div className="cp6-synth-cover">
+                <img src={heroCover} alt={plan.destination} />
+                <div className="cp6-synth-cover-fade" aria-hidden="true" />
               </div>
-            </div>
-
-            {kitStats.alerts.some((a) => a.explicitRecommendation) && (
-              <div className="cp6-panel cp6-panel-warn">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, color: 'var(--cp6-warn)' }}>
-                  <AlertTriangle size={16} />
-                  Détecté dans ton matériel & ton cercle
-                </div>
-                {kitStats.alerts
-                  .filter((a) => a.explicitRecommendation)
-                  .slice(0, 3)
-                  .map((a) => (
-                    <p key={a.id} style={{ margin: 0, fontSize: 13, lineHeight: 1.45 }}>
-                      • {a.explicitRecommendation}
-                    </p>
-                  ))}
-                <button
-                  type="button"
-                  className="cp6-btn-ghost"
-                  style={{ alignSelf: 'flex-start', minHeight: 36 }}
-                  onClick={() => {
-                    setTab('sac');
-                    setSacLens('alerts');
-                  }}
-                >
-                  Gérer dans le sac ({kitStats.alerts.length})
-                </button>
-              </div>
-            )}
-
-            {plan.deductions.length > 0 && (
-              <div className="cp6-panel">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 14, color: 'var(--cp6-brand)' }}>
-                    <Sparkles size={15} />
-                    Déduit automatiquement
+              <div className="cp6-synth-hero-body">
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div className="cp6-synth-title-row">
+                    <strong className="cp6-synth-title">{plan.title}</strong>
+                    <span className="cp6-chip" data-tone="good">
+                      {plan.profileAdaptedAs}
+                    </span>
+                  </div>
+                  <span className="cp6-synth-dates">
+                    {plan.startDate} → {plan.endDate}
                   </span>
-                  <button type="button" className="cp6-btn-ghost" style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }} onClick={onOpenSettings}>
-                    Retoucher
+                </div>
+                <div className="cp6-party-pill" aria-label={`Voyageurs (${plan.partySize})`}>
+                  <button
+                    type="button"
+                    className="cp6-party-btn"
+                    aria-label="Retirer un voyageur"
+                    onClick={() => updatePartySize(-1)}
+                  >
+                    <Minus size={13} />
+                  </button>
+                  <span className="cp6-party-val">
+                    <Users size={12} aria-hidden="true" />
+                    {plan.partySize}
+                  </span>
+                  <button
+                    type="button"
+                    className="cp6-party-btn"
+                    aria-label="Ajouter un voyageur"
+                    onClick={() => updatePartySize(1)}
+                  >
+                    <Plus size={13} />
                   </button>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              </div>
+            </div>
+
+            {/* 4 KPI cards visuels avec jauge / anneau */}
+            <div className="cp6-kpi-grid">
+              <button
+                type="button"
+                className="cp6-kpi cp6-kpi-visual"
+                onClick={() => setTab('sac')}
+                aria-label="Ouvrir le sac intelligent"
+              >
+                <div className="cp6-kpi-top">
+                  <svg className="cp6-kpi-ring" width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="var(--cp6-border)"
+                      strokeWidth="3.5"
+                    />
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="var(--cp6-action)"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringOffset}
+                      transform="rotate(-90 19 19)"
+                    />
+                  </svg>
+                  <div className="cp6-kpi-vals">
+                    <strong>{kitStats.readyPct} %</strong>
+                    <span>Sac prêt</span>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="cp6-kpi cp6-kpi-visual"
+                onClick={onOpenSettings}
+                aria-label="Modifier les réglages et l'effort"
+              >
+                <div className="cp6-kpi-head-row">
+                  <span className="cp6-kpi-ico">
+                    <Flame size={13} aria-hidden="true" />
+                  </span>
+                  <strong>
+                    {plan.biomechanics
+                      ? `~${Math.max(1, Math.round(plan.biomechanics.totalDurationMin / 60))}h`
+                      : `${plan.durationDays} j`}
+                  </strong>
+                </div>
+                <span className="cp6-kpi-sub">
+                  {plan.biomechanics
+                    ? `${plan.biomechanics.totalKcal} kcal · ${plan.biomechanics.packWeightKg} kg`
+                    : plan.startDate}
+                </span>
+                <span className="cp6-kpi-bar" aria-hidden="true">
+                  <i
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        plan.biomechanics
+                          ? Math.round((plan.biomechanics.totalKcal / 4500) * 100)
+                          : Math.round((plan.durationDays / 7) * 100)
+                      )}%`,
+                    }}
+                  />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="cp6-kpi cp6-kpi-visual"
+                onClick={() => setTab('budget')}
+                aria-label="Ouvrir le budget détaillé"
+              >
+                <div className="cp6-kpi-head-row">
+                  <span className="cp6-kpi-ico">
+                    <Wallet size={13} aria-hidden="true" />
+                  </span>
+                  <strong>{plan.budgetPerPersonEur} €</strong>
+                </div>
+                <span className="cp6-kpi-sub">
+                  /pers · {plan.totalBudgetEur} €
+                </span>
+                <span className="cp6-kpi-bar" aria-hidden="true">
+                  <i
+                    style={{
+                      width: `${Math.min(100, Math.round((plan.budgetPerPersonEur / 900) * 100))}%`,
+                    }}
+                  />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="cp6-kpi cp6-kpi-visual"
+                onClick={() => setTab('jours')}
+                aria-label="Ouvrir la timeline des jours"
+              >
+                <div className="cp6-kpi-head-row">
+                  <span className="cp6-kpi-ico">
+                    <Mountain size={13} aria-hidden="true" />
+                  </span>
+                  <strong>{totalKm} km</strong>
+                </div>
+                <span className="cp6-kpi-sub">
+                  D+ {totalElevationM} m
+                </span>
+                <span className="cp6-kpi-bar" aria-hidden="true">
+                  <i
+                    style={{
+                      width: `${Math.min(100, Math.round((totalKm / 80) * 100))}%`,
+                    }}
+                  />
+                </span>
+              </button>
+            </div>
+
+            {/* Bandeau visuel alertes matériel avec vignettes miniatures */}
+            {kitStats.alerts.length > 0 && (
+              <button
+                type="button"
+                className="cp6-alert-strip"
+                onClick={() => {
+                  setTab('sac');
+                  setSacLens('alerts');
+                }}
+              >
+                <div className="cp6-alert-thumbs" aria-hidden="true">
+                  {kitStats.alerts.slice(0, 3).map((item) => (
+                    <span key={item.id} className="cp6-alert-thumb">
+                      <img
+                        src={resolveGearProductImage(item.name, item.category, item.shopOffer?.image ?? undefined)}
+                        alt=""
+                        loading="lazy"
+                      />
+                    </span>
+                  ))}
+                </div>
+                <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                  <strong className="cp6-alert-strip-title">
+                    <AlertTriangle size={13} aria-hidden="true" />
+                    {kitStats.alerts.length} point{kitStats.alerts.length > 1 ? 's' : ''} sac & cercle
+                  </strong>
+                  <span className="cp6-alert-strip-sub">
+                    {kitStats.alerts
+                      .slice(0, 2)
+                      .map((a) => a.name)
+                      .join(' · ')}
+                  </span>
+                </div>
+                <ChevronRight size={16} color="var(--cp6-warn)" />
+              </button>
+            )}
+
+            {/* Chips déduites cliquables (tap → HardSettingsDrawer) */}
+            {plan.deductions.length > 0 && (
+              <div className="cp6-deduced-wrap">
+                <div className="cp6-deduced-head">
+                  <span className="cp6-deduced-label">
+                    <Sparkles size={13} aria-hidden="true" />
+                    Déduit automatiquement
+                  </span>
+                  <button
+                    type="button"
+                    className="cp6-deduced-edit"
+                    onClick={onOpenSettings}
+                  >
+                    <SlidersHorizontal size={12} aria-hidden="true" />
+                    Ajuster
+                  </button>
+                </div>
+                <div className="cp6-deduced-chips">
                   {plan.deductions.map((d) => (
-                    <div key={d.key} style={{ fontSize: 13, display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                      <span>
-                        <strong>{d.label}</strong> : {d.value}
-                      </span>
-                      <span style={{ color: 'var(--cp6-ink2)', textAlign: 'right' }}>{d.reason}</span>
-                    </div>
+                    <button
+                      key={d.key}
+                      type="button"
+                      className="cp6-deduced-chip"
+                      onClick={onOpenSettings}
+                      title={`${d.label} : ${d.reason}`}
+                    >
+                      <span className="cp6-deduced-chip-k">{d.label}</span>
+                      <strong>{d.value}</strong>
+                    </button>
                   ))}
                 </div>
               </div>
             )}
 
-            <div className="cp6-panel cp6-panel-good">
-              <strong style={{ fontSize: 14, color: 'var(--cp6-good)' }}>Synthèse profil ({plan.profileAdaptedAs})</strong>
-              {plan.highlights.map((h, i) => (
-                <p key={i} style={{ margin: 0, fontSize: 13 }}>
-                  ✓ {h}
-                </p>
-              ))}
-              {plan.biomechanics && (
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--cp6-ink2)' }}>
-                  Effort ({plan.biomechanics.engineUsed === 'rust_wasm_local' ? 'Rust/WASM' : 'Local'} · {plan.biomechanics.computeTimeMs} ms) : ~{Math.round(plan.biomechanics.totalDurationMin / 60)}h · {plan.biomechanics.totalKcal} kcal · sac {plan.biomechanics.packWeightKg} kg.
-                </p>
-              )}
-            </div>
+            {/* Points clés compacts en capsules */}
+            {plan.highlights.length > 0 && (
+              <div className="cp6-highlight-pills">
+                {plan.highlights.slice(0, 4).map((h, i) => (
+                  <span key={i} className="cp6-chip" data-tone="good">
+                    <Check size={11} aria-hidden="true" />
+                    {h}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
-        {/* VOLET 2 : JOURS (TIMELINE COMPACTE PLIABLE + ÉDITION COMPLÈTE) */}
+        {/* VOLET 2 : JOURS (CARTES ÉTAPES VISUELLES + MINI SVG RELIEF + BADGE MÉTÉO) */}
         {tab === 'jours' && (
-          <div className="cp6-list">
+          <div className="cp6-list cp6-animate-in">
             <div className="cp6-timeline">
               {plan.days.map((d) => {
                 const isOpen = expandedDay === d.day;
+                const dayWeather = weatherByDay.get(d.day);
+                const StayIcon =
+                  d.stayKind === 'bivouac' ? Tent : d.stayKind === 'refuge' ? Home : BedDouble;
+                const profilePath = buildMiniElevationPath(d.distanceKm, d.elevationGainM, d.day);
+
                 return (
                   <article key={d.day} className="cp6-tl-item">
                     <span className="cp6-tl-dot" aria-hidden="true" />
                     <button
                       type="button"
-                      className="cp6-tl-head"
+                      className="cp6-tl-head cp6-stage-head"
                       aria-expanded={isOpen}
                       onClick={() => setExpandedDay(isOpen ? null : d.day)}
                     >
-                      <div style={{ minWidth: 0 }}>
-                        <strong style={{ fontSize: 14, color: 'var(--cp6-brand)', display: 'block' }}>
-                          J{d.day} · {d.title}
-                        </strong>
-                        <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                      <div className="cp6-stage-left">
+                        <div className="cp6-stage-badges">
+                          <span className="cp6-day-pill">J{d.day}</span>
+                          <span className="cp6-stage-ico" title={d.stayKind}>
+                            <StayIcon size={13} aria-hidden="true" />
+                          </span>
+                          {dayWeather && (
+                            <span className="cp6-stage-weather">
+                              <WeatherCodeIcon code={dayWeather.code} size={12} />
+                              {Math.round(dayWeather.minC)}°/{Math.round(dayWeather.maxC)}°
+                            </span>
+                          )}
+                        </div>
+                        <strong className="cp6-stage-title">{d.title}</strong>
+                        <span className="cp6-stage-metrics">
                           {[
                             d.distanceKm != null ? `${d.distanceKm} km` : null,
                             d.elevationGainM != null ? `D+ ${d.elevationGainM} m` : null,
@@ -744,7 +1196,34 @@ export function CompasLivingWorkspace({
                             .join(' · ')}
                         </span>
                       </div>
-                      {isOpen ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
+
+                      <div className="cp6-stage-right">
+                        <svg
+                          className="cp6-stage-elev"
+                          width="56"
+                          height="26"
+                          viewBox="0 0 56 26"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d={`${profilePath} L 54 25 L 2 25 Z`}
+                            fill="var(--cp6-subtle)"
+                            fillOpacity="0.65"
+                          />
+                          <path
+                            d={profilePath}
+                            fill="none"
+                            stroke="var(--cp6-action)"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        {isOpen ? (
+                          <ChevronDown size={15} color="var(--cp6-ink2)" />
+                        ) : (
+                          <ChevronRight size={15} color="var(--cp6-ink2)" />
+                        )}
+                      </div>
                     </button>
 
                     {isOpen && (
@@ -813,11 +1292,66 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 3 : SAC (BLOCS PRODUIT CANONIQUES 2 COLONNES + RETOUCHE & OFFRES ABONNÉS/CLUB) */}
+        {/* VOLET 3 : SAC (RAIL PRODUCTGLASSCARD + WEARBAR CANONIQUE + IDENTITYPILL SOCIAL) */}
         {tab === 'sac' && (
-          <div className="cp6-list">
-            {/* Ajout rapide d'équipement */}
-            <div style={{ display: 'flex', gap: 8 }}>
+          <div className="cp6-list cp6-animate-in">
+            {/* Rail horizontal Boutique LKDV pour objets manquants / usés */}
+            {shopRailItems.length > 0 && (
+              <div className="cp6-shop-rail-wrap">
+                <div className="cp6-deduced-head">
+                  <span className="cp6-deduced-label">
+                    <ShoppingBag size={13} aria-hidden="true" />
+                    À compléter · Boutique LKDV
+                  </span>
+                  <Link href="/kit-studio" className="cp6-deduced-edit" style={{ textDecoration: 'none' }}>
+                    Kit Studio 3D
+                  </Link>
+                </div>
+                <div className="cp6-shop-rail" role="list" aria-label="Offres boutique pour le sac">
+                  {shopRailItems.map((item) => {
+                    const offer = item.shopOffer!;
+                    const thumb = resolveGearProductImage(offer.name, offer.category ?? item.category, offer.image ?? undefined);
+                    return (
+                      <article key={`rail-${item.id}`} className="cp6-shop-card" role="listitem">
+                        <div className="cp6-shop-card-photo">
+                          <img src={thumb} alt={offer.name} loading="lazy" />
+                          <span className="cp6-shop-card-badge">Boutique</span>
+                        </div>
+                        <div className="cp6-shop-card-body">
+                          <strong className="cp6-shop-card-title">{offer.name}</strong>
+                          <div className="cp6-shop-card-foot">
+                            <span className="cp6-shop-card-price">
+                              {offer.priceEur ? `${Math.round(offer.priceEur)} €` : 'Voir'}
+                            </span>
+                            <button
+                              type="button"
+                              className="cp6-shop-card-add"
+                              aria-label={`Ajouter ${offer.name} au panier`}
+                              disabled={checkoutBusyId === offer.id}
+                              onClick={() =>
+                                void handleIntegratedCheckout({
+                                  offerId: offer.id,
+                                  vertical: 'gear',
+                                  provider: 'lkdv-shop',
+                                  title: offer.name,
+                                  amountEur: offer.priceEur ?? 39,
+                                  productId: offer.id,
+                                })
+                              }
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Ajout rapide d'équipement + raccourci Kit Studio si pas de rail */}
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input
                 className="cp6-inline-input"
                 placeholder="Ajouter un objet au sac…"
@@ -830,6 +1364,15 @@ export function CompasLivingWorkspace({
               <button type="button" className="cp6-btn-primary" style={{ minHeight: 38, padding: '0 14px' }} onClick={addKitItem}>
                 <Plus size={15} />
               </button>
+              {shopRailItems.length === 0 && (
+                <Link
+                  href="/kit-studio"
+                  className="cp6-btn-ghost"
+                  style={{ minHeight: 38, padding: '0 10px', fontSize: 12, textDecoration: 'none', whiteSpace: 'nowrap' }}
+                >
+                  Kit 3D
+                </Link>
+              )}
             </div>
 
             <div className="cp6-product-grid">
@@ -841,6 +1384,7 @@ export function CompasLivingWorkspace({
                     : `${item.weightG} g`
                   : null;
                 const isEditing = editingKitId === item.id;
+                const social = item.socialOffers[0] ?? null;
 
                 return (
                   <article key={item.id} className="cp6-product-card">
@@ -850,21 +1394,7 @@ export function CompasLivingWorkspace({
                         {renderGearStatusChip(item)}
                       </div>
                       {weightLabel && (
-                        <span
-                          style={{
-                            position: 'absolute',
-                            bottom: 6,
-                            right: 6,
-                            padding: '2px 7px',
-                            borderRadius: 9999,
-                            fontSize: 10,
-                            fontWeight: 700,
-                            background: 'rgba(255,255,255,0.9)',
-                            color: 'var(--cp6-brand)',
-                          }}
-                        >
-                          {weightLabel}
-                        </span>
+                        <span className="cp6-weight-pill">{weightLabel}</span>
                       )}
                     </div>
 
@@ -886,6 +1416,11 @@ export function CompasLivingWorkspace({
                         <Pencil size={13} />
                       </button>
                     </div>
+
+                    {/* Jauge d'usure canonique WearBar */}
+                    {item.status !== 'missing' && (
+                      <WearBar percent={wearPercentForStatus(item.status)} />
+                    )}
 
                     {isEditing && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
@@ -909,31 +1444,47 @@ export function CompasLivingWorkspace({
                       </div>
                     )}
 
-                    {/* Offre explicite d'abonné / club */}
-                    {item.socialOffers[0] && (
-                      <div style={{ padding: 7, borderRadius: 12, background: 'var(--cp6-mint)', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                        <span style={{ fontSize: 11, lineHeight: 1.3 }}>
-                          <strong>{item.socialOffers[0].ownerName}</strong> ({item.socialOffers[0].clubName ?? item.socialOffers[0].relation}) ·{' '}
-                          {item.socialOffers[0].listingMode === 'pret'
-                            ? 'Prêt gratuit'
-                            : item.socialOffers[0].listingMode === 'location'
-                              ? `Loc. ${item.socialOffers[0].priceEur ?? 8} €/j`
-                              : `Vente ${item.socialOffers[0].priceEur ?? 30} €`}
-                        </span>
-                        <div style={{ display: 'flex', gap: 4 }}>
-                          <Link
-                            href={`/messagerie?to=${encodeURIComponent(item.socialOffers[0].ownerId)}&item=${encodeURIComponent(item.socialOffers[0].itemName)}`}
-                            className="cp6-btn-primary"
-                            style={{ minHeight: 28, padding: '0 8px', fontSize: 11, textDecoration: 'none', flex: 1 }}
-                          >
-                            <MessageCircle size={12} />
-                            Contacter
-                          </Link>
+                    {/* Capsule IdentityPill-style pour offre abonné / club */}
+                    {social && (
+                      <div className="cp6-social-capsule">
+                        {social.ownerAvatar ? (
+                          <img
+                            className="cp6-social-av"
+                            src={social.ownerAvatar}
+                            alt=""
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="cp6-social-av cp6-social-av-init" aria-hidden="true">
+                            {social.ownerName.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                        <div className="cp6-social-meta">
+                          <strong className="cp6-social-name">{social.ownerName}</strong>
+                          <div className="cp6-social-tags">
+                            <span className="cp6-social-ctx">
+                              {social.clubName ?? social.relation}
+                            </span>
+                            <span className="cp6-social-mode">
+                              {social.listingMode === 'pret'
+                                ? 'Prêt'
+                                : social.listingMode === 'location'
+                                  ? `Loc. ${social.priceEur ?? 8}€`
+                                  : `Vente ${social.priceEur ?? 30}€`}
+                            </span>
+                          </div>
                         </div>
+                        <Link
+                          href={`/messagerie?to=${encodeURIComponent(social.ownerId)}&item=${encodeURIComponent(social.itemName)}`}
+                          className="cp6-social-msg-btn"
+                          aria-label={`Contacter ${social.ownerName}`}
+                        >
+                          <MessageCircle size={14} />
+                        </Link>
                       </div>
                     )}
 
-                    {/* Alternative Boutique LKDV */}
+                    {/* Alternative Boutique LKDV directe */}
                     {item.status !== 'owned_ok' && item.shopOffer && (
                       <button
                         type="button"
@@ -961,23 +1512,53 @@ export function CompasLivingWorkspace({
             </div>
 
             {/* Lentilles icônes bas-droite (Sac) */}
-            <div className="cp6-bottom-right-lenses" role="group" aria-label="Filtrer le sac">
-              <button type="button" className="cp6-lens-btn" aria-pressed={sacLens === 'all'} aria-label="Tout le sac" title="Tout le sac" onClick={() => setSacLens('all')}>
+            <div className="cp6-bottom-right-lenses lkdv-lens-tabs" role="group" aria-label="Filtrer le sac">
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-pressed={sacLens === 'all'}
+                aria-label="Tout le sac"
+                title="Tout le sac"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setSacLens('all');
+                }}
+              >
                 <Backpack size={18} />
               </button>
-              <button type="button" className="cp6-lens-btn" aria-pressed={sacLens === 'alerts'} aria-label="Alertes et réseau" title="Alertes et réseau" onClick={() => setSacLens('alerts')}>
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-pressed={sacLens === 'alerts'}
+                aria-label="Alertes et réseau"
+                title="Alertes et réseau"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setSacLens('alerts');
+                }}
+              >
                 <AlertTriangle size={18} />
               </button>
-              <button type="button" className="cp6-lens-btn" aria-pressed={sacLens === 'todo'} aria-label="Reste à préparer" title="Reste à préparer" onClick={() => setSacLens('todo')}>
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-pressed={sacLens === 'todo'}
+                aria-label="Reste à préparer"
+                title="Reste à préparer"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setSacLens('todo');
+                }}
+              >
                 <ListChecks size={18} />
               </button>
             </div>
           </div>
         )}
 
-        {/* VOLET 4 : BUDGET (POSTES ÉDITABLES + SOUS-VOLET TIMELINE) */}
+        {/* VOLET 4 : BUDGET (BARRE SEGMENTÉE LIQUID GLASS + POSTES ÉDITABLES + TIMELINE) */}
         {tab === 'budget' && (
-          <div className="cp6-list">
+          <div className="cp6-list cp6-animate-in">
             {plan.budgetAlert && (
               <div className="cp6-panel cp6-panel-warn">
                 <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cp6-warn)' }}>
@@ -988,15 +1569,50 @@ export function CompasLivingWorkspace({
               </div>
             )}
 
-            <div className="cp6-panel cp6-panel-good" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>Total ({plan.partySize} pers.)</div>
-                <strong style={{ fontSize: 24, color: 'var(--cp6-brand)' }}>{plan.totalBudgetEur} €</strong>
+            <div className="cp6-panel cp6-panel-good" style={{ gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>Total ({plan.partySize} pers.)</div>
+                  <strong style={{ fontSize: 24, color: 'var(--cp6-brand)', fontVariantNumeric: 'tabular-nums' }}>
+                    {plan.totalBudgetEur} €
+                  </strong>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>Par personne</div>
+                  <strong style={{ fontSize: 18, color: 'var(--cp6-good)', fontVariantNumeric: 'tabular-nums' }}>
+                    {plan.budgetPerPersonEur} €
+                  </strong>
+                </div>
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>Par personne</div>
-                <strong style={{ fontSize: 18, color: 'var(--cp6-good)' }}>{plan.budgetPerPersonEur} €</strong>
-              </div>
+
+              {/* Barre segmentée Liquid Glass par catégorie */}
+              {budgetSegments.length > 0 && (
+                <>
+                  <div className="cp6-budget-bar" role="img" aria-label="Répartition du budget par catégorie">
+                    {budgetSegments.map((seg) => (
+                      <span
+                        key={seg.category}
+                        className="cp6-budget-seg"
+                        style={{
+                          width: `${Math.max(4, seg.pct)}%`,
+                          background: seg.meta.color,
+                        }}
+                        title={`${seg.meta.label} : ${seg.amountEur} € (${seg.pct}%)`}
+                      />
+                    ))}
+                  </div>
+                  <div className="cp6-budget-legend">
+                    {budgetSegments.map((seg) => (
+                      <span key={seg.category} className="cp6-budget-leg-item">
+                        <span className="cp6-budget-dot" style={{ background: seg.meta.color }} aria-hidden="true" />
+                        <BudgetCategoryIcon category={seg.category} />
+                        <span>{seg.meta.label}</span>
+                        <strong>{seg.amountEur} €</strong>
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
 
             {budgetLens === 'lines' ? (
@@ -1019,7 +1635,9 @@ export function CompasLivingWorkspace({
                           onClick={() => setEditingBudgetId(isEditing ? null : line.id)}
                           style={{ border: 0, background: 'transparent', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
                         >
-                          <strong style={{ fontSize: 15, color: 'var(--cp6-brand)' }}>{line.amountEur} €</strong>
+                          <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', fontVariantNumeric: 'tabular-nums' }}>
+                            {line.amountEur} €
+                          </strong>
                           <Pencil size={13} color="var(--cp6-ink2)" />
                         </button>
                       </div>
@@ -1079,7 +1697,9 @@ export function CompasLivingWorkspace({
                         <span className="cp6-chip" style={{ marginBottom: 4 }}>{step.badge}</span>
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{step.title}</div>
                       </div>
-                      <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', whiteSpace: 'nowrap' }}>{step.amountEur} €</strong>
+                      <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                        {step.amountEur} €
+                      </strong>
                     </div>
                   </div>
                 ))}
@@ -1087,14 +1707,17 @@ export function CompasLivingWorkspace({
             )}
 
             {/* Lentilles icônes bas-droite (Budget : Postes ↔ Timeline) */}
-            <div className="cp6-bottom-right-lenses" role="group" aria-label="Vue budget">
+            <div className="cp6-bottom-right-lenses lkdv-lens-tabs" role="group" aria-label="Vue budget">
               <button
                 type="button"
                 className="cp6-lens-btn"
                 aria-pressed={budgetLens === 'lines'}
                 aria-label="Postes de dépenses"
                 title="Postes de dépenses"
-                onClick={() => setBudgetLens('lines')}
+                onClick={() => {
+                  triggerHaptic(8);
+                  setBudgetLens('lines');
+                }}
               >
                 <Wallet size={18} />
               </button>
@@ -1104,7 +1727,10 @@ export function CompasLivingWorkspace({
                 aria-pressed={budgetLens === 'timeline'}
                 aria-label="Timeline des dépenses"
                 title="Timeline des dépenses"
-                onClick={() => setBudgetLens('timeline')}
+                onClick={() => {
+                  triggerHaptic(8);
+                  setBudgetLens('timeline');
+                }}
               >
                 <Clock size={18} />
               </button>
@@ -1112,151 +1738,152 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 5 : RÉSAS EN TIMELINE + FICHES RÉSERVATION INTERCONNECTÉES CARTE */}
+        {/* VOLET 5 : RÉSAS (BILLETS PERFORÉS COMPASBOOKINGTICKET + SKELETONS + LENTILLES BAS-DROITE) */}
         {tab === 'logistique' && (
           <div className="cp6-list cp6-animate-in">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="cp6-btn-ghost"
-                style={{ minHeight: 36, fontSize: 12 }}
-                disabled={offersRefreshing}
-                onClick={() => void handleRefreshLiveOffers()}
-              >
-                <RefreshCw size={13} className={offersRefreshing ? 'animate-spin' : undefined} />
-                {offersRefreshing ? 'Actualisation…' : 'Actualiser les offres en direct'}
-              </button>
+            <div className="cp6-deduced-head">
+              <span className="cp6-deduced-label">
+                <Ticket size={13} aria-hidden="true" />
+                {filteredBookings.length} offre{filteredBookings.length > 1 ? 's' : ''}
+              </span>
               <Link
                 href="/kit-studio"
-                className="cp6-btn-ghost"
-                style={{ minHeight: 36, fontSize: 12, textDecoration: 'none' }}
+                className="cp6-deduced-edit"
+                style={{ textDecoration: 'none' }}
               >
-                Sac 3D Kit Studio
+                <Backpack size={12} aria-hidden="true" />
+                Kit Studio
               </Link>
             </div>
+
             {offersRefreshing && (
-              <div className="cp6-panel cp6-panel-good" role="status">
-                <span style={{ fontSize: 12, fontWeight: 600 }}>
-                  Chargement des offres réelles réservables (Nuitée Connect · Viator)…
-                </span>
+              <div className="cp6-list" role="status" aria-label="Chargement des offres en direct">
+                <CompasBookingTicketSkeleton />
+                <CompasBookingTicketSkeleton />
               </div>
             )}
-            {!offersRefreshing && offersNotice && (
-              <div className="cp6-panel cp6-panel-good" role="status">
-                <span style={{ fontSize: 12, fontWeight: 600 }}>{offersNotice}</span>
-              </div>
-            )}
-            <div className="cp6-timeline">
-              {plan.bookings.map((b, idx) => {
-                const isOpen = expandedBookingId === b.id;
-                const bookedRef = bookedRefs[b.id];
-                const TicketIcon =
-                  b.vertical === 'flight'
-                    ? Plane
-                    : b.vertical === 'car'
-                      ? Car
-                      : b.vertical === 'hotel'
-                        ? BedDouble
-                        : Compass;
-                const linkedDay = Math.min(plan.days.length, idx + 1);
 
+            <div className="cp6-list">
+              {filteredBookings.map((b) => {
+                const bookedRef = bookedRefs[b.id] ?? null;
                 return (
-                  <article key={b.id} className="cp6-tl-item">
-                    <span className="cp6-tl-dot" aria-hidden="true" />
-                    <button
-                      type="button"
-                      className="cp6-ticket-head"
-                      aria-expanded={isOpen}
-                      onClick={() => {
-                        setExpandedBookingId(isOpen ? null : b.id);
-                        setExpandedDay(isOpen ? null : linkedDay);
-                      }}
-                    >
-                      <span className="cp6-ticket-ico">
-                        <TicketIcon size={18} />
-                      </span>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <strong style={{ fontSize: 14, color: 'var(--cp6-brand)', display: 'block' }}>
-                          {b.title}
-                        </strong>
-                        <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
-                          {b.date ?? plan.startDate} · {b.morLabel ?? b.provider}
-                        </span>
-                      </div>
-                      {bookedRef && (
-                        <span className="cp6-chip" data-tone="good">
-                          Réservé
-                        </span>
-                      )}
-                      <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', whiteSpace: 'nowrap' }}>
-                        {b.amountEur} €
-                      </strong>
-                      {isOpen ? <ChevronDown size={15} color="var(--cp6-ink2)" /> : <ChevronRight size={15} color="var(--cp6-ink2)" />}
-                    </button>
-
-                    {isOpen && (
-                      <div className="cp6-animate-in">
-                        <div className="cp6-ticket-divider" />
-                        <div style={{ padding: '10px 13px 13px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                            <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>{b.subtitle}</span>
-                            <input
-                              type="number"
-                              min={1}
-                              aria-label={`Montant ${b.title}`}
-                              className="cp6-inline-input"
-                              style={{ width: 88, textAlign: 'right', fontWeight: 700 }}
-                              value={b.amountEur}
-                              onChange={(e) => updateBookingAmount(b.id, Number(e.target.value) || 1)}
-                            />
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <span className="cp6-chip">
-                              Paiement sécurisé · {b.morLabel ?? b.provider}
-                            </span>
-                            {bookedRef ? (
-                              <span className="cp6-chip" data-tone="good">
-                                <Check size={13} aria-hidden="true" />
-                                {bookedRef === 'Confirmé' ? 'Réservé' : `Réservé · ${bookedRef}`}
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                className="cp6-btn-primary"
-                                style={{ minHeight: 38, padding: '0 14px', fontSize: 13 }}
-                                disabled={checkoutBusyId === b.id}
-                                onClick={() =>
-                                  void handleIntegratedCheckout({
-                                    offerId: b.id,
-                                    vertical: b.vertical,
-                                    provider: b.provider,
-                                    providerReference: b.providerReference ?? null,
-                                    externalUrl: b.externalUrl ?? null,
-                                    title: b.title,
-                                    amountEur: b.amountEur,
-                                    currency: b.currency,
-                                  })
-                                }
-                              >
-                                <CreditCard size={14} />
-                                {checkoutBusyId === b.id ? 'Ouverture…' : 'Réserver & payer'}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </article>
+                  <CompasBookingTicket
+                    key={b.id}
+                    offer={b}
+                    booked={Boolean(bookedRef)}
+                    confirmationRef={bookedRef === 'Confirmé' ? null : bookedRef}
+                    busy={checkoutBusyId === b.id}
+                    onAmountChange={(offerId, amount) => updateBookingAmount(offerId, amount)}
+                    onBook={(offer, amountEur) =>
+                      void handleIntegratedCheckout({
+                        offerId: offer.id,
+                        vertical: offer.vertical,
+                        provider: offer.provider,
+                        providerReference: offer.providerReference ?? null,
+                        externalUrl: offer.externalUrl ?? null,
+                        title: offer.title,
+                        amountEur,
+                        currency: offer.currency,
+                        imageUrl: offer.imageUrl ?? null,
+                        stars: offer.stars ?? null,
+                      })
+                    }
+                  />
                 );
               })}
+
+              {!offersRefreshing && filteredBookings.length === 0 && (
+                <div className="cp6-panel" style={{ alignItems: 'center', textAlign: 'center', padding: 18 }}>
+                  <span style={{ fontSize: 13, color: 'var(--cp6-ink2)' }}>
+                    Aucune offre sur ce filtre.
+                  </span>
+                  <button
+                    type="button"
+                    className="cp6-btn-ghost"
+                    style={{ minHeight: 34, fontSize: 12 }}
+                    onClick={() => setResaLens('all')}
+                  >
+                    Tout afficher
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Lentilles icônes bas-droite (Résas : Toutes / Hôtels / Transports / Activités + Actualiser) */}
+            <div className="cp6-bottom-right-lenses lkdv-lens-tabs" role="group" aria-label="Filtrer les réservations">
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-pressed={resaLens === 'all'}
+                aria-label="Toutes les réservations"
+                title="Toutes"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setResaLens('all');
+                }}
+              >
+                <Ticket size={17} />
+              </button>
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-pressed={resaLens === 'hotel'}
+                aria-label="Hébergements"
+                title="Hébergements"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setResaLens('hotel');
+                }}
+              >
+                <BedDouble size={17} />
+              </button>
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-pressed={resaLens === 'flight'}
+                aria-label="Transports"
+                title="Transports"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setResaLens('flight');
+                }}
+              >
+                <Plane size={17} />
+              </button>
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-pressed={resaLens === 'activity'}
+                aria-label="Activités"
+                title="Activités"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setResaLens('activity');
+                }}
+              >
+                <Compass size={17} />
+              </button>
+              <button
+                type="button"
+                className="cp6-lens-btn"
+                aria-label="Actualiser les offres en direct"
+                title="Actualiser les offres en direct"
+                disabled={offersRefreshing}
+                onClick={() => {
+                  triggerHaptic(10);
+                  void handleRefreshLiveOffers();
+                }}
+              >
+                <RefreshCw size={16} className={offersRefreshing ? 'animate-spin' : undefined} />
+              </button>
             </div>
           </div>
         )}
 
-        {/* VOLET 6 : SÉCURITÉ, MÉTÉO & FORMALITÉS (FORMAT VISUEL RÉDUIT → DÉVELOPPABLE AU CLIC) */}
+        {/* VOLET 6 : SÉCURITÉ, MÉTÉO VISUELLE JOUR PAR JOUR & FORMALITÉS */}
         {tab === 'securite' && (
           <div className="cp6-list cp6-animate-in">
-            {/* Carte visuelle 1 : Météo & Saison */}
+            {/* Carte visuelle 1 : Météo & Saison + Strip visuel jour par jour */}
             <article className="cp6-vis-card">
               <button
                 type="button"
@@ -1278,12 +1905,68 @@ export function CompasLivingWorkspace({
                 <span className="cp6-chip" data-tone="good">OK</span>
                 {openSafetySection === 'weather' ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
               </button>
+
+              {plan.dayWeather && plan.dayWeather.length > 0 && (
+                <div className="cp6-weather-strip" role="list" aria-label="Prévisions météo jour par jour">
+                  {plan.dayWeather.map((w) => (
+                    <div key={w.day} className="cp6-weather-day" role="listitem">
+                      <span className="cp6-weather-j">J{w.day}</span>
+                      <span className="cp6-weather-ico">
+                        <WeatherCodeIcon code={w.code} size={16} />
+                      </span>
+                      <strong className="cp6-weather-temp">
+                        {Math.round(w.minC)}°/{Math.round(w.maxC)}°
+                      </strong>
+                      <span className="cp6-weather-extra">
+                        {w.precipMm != null && w.precipMm > 0
+                          ? `${w.precipMm.toFixed(1)}mm`
+                          : w.windKmh != null
+                            ? (
+                              <>
+                                <Wind size={10} aria-hidden="true" />
+                                {Math.round(w.windKmh)}
+                              </>
+                            )
+                            : 'Sec'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {openSafetySection === 'weather' && (
                 <div className="cp6-tl-body cp6-animate-in" style={{ paddingTop: 10 }}>
                   <p style={{ margin: 0, fontSize: 13 }}>{plan.weatherSummary}</p>
                 </div>
               )}
             </article>
+
+            {/* Tuiles rapides visuelles Visa / Prises / Offline */}
+            <div className="cp6-safety-tiles">
+              <button
+                type="button"
+                className="cp6-safety-tile"
+                onClick={() => setOpenSafetySection('papers')}
+              >
+                <FileCheck size={16} aria-hidden="true" />
+                <strong>{plan.countryCode ?? 'FR'}</strong>
+                <span>Papiers</span>
+              </button>
+              <button
+                type="button"
+                className="cp6-safety-tile"
+                onClick={() => setOpenSafetySection('papers')}
+              >
+                <Plug size={16} aria-hidden="true" />
+                <strong>{plan.countryCode === 'US' || plan.countryCode === 'JP' ? 'Type A/B' : 'Type C/E'}</strong>
+                <span>Prises</span>
+              </button>
+              <Link href="/explorer" className="cp6-safety-tile" style={{ textDecoration: 'none' }}>
+                <WifiOff size={16} aria-hidden="true" />
+                <strong>Offline</strong>
+                <span>Carte</span>
+              </Link>
+            </div>
 
             {/* Carte visuelle 2 : Papiers & Formalités */}
             <article className="cp6-vis-card">
@@ -1304,8 +1987,11 @@ export function CompasLivingWorkspace({
                     {plan.countryCode ?? 'Local'} · {plan.formalities.length} point{plan.formalities.length > 1 ? 's' : ''}
                   </span>
                 </div>
-                <span className="cp6-chip">
-                  {plan.formalities.filter((_, i) => checkedSafety[`f-${i}`]).length}/{plan.formalities.length}
+                <span
+                  className="cp6-chip"
+                  data-tone={papersChecked === plan.formalities.length && plan.formalities.length > 0 ? 'good' : undefined}
+                >
+                  {papersChecked}/{plan.formalities.length}
                 </span>
                 {openSafetySection === 'papers' ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
               </button>
@@ -1350,8 +2036,11 @@ export function CompasLivingWorkspace({
                     {plan.safetyNotes.length} vérifications terrain
                   </span>
                 </div>
-                <span className="cp6-chip" data-tone="warn">
-                  {plan.safetyNotes.filter((_, i) => checkedSafety[`s-${i}`]).length}/{plan.safetyNotes.length}
+                <span
+                  className="cp6-chip"
+                  data-tone={safetyChecked === plan.safetyNotes.length && plan.safetyNotes.length > 0 ? 'good' : 'warn'}
+                >
+                  {safetyChecked}/{plan.safetyNotes.length}
                 </span>
                 {openSafetySection === 'safety' ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
               </button>
@@ -1449,6 +2138,10 @@ export function CompasLivingWorkspace({
               ...prev,
               [offerId]: confirmationRef ?? 'Confirmé',
             }));
+            setStatusToast({
+              message: confirmationRef ? `Réservé · ${confirmationRef}` : 'Réservation confirmée',
+              tone: 'good',
+            });
             if (activeCheckoutSession.checkoutChannel === 'in_app_sheet') {
               setActiveCheckoutSession(null);
             }
