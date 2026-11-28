@@ -36,6 +36,11 @@ import {
   straightLineKm,
 } from '@/features/compas/v6/engine/realPlanAssembler';
 import { computeTripBiomechanicsRust } from '@/features/compas/v6/engine/rustBiomechanics';
+import {
+  buildSmoothLoopPoint,
+  buildSmoothTransferPolyline,
+  resolveCuratedRealStages,
+} from '@/features/compas/v6/engine/realStagesFallback';
 import { loadUserFusionContext } from '@/features/compas/v6/server/loadUserFusionContext';
 import type {
   CompasHardSettings,
@@ -89,18 +94,32 @@ function slugify(text: string): string {
   return `${base || 'voyage'}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function parseAiStages(rawText: string, maxDays: number): Array<{ day: number; place: string; move: string; note: string }> {
+function parseAiStages(
+  rawText: string,
+  maxDays: number
+): Array<{ day: number; place: string; move: string; note: string }> {
   const obj = extractIntentJson(rawText) as { stages?: unknown } | null;
   if (!obj || !Array.isArray(obj.stages)) return [];
   const out: Array<{ day: number; place: string; move: string; note: string }> = [];
-  for (const row of obj.stages) {
-    if (!Array.isArray(row) || row.length < 2) continue;
-    const day = Number(row[0]);
-    const place = typeof row[1] === 'string' ? row[1].trim() : '';
-    const move = typeof row[2] === 'string' ? row[2].trim() : 'marche';
-    const note = typeof row[3] === 'string' ? row[3].trim() : '';
-    if (Number.isFinite(day) && day >= 1 && day <= maxDays && place) {
-      out.push({ day, place, move, note });
+  for (let i = 0; i < obj.stages.length; i += 1) {
+    const row = obj.stages[i];
+    if (Array.isArray(row) && row.length >= 2) {
+      const day = Number(row[0]);
+      const place = typeof row[1] === 'string' ? row[1].trim() : '';
+      const move = typeof row[2] === 'string' ? row[2].trim() : 'marche';
+      const note = typeof row[3] === 'string' ? row[3].trim() : '';
+      if (Number.isFinite(day) && day >= 1 && day <= maxDays && place) {
+        out.push({ day, place, move, note });
+      }
+    } else if (row && typeof row === 'object') {
+      const rec = row as Record<string, unknown>;
+      const day = Number(rec.day ?? i + 1);
+      const place = String(rec.place ?? rec.to ?? rec.title ?? '').trim();
+      const move = String(rec.move ?? 'marche').trim();
+      const note = String(rec.note ?? rec.notes ?? '').trim();
+      if (Number.isFinite(day) && day >= 1 && day <= maxDays && place) {
+        out.push({ day, place, move, note });
+      }
     }
   }
   return out;
@@ -229,38 +248,76 @@ export async function POST(req: NextRequest) {
               avoid: intent.avoid,
               level: intent.level,
             }),
-            maxTokens: 1200,
+            maxTokens: 1400,
             userId,
             json: true,
-            signal: AbortSignal.timeout(10_000),
+            signal: AbortSignal.timeout(16_000),
           }).catch(() => null),
         ]);
-
-        let rawStages =
-          aiStagesRes && !aiStagesRes.degraded && aiStagesRes.provider !== 'fallback'
-            ? parseAiStages(aiStagesRes.text, intent.durationDays)
-            : [];
-        if (rawStages.length > 0) usedAi = true;
-
-        if (rawStages.length === 0) {
-          rawStages = Array.from({ length: intent.durationDays }, (_, i) => ({
-            day: i + 1,
-            place:
-              i === 0
-                ? `${intent.destination} — Arrivée`
-                : i === intent.durationDays - 1
-                  ? `${intent.destination} — Retour`
-                  : `${intent.destination} — Étape ${i + 1}`,
-            move: i === 0 ? (intent.carFree ? 'train' : 'voiture') : intent.activity === 'cycling' ? 'velo' : 'marche',
-            note: i === 0 ? 'Installation & repérage' : i === intent.durationDays - 1 ? 'Derniers moments & retour' : 'Exploration principale',
-          }));
-        }
 
         const originLat = originLookup?.lat ?? 48.8566;
         const originLon = originLookup?.lon ?? 2.3522;
         const destLat = destLookup?.lat ?? 45.1885;
         const destLon = destLookup?.lon ?? 5.7245;
         const countryCode = destLookup?.countryCode ?? null;
+
+        let rawStages: Array<{
+          day: number;
+          place: string;
+          move: string;
+          note: string;
+          seedLat?: number;
+          seedLon?: number;
+          seedStayKind?: 'bivouac' | 'refuge' | 'hebergement';
+        }> =
+          aiStagesRes && !aiStagesRes.degraded && aiStagesRes.provider !== 'fallback'
+            ? parseAiStages(aiStagesRes.text, intent.durationDays)
+            : [];
+        if (rawStages.length > 0) usedAi = true;
+
+        // Si l'IA n'a pas renvoyé d'étapes complètes, utiliser le moteur de circuits géographiques réels
+        if (rawStages.length === 0) {
+          const curated = resolveCuratedRealStages(
+            intent.destination,
+            countryCode,
+            intent.durationDays
+          );
+          if (curated && curated.length > 0) {
+            rawStages = curated.map((s, idx) => ({
+              day: idx + 1,
+              place: s.place,
+              move: s.move,
+              note: s.note,
+              seedLat: s.lat,
+              seedLon: s.lon,
+              seedStayKind: s.stayKind,
+            }));
+          } else {
+            rawStages = Array.from({ length: intent.durationDays }, (_, i) => ({
+              day: i + 1,
+              place:
+                i === 0
+                  ? `${intent.destination} — Arrivée`
+                  : i === intent.durationDays - 1
+                    ? `${intent.destination} — Retour`
+                    : `${intent.destination} — Secteur ${i + 1}`,
+              move:
+                i === 0
+                  ? intent.carFree
+                    ? 'train'
+                    : 'voiture'
+                  : intent.activity === 'cycling'
+                    ? 'velo'
+                    : 'marche',
+              note:
+                i === 0
+                  ? 'Installation & repérage'
+                  : i === intent.durationDays - 1
+                    ? 'Derniers moments & retour'
+                    : 'Exploration de la région',
+            }));
+          }
+        }
 
         // Aéroports réels les plus proches (OurAirports)
         const originAirport = nearestAirport(originLat, originLon, { country: fusion.homeCountryCode ?? 'FR' });
@@ -269,46 +326,57 @@ export async function POST(req: NextRequest) {
         const stayKind: 'bivouac' | 'refuge' | 'hebergement' =
           intent.nights === 'bivouac' ? 'bivouac' : intent.nights === 'refuge' ? 'refuge' : 'hebergement';
 
-        // Géocodage réel de chaque étape nommée (borné à 500 km du point d'ancrage destination)
+        // Géocodage réel de chaque étape nommée (accepte tout lieu du même pays — ex. Chili 4 300 km — ou < 700 km transfrontalier)
         const stageGeos = await Promise.all(
-          rawStages.slice(0, 14).map(async (s) => {
-            if (s.place.includes('— Étape') || s.place.includes('— Arrivée') || s.place.includes('— Retour')) {
+          rawStages.slice(0, 21).map(async (s) => {
+            if (typeof s.seedLat === 'number' && typeof s.seedLon === 'number') {
+              return { lat: s.seedLat, lon: s.seedLon };
+            }
+            if (s.place.includes('— Secteur') || s.place.includes('— Arrivée') || s.place.includes('— Retour')) {
               return null;
             }
             const g = await lookupDestination(`${s.place}, ${intent.destination}`).catch(() => null);
             if (!g) return null;
+            const sameCountry =
+              countryCode && g.countryCode && g.countryCode.toUpperCase() === countryCode.toUpperCase();
             const distFromAnchor = straightLineKm(destLat, destLon, g.lat, g.lon);
-            return distFromAnchor <= 500 ? { lat: g.lat, lon: g.lon } : null;
+            return sameCountry || distFromAnchor <= 700 ? { lat: g.lat, lon: g.lon } : null;
           })
         );
 
+        // Si des étapes restent sans coordonnées, on tente un ancrage sur la dernière coordonnée valide en boucle douce (JAMAIS de zigzag en V)
         const days: CompasV6Day[] = rawStages.map((s, idx) => {
           const isOutdoor = ['hiking', 'trekking', 'bivouac', 'trail', 'cycling', 'mountaineering', 'ski'].includes(
             intent.activity
           );
           const geo = stageGeos[idx] ?? null;
-          const lat = geo?.lat ?? destLat + idx * 0.02;
-          const lon = geo?.lon ?? destLon + (idx % 2 === 0 ? idx * 0.02 : -idx * 0.015);
+          const fallbackPt = buildSmoothLoopPoint(destLat, destLon, idx, rawStages.length);
+          const lat = geo?.lat ?? fallbackPt.lat;
+          const lon = geo?.lon ?? fallbackPt.lon;
           const prevGeo = idx > 0 ? stageGeos[idx - 1] : null;
-          const realLegKm =
-            geo && prevGeo ? Math.max(2, Math.round(straightLineKm(prevGeo.lat, prevGeo.lon, geo.lat, geo.lon))) : null;
+          const rawLegKm =
+            geo && prevGeo ? Math.round(straightLineKm(prevGeo.lat, prevGeo.lon, geo.lat, geo.lon)) : null;
+          // Pour un vol interne / transfert longue distance (> 280 km), on garde la distance d'exploration locale du jour
+          const isLongTransfer = s.move === 'vol' || (rawLegKm != null && rawLegKm > 280);
           const dist =
-            realLegKm ??
-            (idx === 0 && rawStages.length > 1
-              ? isOutdoor
-                ? 11
-                : 8
-              : intent.activity === 'cycling'
-                ? 62
-                : isOutdoor
-                  ? intent.level === 'aguerri'
-                    ? 19
-                    : intent.level === 'debut'
-                      ? 10
-                      : 15
-                  : 6);
-          const gain = isOutdoor ? (intent.level === 'aguerri' ? 950 : intent.level === 'debut' ? 380 : 650) : 120;
+            rawLegKm != null && !isLongTransfer
+              ? Math.max(3, rawLegKm)
+              : idx === 0 && rawStages.length > 1
+                ? isOutdoor
+                  ? 10
+                  : 8
+                : intent.activity === 'cycling'
+                  ? 62
+                  : isOutdoor
+                    ? intent.level === 'aguerri'
+                      ? 18
+                      : intent.level === 'debut'
+                        ? 10
+                        : 14
+                    : 8;
+          const gain = isOutdoor ? (intent.level === 'aguerri' ? 920 : intent.level === 'debut' ? 380 : 620) : 140;
           const isLast = idx === rawStages.length - 1;
+          const effectiveStayKind = s.seedStayKind ?? stayKind;
           return {
             day: s.day,
             date: addDaysIso(intent.startDate, idx),
@@ -322,18 +390,18 @@ export async function POST(req: NextRequest) {
             move: s.move,
             stayName: isLast
               ? null
-              : stayKind === 'bivouac'
+              : effectiveStayKind === 'bivouac'
                 ? `Aire de bivouac près de ${s.place}`
-                : stayKind === 'refuge'
+                : effectiveStayKind === 'refuge'
                   ? `Refuge / Gîte d’étape — ${s.place}`
                   : `Hébergement — ${s.place}`,
-            stayKind,
+            stayKind: effectiveStayKind,
             stayPriceEur: null,
             notes: s.note || null,
           };
         });
 
-        // En parallèle : altitude réelle DEM, taux FX live, alertes officielles, vrai routage géométrique & vrais POIs/hébergements OSM
+        // En parallèle : altitude réelle DEM, taux FX live, alertes officielles, vrai routage géométrique (si étapes terrestres) & vrais POIs/hébergements OSM
         const localCur = currencyOfCountry(countryCode);
         const routeMode =
           intent.activity === 'cycling'
@@ -345,6 +413,18 @@ export async function POST(req: NextRequest) {
           .filter((d) => d.lat != null && d.lon != null)
           .map((d) => ({ lat: d.lat as number, lon: d.lon as number }));
 
+        // Ne lancer le routage sol (OSRM/BRouter) que si le circuit est réalistement routable au sol
+        const maxLegKm = stagePoints.reduce((max, pt, i) => {
+          if (i === 0) return max;
+          const prev = stagePoints[i - 1];
+          return Math.max(max, straightLineKm(prev.lat, prev.lon, pt.lat, pt.lon));
+        }, 0);
+        const groundRoutable =
+          stagePoints.length >= 2 &&
+          ((routeMode === 'foot' && maxLegKm <= 95) ||
+            (routeMode === 'bike' && maxLegKm <= 220) ||
+            (routeMode === 'car' && maxLegKm <= 650));
+
         const [demMaxAlt, fxRes, alertsRes, routedRes, poisPerDay] = await Promise.all([
           pointsMaxAltitudeM(stagePoints).catch(() => null),
           localCur && localCur !== 'EUR' ? getEurRate(localCur).catch(() => null) : Promise.resolve(null),
@@ -354,7 +434,7 @@ export async function POST(req: NextRequest) {
             to: intent.endDate,
             timeZone: 'Europe/Paris',
           }).catch(() => null),
-          stagePoints.length >= 2
+          groundRoutable
             ? routeAttempt(
                 stagePoints.map((p) => ({ lat: p.lat, lng: p.lon })),
                 routeMode,
@@ -370,7 +450,7 @@ export async function POST(req: NextRequest) {
           ),
         ]);
 
-        // Construire la vraie géométrie routée si disponible
+        // Construire la vraie géométrie routée si disponible, sinon courbe géodésique lissée (circuits multi-régions / vols internes)
         let routeGeojson: { type: 'LineString'; coordinates: [number, number][] } | null = null;
         if (routedRes?.legs && routedRes.legs.length > 0) {
           const allCoords: [number, number][] = [];
@@ -384,6 +464,12 @@ export async function POST(req: NextRequest) {
           if (allCoords.length >= 2) {
             routeGeojson = { type: 'LineString', coordinates: allCoords };
           }
+        }
+        if (!routeGeojson && stagePoints.length >= 2) {
+          routeGeojson = {
+            type: 'LineString',
+            coordinates: buildSmoothTransferPolyline(stagePoints.map((p) => [p.lon, p.lat])),
+          };
         }
 
         // Extraire vrais hébergements & POIs terrain (eau, refuges, hébergements, transports)
