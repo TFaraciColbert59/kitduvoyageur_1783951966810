@@ -898,33 +898,36 @@ export function CompasLivingWorkspace({
         </div>
       </div>
 
-      {/* Drawer Principal Bible Design : Grabber centré 3 detents (zéro ×) + CapsuleTabs ICÔNES PURES */}
+      {/* Drawer Principal Bible Design : Contenu plein cadre qui défile SOUS l'encoche & CapsuleTabs Liquid Glass */}
       <section
         className="cp6-sheet-main"
         data-detent={sheetDetent}
         aria-label={`Dossier voyage ${plan.title}`}
       >
-        <button
-          type="button"
-          className="cp6-grabber"
-          aria-label="Ajuster la hauteur du panneau"
-          onPointerDown={handleGrabberPointerDown}
-          onPointerUp={handleGrabberPointerUp}
-          onClick={handleGrabberClick}
-        >
-          <span />
-        </button>
+        <div className="cp6-sheet-chrome-top">
+          <button
+            type="button"
+            className="cp6-grabber"
+            aria-label="Ajuster la hauteur du panneau"
+            onPointerDown={handleGrabberPointerDown}
+            onPointerUp={handleGrabberPointerUp}
+            onClick={handleGrabberClick}
+          >
+            <span />
+          </button>
 
-        <CapsuleTabs
-          items={TAB_ITEMS}
-          value={tab}
-          onChange={(id) => {
-            triggerHaptic(8);
-            setTab(id as TabId);
-          }}
-          ariaLabel="Sections du voyage"
-          showLabels={false}
-        />
+          <CapsuleTabs
+            items={TAB_ITEMS}
+            value={tab}
+            onChange={(id) => {
+              triggerHaptic(8);
+              setTab(id as TabId);
+            }}
+            ariaLabel="Sections du voyage"
+            showLabels={false}
+            className="cp6-tabs-glass"
+          />
+        </div>
 
         <div className="cp6-sheet-scroll">
         {/* VOLET 1 : SYNTHÈSE (HERO THÉMATIQUE + 4 KPI VISUELS + CHIPS DÉDUITES + BANDEAU ALERTES) */}
