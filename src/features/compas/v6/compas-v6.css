@@ -3274,3 +3274,40 @@
   min-height: 56px;
   min-width: 56px;
 }
+
+/* Ancrage strict du drawer Compas en bas d'écran (bat club-drawers-v2.css position:relative; height:100%) */
+@media (max-width: 1023px) {
+  .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer {
+    position: fixed !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border-radius: 24px 24px 0 0 !important;
+    z-index: 14 !important;
+    height: 35dvh !important;
+    max-height: 35dvh !important;
+    min-height: 0 !important;
+  }
+
+  .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='half'] {
+    height: 58dvh !important;
+    max-height: 58dvh !important;
+  }
+
+  .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='full'] {
+    height: 90dvh !important;
+    max-height: 90dvh !important;
+  }
+
+  .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='closed'] {
+    height: 35dvh !important;
+    max-height: 35dvh !important;
+    transform: translateY(115%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+}
