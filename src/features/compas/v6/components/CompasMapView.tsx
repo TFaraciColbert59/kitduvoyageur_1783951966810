@@ -64,6 +64,27 @@ const DECISION_VISUAL: Record<
   plan_b: { emoji: '🛡️', bg: 'rgba(185, 76, 32, 0.94)', ring: 'rgba(224, 102, 54, 0.34)', label: 'Plan B' },
 };
 
+/** Regroupe les jours partageant la même ville/coordonnée (ex. J1–J2) pour éviter l'empilement sur la carte. */
+function groupProjectedStagePins(
+  raw: Array<{ day: number; title: string; x: number; y: number }>
+): Array<{ day: number; label: string; title: string; x: number; y: number; days: number[] }> {
+  const groups: Array<{ day: number; title: string; x: number; y: number; days: number[] }> = [];
+  for (const item of raw) {
+    const existing = groups.find((g) => Math.hypot(g.x - item.x, g.y - item.y) < 18);
+    if (existing) {
+      existing.days.push(item.day);
+    } else {
+      groups.push({ day: item.day, title: item.title, x: item.x, y: item.y, days: [item.day] });
+    }
+  }
+  return groups.map((g) => {
+    const first = g.days[0];
+    const last = g.days[g.days.length - 1];
+    const label = g.days.length > 1 ? `J${first}–J${last}` : `J${first}`;
+    return { ...g, label };
+  });
+}
+
 /** Évite tout chevauchement écran entre les pastilles de décision et les marqueurs J1..Jn. */
 function declutterDecisionPins(
   raw: Array<{ node: RouteDecisionNode; x: number; y: number }>,
@@ -145,7 +166,9 @@ export function CompasMapView({
   const [ready, setReady] = useState(false);
   const [baseStyle, setBaseStyle] = useState<BaseStyleMode>('relief');
   const [show3D, setShow3D] = useState(true);
-  const [screenPins, setScreenPins] = useState<Array<{ day: number; title: string; x: number; y: number }>>([]);
+  const [screenPins, setScreenPins] = useState<
+    Array<{ day: number; label: string; title: string; x: number; y: number; days: number[] }>
+  >([]);
   const [screenDecisionPins, setScreenDecisionPins] = useState<
     Array<{ node: RouteDecisionNode; x: number; y: number }>
   >([]);
@@ -267,17 +290,18 @@ export function CompasMapView({
 
     const syncPinPositions = () => {
       const list = coordsRef.current;
-      const next: Array<{ day: number; title: string; x: number; y: number }> = [];
+      const rawStage: Array<{ day: number; title: string; x: number; y: number }> = [];
       for (const c of list) {
         try {
           const pt = map.project([c.lon, c.lat]);
           if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
-            next.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
+            rawStage.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
           }
         } catch {
           /* ignore */
         }
       }
+      const next = groupProjectedStagePins(rawStage);
       setScreenPins(next);
 
       const dList = decisionNodesRef.current;
@@ -587,17 +611,18 @@ export function CompasMapView({
     }
 
     // Rafraîchir les positions écran des pastilles J1..Jn + nœuds de décision explicables
-    const nextPins: Array<{ day: number; title: string; x: number; y: number }> = [];
+    const rawStagePins: Array<{ day: number; title: string; x: number; y: number }> = [];
     for (const c of coords) {
       try {
         const pt = map.project([c.lon, c.lat]);
         if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
-          nextPins.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
+          rawStagePins.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
         }
       } catch {
         /* ignore */
       }
     }
+    const nextPins = groupProjectedStagePins(rawStagePins);
     setScreenPins(nextPins);
 
     const rawDecisionPins: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
@@ -733,10 +758,10 @@ export function CompasMapView({
         }}
       >
         {screenPins.map((pin) => {
-          const isSelected = activeDay === pin.day;
+          const isSelected = activeDay != null && pin.days.includes(activeDay);
           return (
             <button
-              key={pin.day}
+              key={pin.label}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -745,8 +770,8 @@ export function CompasMapView({
                 vfxCtrlRef.current?.spawnTapRipple(pin.x, pin.y, '#226148');
                 onSelectDayRef.current?.(pin.day);
               }}
-              aria-label={`Jour ${pin.day} — ${pin.title}`}
-              title={`J${pin.day} · ${pin.title}`}
+              aria-label={`${pin.label} — ${pin.title}`}
+              title={`${pin.label} · ${pin.title}`}
               style={{
                 position: 'absolute',
                 left: 0,
@@ -769,7 +794,7 @@ export function CompasMapView({
                 transition: 'transform 200ms cubic-bezier(0.32, 0.72, 0, 1), background 180ms ease',
               }}
             >
-              J{pin.day}
+              {pin.label}
             </button>
           );
         })}

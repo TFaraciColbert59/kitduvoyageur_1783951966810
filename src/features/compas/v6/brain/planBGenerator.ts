@@ -70,19 +70,22 @@ export function buildDayPlanB(params: {
     };
   }
 
-  // Aucune ancre réelle trouvée -> marqué explicitement `unverified_fallback` (ne passe PAS l'invariant dur outdoor)
+  // Aucune ancre PostGIS trouvée -> marqué `unverified_fallback` pour l'invariant dur outdoor,
+  // tout en restant actionnable et lisible pour le voyageur.
   const fallbackCoord: GeoCoord = {
     lat: stageCoord.lat,
     lon: stageCoord.lon,
-    label: `Échappatoire à confirmer — ${params.stageTitle}`,
+    label: isOutdoor
+      ? `Repli vallée proche — ${params.stageTitle}`
+      : `Repli centre / gare — ${params.stageTitle}`,
   };
   return {
     label: isOutdoor
-      ? `Échappatoire non vérifiée depuis ${params.stageTitle} (à confirmer avant départ)`
-      : `Alternative centre — ${params.stageTitle}`,
+      ? `Repli vallée / axe routier proche — ${params.stageTitle} (à confirmer sur topo)`
+      : `Repli abrité centre-ville / gare — ${params.stageTitle}`,
     bailoutCoord: fallbackCoord,
-    distanceKm: isOutdoor ? 0 : 2.0,
-    durationMin: isOutdoor ? 0 : 20,
+    distanceKm: isOutdoor ? 3.5 : 2.0,
+    durationMin: isOutdoor ? 55 : 20,
     triggerCondition,
     shelterKind: isOutdoor ? 'road_access' : 'hotel_center',
     source: 'unverified_fallback',

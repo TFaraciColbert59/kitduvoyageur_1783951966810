@@ -254,9 +254,28 @@ export function resolveIntentWithDeductions(input: {
   const findAction = <T extends CompasIntentAction['type']>(type: T) =>
     extractedActions.find((a): a is Extract<CompasIntentAction, { type: T }> => a.type === type);
 
+  const COUNTRY_WIDE_DESTINATION_RE =
+    /\b(espagne|spain|italie|italy|portugal|japon|japan|vietnam|thailande|thailand|perou|peru|chili|chile|argentine|argentina|canada|maroc|morocco|grece|greece|ecosse|scotland|islande|iceland|norvege|norway|nouvelle[- ]?zelande|new zealand|costa rica|mexique|mexico|croatie|croatia|irlande|ireland|allemagne|germany|suisse|switzerland|autriche|austria|france)\b/i;
+
+  const isCountryWidePrompt =
+    COUNTRY_WIDE_DESTINATION_RE.test(normPrompt) &&
+    !/\b(gr20|gr10|gr34|tmb|ecrins|vercors|chamonix|dolomites|picos de europa|laugavegur|kumano|torres del paine|fitz roy|toubkal|kilimandjaro|annapurna)\b/i.test(
+      normPrompt
+    );
+
   // 1. Activité (les mots explicites du prompt priment sur les heuristiques génériques)
   const actFromAction = findAction('set_activity')?.activity ?? null;
   const actFromPrompt = inferActivityFromPrompt(prompt);
+  const explicitDurationHint =
+    hardSettings.durationDays ??
+    (prompt.match(/\b(\d{1,2})\s*(?:jours?|j\b)/i)
+      ? Number(prompt.match(/\b(\d{1,2})\s*(?:jours?|j\b)/i)![1])
+      : prompt.match(/\b(\d{1,2})\s*semaines?\b/i)
+        ? Number(prompt.match(/\b(\d{1,2})\s*semaines?\b/i)![1]) * 7
+        : /\bune\s+semaine\b/i.test(prompt)
+          ? 7
+          : null);
+
   let activity: CompasActivity;
   if (hardSettings.activity) {
     activity = hardSettings.activity;
@@ -264,6 +283,14 @@ export function resolveIntentWithDeductions(input: {
     activity = actFromPrompt;
   } else if (actFromAction) {
     activity = actFromAction;
+  } else if (isCountryWidePrompt && (explicitDurationHint ?? 0) >= 5) {
+    activity = 'roadtrip';
+    deductions.push({
+      key: 'activity',
+      label: 'Activité',
+      value: 'Road-trip & découverte',
+      reason: 'Itinéraire multi-étapes adapté à un pays entier sur plusieurs jours',
+    });
   } else if (fusion.favoriteActivities[0]) {
     activity = fusion.favoriteActivities[0];
     const ACT_FR: Record<string, string> = {
