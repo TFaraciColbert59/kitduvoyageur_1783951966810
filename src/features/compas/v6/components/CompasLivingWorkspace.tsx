@@ -313,6 +313,8 @@ export function CompasLivingWorkspace({
     [plan.bookings, selectedBookingIds]
   );
 
+  const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
+  const [bookedRefs, setBookedRefs] = useState<Record<string, string>>({});
   const nextUnbookedSelectedOffer = useMemo(
     () =>
       plan.bookings.find(
@@ -320,8 +322,6 @@ export function CompasLivingWorkspace({
       ) ?? null,
     [plan.bookings, selectedBookingIds, bookedRefs]
   );
-  const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
-  const [bookedRefs, setBookedRefs] = useState<Record<string, string>>({});
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<StatusToast | null>(null);
 
