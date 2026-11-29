@@ -21,10 +21,10 @@ export function lerpAngleDeg(from: number, to: number, t: number): number {
   return from + diff * Math.max(0, Math.min(1, t));
 }
 
-/** Calcule la durée totale du dessin POV (toujours ultra-rapide : 1.75 s à 2.45 s max). */
+/** Calcule la durée totale du dessin live (fluide et posé : 2.3 s à 2.9 s max). */
 export function computeLiveBuildDurationMs(daysCount: number): number {
   const safeDays = Math.max(1, Math.min(21, Math.round(daysCount)));
-  return Math.round(Math.min(2450, Math.max(1750, 1650 + safeDays * 85)));
+  return Math.round(Math.min(2900, Math.max(2250, 2150 + safeDays * 75)));
 }
 
 /** Rééchantillonne une polyline à pas géodésique régulier pour une vitesse caméra constante à 60 FPS. */
@@ -298,17 +298,18 @@ export class CompasLiveBuildChoreographer {
 
     const currentCenter = map.getCenter();
     map.flyTo({
-      center: [currentCenter.lng, Math.max(-25, Math.min(48, currentCenter.lat))],
-      zoom: 1.55,
+      center: [currentCenter.lng, Math.max(-22, Math.min(46, currentCenter.lat))],
+      zoom: 2.05,
       pitch: 0,
       bearing: 0,
-      padding: { top: 40, bottom: 40, left: 16, right: 16 },
-      duration: 740,
+      padding: { top: 44, bottom: 44, left: 16, right: 16 },
+      curve: 1.15,
+      duration: 1120,
       easing: easeRealisticGimbal,
       essential: true,
     });
 
-    // Légère rotation planétaire vivante pendant l'attente du géocodage
+    // Rotation planétaire très lente et apaisée pendant l'attente du géocodage
     const startSpin = () => {
       if (seq !== this.seq) return;
       const t0 = performance.now();
@@ -326,8 +327,8 @@ export class CompasLiveBuildChoreographer {
         }
         try {
           map.jumpTo({
-            center: [baseLng + dtSec * 4.5, baseLat],
-            zoom: 1.55,
+            center: [baseLng + dtSec * 1.8, baseLat],
+            zoom: 2.05,
             pitch: 0,
             bearing: 0,
           });
@@ -343,7 +344,7 @@ export class CompasLiveBuildChoreographer {
     map.once('moveend', startSpin);
   }
 
-  /** Acte 2 : Plongée cinématique rapide depuis le globe à travers l'atmosphère jusqu'à la terre ferme. */
+  /** Acte 2 : Descente atmosphérique fluide et progressive depuis le globe jusqu'à la terre ferme. */
   public playAtmosphericDive(
     map: MapLibreMap,
     target: { destination: string; lat: number; lon: number },
@@ -365,9 +366,9 @@ export class CompasLiveBuildChoreographer {
       applyDaylightSky(map);
       map.jumpTo({
         center: [target.lon, target.lat],
-        zoom: 11.4,
-        pitch: 56,
-        bearing: -12,
+        zoom: 10.6,
+        pitch: 46,
+        bearing: -8,
       });
       return Promise.resolve();
     }
@@ -376,7 +377,7 @@ export class CompasLiveBuildChoreographer {
       let switchedToMercator = false;
       const onZoom = () => {
         if (seq !== this.seq) return;
-        if (!switchedToMercator && map.getZoom() >= 4.2) {
+        if (!switchedToMercator && map.getZoom() >= 4.8) {
           switchedToMercator = true;
           applyDaylightSky(map);
         }
@@ -395,14 +396,14 @@ export class CompasLiveBuildChoreographer {
         resolve();
       };
 
-      const durationMs = 1220;
+      const durationMs = 1620;
       map.flyTo({
         center: [target.lon, target.lat],
-        zoom: 11.4,
-        pitch: 64,
-        bearing: -14,
+        zoom: 10.6,
+        pitch: 48,
+        bearing: -8,
         padding: { top: 72, bottom: 90, left: 20, right: 20 },
-        curve: 1.62,
+        curve: 1.24,
         duration: durationMs,
         easing: easeRealisticGimbal,
         essential: true,
@@ -413,7 +414,7 @@ export class CompasLiveBuildChoreographer {
   }
 
   /**
-   * Acte 3 : Tracé live point par point à 60 FPS suivi en caméra quasi-POV au ras du relief.
+   * Acte 3 : Tracé live point par point à 60 FPS suivi par un drone gimbal stabilisé (zéro téléportation, zéro à-coup).
    * Révèle chaque étape J1..Jn au passage exact de la tête lumineuse.
    */
   public playLivePovTraceBuild(
@@ -474,17 +475,28 @@ export class CompasLiveBuildChoreographer {
     const durationMs = computeLiveBuildDurationMs(opts.days.length);
     const startTime = performance.now();
 
-    let smoothBearing = computeDirectionalBearing(
-      { lat: sampled[0][1], lon: sampled[0][0] },
-      { lat: sampled[Math.min(6, sampled.length - 1)][1], lon: sampled[Math.min(6, sampled.length - 1)][0] }
-    );
+    // Démarre EXACTEMENT depuis la caméra courante (zéro téléportation entre Acte 2 et Acte 3)
+    const startCamCenter = map.getCenter();
+    let camLng = startCamCenter.lng;
+    let camLat = startCamCenter.lat;
+    let camZoom = map.getZoom();
+    let camPitch = map.getPitch();
+    let camBearing = map.getBearing();
 
-    // Calcule un zoom POV réaliste adapté à l'échelle du trajet (trek alpin vs grand road-trip)
+    // Calcule un zoom drone posé et lisible adapté à l'échelle réelle du voyage
     const spanDeg = Math.hypot(
       sampled[sampled.length - 1][0] - sampled[0][0],
       sampled[sampled.length - 1][1] - sampled[0][1]
     );
-    const povZoom = spanDeg < 0.35 ? 13.0 : spanDeg < 1.2 ? 11.4 : spanDeg < 4 ? 9.6 : 7.8;
+    const targetDroneZoom = spanDeg < 0.35 ? 11.8 : spanDeg < 1.2 ? 10.6 : spanDeg < 4 ? 8.8 : 7.2;
+    const targetDronePitch = 52;
+
+    // Axe global macro du voyage pour stabiliser le cap sans jamais fouetter dans les lacets
+    const macroBearing = computeDirectionalBearing(
+      { lat: sampled[0][1], lon: sampled[0][0] },
+      { lat: sampled[sampled.length - 1][1], lon: sampled[sampled.length - 1][0] }
+    );
+    const clampedMacroBearing = Math.max(-28, Math.min(28, macroBearing * 0.25));
 
     return new Promise<void>((resolve) => {
       const step = (now: number) => {
@@ -500,7 +512,6 @@ export class CompasLiveBuildChoreographer {
         const headIdx = Math.max(1, Math.min(sampled.length - 1, Math.floor(exactIdx)));
         const frac = exactIdx - Math.floor(exactIdx);
 
-        const pPrev = sampled[Math.max(0, headIdx - 1)];
         const pCurr = sampled[headIdx];
         const pNext = sampled[Math.min(sampled.length - 1, headIdx + 1)];
         const headCoord: [number, number] = [
@@ -556,20 +567,30 @@ export class CompasLiveBuildChoreographer {
           }
         }
 
-        // 4. Caméra quasi-POV rasante qui suit la tangente du tracé
-        const lookIdx = Math.min(sampled.length - 1, headIdx + 8);
-        const targetBearing = computeDirectionalBearing(
-          { lat: pPrev[1], lon: pPrev[0] },
+        // 4. Caméra gimbal ultra-douce (filtrage passe-bas sur position, zoom, pitch et cap)
+        const lookIdx = Math.min(sampled.length - 1, headIdx + Math.max(18, Math.round(sampled.length * 0.22)));
+        const localBearing = computeDirectionalBearing(
+          { lat: headCoord[1], lon: headCoord[0] },
           { lat: sampled[lookIdx][1], lon: sampled[lookIdx][0] }
         );
-        smoothBearing = lerpAngleDeg(smoothBearing, targetBearing, 0.09);
+        const gentleGoalBearing = lerpAngleDeg(
+          clampedMacroBearing,
+          Math.max(-32, Math.min(32, localBearing * 0.3)),
+          0.35
+        );
+
+        camLng += (headCoord[0] - camLng) * 0.065;
+        camLat += (headCoord[1] - camLat) * 0.065;
+        camZoom += (targetDroneZoom - camZoom) * 0.055;
+        camPitch += (targetDronePitch - camPitch) * 0.055;
+        camBearing = lerpAngleDeg(camBearing, gentleGoalBearing, 0.035);
 
         try {
           map.jumpTo({
-            center: headCoord,
-            zoom: povZoom + Math.sin(easedT * Math.PI) * 0.45,
-            pitch: 68,
-            bearing: smoothBearing,
+            center: [camLng, camLat],
+            zoom: camZoom,
+            pitch: camPitch,
+            bearing: camBearing,
             padding: { top: 82, bottom: 96, left: 20, right: 20 },
           });
         } catch {

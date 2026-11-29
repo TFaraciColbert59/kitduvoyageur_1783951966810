@@ -21,11 +21,11 @@ describe('CompasLiveBuildChoreographer primitives', () => {
     expect(sampled[sampled.length - 1][1]).toBeCloseTo(45.0, 4);
   });
 
-  it('computeLiveBuildDurationMs stays ultra-fast between 1750ms and 2450ms', () => {
-    expect(computeLiveBuildDurationMs(1)).toBeGreaterThanOrEqual(1750);
-    expect(computeLiveBuildDurationMs(3)).toBeLessThanOrEqual(2100);
-    expect(computeLiveBuildDurationMs(14)).toBeLessThanOrEqual(2450);
-    expect(computeLiveBuildDurationMs(21)).toBe(2450);
+  it('computeLiveBuildDurationMs stays smooth and bounded between 2250ms and 2900ms', () => {
+    expect(computeLiveBuildDurationMs(1)).toBeGreaterThanOrEqual(2250);
+    expect(computeLiveBuildDurationMs(3)).toBeLessThanOrEqual(2500);
+    expect(computeLiveBuildDurationMs(14)).toBeLessThanOrEqual(2900);
+    expect(computeLiveBuildDurationMs(21)).toBe(2900);
   });
 
   it('lerpAngleDeg takes the shortest arc across the -180/180 boundary', () => {

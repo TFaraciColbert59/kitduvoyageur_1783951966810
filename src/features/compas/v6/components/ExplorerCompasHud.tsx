@@ -571,8 +571,8 @@ export function ExplorerCompasHud({
             zIndex: 29,
             pointerEvents: 'none',
             background:
-              'radial-gradient(circle at 50% 45%, rgba(255,255,255,0) 32%, rgba(56,189,248,0.18) 72%, rgba(9,22,40,0.34) 100%)',
-            animation: 'cp6AtmoFlash 1220ms ease-out forwards',
+              'radial-gradient(circle at 50% 45%, rgba(255,255,255,0) 44%, rgba(56,189,248,0.08) 78%, rgba(9,22,40,0.16) 100%)',
+            animation: 'cp6AtmoFlash 1620ms ease-out forwards',
           }}
         />
       )}
