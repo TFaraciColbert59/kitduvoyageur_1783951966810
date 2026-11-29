@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   addProtocol,
-  LngLatBounds,
   Map as MapLibreMap,
   setWorkerUrl,
   type GeoJSONSource,
@@ -14,7 +13,12 @@ import {
   SMOOTH_MAPLIBRE_OPTIONS,
   applySmoothMapPhysics,
 } from '@/components/map/engine/createMapStyle';
-import { applyExplorerSilkyPhysics, easeCinematicOut } from '@/features/explorer-v2/map/camera';
+import { applyExplorerSilkyPhysics } from '@/features/explorer-v2/map/camera';
+import {
+  CompasCameraDirector,
+  type CameraHudCue,
+  type CompasSheetDetent,
+} from '../map/compasCameraDirector';
 import {
   asCartoMap,
   applyExplorerBaseCartography,
@@ -139,6 +143,8 @@ export function CompasMapView({
   mapPois = [],
   decisionNodes = [],
   expanded,
+  sheetDetent = 'peek',
+  activeTab = 'synthese',
   activeDay = null,
   onSelectDay,
   onApplyDecisionAlternative,
@@ -148,6 +154,8 @@ export function CompasMapView({
   mapPois?: CompasV6MapPoi[];
   decisionNodes?: RouteDecisionNode[];
   expanded: boolean;
+  sheetDetent?: CompasSheetDetent;
+  activeTab?: 'synthese' | 'jours' | 'sac' | 'budget' | 'logistique' | 'securite';
   activeDay?: number | null;
   onSelectDay?: (day: number) => void;
   onApplyDecisionAlternative?: (node: RouteDecisionNode) => void;
@@ -157,6 +165,8 @@ export function CompasMapView({
   const vfxCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const mapRef = useRef<MapLibreMap | null>(null);
+  const directorRef = useRef<CompasCameraDirector | null>(null);
+  const prevActiveDayRef = useRef<number | null>(null);
   const threeCtrlRef = useRef<ExplorerThree3DController | null>(null);
   const vfxCtrlRef = useRef<MapVfxController | null>(null);
   const onSelectDayRef = useRef(onSelectDay);
@@ -167,6 +177,7 @@ export function CompasMapView({
   const [ready, setReady] = useState(false);
   const [baseStyle, setBaseStyle] = useState<BaseStyleMode>('relief');
   const [show3D, setShow3D] = useState(true);
+  const [cameraCue, setCameraCue] = useState<CameraHudCue | null>(null);
   const [screenPins, setScreenPins] = useState<
     Array<{ day: number; label: string; title: string; x: number; y: number; days: number[] }>
   >([]);
@@ -179,6 +190,19 @@ export function CompasMapView({
     () => decisionNodes.find((n) => n.id === activeDecisionId) ?? null,
     [decisionNodes, activeDecisionId]
   );
+
+  // Coordonnées écran du point focus actif pour l'animation radar Motion Design
+  const activeFocusScreen = useMemo(() => {
+    if (activeDecisionId) {
+      const hit = screenDecisionPins.find((p) => p.node.id === activeDecisionId);
+      if (hit) return { x: hit.x, y: hit.y, color: '#D99224' };
+    }
+    if (activeDay != null) {
+      const hit = screenPins.find((p) => p.days.includes(activeDay));
+      if (hit) return { x: hit.x, y: hit.y, color: '#226148' };
+    }
+    return null;
+  }, [activeDecisionId, activeDay, screenDecisionPins, screenPins]);
 
   const coords = useMemo<StageCoord[]>(
     () =>
@@ -677,14 +701,20 @@ export function CompasMapView({
     ctrl.setItems(floating3DItems);
   }, [floating3DItems, show3D, ready]);
 
-  // ── 5. Caméra 100 % guidée en mode édition (verrouillage balade libre + transitions cinématiques) ──
+  // ── 5. Chorégraphie cinématique CompasCameraDirector adaptée à chaque taille de drawer & onglet ──
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
 
-    // En mode édition (!expanded), on verrouille la navigation libre : uniquement des mouvements de caméra guidés
+    if (!directorRef.current) {
+      directorRef.current = new CompasCameraDirector();
+    }
+    const director = directorRef.current;
+
+    // En mode édition (!expanded), verrouillage balade libre : uniquement mouvements cinématiques guidés
     try {
-      if (!expanded) {
+      const freeExplore = expanded && sheetDetent === 'closed';
+      if (!freeExplore) {
         map.dragPan.disable();
         map.scrollZoom.disable();
         map.dragRotate.disable();
@@ -706,64 +736,141 @@ export function CompasMapView({
     }
 
     const ctrl = threeCtrlRef.current;
+    let cue: CameraHudCue | null = null;
+
     if (activeDecisionNode) {
       if (ctrl) {
         const decId = `compas-dec-${activeDecisionNode.id}`;
         ctrl.setSelectedId(decId);
         ctrl.triggerSelectionJuice(decId);
       }
-      map.flyTo({
-        center: [activeDecisionNode.lon, activeDecisionNode.lat],
-        zoom: 13.4,
-        pitch: 58,
-        duration: 720,
-        easing: easeCinematicOut,
-        essential: true,
-      });
-      return;
-    }
-
-    if (ctrl) {
-      const selId = activeDay != null ? `compas-day-${activeDay}` : null;
-      ctrl.setSelectedId(selId);
-      if (selId) ctrl.triggerSelectionJuice(selId);
-    }
-
-    if (activeDay != null) {
-      const target = coords.find((c) => c.day === activeDay);
-      if (target) {
-        map.flyTo({
-          center: [target.lon, target.lat],
-          zoom: 12.6,
-          pitch: 54,
-          duration: 680,
-          easing: easeCinematicOut,
-          essential: true,
-        });
+      cue = director.playMomentDive(map, activeDecisionNode, sheetDetent);
+    } else if (activeDay != null) {
+      if (ctrl) {
+        const selId = `compas-day-${activeDay}`;
+        ctrl.setSelectedId(selId);
+        ctrl.triggerSelectionJuice(selId);
       }
+      const targetIdx = coords.findIndex((c) => c.day === activeDay);
+      const target = targetIdx >= 0 ? coords[targetIdx] : null;
+      const prevDay = prevActiveDayRef.current;
+      const prevStage = prevDay != null && prevDay !== activeDay ? coords.find((c) => c.day === prevDay) ?? null : null;
+      const nextStage = targetIdx >= 0 && targetIdx + 1 < coords.length ? coords[targetIdx + 1] : null;
+
+      if (target && prevStage) {
+        cue = director.playCorridorGlide(map, prevStage, target, sheetDetent);
+      } else if (target) {
+        cue = director.playStageFocus(map, target, nextStage, sheetDetent);
+      }
+    } else if (activeTab === 'securite' && routeLineCoords.length >= 2) {
+      ctrl?.setSelectedId(null);
+      cue = director.playTacticalTopdown(map, routeLineCoords, sheetDetent);
+    } else if ((activeTab === 'budget' || activeTab === 'logistique') && coords.length > 0) {
+      ctrl?.setSelectedId(`compas-day-${coords[0].day}`);
+      cue = director.playHubOrbit(map, coords[0], sheetDetent);
+    } else if (routeLineCoords.length >= 2) {
+      ctrl?.setSelectedId(null);
+      cue = director.playOverviewSweep(map, routeLineCoords, sheetDetent);
+    } else if (coords.length === 1) {
+      cue = director.playStageFocus(map, coords[0], null, sheetDetent);
+    }
+
+    prevActiveDayRef.current = activeDay;
+    if (cue) {
+      setCameraCue(cue);
+    }
+  }, [ready, activeDay, activeDecisionNode, activeTab, expanded, sheetDetent, routeSig, coords, routeLineCoords]);
+
+  // Auto-fade discret de la pilule HUD cinématique après 2.4 s
+  useEffect(() => {
+    if (!cameraCue) return;
+    const t = window.setTimeout(() => setCameraCue(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [cameraCue]);
+
+  // Nettoyage de l'orbite au démontage
+  useEffect(() => {
+    return () => {
+      directorRef.current?.dispose();
+    };
+  }, []);
+
+  // ── 5b. Comète lumineuse Motion Design qui glisse le long du tracé exact à 60 FPS ──
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || routeLineCoords.length < 2) return;
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       return;
     }
 
-    if (routeLineCoords.length >= 2) {
-      const bounds = new LngLatBounds();
-      for (const c of routeLineCoords) bounds.extend(c);
-      map.fitBounds(bounds, {
-        padding: { top: 76, bottom: expanded ? 72 : 124, left: 36, right: 36 },
-        maxZoom: 12.5,
-        pitch: 48,
-        duration: 620,
-        essential: true,
+    const cometSourceId = 'compas-v6-comet-src';
+    const cometHaloId = 'compas-v6-comet-halo';
+    const cometCoreId = 'compas-v6-comet-core';
+
+    if (!map.getSource(cometSourceId)) {
+      map.addSource(cometSourceId, {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: routeLineCoords[0] } }],
+        },
       });
-    } else if (coords.length === 1) {
-      map.flyTo({
-        center: [coords[0].lon, coords[0].lat],
-        zoom: 11.8,
-        pitch: 48,
-        duration: 560,
-        essential: true,
+      map.addLayer({
+        id: cometHaloId,
+        type: 'circle',
+        source: cometSourceId,
+        paint: {
+          'circle-radius': 13,
+          'circle-color': '#34D399',
+          'circle-opacity': 0.42,
+          'circle-blur': 0.75,
+        },
+      });
+      map.addLayer({
+        id: cometCoreId,
+        type: 'circle',
+        source: cometSourceId,
+        paint: {
+          'circle-radius': 4.5,
+          'circle-color': '#ffffff',
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#17402C',
+        },
       });
     }
-  }, [ready, activeDay, activeDecisionNode, expanded, routeSig, coords, routeLineCoords]);
+
+    let rafId = 0;
+    const cycleMs = 8500;
+    const t0 = performance.now();
+    const totalPts = routeLineCoords.length - 1;
+
+    const tick = (now: number) => {
+      const progress = ((now - t0) % cycleMs) / cycleMs;
+      const exactIdx = progress * totalPts;
+      const i0 = Math.min(totalPts - 1, Math.floor(exactIdx));
+      const frac = exactIdx - i0;
+      const [x0, y0] = routeLineCoords[i0];
+      const [x1, y1] = routeLineCoords[i0 + 1];
+      const lon = x0 + (x1 - x0) * frac;
+      const lat = y0 + (y1 - y0) * frac;
+
+      const src = map.getSource(cometSourceId) as GeoJSONSource | undefined;
+      if (src) {
+        src.setData({
+          type: 'FeatureCollection',
+          features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lon, lat] } }],
+        } as never);
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [ready, routeLineCoords]);
 
   // ── 6. Redimensionnement fluide quand la carte s'agrandit / se réduit ──
   useEffect(() => {
@@ -818,6 +925,106 @@ export function CompasMapView({
           zIndex: 6,
         }}
       />
+      {/* Anneaux radar Motion Design autour du point focus actif (60 FPS) */}
+      <style>{`
+        @keyframes cp6RadarRing {
+          0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0.78; }
+          100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+        }
+        @keyframes cp6HudSlideIn {
+          0% { opacity: 0; transform: translate(-50%, -8px) scale(0.96); }
+          100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .cp6-radar-ring, .cp6-cam-hud { animation: none !important; }
+        }
+      `}</style>
+      {activeFocusScreen && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            transform: `translate3d(${activeFocusScreen.x}px, ${activeFocusScreen.y}px, 0)`,
+            pointerEvents: 'none',
+            zIndex: 7,
+          }}
+        >
+          <span
+            className="cp6-radar-ring"
+            style={{
+              position: 'absolute',
+              width: 34,
+              height: 34,
+              borderRadius: 9999,
+              border: `2px solid ${activeFocusScreen.color}`,
+              animation: 'cp6RadarRing 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite',
+            }}
+          />
+          <span
+            className="cp6-radar-ring"
+            style={{
+              position: 'absolute',
+              width: 34,
+              height: 34,
+              borderRadius: 9999,
+              border: `2px solid ${activeFocusScreen.color}`,
+              animation: 'cp6RadarRing 2.1s cubic-bezier(0.22, 1, 0.36, 1) 0.9s infinite',
+            }}
+          />
+        </div>
+      )}
+
+      {/* Pilule HUD cinématique Motion Design (indique le mouvement caméra actif puis disparaît) */}
+      {cameraCue && !activeDecisionNode && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="cp6-cam-hud"
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: 62,
+            zIndex: 18,
+            pointerEvents: 'none',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            padding: '5px 12px',
+            borderRadius: 9999,
+            background: 'rgba(255, 255, 255, 0.9)',
+            backdropFilter: 'blur(18px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+            border: '1px solid rgba(23, 64, 44, 0.14)',
+            boxShadow: '0 8px 24px rgba(17, 41, 29, 0.16)',
+            color: '#172920',
+            fontSize: 11.5,
+            fontWeight: 700,
+            whiteSpace: 'nowrap',
+            maxWidth: 'calc(100% - 28px)',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            animation: 'cp6HudSlideIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: 9999,
+              background: '#226148',
+              boxShadow: '0 0 0 3px rgba(34, 97, 72, 0.22)',
+              flexShrink: 0,
+            }}
+          />
+          <span style={{ color: '#226148' }}>{cameraCue.badge}</span>
+          <span style={{ opacity: 0.4 }}>·</span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{cameraCue.title}</span>
+        </div>
+      )}
+
       {/* Pastilles compactes J1..Jn synchronisées à 60 FPS sous chaque diorama 3D */}
       <div
         style={{

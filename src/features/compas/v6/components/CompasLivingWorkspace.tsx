@@ -986,7 +986,9 @@ export function CompasLivingWorkspace({
           routeGeojson={plan.routeGeojson ?? null}
           mapPois={plan.mapPois ?? []}
           decisionNodes={plan.brain?.decisionNodes ?? []}
-          expanded={sheetDetent === 'peek'}
+          expanded={sheetDetent === 'closed'}
+          sheetDetent={sheetDetent}
+          activeTab={tab}
           activeDay={expandedDay}
           onSelectDay={(dayNum) => {
             setTab('jours');
