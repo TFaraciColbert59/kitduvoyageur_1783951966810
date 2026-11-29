@@ -33,6 +33,7 @@ import {
 } from '@/features/explorer-v2/map/explorerThree3DLayer';
 import { createMapVfxEngine, type MapVfxController } from '@/features/explorer-v2/map/mapVfxEngine';
 import type { CompasV6Day, CompasV6MapPoi } from '../types';
+import type { RouteDecisionNode } from '../brain/types';
 
 const TERRAIN_SOURCE = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const SATELLITE_SOURCE =
@@ -51,6 +52,18 @@ interface StageCoord {
   kind3D: Floating3DEntityKind;
 }
 
+const DECISION_VISUAL: Record<
+  RouteDecisionNode['kind'],
+  { emoji: string; bg: string; ring: string; label: string }
+> = {
+  scenic_detour: { emoji: '⛰️', bg: 'rgba(180, 114, 18, 0.94)', ring: 'rgba(217, 146, 36, 0.34)', label: 'Panorama' },
+  grocery_resupply: { emoji: '🛒', bg: 'rgba(22, 118, 78, 0.94)', ring: 'rgba(34, 158, 106, 0.34)', label: 'Ravitaillement' },
+  club_outing: { emoji: '👥', bg: 'rgba(29, 98, 176, 0.94)', ring: 'rgba(56, 134, 224, 0.34)', label: 'Sortie Club' },
+  activity_gem: { emoji: '✨', bg: 'rgba(116, 58, 178, 0.94)', ring: 'rgba(148, 88, 212, 0.34)', label: 'Activité' },
+  water_point: { emoji: '💧', bg: 'rgba(14, 116, 144, 0.94)', ring: 'rgba(34, 162, 196, 0.34)', label: 'Eau' },
+  plan_b: { emoji: '🛡️', bg: 'rgba(185, 76, 32, 0.94)', ring: 'rgba(224, 102, 54, 0.34)', label: 'Plan B' },
+};
+
 /**
  * Carte 3D Compas V6 — reconstruite sur la base exacte d'Explorer v2 (`MapStage.tsx`) :
  * - Bootstrap MapLibre identique (`setWorkerUrl('/maplibre/maplibre-gl-worker.mjs')`, `OPENFREEMAP_STYLE_URL`)
@@ -64,16 +77,20 @@ export function CompasMapView({
   days,
   routeGeojson = null,
   mapPois = [],
+  decisionNodes = [],
   expanded,
   activeDay = null,
   onSelectDay,
+  onApplyDecisionAlternative,
 }: {
   days: CompasV6Day[];
   routeGeojson?: { type: 'LineString'; coordinates: [number, number][] } | null;
   mapPois?: CompasV6MapPoi[];
+  decisionNodes?: RouteDecisionNode[];
   expanded: boolean;
   activeDay?: number | null;
   onSelectDay?: (day: number) => void;
+  onApplyDecisionAlternative?: (node: RouteDecisionNode) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const threeCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -84,11 +101,22 @@ export function CompasMapView({
   const vfxCtrlRef = useRef<MapVfxController | null>(null);
   const onSelectDayRef = useRef(onSelectDay);
   onSelectDayRef.current = onSelectDay;
+  const decisionNodesRef = useRef<RouteDecisionNode[]>(decisionNodes);
+  decisionNodesRef.current = decisionNodes;
 
   const [ready, setReady] = useState(false);
   const [baseStyle, setBaseStyle] = useState<BaseStyleMode>('relief');
   const [show3D, setShow3D] = useState(true);
   const [screenPins, setScreenPins] = useState<Array<{ day: number; title: string; x: number; y: number }>>([]);
+  const [screenDecisionPins, setScreenDecisionPins] = useState<
+    Array<{ node: RouteDecisionNode; x: number; y: number }>
+  >([]);
+  const [activeDecisionId, setActiveDecisionId] = useState<string | null>(null);
+
+  const activeDecisionNode = useMemo(
+    () => decisionNodes.find((n) => n.id === activeDecisionId) ?? null,
+    [decisionNodes, activeDecisionId]
+  );
 
   const coords = useMemo<StageCoord[]>(
     () =>
@@ -203,20 +231,38 @@ export function CompasMapView({
       const list = coordsRef.current;
       if (!list.length) {
         setScreenPins([]);
-        return;
-      }
-      const next: Array<{ day: number; title: string; x: number; y: number }> = [];
-      for (const c of list) {
-        try {
-          const pt = map.project([c.lon, c.lat]);
-          if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
-            next.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
+      } else {
+        const next: Array<{ day: number; title: string; x: number; y: number }> = [];
+        for (const c of list) {
+          try {
+            const pt = map.project([c.lon, c.lat]);
+            if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+              next.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
+            }
+          } catch {
+            /* ignore */
           }
-        } catch {
-          /* ignore */
         }
+        setScreenPins(next);
       }
-      setScreenPins(next);
+
+      const dList = decisionNodesRef.current;
+      if (!dList.length) {
+        setScreenDecisionPins([]);
+      } else {
+        const nextDecisions: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
+        for (const node of dList) {
+          try {
+            const pt = map.project([node.lon, node.lat]);
+            if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+              nextDecisions.push({ node, x: pt.x, y: pt.y });
+            }
+          } catch {
+            /* ignore */
+          }
+        }
+        setScreenDecisionPins(nextDecisions);
+      }
     };
 
     map.on('load', () => {
@@ -506,7 +552,7 @@ export function CompasMapView({
       } as never);
     }
 
-    // Rafraîchir les positions écran des pastilles J1..Jn
+    // Rafraîchir les positions écran des pastilles J1..Jn + nœuds de décision explicables
     const nextPins: Array<{ day: number; title: string; x: number; y: number }> = [];
     for (const c of coords) {
       try {
@@ -519,7 +565,20 @@ export function CompasMapView({
       }
     }
     setScreenPins(nextPins);
-  }, [ready, routeLineCoords, coords, activeDay]);
+
+    const nextDecisionPins: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
+    for (const node of decisionNodes) {
+      try {
+        const pt = map.project([node.lon, node.lat]);
+        if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+          nextDecisionPins.push({ node, x: pt.x, y: pt.y });
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    setScreenDecisionPins(nextDecisionPins);
+  }, [ready, routeLineCoords, coords, activeDay, decisionNodes]);
 
   // ── 4. Synchronisation Three.js 3D (éléments GLB Compas + activation) ──
   useEffect(() => {
@@ -647,6 +706,7 @@ export function CompasMapView({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                setActiveDecisionId(null);
                 threeCtrlRef.current?.triggerSelectionJuice(`compas-day-${pin.day}`);
                 vfxCtrlRef.current?.spawnTapRipple(pin.x, pin.y, '#226148');
                 onSelectDayRef.current?.(pin.day);
@@ -679,7 +739,192 @@ export function CompasMapView({
             </button>
           );
         })}
+
+        {/* Pastilles explicables du tracé (détours panoramiques, ravitaillement, sorties club, activités, Plan B) */}
+        {screenDecisionPins.map(({ node, x, y }) => {
+          const visual = DECISION_VISUAL[node.kind];
+          const isActive = activeDecisionId === node.id;
+          return (
+            <button
+              key={node.id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                vfxCtrlRef.current?.spawnTapRipple(x, y, '#226148');
+                setActiveDecisionId((prev) => (prev === node.id ? null : node.id));
+              }}
+              aria-label={`${visual.label} · ${node.title}`}
+              title={`${node.badge} — ${node.title}`}
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                transform: `translate3d(${x}px, ${y - 14}px, 0) translate(-50%, -50%) scale(${isActive ? 1.18 : 1})`,
+                pointerEvents: 'auto',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                height: 24,
+                padding: '0 8px',
+                borderRadius: 9999,
+                border: '1.5px solid rgba(255, 255, 255, 0.95)',
+                background: visual.bg,
+                color: '#ffffff',
+                fontSize: 10.5,
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+                boxShadow: isActive
+                  ? `0 0 0 5px ${visual.ring}, 0 6px 16px rgba(15, 23, 42, 0.35)`
+                  : '0 2px 8px rgba(15, 23, 42, 0.28)',
+                cursor: 'pointer',
+                transition: 'transform 180ms cubic-bezier(0.32, 0.72, 0, 1)',
+              }}
+            >
+              <span aria-hidden="true">{visual.emoji}</span>
+              <span>{visual.label}</span>
+            </button>
+          );
+        })}
       </div>
+
+      {/* Tooltip explicatif Liquid Glass d'une décision du tracé + bouton Alternative 1 clic */}
+      {activeDecisionNode && (
+        <div
+          role="dialog"
+          aria-label={`Décision Compas : ${activeDecisionNode.title}`}
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: 'absolute',
+            left: 12,
+            right: 12,
+            bottom: 72,
+            maxWidth: 380,
+            margin: '0 auto',
+            zIndex: 16,
+            padding: '12px 14px',
+            borderRadius: 18,
+            background: 'rgba(255, 255, 255, 0.93)',
+            backdropFilter: 'blur(18px)',
+            WebkitBackdropFilter: 'blur(18px)',
+            border: '1px solid rgba(23, 64, 44, 0.14)',
+            boxShadow: '0 14px 36px rgba(17, 41, 29, 0.22)',
+            color: '#172920',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 7,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: 9999,
+                  background: DECISION_VISUAL[activeDecisionNode.kind].bg,
+                  color: '#ffffff',
+                }}
+              >
+                {DECISION_VISUAL[activeDecisionNode.kind].emoji} {activeDecisionNode.badge}
+              </span>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: '#226148',
+                  background: 'rgba(34, 97, 72, 0.1)',
+                  padding: '2px 7px',
+                  borderRadius: 9999,
+                }}
+              >
+                J{activeDecisionNode.day} · {activeDecisionNode.impactLabel}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveDecisionId(null)}
+              aria-label="Fermer l'explication"
+              style={{
+                border: 0,
+                background: 'rgba(23, 64, 44, 0.08)',
+                color: '#17402C',
+                width: 24,
+                height: 24,
+                borderRadius: 9999,
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              ×
+            </button>
+          </div>
+
+          <strong style={{ fontSize: 13.5, lineHeight: 1.25 }}>{activeDecisionNode.title}</strong>
+          <p style={{ margin: 0, fontSize: 12, lineHeight: 1.45, color: '#394D43' }}>
+            {activeDecisionNode.whyChosen}
+          </p>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+            {onApplyDecisionAlternative && (
+              <button
+                type="button"
+                onClick={() => {
+                  onApplyDecisionAlternative(activeDecisionNode);
+                  setActiveDecisionId(null);
+                }}
+                style={{
+                  flex: '1 1 auto',
+                  border: 0,
+                  borderRadius: 12,
+                  padding: '8px 11px',
+                  background: '#17402C',
+                  color: '#ffffff',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                ↪ {activeDecisionNode.alternative.label}
+                {(activeDecisionNode.alternative.deltaKm !== 0 ||
+                  activeDecisionNode.alternative.deltaDplusM !== 0) && (
+                  <span style={{ opacity: 0.85, fontWeight: 500 }}>
+                    {' '}
+                    ({activeDecisionNode.alternative.deltaKm > 0 ? '+' : ''}
+                    {activeDecisionNode.alternative.deltaKm} km
+                    {activeDecisionNode.alternative.deltaDplusM !== 0
+                      ? ` · ${activeDecisionNode.alternative.deltaDplusM > 0 ? '+' : ''}${activeDecisionNode.alternative.deltaDplusM} m D+`
+                      : ''}
+                    )
+                  </span>
+                )}
+              </button>
+            )}
+            {activeDecisionNode.externalUrl && (
+              <a
+                href={activeDecisionNode.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: 12,
+                  background: 'rgba(23, 64, 44, 0.09)',
+                  color: '#17402C',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Ouvrir ↗
+              </a>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Contrôles bas-droite Liquid Glass */}
       <div

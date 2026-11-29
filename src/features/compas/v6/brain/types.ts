@@ -373,6 +373,32 @@ export interface OfflineFieldPack {
   >;
 }
 
+/** Point de décision explicable affiché en tooltip interactif sur le tracé 3D. */
+export interface RouteDecisionNode {
+  readonly id: string;
+  readonly day: number;
+  readonly lat: number;
+  readonly lon: number;
+  readonly kind:
+    | 'scenic_detour'
+    | 'grocery_resupply'
+    | 'club_outing'
+    | 'activity_gem'
+    | 'water_point'
+    | 'plan_b';
+  readonly title: string;
+  readonly badge: string;
+  readonly whyChosen: string;
+  readonly impactLabel: string;
+  readonly alternative: {
+    readonly label: string;
+    readonly deltaKm: number;
+    readonly deltaDplusM: number;
+    readonly deltaMin: number;
+  };
+  readonly externalUrl?: string | null;
+}
+
 /** Résumé compact attaché au payload SSE `CompasV6Plan` pour l'UI sans rupture de schéma. */
 export interface CompasBrainPlanMetadata {
   readonly solverVersion: string;
@@ -387,4 +413,5 @@ export interface CompasBrainPlanMetadata {
   readonly variants: RouteVariantSummary[];
   readonly tradeoffs: string[];
   readonly copilotBriefing: CopilotBriefing;
+  readonly decisionNodes?: RouteDecisionNode[];
 }

@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ResolvedTripIntent } from '../../engine/deductionEngine';
 import type { UserFusionContext } from '../../types';
+import { buildCorridorDecisionNodes } from '../corridorEnrichmentEngine';
 import { resolveActivityContract, resolveGroupCapacity, stepDualFatigue } from '../coupledFatigue';
 import { evaluateLiveExplorerTick } from '../explorerLiveBridge';
 import { loadGroundTruthBundle, parseOpenMonths } from '../groundTruthLoader';
@@ -563,5 +564,109 @@ describe('Contre-exemples adversariaux — non-régression P0', () => {
     expect(painTick?.action).toBe('activate_plan_b');
     expect(painTick?.offlineSafe).toBe(true);
     expect(painTick?.latencyMs).toBeLessThan(150);
+  });
+
+  it('corridorEnrichmentEngine : génère des nœuds explicables (panorama, épicerie, sortie club, activité, Plan B) avec alternatives 1 clic', async () => {
+    const fakeSupabase = {
+      from: () => ({
+        select: () => ({
+          gte: () => ({
+            lte: () => ({
+              limit: async () => ({
+                data: [
+                  {
+                    id: 'evt-club-1',
+                    title: 'Sortie Lever de soleil Pic du Pelvoux',
+                    starts_at: '2026-09-10T07:30:00Z',
+                    location_name: 'Ailefroide',
+                    lat: 44.89,
+                    lng: 6.45,
+                    activity: 'trekking',
+                    club_id: 'club-ecrins',
+                  },
+                ],
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      }),
+    } as unknown as SupabaseClient;
+
+    const nodes = await buildCorridorDecisionNodes({
+      supabase: fakeSupabase,
+      intent: baseIntent({ durationDays: 2 }),
+      fusion: baseFusion({ inferredProfile: 'aventurier' }),
+      days: [
+        {
+          day: 1,
+          date: '2026-09-10',
+          title: 'Ailefroide -> Glacier Blanc',
+          summary: 'Montée glaciaire',
+          distanceKm: 12,
+          elevationGainM: 850,
+          stayKind: 'refuge',
+          stayName: 'Refuge du Glacier Blanc',
+          stayPriceEur: 65,
+          lat: 44.91,
+          lon: 6.44,
+          notes: '',
+        },
+      ],
+      dayStates: [
+        {
+          dayIndex: 1,
+          dateIso: '2026-09-10',
+          startCoord: { lat: 44.89, lon: 6.45 },
+          endCoord: { lat: 44.91, lon: 6.44 },
+          startTimeMin: 480,
+          arrivalTimeMin: 820,
+          sunsetTimeMin: 1180,
+          availableWindowMin: 700,
+          estimatedDurationMin: 340,
+          distanceKm: 12,
+          elevationGainM: 850,
+          elevationLossM: 120,
+          maxAltitudeM: 2542,
+          sleepAltitudeM: 2542,
+          fatigueMetabolic: 0.35,
+          fatigueEccentric: 0.15,
+          fatigueTotal: 0.27,
+          acclimatizedAltM: 2200,
+          packWeightKg: 8.5,
+          hydrationLiters: 2.0,
+          waterResupplyOk: true,
+          sleepRecoveryFactor: 0.85,
+          dayCostEur: 80,
+          remainingBudgetEur: 320,
+          fitScore: 84,
+          planB: {
+            label: 'Échappatoire Vallouise',
+            bailoutCoord: { lat: 44.86, lon: 6.48, label: 'Vallouise' },
+            distanceKm: 4.5,
+            durationMin: 60,
+            triggerCondition: 'orage',
+            shelterKind: 'valley_station',
+            source: 'verified_anchor',
+          },
+        },
+      ],
+      mapPois: [
+        { id: 'p1', day: 1, name: 'Belvédère du Glacier', kind: 'viewpoint', lat: 44.915, lon: 6.438 },
+        { id: 'p2', day: 1, name: 'Épicerie de Vallouise', kind: 'grocery', lat: 44.885, lon: 6.455 },
+      ],
+    });
+
+    expect(nodes.length).toBeGreaterThanOrEqual(4);
+    const kinds = new Set(nodes.map((n) => n.kind));
+    expect(kinds.has('club_outing')).toBe(true);
+    expect(kinds.has('grocery_resupply')).toBe(true);
+    expect(kinds.has('scenic_detour')).toBe(true);
+    expect(kinds.has('activity_gem')).toBe(true);
+    expect(kinds.has('plan_b')).toBe(true);
+    for (const n of nodes) {
+      expect(n.whyChosen.length).toBeGreaterThan(20);
+      expect(n.alternative.label.length).toBeGreaterThan(5);
+    }
   });
 });

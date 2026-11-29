@@ -49,6 +49,7 @@ import { loadGroundTruthBundle } from '@/features/compas/v6/brain/groundTruthLoa
 import { solveMultiDayItinerary } from '@/features/compas/v6/brain/multiDaySolver';
 import { createColdStartLearningState } from '@/features/compas/v6/brain/onlineLearner';
 import { enrichPlanWithCopilot } from '@/features/compas/v6/brain/copilotSkills';
+import { buildCorridorDecisionNodes } from '@/features/compas/v6/brain/corridorEnrichmentEngine';
 import type { CompasBrainPlanMetadata, GroundTruthStage } from '@/features/compas/v6/brain/types';
 import type {
   CompasHardSettings,
@@ -719,15 +720,25 @@ export async function POST(req: NextRequest) {
         }));
         const wornGearLabels = brainGear.wornOutItems.map((i) => i.label);
 
-        const copilotBriefing = await enrichPlanWithCopilot({
-          plan: verifiedPlan,
-          destination: intent.destination,
-          countryCode,
-          userId,
-          hasSensitiveHealthData: brainPhysiology.rehabPainHigh,
-          verifiedPois: verifiedPoisForCopilot,
-          wornGearLabels,
-        }).catch(() => verifiedPlan.copilotBriefing);
+        const [copilotBriefing, decisionNodes] = await Promise.all([
+          enrichPlanWithCopilot({
+            plan: verifiedPlan,
+            destination: intent.destination,
+            countryCode,
+            userId,
+            hasSensitiveHealthData: brainPhysiology.rehabPainHigh,
+            verifiedPois: verifiedPoisForCopilot,
+            wornGearLabels,
+          }).catch(() => verifiedPlan.copilotBriefing),
+          buildCorridorDecisionNodes({
+            supabase,
+            intent,
+            fusion,
+            days,
+            dayStates: verifiedPlan.days.map((d) => d.state),
+            mapPois: mapPois ?? [],
+          }).catch(() => []),
+        ]);
 
         const brainMeta: CompasBrainPlanMetadata = {
           solverVersion: verifiedPlan.solverVersion,
@@ -742,6 +753,7 @@ export async function POST(req: NextRequest) {
           variants: verifiedPlan.variants,
           tradeoffs: verifiedPlan.tradeoffs,
           copilotBriefing,
+          decisionNodes,
         };
 
         const highlights: string[] = [];

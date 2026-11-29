@@ -911,12 +911,59 @@ export function CompasLivingWorkspace({
           days={plan.days}
           routeGeojson={plan.routeGeojson ?? null}
           mapPois={plan.mapPois ?? []}
+          decisionNodes={plan.brain?.decisionNodes ?? []}
           expanded={sheetDetent === 'peek'}
           activeDay={expandedDay}
           onSelectDay={(dayNum) => {
             setTab('jours');
             setExpandedDay((prev) => (prev === dayNum ? null : dayNum));
             if (sheetDetent === 'peek') stepDetent('half');
+          }}
+          onApplyDecisionAlternative={(node) => {
+            const nextDays = plan.days.map((d) => {
+              if (d.day !== node.day) return d;
+              const nextKm = Math.max(1, Math.round(((d.distanceKm ?? 0) + node.alternative.deltaKm) * 10) / 10);
+              const nextDplus = Math.max(0, Math.round((d.elevationGainM ?? 0) + node.alternative.deltaDplusM));
+              const altTag = `Alternative choisie : ${node.alternative.label}`;
+              const nextNote = d.notes ? `${d.notes} · ${altTag}` : altTag;
+              return {
+                ...d,
+                distanceKm: nextKm,
+                elevationGainM: nextDplus,
+                notes: nextNote,
+              };
+            });
+            const remainingNodes = (plan.brain?.decisionNodes ?? []).filter((n) => n.id !== node.id);
+            onPlanChange({
+              ...plan,
+              days: nextDays,
+              brain: plan.brain
+                ? {
+                    ...plan.brain,
+                    decisionNodes: remainingNodes,
+                  }
+                : plan.brain,
+            });
+            setStatusToast({
+              message: `J${node.day} adapté : ${node.alternative.label}`,
+              tone: 'good',
+            });
+            void fetch('/api/compas/feedback', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                tripId: plan.tripId ?? undefined,
+                eventType: 'step_edited',
+                dayNumber: node.day,
+                payload: {
+                  decisionNodeId: node.id,
+                  kind: node.kind,
+                  alternativeApplied: node.alternative.label,
+                  deltaKm: node.alternative.deltaKm,
+                  deltaDplusM: node.alternative.deltaDplusM,
+                },
+              }),
+            }).catch(() => {});
           }}
         />
         <div className="xp20-top-chrome cp6-map-overlay-top">
