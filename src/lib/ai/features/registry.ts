@@ -8,6 +8,7 @@ import * as itinerary from './itinerary';
 import * as trajectoireNarration from './trajectoireNarration';
 import * as compasIntent from './compasIntent';
 import * as compasAutofill from './compasAutofill';
+import * as compasDispatcher from './compasDispatcher';
 import * as compasVerdict from './compasVerdict';
 import * as trailAiEnrichment from './trailAiEnrichment';
 import * as postActivityInsight from './postActivityInsight';
@@ -94,6 +95,13 @@ export const FEATURES: Record<string, FeatureSpec> = {
     cacheTtlSeconds: compasAutofill.COMPAS_AUTOFILL_SPEC.cacheTtlSeconds,
     maxPerUserPerDay: compasAutofill.COMPAS_AUTOFILL_SPEC.maxPerUserPerDay,
     fallbackResponse: compasAutofill.fallbackResponse,
+  },
+  'compas-strategic-dispatcher': {
+    tier: compasDispatcher.COMPAS_STRATEGIC_DISPATCHER_SPEC.tier,
+    maxReasoningBudget: compasDispatcher.COMPAS_STRATEGIC_DISPATCHER_SPEC.maxReasoningBudget,
+    cacheTtlSeconds: compasDispatcher.COMPAS_STRATEGIC_DISPATCHER_SPEC.cacheTtlSeconds,
+    maxPerUserPerDay: compasDispatcher.COMPAS_STRATEGIC_DISPATCHER_SPEC.maxPerUserPerDay,
+    fallbackResponse: compasDispatcher.fallbackResponse,
   },
   'compas-intent': {
     tier: compasIntent.COMPAS_INTENT_SPEC.tier,
