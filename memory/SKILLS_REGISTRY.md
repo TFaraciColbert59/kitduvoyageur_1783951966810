@@ -12,6 +12,7 @@
 | Bug, régression, test cassé ou comportement inattendu | **`systematic-debugging`** / **`debugging-and-error-recovery`** | Cause racine d'abord, jamais de patch aveugle |
 | Vérification visuelle live d'une page/app web | **`browser` subagent** (`Model="flash"`) | Après tout changement UI/route sur `http://localhost:3001` |
 | Tâche complexe nécessitant validation avant clôture | **`verification-before-completion`** | Preuve réelle (tests/build/QA) avant d'affirmer "fini" |
+| Sécurité, audit, revue de diff sensible, RLS, supply-chain | **Trail of Bits** (`.claude/skills/` : `entry-point-analyzer`, `audit-context-building`, `sharp-edges`, `differential-review`, `semgrep`, `variant-analysis`, `taint-trace`, `fp-check`, `cvss-scoring`, `supply-chain-risk-auditor`, `agentic-actions-auditor`) + **`supabase`** (checklist RLS/DEFINER/vues) + advisors Supabase | Toute tâche touchant auth, données perso, routes API, deps |
 | Travail parallèle sur plusieurs modules | **`~/LKDV/scripts/spawn-agent-slot.sh`** (`~/LKDV/worktrees/`) | Dès que 2+ chantiers indépendants tournent en même temps |
 
 ## Skills & Patterns Promus (Auto-Découverts)
