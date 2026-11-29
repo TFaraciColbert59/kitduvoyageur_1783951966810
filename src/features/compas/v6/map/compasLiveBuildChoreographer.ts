@@ -21,10 +21,25 @@ export function lerpAngleDeg(from: number, to: number, t: number): number {
   return from + diff * Math.max(0, Math.min(1, t));
 }
 
-/** Calcule la durée totale du dessin live (fluide et posé : 2.3 s à 2.9 s max). */
+/** Courbe vitesse constante avec démarrage et atterrissage doux (10 % / 80 % / 10 %) pour un suivi tracé lisible. */
+export function smoothLinearEnds(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  const edge = 0.12;
+  if (x < edge) {
+    const u = x / edge;
+    return (edge * u * u) / (2 - edge);
+  }
+  if (x > 1 - edge) {
+    const u = (1 - x) / edge;
+    return 1 - (edge * u * u) / (2 - edge);
+  }
+  return (x - edge / 2) / (1 - edge);
+}
+
+/** Calcule la durée du suivi tracé (lisible, posé et fluide : 3.4 s à 4.6 s selon le nombre de jours). */
 export function computeLiveBuildDurationMs(daysCount: number): number {
   const safeDays = Math.max(1, Math.min(21, Math.round(daysCount)));
-  return Math.round(Math.min(2900, Math.max(2250, 2150 + safeDays * 75)));
+  return Math.round(Math.min(4600, Math.max(3400, 3200 + safeDays * 130)));
 }
 
 /** Rééchantillonne une polyline à pas géodésique régulier pour une vitesse caméra constante à 60 FPS. */
@@ -414,8 +429,9 @@ export class CompasLiveBuildChoreographer {
   }
 
   /**
-   * Acte 3 : Tracé live point par point à 60 FPS suivi par un drone gimbal stabilisé (zéro téléportation, zéro à-coup).
-   * Révèle chaque étape J1..Jn au passage exact de la tête lumineuse.
+   * Acte 3 : Timeline propre en 2 temps :
+   * 3a. Approche douce sur le départ exact `J1` (`480 ms`) pour verrouiller la caméra sur le début du tracé.
+   * 3b. Dessin synchronisé point par point à vitesse constante lisible (`3.4–4.6 s`) avec caméra qui suit exactement la tête lumineuse.
    */
   public playLivePovTraceBuild(
     map: MapLibreMap,
@@ -434,7 +450,7 @@ export class CompasLiveBuildChoreographer {
     applyDaylightSky(map);
     ensureCompasOverlayLayers(map);
 
-    const sampled = resamplePolyline(opts.routeCoords, 136);
+    const sampled = resamplePolyline(opts.routeCoords, 180);
     const routeSource = map.getSource('compas-v6-route') as GeoJSONSource | undefined;
     const headSource = map.getSource('compas-v6-live-head') as GeoJSONSource | undefined;
     const stopsSource = map.getSource('compas-v6-stops') as GeoJSONSource | undefined;
@@ -453,7 +469,6 @@ export class CompasLiveBuildChoreographer {
       return Promise.resolve();
     }
 
-    // Calcule l'indice de progression [0..1] le plus proche pour chaque étape J1..Jn
     const validDays = opts.days.filter(
       (d) => typeof d.lat === 'number' && typeof d.lon === 'number' && Number.isFinite(d.lat) && Number.isFinite(d.lon)
     );
@@ -471,156 +486,175 @@ export class CompasLiveBuildChoreographer {
       return bestIdx / (sampled.length - 1);
     });
 
-    const revealedDays = new Set<number>();
-    const durationMs = computeLiveBuildDurationMs(opts.days.length);
-    const startTime = performance.now();
-
-    // Démarre EXACTEMENT depuis la caméra courante (zéro téléportation entre Acte 2 et Acte 3)
-    const startCamCenter = map.getCenter();
-    let camLng = startCamCenter.lng;
-    let camLat = startCamCenter.lat;
-    let camZoom = map.getZoom();
-    let camPitch = map.getPitch();
-    let camBearing = map.getBearing();
-
-    // Calcule un zoom drone posé et lisible adapté à l'échelle réelle du voyage
+    // Zoom de suivi calibré à la taille réelle du trajet (lisible, jamais collé ni trop loin)
     const spanDeg = Math.hypot(
       sampled[sampled.length - 1][0] - sampled[0][0],
       sampled[sampled.length - 1][1] - sampled[0][1]
     );
-    const targetDroneZoom = spanDeg < 0.35 ? 11.8 : spanDeg < 1.2 ? 10.6 : spanDeg < 4 ? 8.8 : 7.2;
-    const targetDronePitch = 52;
-
-    // Axe global macro du voyage pour stabiliser le cap sans jamais fouetter dans les lacets
-    const macroBearing = computeDirectionalBearing(
+    const followZoom = spanDeg < 0.25 ? 12.2 : spanDeg < 0.9 ? 11.1 : spanDeg < 3.5 ? 9.4 : 7.6;
+    const followPitch = 50;
+    const initialLookIdx = Math.min(sampled.length - 1, Math.max(12, Math.round(sampled.length * 0.14)));
+    const openingBearingRaw = computeDirectionalBearing(
       { lat: sampled[0][1], lon: sampled[0][0] },
-      { lat: sampled[sampled.length - 1][1], lon: sampled[sampled.length - 1][0] }
+      { lat: sampled[initialLookIdx][1], lon: sampled[initialLookIdx][0] }
     );
-    const clampedMacroBearing = Math.max(-28, Math.min(28, macroBearing * 0.25));
+    const openingBearing = Math.max(-32, Math.min(32, openingBearingRaw * 0.35));
+
+    // Efface le tracé avant de commencer le dessin depuis le départ exact
+    routeSource?.setData(EMPTY_FC as never);
+    stopsSource?.setData(EMPTY_FC as never);
+    headSource?.setData({
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: sampled[0] } }],
+    } as never);
 
     return new Promise<void>((resolve) => {
-      const step = (now: number) => {
+      // Phase 3a : approche douce sur le départ exact `J1` (480 ms)
+      opts.onPhase?.({
+        phase: 'drawing_pov',
+        badge: 'Départ J1',
+        title: validDays[0]?.title ?? opts.destination,
+        progress: 0.4,
+      });
+
+      map.flyTo({
+        center: sampled[0],
+        zoom: followZoom,
+        pitch: followPitch,
+        bearing: openingBearing,
+        padding: { top: 80, bottom: 96, left: 20, right: 20 },
+        curve: 1.15,
+        duration: 480,
+        easing: easeRealisticGimbal,
+        essential: true,
+      });
+
+      this.diveTimerId = window.setTimeout(() => {
+        this.diveTimerId = null;
         if (seq !== this.seq) {
-          this.rafId = null;
           resolve();
           return;
         }
 
-        const rawT = Math.max(0, Math.min(1, (now - startTime) / durationMs));
-        const easedT = easeRealisticGimbal(rawT);
-        const exactIdx = easedT * (sampled.length - 1);
-        const headIdx = Math.max(1, Math.min(sampled.length - 1, Math.floor(exactIdx)));
-        const frac = exactIdx - Math.floor(exactIdx);
+        // Phase 3b : dessin synchronisé point par point à vitesse constante lisible
+        const revealedDays = new Set<number>();
+        const durationMs = computeLiveBuildDurationMs(opts.days.length);
+        const startTime = performance.now();
 
-        const pCurr = sampled[headIdx];
-        const pNext = sampled[Math.min(sampled.length - 1, headIdx + 1)];
-        const headCoord: [number, number] = [
-          pCurr[0] + (pNext[0] - pCurr[0]) * frac,
-          pCurr[1] + (pNext[1] - pCurr[1]) * frac,
-        ];
+        let camLng = sampled[0][0];
+        let camLat = sampled[0][1];
+        let camBearing = openingBearing;
 
-        // 1. Tracé progressif point par point
-        const slice = sampled.slice(0, headIdx + 1);
-        slice.push(headCoord);
-        if (routeSource) {
-          routeSource.setData({
+        const step = (now: number) => {
+          if (seq !== this.seq) {
+            this.rafId = null;
+            resolve();
+            return;
+          }
+
+          const rawT = Math.max(0, Math.min(1, (now - startTime) / durationMs));
+          const progress = smoothLinearEnds(rawT);
+          const exactIdx = progress * (sampled.length - 1);
+          const headIdx = Math.max(1, Math.min(sampled.length - 1, Math.floor(exactIdx)));
+          const frac = exactIdx - Math.floor(exactIdx);
+
+          const pCurr = sampled[headIdx];
+          const pNext = sampled[Math.min(sampled.length - 1, headIdx + 1)];
+          const headCoord: [number, number] = [
+            pCurr[0] + (pNext[0] - pCurr[0]) * frac,
+            pCurr[1] + (pNext[1] - pCurr[1]) * frac,
+          ];
+
+          // 1. Tracé progressif exactement jusqu'à la tête lumineuse
+          const slice = sampled.slice(0, headIdx + 1);
+          slice.push(headCoord);
+          routeSource?.setData({
             type: 'Feature',
             properties: {},
             geometry: { type: 'LineString', coordinates: slice },
           } as never);
-        }
 
-        // 2. Tête comète lumineuse
-        if (headSource) {
-          headSource.setData({
+          // 2. Tête comète lumineuse
+          headSource?.setData({
             type: 'FeatureCollection',
-            features: [
-              {
-                type: 'Feature',
-                properties: {},
-                geometry: { type: 'Point', coordinates: headCoord },
-              },
-            ],
+            features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: headCoord } }],
           } as never);
-        }
 
-        // 3. Révélation live de chaque étape franchie
-        let latestDayLabel = opts.destination;
-        for (let i = 0; i < validDays.length; i += 1) {
-          const d = validDays[i];
-          if (easedT >= dayThresholds[i] - 0.02) {
-            latestDayLabel = `J${d.day} · ${d.title}`;
-            if (!revealedDays.has(d.day)) {
-              revealedDays.add(d.day);
-              opts.onWaypointReached?.(d.day);
-              if (stopsSource) {
-                const shownFeatures = validDays
-                  .filter((vd) => revealedDays.has(vd.day))
-                  .map((vd) => ({
-                    type: 'Feature',
-                    properties: { day: vd.day, selected: vd.day === d.day },
-                    geometry: { type: 'Point', coordinates: [vd.lon as number, vd.lat as number] },
-                  }));
-                stopsSource.setData({ type: 'FeatureCollection', features: shownFeatures } as never);
+          // 3. Révélation live de chaque étape franchie
+          let latestDayLabel = validDays[0]?.title ?? opts.destination;
+          for (let i = 0; i < validDays.length; i += 1) {
+            const d = validDays[i];
+            if (progress >= dayThresholds[i] - 0.015) {
+              latestDayLabel = `J${d.day} · ${d.title}`;
+              if (!revealedDays.has(d.day)) {
+                revealedDays.add(d.day);
+                opts.onWaypointReached?.(d.day);
+                if (stopsSource) {
+                  const shownFeatures = validDays
+                    .filter((vd) => revealedDays.has(vd.day))
+                    .map((vd) => ({
+                      type: 'Feature',
+                      properties: { day: vd.day, selected: vd.day === d.day },
+                      geometry: { type: 'Point', coordinates: [vd.lon as number, vd.lat as number] },
+                    }));
+                  stopsSource.setData({ type: 'FeatureCollection', features: shownFeatures } as never);
+                }
               }
             }
           }
-        }
 
-        // 4. Caméra gimbal ultra-douce (filtrage passe-bas sur position, zoom, pitch et cap)
-        const lookIdx = Math.min(sampled.length - 1, headIdx + Math.max(18, Math.round(sampled.length * 0.22)));
-        const localBearing = computeDirectionalBearing(
-          { lat: headCoord[1], lon: headCoord[0] },
-          { lat: sampled[lookIdx][1], lon: sampled[lookIdx][0] }
-        );
-        const gentleGoalBearing = lerpAngleDeg(
-          clampedMacroBearing,
-          Math.max(-32, Math.min(32, localBearing * 0.3)),
-          0.35
-        );
+          // 4. Caméra synchronisée sur `headCoord` (ressort serré 0.24 = suit le tracé sans retard ni saccade)
+          const lookIdx = Math.min(sampled.length - 1, headIdx + Math.max(14, Math.round(sampled.length * 0.14)));
+          const aheadBearingRaw = computeDirectionalBearing(
+            { lat: headCoord[1], lon: headCoord[0] },
+            { lat: sampled[lookIdx][1], lon: sampled[lookIdx][0] }
+          );
+          const clampedGoalBearing = Math.max(-34, Math.min(34, aheadBearingRaw * 0.35));
 
-        camLng += (headCoord[0] - camLng) * 0.065;
-        camLat += (headCoord[1] - camLat) * 0.065;
-        camZoom += (targetDroneZoom - camZoom) * 0.055;
-        camPitch += (targetDronePitch - camPitch) * 0.055;
-        camBearing = lerpAngleDeg(camBearing, gentleGoalBearing, 0.035);
+          camLng += (headCoord[0] - camLng) * 0.24;
+          camLat += (headCoord[1] - camLat) * 0.24;
+          camBearing = lerpAngleDeg(camBearing, clampedGoalBearing, 0.03);
 
-        try {
-          map.jumpTo({
-            center: [camLng, camLat],
-            zoom: camZoom,
-            pitch: camPitch,
-            bearing: camBearing,
-            padding: { top: 82, bottom: 96, left: 20, right: 20 },
-          });
-        } catch {
-          /* ignore */
-        }
-
-        opts.onPhase?.({
-          phase: 'drawing_pov',
-          badge: `Tracé live · ${Math.round(rawT * 100)} %`,
-          title: latestDayLabel,
-          progress: 0.4 + rawT * 0.58,
-        });
-
-        if (rawT < 1) {
-          this.rafId = requestAnimationFrame(step);
-        } else {
-          this.rafId = null;
-          // Assure que toutes les étapes sont révélées et nettoie la tête comète
-          for (const d of validDays) {
-            if (!revealedDays.has(d.day)) {
-              revealedDays.add(d.day);
-              opts.onWaypointReached?.(d.day);
-            }
+          try {
+            map.jumpTo({
+              center: [camLng, camLat],
+              zoom: followZoom,
+              pitch: followPitch,
+              bearing: camBearing,
+              padding: { top: 80, bottom: 96, left: 20, right: 20 },
+            });
+          } catch {
+            /* ignore */
           }
-          headSource?.setData(EMPTY_FC as never);
-          resolve();
-        }
-      };
 
-      this.rafId = requestAnimationFrame(step);
+          opts.onPhase?.({
+            phase: 'drawing_pov',
+            badge: `Tracé live · ${Math.round(rawT * 100)} %`,
+            title: latestDayLabel,
+            progress: 0.4 + rawT * 0.58,
+          });
+
+          if (rawT < 1) {
+            this.rafId = requestAnimationFrame(step);
+          } else {
+            this.rafId = null;
+            for (const d of validDays) {
+              if (!revealedDays.has(d.day)) {
+                revealedDays.add(d.day);
+                opts.onWaypointReached?.(d.day);
+              }
+            }
+            headSource?.setData(EMPTY_FC as never);
+            // Courte respiration (220 ms) sur le tracé terminé avant le recul en Vue globale
+            this.diveTimerId = window.setTimeout(() => {
+              this.diveTimerId = null;
+              resolve();
+            }, 220);
+          }
+        };
+
+        this.rafId = requestAnimationFrame(step);
+      }, 500);
     });
   }
 }

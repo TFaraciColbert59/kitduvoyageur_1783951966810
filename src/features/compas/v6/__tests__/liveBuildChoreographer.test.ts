@@ -3,6 +3,7 @@ import {
   computeLiveBuildDurationMs,
   lerpAngleDeg,
   resamplePolyline,
+  smoothLinearEnds,
 } from '../map/compasLiveBuildChoreographer';
 import { easeRealisticGimbal } from '../map/compasCameraDirector';
 
@@ -21,11 +22,23 @@ describe('CompasLiveBuildChoreographer primitives', () => {
     expect(sampled[sampled.length - 1][1]).toBeCloseTo(45.0, 4);
   });
 
-  it('computeLiveBuildDurationMs stays smooth and bounded between 2250ms and 2900ms', () => {
-    expect(computeLiveBuildDurationMs(1)).toBeGreaterThanOrEqual(2250);
-    expect(computeLiveBuildDurationMs(3)).toBeLessThanOrEqual(2500);
-    expect(computeLiveBuildDurationMs(14)).toBeLessThanOrEqual(2900);
-    expect(computeLiveBuildDurationMs(21)).toBe(2900);
+  it('computeLiveBuildDurationMs stays readable and bounded between 3400ms and 4600ms', () => {
+    expect(computeLiveBuildDurationMs(1)).toBeGreaterThanOrEqual(3400);
+    expect(computeLiveBuildDurationMs(3)).toBeLessThanOrEqual(3800);
+    expect(computeLiveBuildDurationMs(14)).toBeLessThanOrEqual(4600);
+    expect(computeLiveBuildDurationMs(21)).toBe(4600);
+  });
+
+  it('smoothLinearEnds is monotonic, normalized, and steady through the middle', () => {
+    expect(smoothLinearEnds(0)).toBe(0);
+    expect(smoothLinearEnds(0.5)).toBeCloseTo(0.5, 4);
+    expect(smoothLinearEnds(1)).toBe(1);
+    let prev = 0;
+    for (let i = 1; i <= 20; i += 1) {
+      const val = smoothLinearEnds(i / 20);
+      expect(val).toBeGreaterThanOrEqual(prev);
+      prev = val;
+    }
   });
 
   it('lerpAngleDeg takes the shortest arc across the -180/180 boundary', () => {
