@@ -197,6 +197,8 @@ export interface CompasV6BudgetLine {
   amountEur: number;
   perPersonEur: number;
   detail: string | null;
+  /** Personne ou mode d'imputation ('Partagé', 'Moi', ou nom d'un membre du groupe). */
+  assignedTo?: string | null;
 }
 
 export interface CompasV6BookingOffer {
@@ -246,6 +248,7 @@ export interface CompasV6Plan {
   budgetLines: CompasV6BudgetLine[];
   totalBudgetEur: number;
   budgetPerPersonEur: number;
+  targetBudgetEur?: number | null;
   budgetAlert?: string | null;
   bookings: CompasV6BookingOffer[];
   weatherSummary: string;

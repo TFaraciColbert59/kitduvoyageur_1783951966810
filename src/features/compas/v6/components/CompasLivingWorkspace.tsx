@@ -338,9 +338,13 @@ export function CompasLivingWorkspace({
     totalWeightG: number;
   } | null>(null);
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
+  const [showAddExpense, setShowAddExpense] = useState(false);
   const [newKitName, setNewKitName] = useState('');
   const [newExpenseLabel, setNewExpenseLabel] = useState('');
   const [newExpenseAmount, setNewExpenseAmount] = useState('');
+  const [newExpenseCategory, setNewExpenseCategory] =
+    useState<CompasV6BudgetLine['category']>('divers');
+  const [newExpenseAssignee, setNewExpenseAssignee] = useState<string>('Partagé');
   const [newSafetyNote, setNewSafetyNote] = useState('');
   const [groupMembers, setGroupMembers] = useState<PlannerGroupMember[]>(savedUi.groupMembers ?? []);
   const [selectedClub, setSelectedClub] = useState<PlannerClubContext | null>(savedUi.selectedClub ?? null);
@@ -915,32 +919,88 @@ export function CompasLivingWorkspace({
     onPlanChange({ ...plan, kit: plan.kit.filter((k) => k.id !== id) });
   };
 
-  const updateBudgetLine = (id: string, amountEur: number) => {
+  const updateBudgetLine = (
+    id: string,
+    amountEur: number,
+    assignedTo?: string | null
+  ) => {
+    const clean = Math.max(0, Math.round(amountEur));
+    const baseTarget = plan.targetBudgetEur ?? plan.totalBudgetEur;
     const nextLines = plan.budgetLines.map((b) =>
-      b.id === id ? { ...b, amountEur: Math.max(0, Math.round(amountEur)) } : b
+      b.id === id
+        ? {
+            ...b,
+            amountEur: clean,
+            perPersonEur: Math.round(clean / Math.max(1, plan.partySize)),
+            assignedTo: assignedTo !== undefined ? assignedTo : b.assignedTo,
+          }
+        : b
     );
-    onPlanChange(recalcPlanTotals({ ...plan, budgetLines: nextLines }));
+    const rebalanced = recalcPlanTotals({
+      ...plan,
+      targetBudgetEur: baseTarget,
+      budgetLines: nextLines,
+    });
+    const over = rebalanced.totalBudgetEur - baseTarget;
+    onPlanChange({
+      ...rebalanced,
+      budgetAlert:
+        over > 0
+          ? `Dépassement de +${over} € sur le budget prévu (${baseTarget} €) — marge imprévus réduite, ajuste une activité ou les nuitées. Le suivi live pendant le voyage se gère dans le Hub.`
+          : null,
+    });
   };
 
   const addBudgetLine = () => {
     const label = newExpenseLabel.trim();
     const amount = Number(newExpenseAmount);
     if (label.length < 2 || !Number.isFinite(amount) || amount <= 0) return;
+    const baseTarget = plan.targetBudgetEur ?? plan.totalBudgetEur;
+    const isShared = !newExpenseAssignee || newExpenseAssignee === 'Partagé';
     const line: CompasV6BudgetLine = {
       id: `b-custom-${Date.now()}`,
-      category: 'divers',
+      category: newExpenseCategory,
       label,
       amountEur: Math.round(amount),
-      perPersonEur: Math.round(amount / Math.max(1, plan.partySize)),
-      detail: 'Ajouté manuellement',
+      perPersonEur: isShared
+        ? Math.round(amount / Math.max(1, plan.partySize))
+        : Math.round(amount),
+      detail: isShared ? 'Partagé · ajouté manuellement' : `Imputé à ${newExpenseAssignee}`,
+      assignedTo: newExpenseAssignee || 'Partagé',
     };
-    onPlanChange(recalcPlanTotals({ ...plan, budgetLines: [...plan.budgetLines, line] }));
+    const rebalanced = recalcPlanTotals({
+      ...plan,
+      targetBudgetEur: baseTarget,
+      budgetLines: [...plan.budgetLines, line],
+    });
+    const over = rebalanced.totalBudgetEur - baseTarget;
+    onPlanChange({
+      ...rebalanced,
+      budgetAlert:
+        over > 0
+          ? `Dépassement de +${over} € sur le budget prévu (${baseTarget} €) — marge imprévus réduite, ajuste une activité ou les nuitées. Le suivi live pendant le voyage se gère dans le Hub.`
+          : null,
+    });
     setNewExpenseLabel('');
     setNewExpenseAmount('');
+    setShowAddExpense(false);
   };
 
   const removeBudgetLine = (id: string) => {
-    onPlanChange(recalcPlanTotals({ ...plan, budgetLines: plan.budgetLines.filter((b) => b.id !== id) }));
+    const baseTarget = plan.targetBudgetEur ?? plan.totalBudgetEur;
+    const rebalanced = recalcPlanTotals({
+      ...plan,
+      targetBudgetEur: baseTarget,
+      budgetLines: plan.budgetLines.filter((b) => b.id !== id),
+    });
+    const over = rebalanced.totalBudgetEur - baseTarget;
+    onPlanChange({
+      ...rebalanced,
+      budgetAlert:
+        over > 0
+          ? `Dépassement de +${over} € sur le budget prévu (${baseTarget} €) — marge imprévus réduite, ajuste une activité ou les nuitées. Le suivi live pendant le voyage se gère dans le Hub.`
+          : null,
+    });
   };
 
   const updateBookingAmount = (id: string, amountEur: number) => {
@@ -2136,16 +2196,32 @@ export function CompasLivingWorkspace({
               }
             `}</style>
             {plan.budgetAlert && (
-              <div className="cp6-panel cp6-panel-warn">
-                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cp6-warn)' }}>
-                  <AlertTriangle size={15} />
-                  Alerte budget cible
-                </strong>
-                <p style={{ margin: 0, fontSize: 12.5 }}>{plan.budgetAlert}</p>
+              <div className="cp6-panel cp6-panel-warn" style={{ gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cp6-warn)' }}>
+                    <AlertTriangle size={15} />
+                    Attention · Dépassement budget
+                  </strong>
+                  <Link
+                    href="/hub"
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: '#17402C',
+                      background: 'rgba(255,255,255,0.75)',
+                      padding: '3px 9px',
+                      borderRadius: 9999,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Suivi Hub ↗
+                  </Link>
+                </div>
+                <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4 }}>{plan.budgetAlert}</p>
               </div>
             )}
 
-            {/* Carte synthèse épurée Solo / Groupe */}
+            {/* Carte synthèse épurée Solo / Groupe + bouton + ajout dépense */}
             <div
               className="cp6-panel"
               style={{
@@ -2174,53 +2250,149 @@ export function CompasLivingWorkspace({
                   </div>
                 </div>
 
-                {isGroup && (
-                  <div
-                    role="group"
-                    aria-label="Mode d'affichage du budget"
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {isGroup && (
+                    <div
+                      role="group"
+                      aria-label="Mode d'affichage du budget"
+                      style={{
+                        display: 'inline-flex',
+                        padding: 3,
+                        borderRadius: 9999,
+                        background: 'rgba(23, 64, 44, 0.08)',
+                        gap: 2,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setBudgetViewMode('per_person')}
+                        style={{
+                          border: 0,
+                          borderRadius: 9999,
+                          padding: '5px 10px',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          background: showPerPerson ? '#17402C' : 'transparent',
+                          color: showPerPerson ? '#ffffff' : '#394D43',
+                        }}
+                      >
+                        / pers
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBudgetViewMode('group')}
+                        style={{
+                          border: 0,
+                          borderRadius: 9999,
+                          padding: '5px 10px',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          background: !showPerPerson ? '#17402C' : 'transparent',
+                          color: !showPerPerson ? '#ffffff' : '#394D43',
+                        }}
+                      >
+                        Groupe
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Ajouter une dépense"
+                    title="Ajouter une dépense"
+                    onClick={() => setShowAddExpense((v) => !v)}
                     style={{
-                      display: 'inline-flex',
-                      padding: 3,
+                      width: 30,
+                      height: 30,
                       borderRadius: 9999,
-                      background: 'rgba(23, 64, 44, 0.08)',
-                      gap: 2,
+                      border: 0,
+                      background: showAddExpense ? '#17402C' : 'rgba(23, 64, 44, 0.12)',
+                      color: showAddExpense ? '#ffffff' : '#17402C',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      flexShrink: 0,
                     }}
                   >
+                    <Plus size={15} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Formulaire d'ajout de dépense (catégorie + personne imputée) */}
+              {showAddExpense && (
+                <div
+                  className="cp6-animate-in"
+                  style={{
+                    padding: 10,
+                    borderRadius: 14,
+                    background: 'rgba(255, 255, 255, 0.94)',
+                    border: '1px solid rgba(23, 64, 44, 0.14)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input
+                      className="cp6-inline-input"
+                      placeholder="Dépense (ex. Dîner, Forfait)"
+                      value={newExpenseLabel}
+                      onChange={(e) => setNewExpenseLabel(e.target.value)}
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      className="cp6-inline-input"
+                      style={{ width: 82 }}
+                      placeholder="€"
+                      value={newExpenseAmount}
+                      onChange={(e) => setNewExpenseAmount(e.target.value)}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <select
+                      aria-label="Catégorie de la dépense"
+                      className="cp6-inline-input"
+                      style={{ flex: '1 1 110px' }}
+                      value={newExpenseCategory}
+                      onChange={(e) => setNewExpenseCategory(e.target.value as CompasV6BudgetLine['category'])}
+                    >
+                      <option value="transport">Transport</option>
+                      <option value="hebergement">Nuits</option>
+                      <option value="repas">Repas</option>
+                      <option value="activites">Activités</option>
+                      <option value="materiel">Matériel</option>
+                      <option value="divers">Divers</option>
+                    </select>
+                    <select
+                      aria-label="Personne imputée"
+                      className="cp6-inline-input"
+                      style={{ flex: '1 1 110px' }}
+                      value={newExpenseAssignee}
+                      onChange={(e) => setNewExpenseAssignee(e.target.value)}
+                    >
+                      <option value="Partagé">Partagé (tous)</option>
+                      <option value="Moi">Moi</option>
+                      {groupMembers.map((m) => (
+                        <option key={m.id} value={m.name}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       type="button"
-                      onClick={() => setBudgetViewMode('per_person')}
-                      style={{
-                        border: 0,
-                        borderRadius: 9999,
-                        padding: '5px 10px',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        background: showPerPerson ? '#17402C' : 'transparent',
-                        color: showPerPerson ? '#ffffff' : '#394D43',
-                      }}
+                      className="cp6-btn-primary"
+                      style={{ minHeight: 34, padding: '0 14px', fontSize: 12 }}
+                      onClick={addBudgetLine}
                     >
-                      / pers
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBudgetViewMode('group')}
-                      style={{
-                        border: 0,
-                        borderRadius: 9999,
-                        padding: '5px 10px',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        background: !showPerPerson ? '#17402C' : 'transparent',
-                        color: !showPerPerson ? '#ffffff' : '#394D43',
-                      }}
-                    >
-                      Groupe
+                      Ajouter
                     </button>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* Barre segmentée fine & légende visuelle */}
               {budgetSegments.length > 0 && (
@@ -2327,11 +2499,11 @@ export function CompasLivingWorkspace({
                             style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', flex: 1, minWidth: 0 }}
                           >
                             <strong style={{ fontSize: 13.5, display: 'block', color: '#172920' }}>{line.label}</strong>
-                            {shortSub && (
-                              <span style={{ fontSize: 11.5, color: 'var(--cp6-ink2)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {shortSub}
-                              </span>
-                            )}
+                            <span style={{ fontSize: 11.5, color: 'var(--cp6-ink2)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {[line.assignedTo && line.assignedTo !== 'Partagé' ? `Imputé à ${line.assignedTo}` : isGroup ? 'Partagé' : null, shortSub]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
                           </button>
                           <button
                             type="button"
@@ -2346,14 +2518,30 @@ export function CompasLivingWorkspace({
                           </button>
                         </div>
                         {isEditing && (
-                          <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingLeft: 40 }}>
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center', paddingLeft: 40, flexWrap: 'wrap' }}>
                             <input
                               type="number"
                               min={0}
                               className="cp6-inline-input"
+                              style={{ width: 88 }}
                               value={line.amountEur}
                               onChange={(e) => updateBudgetLine(line.id, Number(e.target.value) || 0)}
                             />
+                            <select
+                              aria-label={`Imputer ${line.label} à`}
+                              className="cp6-inline-input"
+                              style={{ flex: '1 1 110px' }}
+                              value={line.assignedTo ?? 'Partagé'}
+                              onChange={(e) => updateBudgetLine(line.id, line.amountEur, e.target.value)}
+                            >
+                              <option value="Partagé">Partagé (tous)</option>
+                              <option value="Moi">Moi</option>
+                              {groupMembers.map((m) => (
+                                <option key={m.id} value={m.name}>
+                                  {m.name}
+                                </option>
+                              ))}
+                            </select>
                             <button
                               type="button"
                               className="cp6-btn-ghost"
@@ -2368,34 +2556,6 @@ export function CompasLivingWorkspace({
                       </div>
                     );
                   })}
-                </div>
-
-                {/* Ajouter une dépense personnalisée */}
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <input
-                    className="cp6-inline-input"
-                    placeholder="Ajouter un poste (ex. forfait ski)"
-                    value={newExpenseLabel}
-                    onChange={(e) => setNewExpenseLabel(e.target.value)}
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    className="cp6-inline-input"
-                    style={{ width: 84 }}
-                    placeholder="€"
-                    value={newExpenseAmount}
-                    onChange={(e) => setNewExpenseAmount(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="cp6-btn-primary"
-                    aria-label="Ajouter ce poste au budget"
-                    style={{ minHeight: 36, padding: '0 12px' }}
-                    onClick={addBudgetLine}
-                  >
-                    <Plus size={15} />
-                  </button>
                 </div>
               </>
             ) : (
