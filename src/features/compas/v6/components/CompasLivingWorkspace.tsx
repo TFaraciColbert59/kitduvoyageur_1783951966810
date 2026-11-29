@@ -91,6 +91,16 @@ import {
 } from './CompasInAppCheckoutSheet';
 
 import { CompasMapView } from './CompasMapView';
+import {
+  PlannerGroupTab,
+  defaultPermissionsForRole,
+  MEMBER_COLORS,
+  type PlannerClubContext,
+  type PlannerClubPermissions,
+  type PlannerFollowerCandidate,
+  type PlannerGroupMember,
+} from '@/features/explorer-v2/redesign/planner/PlannerGroupTab';
+import { rebalancePlanForGroup, type GroupWeakestLevel } from '../engine/groupEngine';
 
 const KitProductSheetV2 = dynamic(
   () => import('@/features/community/v2/create/kit/KitProductSheetV2').then((m) => m.KitProductSheetV2),
@@ -117,6 +127,11 @@ const TAB_ITEMS = [
   { id: 'logistique', label: 'Résas', icon: <Ticket size={19} /> },
   { id: 'securite', label: 'Sécurité', icon: <ShieldCheck size={19} /> },
 ] as const;
+
+const GROUPE_LENSES: SlotLens[] = [
+  { id: 'members', label: 'Membres', icon: <Users size={15} /> },
+  { id: 'club', label: 'Club', icon: <ShieldCheck size={15} /> },
+];
 
 const SAC_LENSES: SlotLens[] = [
   { id: 'all', label: 'Tout', icon: <Backpack size={15} /> },
@@ -293,7 +308,9 @@ export function CompasLivingWorkspace({
     sheetHeightPct?: number;
     checkedSafety?: Record<string, boolean>;
     bookedRefs?: Record<string, string>;
-    crewNames?: string[];
+    groupMembers?: PlannerGroupMember[];
+    selectedClub?: PlannerClubContext | null;
+    clubPermissions?: PlannerClubPermissions;
   }>(() => {
     if (typeof window === 'undefined') return {};
     try {
@@ -305,6 +322,7 @@ export function CompasLivingWorkspace({
   });
 
   const [tab, setTab] = useState<TabId>(savedUi.tab ?? 'synthese');
+  const [groupeLens, setGroupeLens] = useState<'members' | 'club'>('members');
   const [sacLens, setSacLens] = useState<'all' | 'alerts' | 'todo'>('all');
   const [budgetLens, setBudgetLens] = useState<'lines' | 'timeline'>('lines');
   const [budgetViewMode, setBudgetViewMode] = useState<'per_person' | 'group'>('per_person');
@@ -324,8 +342,11 @@ export function CompasLivingWorkspace({
   const [newExpenseLabel, setNewExpenseLabel] = useState('');
   const [newExpenseAmount, setNewExpenseAmount] = useState('');
   const [newSafetyNote, setNewSafetyNote] = useState('');
-  const [newCrewName, setNewCrewName] = useState('');
-  const [crewNames, setCrewNames] = useState<string[]>(savedUi.crewNames ?? ['Moi']);
+  const [groupMembers, setGroupMembers] = useState<PlannerGroupMember[]>(savedUi.groupMembers ?? []);
+  const [selectedClub, setSelectedClub] = useState<PlannerClubContext | null>(savedUi.selectedClub ?? null);
+  const [clubPermissions, setClubPermissions] = useState<PlannerClubPermissions>(
+    savedUi.clubPermissions ?? defaultPermissionsForRole(null)
+  );
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>(savedUi.checkedSafety ?? {});
   const [sheetHeightPct, setSheetHeightPct] = useState<number>(savedUi.sheetHeightPct ?? 36);
   const [committedSheetPct, setCommittedSheetPct] = useState<number>(savedUi.sheetHeightPct ?? 36);
@@ -373,13 +394,15 @@ export function CompasLivingWorkspace({
           sheetHeightPct: committedSheetPct,
           checkedSafety,
           bookedRefs,
-          crewNames,
+          groupMembers,
+          selectedClub,
+          clubPermissions,
         })
       );
     } catch {
       /* ignore */
     }
-  }, [uiStorageKey, tab, expandedDay, committedSheetPct, checkedSafety, bookedRefs, crewNames]);
+  }, [uiStorageKey, tab, expandedDay, committedSheetPct, checkedSafety, bookedRefs, groupMembers, selectedClub, clubPermissions]);
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<StatusToast | null>(null);
 
@@ -791,18 +814,17 @@ export function CompasLivingWorkspace({
     }
   };
 
-  /* ---- Mutations réactives (tout est modifiable et le reste s'adapte) ---- */
+  /* ---- Mutations réactives (tout est modifiable et le moteur Compas recalibre tout le voyage) ---- */
   const updatePartySize = (delta: number) => {
     const nextParty = Math.max(1, Math.min(20, plan.partySize + delta));
     if (nextParty === plan.partySize) return;
     triggerHaptic(8);
-    const ratio = nextParty / Math.max(1, plan.partySize);
-    const nextLines = plan.budgetLines.map((b) =>
-      b.category === 'hebergement' || b.category === 'repas' || b.category === 'divers'
-        ? { ...b, amountEur: Math.round(b.amountEur * ratio) }
-        : b
-    );
-    onPlanChange(recalcPlanTotals({ ...plan, partySize: nextParty, budgetLines: nextLines }));
+    onPlanChange(rebalancePlanForGroup(plan, nextParty));
+  };
+
+  const updateGroupWeakestLevel = (level: GroupWeakestLevel) => {
+    triggerHaptic(8);
+    onPlanChange(rebalancePlanForGroup(plan, plan.partySize, level));
   };
 
   const updateDay = (dayNumber: number, patch: Partial<CompasV6Day>) => {
@@ -1156,26 +1178,33 @@ export function CompasLivingWorkspace({
 
   const activeTabLabel = TAB_ITEMS.find((t) => t.id === tab)?.label ?? 'Compas';
   const activeLenses: SlotLens[] =
-    tab === 'sac'
-      ? SAC_LENSES
-      : tab === 'budget'
-        ? BUDGET_LENSES
-        : tab === 'logistique'
-          ? RESA_LENSES
-          : [{ id: 'main', label: activeTabLabel }];
+    tab === 'groupe'
+      ? GROUPE_LENSES
+      : tab === 'sac'
+        ? SAC_LENSES
+        : tab === 'budget'
+          ? BUDGET_LENSES
+          : tab === 'logistique'
+            ? RESA_LENSES
+            : [{ id: 'main', label: activeTabLabel }];
 
   const activeLensIndex =
-    tab === 'sac'
-      ? Math.max(0, SAC_LENSES.findIndex((l) => l.id === sacLens))
-      : tab === 'budget'
-        ? Math.max(0, BUDGET_LENSES.findIndex((l) => l.id === budgetLens))
-        : tab === 'logistique'
-          ? Math.max(0, RESA_LENSES.findIndex((l) => l.id === resaLens))
-          : 0;
+    tab === 'groupe'
+      ? Math.max(0, GROUPE_LENSES.findIndex((l) => l.id === groupeLens))
+      : tab === 'sac'
+        ? Math.max(0, SAC_LENSES.findIndex((l) => l.id === sacLens))
+        : tab === 'budget'
+          ? Math.max(0, BUDGET_LENSES.findIndex((l) => l.id === budgetLens))
+          : tab === 'logistique'
+            ? Math.max(0, RESA_LENSES.findIndex((l) => l.id === resaLens))
+            : 0;
 
   const handleLensChange = (index: number) => {
     triggerHaptic(8);
-    if (tab === 'sac') {
+    if (tab === 'groupe') {
+      const next = GROUPE_LENSES[index]?.id;
+      if (next === 'members' || next === 'club') setGroupeLens(next);
+    } else if (tab === 'sac') {
       const next = SAC_LENSES[index]?.id;
       if (next === 'all' || next === 'alerts' || next === 'todo') setSacLens(next);
     } else if (tab === 'budget') {
@@ -1898,17 +1927,18 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET GROUPE (ÉQUIPAGE, RÉPARTITION BUDGET/SAC & INVITATION) */}
+        {/* VOLET GROUPE (VRAI DRAWER ÉQUIPAGE / CLUB LKDV INTERCONNECTÉ AVEC LE MOTEUR COMPAS) */}
         {tab === 'groupe' && (
           <div className="cp6-list cp6-animate-in">
-            <div className="cp6-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {/* Barre de calibration moteur groupe (nombre, niveau contraignant, impact budget/sac/km) */}
+            <div className="cp6-panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <div>
                   <strong style={{ fontSize: 14, color: '#172920', display: 'block' }}>
-                    {plan.partySize <= 1 ? 'Voyage en solo' : `Équipage · ${plan.partySize} personnes`}
+                    {plan.partySize <= 1 ? 'Solo · 1 voyageur' : `Équipage · ${plan.partySize} voyageurs`}
                   </strong>
                   <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
-                    {plan.budgetPerPersonEur} €/pers · {plan.totalBudgetEur} € total · Rythme {plan.pace}
+                    {plan.budgetPerPersonEur} €/pers · {plan.totalBudgetEur} € total
                   </span>
                 </div>
                 <div className="cp6-party-pill" aria-label={`Voyageurs (${plan.partySize})`}>
@@ -1935,81 +1965,124 @@ export function CompasLivingWorkspace({
                 </div>
               </div>
 
-              {/* Liste des membres de l'équipage */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {crewNames.map((name, idx) => (
-                  <span
-                    key={`${name}-${idx}`}
-                    className="cp6-chip"
-                    data-tone="good"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <Users size={11} aria-hidden="true" />
-                    {name}
-                    {idx > 0 && (
-                      <button
-                        type="button"
-                        aria-label={`Retirer ${name}`}
-                        onClick={() => {
-                          setCrewNames((prev) => prev.filter((_, i) => i !== idx));
-                          if (plan.partySize > 1) updatePartySize(-1);
-                        }}
-                        style={{
-                          border: 0,
-                          background: 'transparent',
-                          color: 'inherit',
-                          cursor: 'pointer',
-                          padding: 0,
-                          fontWeight: 700,
-                        }}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </span>
-                ))}
-              </div>
-
-              <form
-                className="cp6-add-bar"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const clean = newCrewName.trim();
-                  if (!clean) return;
-                  setCrewNames((prev) => [...prev, clean]);
-                  setNewCrewName('');
-                  if (crewNames.length >= plan.partySize) {
-                    updatePartySize(1);
-                  }
-                }}
-              >
-                <input
-                  type="text"
-                  value={newCrewName}
-                  onChange={(e) => setNewCrewName(e.target.value)}
-                  placeholder="Ajouter un compagnon…"
-                  aria-label="Ajouter un compagnon de voyage"
-                />
-                <button type="submit" aria-label="Ajouter au groupe">
-                  <Plus size={15} />
-                </button>
-              </form>
-
-              {/* Partage & offres réseau du cercle */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
-                  {plan.kit.reduce((s, k) => s + k.socialOffers.length, 0)} prêt(s) matériel disponible(s) dans ton cercle
-                </span>
+              {/* Calibrage niveau contraignant du groupe -> recalcule km max, D+ max, durée & fitScore */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                {(
+                  [
+                    { id: 'debut', label: 'Tranquille' },
+                    { id: 'regulier', label: 'Régulier' },
+                    { id: 'aguerri', label: 'Aguerri' },
+                  ] as const
+                ).map((lvl) => {
+                  const currentLvl =
+                    plan.brain?.groupCapacity?.weakestLevel ??
+                    (plan.pace === 'tranquille' ? 'debut' : plan.pace === 'soutenu' ? 'aguerri' : 'regulier');
+                  const active = currentLvl === lvl.id;
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => updateGroupWeakestLevel(lvl.id)}
+                      style={{
+                        border: 0,
+                        borderRadius: 9999,
+                        padding: '5px 11px',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: active ? '#17402C' : 'rgba(23, 64, 44, 0.08)',
+                        color: active ? '#ffffff' : '#17402C',
+                      }}
+                    >
+                      {lvl.label}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
-                  className="cp6-btn-ghost"
-                  style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }}
                   onClick={() => void handleShareTrip()}
+                  style={{
+                    marginLeft: 'auto',
+                    border: 0,
+                    borderRadius: 9999,
+                    padding: '5px 11px',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: 'rgba(23, 64, 44, 0.1)',
+                    color: '#17402C',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                  }}
                 >
-                  <Share2 size={13} aria-hidden="true" />
-                  Inviter / Partager
+                  <Share2 size={12} aria-hidden="true" />
+                  Inviter
                 </button>
               </div>
+
+              {plan.brain?.groupCapacity && (
+                <div className="cp6-highlight-pills">
+                  <span className="cp6-chip" data-tone="good">
+                    Max {plan.brain.groupCapacity.maxDailyKm} km/j · D+ {plan.brain.groupCapacity.maxDailyDplusM} m
+                  </span>
+                  {plan.biomechanics && (
+                    <span className="cp6-chip" data-tone="neutral">
+                      Sac {plan.biomechanics.packWeightKg} kg/pers
+                    </span>
+                  )}
+                  <span className="cp6-chip" data-tone="neutral">
+                    {plan.kit.reduce((s, k) => s + k.socialOffers.length, 0)} prêt(s) cercle
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Vrai module canonique LKDV de gestion d'équipage & clubs (followers Supabase, droits, club) */}
+            <div className="cp6-panel">
+              <PlannerGroupTab
+                subLens={groupeLens}
+                members={groupMembers}
+                onInviteMember={(candidate: PlannerFollowerCandidate) => {
+                  if (groupMembers.some((m) => m.id === candidate.id)) return;
+                  const nextMember: PlannerGroupMember = {
+                    ...candidate,
+                    color: MEMBER_COLORS[groupMembers.length % MEMBER_COLORS.length],
+                    online: true,
+                    canEdit: true,
+                    lastAction: 'Invité sur ce voyage',
+                  };
+                  const nextList = [...groupMembers, nextMember];
+                  setGroupMembers(nextList);
+                  const targetParty = Math.max(plan.partySize, 1 + nextList.length);
+                  if (targetParty !== plan.partySize) {
+                    onPlanChange(rebalancePlanForGroup(plan, targetParty));
+                  }
+                  setStatusToast({ message: `${candidate.name} ajouté à l'équipage`, tone: 'good' });
+                }}
+                onRemoveMember={(id) => {
+                  const nextList = groupMembers.filter((m) => m.id !== id);
+                  setGroupMembers(nextList);
+                  const targetParty = Math.max(1, 1 + nextList.length);
+                  if (targetParty !== plan.partySize) {
+                    onPlanChange(rebalancePlanForGroup(plan, targetParty));
+                  }
+                }}
+                onToggleMemberEdit={(id) => {
+                  setGroupMembers((prev) =>
+                    prev.map((m) => (m.id === id ? { ...m, canEdit: !m.canEdit } : m))
+                  );
+                }}
+                realtimeConnected={saveState !== 'offline'}
+                recentEdits={[]}
+                selectedClub={selectedClub}
+                onSelectClub={(club) => {
+                  setSelectedClub(club);
+                  setClubPermissions(defaultPermissionsForRole(club?.role ?? null));
+                }}
+                clubPermissions={clubPermissions}
+                onChangeClubPermissions={setClubPermissions}
+              />
             </div>
           </div>
         )}
