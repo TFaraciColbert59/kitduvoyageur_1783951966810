@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>LKDV Promo 9:16</title>
+<style>
+@font-face { font-family: IS; src: url(fonts/instrumentserif-italic.woff2) format('woff2'); font-style: italic; }
+@font-face { font-family: IS; src: url(fonts/instrumentserif.woff2) format('woff2'); font-style: normal; }
+@font-face { font-family: Inter; src: url(fonts/inter.woff2) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: Mono; src: url(fonts/plexmono-500.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: Mono; src: url(fonts/plexmono-600.woff2) format('woff2'); font-weight: 600; }
+:root {
+  --cream: #FBFAF6; --ink: #172B24; --forest: #17402C; --green: #226148;
+  --mint: #DCE8DF; --sage: #9DB8A6; --gold: #E8B65A;
+}
+html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--cream); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--cream); font-family: Inter, sans-serif; color: var(--ink); }
+.layer { position: absolute; inset: 0; overflow: hidden; }
+.abs { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; }
+.serif { font-family: IS, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; }
+.mono { font-family: Mono, monospace; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; }
+.crop { background-repeat: no-repeat; border-radius: 34px; box-shadow: 0 34px 80px rgba(23, 43, 36, 0.28), 0 0 0 2px rgba(255, 255, 255, 0.75); }
+.round { border-radius: 50%; box-shadow: 0 18px 40px rgba(23, 43, 36, 0.3), 0 0 0 6px var(--cream); }
+.glass { background: rgba(251, 250, 246, 0.9); border: 2px solid #fff; border-radius: 999px; box-shadow: 0 24px 60px rgba(23, 43, 36, 0.22), inset 0 2px 0 #fff; display: flex; align-items: center; justify-content: center; gap: 18px; box-sizing: border-box; }
+.glass-dark { background: rgba(251, 250, 246, 0.1); border: 2px solid rgba(251, 250, 246, 0.35); color: var(--cream); border-radius: 999px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.phone { background: linear-gradient(145deg, #24453A, #172B24 45%, #1d3a30); border-radius: 98px; box-shadow: 0 70px 140px rgba(23, 43, 36, 0.38), 0 0 0 3px #3a5f51, inset 0 0 0 2px #2f5446; }
+.screen { position: absolute; left: 20px; top: 20px; width: 700px; height: 1517px; border-radius: 78px; overflow: hidden; background: var(--cream); }
+.screen img { position: absolute; left: 0; top: 0; width: 700px; height: 1517px; }
+.island { position: absolute; left: 275px; top: 18px; width: 150px; height: 44px; border-radius: 22px; background: #172B24; }
+.clip { overflow: hidden; }
+.clip > .in { display: block; will-change: transform; }
+.num { font-family: Inter; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+svg { overflow: visible; }
+#grain { position: absolute; left: -60px; top: -60px; width: 1200px; height: 2040px; opacity: 0.07; mix-blend-mode: multiply; pointer-events: none; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+'use strict';
+/* =====================================================================
+ *  LKDV — Pub motion design 20 s · 9:16 · 60 fps
+ *  100 % code. Tout est fonction pure du temps t → renderFrame(t).
+ *  Les instants d'événements viennent de timeline.json (window.TIMELINE),
+ *  la même source qui pilote la bande-son (audio.py) : chaque tick tombe
+ *  exactement sur son événement visuel.
+ * ===================================================================== */
+const TL = window.TIMELINE;
+const CUE = Object.fromEntries(TL.cues.map((c) => [c.id, c.t]));
+const C = (id) => { if (!(id in CUE)) throw new Error('cue ' + id); return CUE[id]; };
+
+/* ---------- maths & easings ---------- */
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const pr = (t, a, d) => cl((t - a) / d);
+const lerp = (a, b, x) => a + (b - a) * x;
+const oExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+const iExpo = (x) => (x <= 0 ? 0 : Math.pow(2, 10 * x - 10));
+const oCub = (x) => 1 - Math.pow(1 - x, 3);
+const iCub = (x) => x * x * x;
+const ioCub = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const oBack = (x, c1 = 1.9) => 1 + (c1 + 1) * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+const spring = (x) => (x >= 1 ? 1 : x <= 0 ? 0 : 1 - Math.exp(-6.5 * x) * Math.cos(13 * x));
+const shake = (t, t0, amp, f = 85) => (t < t0 ? 0 : amp * Math.exp(-(t - t0) * 13) * Math.sin((t - t0) * f));
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const fmt = (n, dec = 0) => n.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/ | /g, ' ');
+
+/* ---------- DOM helpers ---------- */
+const stage = document.getElementById('stage');
+const SRC_W = 1290, SRC_H = 2796; // captures réelles iPhone 430×932 @3x
+const shot = (n) => `shots/${n}.png`;
+function layer(z) { const e = document.createElement('div'); e.className = 'layer'; e.style.zIndex = z; stage.appendChild(e); return e; }
+function el(parent, cls, w, h, html = '', css = {}) {
+  const e = document.createElement('div');
+  e.className = 'abs ' + cls; e._w = w; e._h = h;
+  if (w != null) e.style.width = w + 'px';
+  if (h != null) e.style.height = h + 'px';
+  Object.assign(e.style, css); e.innerHTML = html; parent.appendChild(e); return e;
+}
+/** Transforme un élément ancré par son centre (x, y). */
+function T(e, o) {
+  if (!o || o.o === 0 || o.hide) { e.style.display = 'none'; return; }
+  e.style.display = '';
+  const x = o.x - e._w / 2, y = o.y - e._h / 2;
+  let tf = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
+  if (o.p) tf += ` perspective(${o.p}px)`;
+  if (o.rx) tf += ` rotateX(${o.rx}deg)`;
+  if (o.ry) tf += ` rotateY(${o.ry}deg)`;
+  if (o.r) tf += ` rotate(${o.r}deg)`;
+  tf += ` scale(${o.sx ?? o.s ?? 1},${o.sy ?? o.s ?? 1})`;
+  e.style.transform = tf;
+  e.style.opacity = o.o ?? 1;
+  const f = o.blur > 0.1 ? `blur(${o.blur.toFixed(1)}px)` : '';
+  if (e._f !== f) { e.style.filter = f || 'none'; e._f = f; }
+}
+/** Découpe d'une vraie capture de l'app (coordonnées source @3x) affichée en largeur w. */
+function crop(parent, name, sx, sy, sw, sh, w, cls = 'crop') {
+  const s = w / sw, h = sh * s;
+  const e = el(parent, cls, w, h);
+  e.style.backgroundImage = `url(${shot(name)})`;
+  e.style.backgroundSize = `${SRC_W * s}px ${SRC_H * s}px`;
+  e.style.backgroundPosition = `${-sx * s}px ${-sy * s}px`;
+  e._s = s; return e;
+}
+function phone(parent, name) {
+  const wrap = el(parent, 'phone', 740, 1557);
+  const scr = el(wrap, '', 700, 1517); scr.className = 'screen';
+  const img = document.createElement('img'); img.src = shot(name); scr.appendChild(img);
+  const isl = document.createElement('div'); isl.className = 'island'; scr.appendChild(isl);
+  return { wrap, img, scroll: 0 };
+}
+function setScroll(ph, y) { ph.scroll = y; ph.img.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`; }
+/** Position sur la scène d'un point source (sx, sy) de la capture d'un téléphone. */
+function scrPt(cx, cy, s, scroll, sx, sy) { const k = 700 / SRC_W; return [cx + (sx * k - 350) * s, cy + (sy * k - 758.5 + scroll) * s]; }
+/** Ligne de titre révélée par masque. */
+function mkLine(parent, text, size, color = 'var(--ink)', cls = 'serif') {
+  const wrap = el(parent, 'clip', null, null);
+  wrap.style.height = size * 1.18 + 'px';
+  wrap.innerHTML = `<span class="in ${cls}" style="font-size:${size}px;color:${color};padding:0 0.08em">${text}</span>`;
+  wrap._in = wrap.firstChild; wrap._size = size;
+  return wrap;
+}
+function lineAt(wrap, cx, cy, p, o = 1, extra = '') {
+  if (p <= 0 || o <= 0) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  if (!wrap._w) { wrap._w = wrap.offsetWidth || wrap._in.offsetWidth; }
+  const w = wrap._in.offsetWidth; wrap._w = w; wrap.style.width = w + 'px';
+  wrap.style.transform = `translate3d(${cx - w / 2}px,${cy - wrap._size * 0.59}px,0)`;
+  wrap.style.opacity = o;
+  wrap._in.style.transform = `translate3d(0,${((1 - p) * 110).toFixed(2)}%,0) ${extra}`;
+}
+
+const ICON = {
+  heart: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="${c}" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+  check: (c, w = 3) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+  mountain: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>`,
+  users: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  route: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>`,
+  book: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+};
+
+/* ---------- topographie procédurale (SVG) ---------- */
+function topoSVG(seed, peaks, color, sw, levels) {
+  const R = rng(seed);
+  let d = '';
+  for (const [px, py, scale] of peaks) {
+    const harm = Array.from({ length: 5 }, (_, i) => [0.12 / (i + 1) + R() * 0.05, R() * Math.PI * 2]);
+    for (let k = 1; k <= levels; k++) {
+      const base = (40 + k * 62) * scale;
+      let path = '';
+      for (let i = 0; i <= 180; i++) {
+        const a = (i / 180) * Math.PI * 2;
+        let r = base;
+        harm.forEach(([amp, ph], j) => { r += base * amp * Math.sin((j + 2) * a + ph + k * 0.18); });
+        const x = px + Math.cos(a) * r, y = py + Math.sin(a) * r * 1.08;
+        path += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      }
+      d += `<path d="${path}Z" pathLength="1" data-k="${k}"/>`;
+    }
+  }
+  return `<svg width="1080" height="1920" viewBox="0 0 1080 1920" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round">${d}</svg>`;
+}
+function drawTopo(layerEl, p, stagger = 0.5) {
+  const paths = layerEl._paths || (layerEl._paths = [...layerEl.querySelectorAll('path')]);
+  const n = paths.length;
+  paths.forEach((path, i) => {
+    const local = cl((p * (1 + stagger) - (i / n) * stagger));
+    path.style.strokeDasharray = '1 1';
+    path.style.strokeDashoffset = (1 - oCub(local)).toFixed(4);
+  });
+}
+
+/* =====================================================================
+ *  SCÈNE GRAPH
+ * ===================================================================== */
+const L = {
+  bg: layer(0), topoA: layer(1), hook: layer(10), com: layer(20), map: layer(30), club: layer(40),
+  sortie: layer(50), carnet: layer(60), mont: layer(70), end: layer(80), hud: layer(90), fx: layer(100),
+};
+const WIN = { hook: [0, 1.95], com: [1.3, 3.75], map: [3.3, 6.2], club: [5.8, 8.75], sortie: [8.3, 11.2], carnet: [10.8, 14.1], mont: [13.98, 16.56], end: [16.45, 20.1] };
+
+/* ---- fond vivant ---- */
+const bgBlobs = el(L.bg, '', 1080, 1920, '', {
+  background: 'radial-gradient(60% 40% at 20% 15%, rgba(34,97,72,0.13), transparent 70%), radial-gradient(55% 35% at 85% 70%, rgba(157,184,166,0.28), transparent 70%), radial-gradient(70% 45% at 50% 105%, rgba(34,97,72,0.12), transparent 70%)',
+});
+const topoA = el(L.topoA, '', 1080, 1920, topoSVG(7, [[780, 520, 1.15], [180, 1500, 0.9]], '#226148', 2.2, 13));
+
+/* ---- HOOK ---- */
+const hookLabel = el(L.hook, 'mono', 1080, 40, 'LE KIT DU VOYAGEUR', { fontSize: '26px', color: 'var(--green)', textAlign: 'center', lineHeight: '40px' });
+const hookWords = ['Prépare.', 'Explore.', 'Partage.'].map((w) => el(L.hook, 'serif', 1080, 260, w, { fontSize: '230px', textAlign: 'center', lineHeight: '260px', color: 'var(--ink)' }));
+const hookBar = el(L.hook, '', 420, 14, '', { background: 'var(--green)', borderRadius: '7px', transformOrigin: '0 50%' });
+const hookDots = [0, 1, 2].map(() => el(L.hook, '', 22, 22, '', { background: 'var(--green)', borderRadius: '50%' }));
+
+/* ---- COMMUNAUTÉ ---- */
+const comPhone = phone(L.com, 'communaute');
+const comChip = el(L.com, 'glass mono', 520, 84, `<span style="width:36px;height:36px;display:inline-block">${ICON.users('#226148')}</span>Stories · Posts`, { fontSize: '26px', color: 'var(--forest)' });
+const AV = [[137, 305], [395, 305], [632, 305], [876, 305], [1117, 305]];
+const comAvatars = AV.map(([x, y]) => crop(L.com, 'communaute', x - 96, y - 96, 192, 192, 150, 'round'));
+const AV_T = [[105, 640, -8], [975, 780, 7], [100, 1000, 5], [980, 1190, -6], [110, 1390, 8]];
+const touch = el(L.fx, '', 96, 96, '', { borderRadius: '50%', background: 'rgba(251,250,246,0.55)', border: '4px solid #fff', boxShadow: '0 12px 30px rgba(23,43,36,0.35)' });
+const ripple = el(L.fx, '', 96, 96, '', { borderRadius: '50%', border: '5px solid #fff' });
+const comHeart = el(L.com, 'glass', 230, 110, `<span style="width:52px;height:52px;display:inline-block">${ICON.heart('#226148')}</span><span class="num" style="font-size:52px;color:var(--forest)">+1</span>`);
+
+/* ---- CARTE ---- */
+const mapBg = crop(L.map, 'club_map', 120, 1800, 900, 720, 2400, '');
+mapBg.style.borderRadius = '0';
+const mapVeil = el(L.map, '', 1080, 1920, '', { background: 'linear-gradient(180deg, rgba(251,250,246,0.92) 0%, rgba(251,250,246,0.55) 45%, rgba(251,250,246,0.85) 100%)' });
+const mapCard = crop(L.map, 'club_map', 0, 1780, 1290, 760, 1000);
+const ROUTE = [[150, 640], [255, 560], [330, 470], [420, 400], [494, 318], [590, 245], [700, 200], [840, 230], [1010, 280]];
+(function buildRoute() {
+  const s = 1000 / 1290;
+  let d = ''; ROUTE.forEach(([x, y], i) => { d += (i ? ' L' : 'M') + (x * s).toFixed(1) + ' ' + (y * s).toFixed(1); });
+  mapCard.innerHTML = `<svg class="abs" width="1000" height="589" viewBox="0 0 1000 589" style="left:0;top:0">
+    <path id="rtGlow" d="${d}" pathLength="1" stroke="rgba(251,250,246,0.95)" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="rtCore" d="${d}" pathLength="1" stroke="#226148" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+})();
+const PINS = [ROUTE[0], ROUTE[2], ROUTE[4], ROUTE[8]].map(([x, y], i) => {
+  const s = 1000 / 1290;
+  const pin = el(mapCard, '', 54, 54, '', { background: i === 2 ? 'var(--forest)' : 'var(--green)', border: '6px solid var(--cream)', borderRadius: '50%', boxShadow: '0 8px 20px rgba(23,43,36,0.4)', boxSizing: 'border-box' });
+  pin._x = x * s; pin._y = y * s; return pin;
+});
+const pinLabel = el(mapCard, 'glass mono', 330, 62, 'Mont Blanc', { fontSize: '24px', color: 'var(--forest)' });
+const mapT1 = mkLine(L.map, 'La montagne', 128);
+const mapT2 = mkLine(L.map, 'en 3D.', 128, 'var(--green)');
+const altChip = el(L.map, 'glass', 600, 150, `<span style="width:62px;height:62px;display:inline-block">${ICON.mountain('#226148')}</span><span class="num" id="altNum" style="font-size:84px;color:var(--forest)">0 m</span>`);
+const fpsChip = el(L.map, 'glass mono', 520, 76, 'MapLibre 3D · 60 FPS', { fontSize: '24px', color: 'var(--green)' });
+
+/* ---- CLUBS ---- */
+const clubPhone = phone(L.club, 'cordee');
+const clubT = mkLine(L.club, 'Ta cordée.', 150);
+const STATS = [
+  { v: 708.8, dec: 1, unit: 'km', label: 'KM CLUB', src: [450, 250], cue: 'club.k1', y: 610 },
+  { v: 500, dec: 0, unit: '', label: 'MEMBRES', src: [800, 250], cue: 'club.k2', y: 820 },
+  { v: 18, dec: 0, unit: '', label: 'SORTIES', src: [1120, 250], cue: 'club.k3', y: 1030 },
+];
+STATS.forEach((st) => {
+  st.e = el(L.club, 'glass', 430, 180, `<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span class="num" style="font-size:86px;line-height:1;color:var(--forest)"><span data-n>0</span>${st.unit ? `<span style="font-size:44px;margin-left:10px;color:var(--green)">${st.unit}</span>` : ''}</span><span class="mono" style="font-size:22px;color:var(--green)">${st.label}</span></div>`);
+  st.e.style.borderRadius = '56px';
+  st.n = st.e.querySelector('[data-n]');
+});
+const clubPost = crop(L.club, 'cordee', 40, 770, 1210, 980, 800);
+const clubLike = el(L.club, 'glass', 210, 100, `<span style="width:46px;height:46px;display:inline-block">${ICON.heart('#226148')}</span><span class="num" style="font-size:46px;color:var(--forest)">23</span>`);
+
+/* ---- SORTIES ---- */
+const sortieT1 = mkLine(L.sortie, 'Une sortie ?', 150);
+const sortieT2 = mkLine(L.sortie, 'Inscrit.', 150, 'var(--green)');
+const sortieDate = crop(L.sortie, 'sortie', 40, 190, 1210, 350, 980);
+const sortieCard = crop(L.sortie, 'sortie', 40, 610, 1210, 300, 980);
+const sortieProg = crop(L.sortie, 'sortie', 40, 980, 1210, 320, 980);
+const CARD_Y = 975;
+const BTN = { x: 36, y: 113, w: 497, h: 110 }; // zone du vrai bouton « S'inscrire » dans sortieCard (px affichés)
+const sortieBtn = el(sortieCard, '', BTN.w, BTN.h, `<span style="display:flex;align-items:center;gap:14px;font:700 34px Inter;color:var(--cream)"><span style="width:38px;height:38px;display:inline-block">${ICON.check('#FBFAF6', 3.4)}</span>Inscrit</span>`, { background: 'var(--btn, #1F4B37)', borderRadius: '999px', display: 'flex', alignItems: 'center', justifyContent: 'center' });
+const sortieCount = el(L.sortie, 'glass', 470, 150, `<div style="display:flex;flex-direction:column;gap:12px;width:360px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="num" style="font-size:64px;color:var(--forest)"><span id="insN">10</span><span style="color:var(--sage)"> / 14</span></span><span class="mono" style="font-size:20px;color:var(--green)">INSCRITS</span></div><div style="height:14px;border-radius:7px;background:var(--mint);overflow:hidden"><div id="insBar" style="height:100%;width:71%;background:var(--green);border-radius:7px"></div></div></div>`);
+sortieCount.style.borderRadius = '48px';
+const CONF = (() => { const R = rng(42); return Array.from({ length: 26 }, () => ({ a: -Math.PI / 2 + (R() - 0.5) * 2.6, v: 500 + R() * 900, s: 12 + R() * 18, c: ['#226148', '#17402C', '#9DB8A6', '#E8B65A', '#FBFAF6'][Math.floor(R() * 5)], r: R() * 360, sq: R() > 0.5 })); })();
+const confEls = CONF.map((c) => el(L.sortie, '', c.s, c.sq ? c.s : c.s * 0.5, '', { background: c.c, borderRadius: c.sq ? '50%' : '3px', boxShadow: c.c === '#FBFAF6' ? '0 0 0 2px #9DB8A6' : 'none' }));
+
+/* ---- CARNETS ---- */
+const carnetPhone = phone(L.carnet, 'tmb');
+const carT1 = mkLine(L.carnet, 'Chaque jour', 112);
+const carT2 = mkLine(L.carnet, 'devient un carnet.', 112, 'var(--green)');
+const DAYS = [[148, 765], [324, 765], [500, 765], [676, 765], [856, 765]];
+const dayEls = DAYS.map(([x, y]) => crop(L.carnet, 'tmb', x - 70, y - 70, 140, 140, 150, 'round'));
+const dayLbls = DAYS.map((_, i) => el(L.carnet, 'glass mono', 104, 54, 'J' + (i + 1), { fontSize: '22px', color: 'var(--forest)' }));
+const dayCards = [
+  crop(L.carnet, 'islande', 40, 1030, 1210, 430, 720),
+  crop(L.carnet, 'ferrata', 40, 1030, 1210, 430, 720),
+  crop(L.carnet, 'tmb', 40, 1030, 1210, 430, 720),
+];
+const DC_T = [[430, 780, -5, -1], [650, 1010, 4, 1], [450, 1240, -3, -1]];
+const carChip = el(L.carnet, 'glass', 560, 104, `<span style="width:46px;height:46px;display:inline-block">${ICON.book('#226148')}</span><span style="font:700 38px Inter;color:var(--forest)">5 jours · 26 moments</span>`);
+
+/* ---- MONTAGE ---- */
+const montBg = el(L.mont, '', 1080, 1920, '', { background: 'var(--cream)' });
+const montTopo = el(L.mont, '', 1080, 1920, topoSVG(99, [[540, 960, 1.4]], '#9DB8A6', 2, 14), { opacity: '0.35' });
+const CUTS = [
+  { img: ['communaute', 30, 530, 1230, 1220], word: 'Stories' },
+  { img: ['cordee', 40, 770, 1210, 980], word: 'Clubs' },
+  { img: ['club_map', 0, 1780, 1290, 760], word: 'Carte 3D' },
+  { img: ['communaute', 30, 1770, 1230, 780], word: 'Bivouac' },
+  { img: ['islande', 40, 1030, 1210, 430], word: 'Carnets' },
+  { img: ['sortie', 40, 190, 1210, 700], word: 'Sorties' },
+  { word: 'Offline.', sub: 'PENSÉ POUR LA MONTAGNE' },
+  { word: '0 €', sub: 'OPEN-DATA · OPEN-SOURCE', big: true },
+];
+CUTS.forEach((c, i) => {
+  c.e = c.img ? crop(L.mont, c.img[0], c.img[1], c.img[2], c.img[3], c.img[4], 940) : null;
+  const size = c.big ? 420 : c.img ? 168 : 200;
+  c.w = el(L.mont, 'serif', 1080, size * 1.15, c.word, { fontSize: size + 'px', textAlign: 'center', lineHeight: size * 1.15 + 'px' });
+  if (c.sub) c.s = el(L.mont, 'mono', 1080, 40, c.sub, { fontSize: '28px', textAlign: 'center', lineHeight: '40px' });
+});
+const montPills = el(L.mont, 'mono', 1080, 40, 'iOS · ANDROID · WEB', { fontSize: '30px', textAlign: 'center', color: 'rgba(251,250,246,0.7)', lineHeight: '40px' });
+const iris = el(L.mont, '', 2400, 2400, '', { borderRadius: '50%', boxShadow: '0 0 0 3000px #17402C' });
+
+/* ---- END ---- */
+const endBg = el(L.end, '', 1080, 1920, '', { background: 'radial-gradient(75% 50% at 50% 40%, #2a7255 0%, #226148 25%, #17402C 60%, #172B24 100%)' });
+const endTopo = el(L.end, '', 1080, 1920, topoSVG(1234, [[540, 760, 1.35], [980, 1750, 0.8]], '#9DB8A6', 2, 14), { opacity: '0.3' });
+const shock = el(L.end, '', 200, 200, '', { borderRadius: '50%', border: '6px solid rgba(251,250,246,0.9)', boxSizing: 'border-box' });
+const shock2 = el(L.end, '', 200, 200, '', { borderRadius: '50%', border: '3px solid rgba(232,182,90,0.8)', boxSizing: 'border-box' });
+const logo = el(L.end, '', 500, 500, `<img src="logo.png" style="width:100%;height:100%;display:block;clip-path:circle(49.2% at 50% 50%)"><div id="shine" style="position:absolute;inset:0;clip-path:circle(49.2% at 50% 50%);background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,0.55) 50%,transparent 65%);background-size:300% 100%;background-position:100% 0"></div>`, { borderRadius: '50%', boxShadow: '0 50px 120px rgba(10,25,19,0.55), 0 0 0 4px rgba(232,182,90,0.55)' });
+const endWords = el(L.end, '', 1080, 170, ['Le', 'Kit', 'du', 'Voyageur'].map((w) => `<span class="clip" style="display:inline-block;height:160px;vertical-align:top"><span class="in serif" style="font-size:132px;line-height:160px;color:var(--cream);padding:0 0.11em">${w}</span></span>`).join(''), { textAlign: 'center', whiteSpace: 'nowrap' });
+const endWordIns = [...endWords.querySelectorAll('.in')];
+const endTag = el(L.end, 'mono', 1080, 44, 'Prépare · Explore · Partage', { fontSize: '30px', textAlign: 'center', color: 'var(--gold)', lineHeight: '44px' });
+const endPills = ['iOS', 'Android', 'Web'].map((p) => el(L.end, 'glass-dark mono', 230, 80, p, { fontSize: '26px' }));
+const endHint = el(L.end, 'mono', 1080, 34, 'Super-app outdoor · 100 % hors-ligne', { fontSize: '22px', textAlign: 'center', color: 'rgba(251,250,246,0.6)', lineHeight: '34px' });
+
+/* ---- HUD ---- */
+const hudLogo = el(L.hud, '', 68, 68, `<img src="logo.png" style="width:100%;height:100%;clip-path:circle(49% at 50% 50%)">`, { borderRadius: '50%', boxShadow: '0 6px 16px rgba(23,43,36,0.3)' });
+const hudName = el(L.hud, 'mono', 200, 36, 'LKDV', { fontSize: '26px', color: 'var(--forest)', lineHeight: '36px' });
+const hudIdx = el(L.hud, 'mono', 200, 36, '', { fontSize: '26px', color: 'var(--green)', lineHeight: '36px', textAlign: 'right' });
+
+/* ---- FX ---- */
+const flash = el(L.fx, '', 1080, 1920, '', { background: 'var(--cream)' });
+const grainC = document.createElement('canvas'); grainC.id = 'grain'; grainC.width = 600; grainC.height = 1020; L.fx.appendChild(grainC);
+(() => { const g = grainC.getContext('2d'); const im = g.createImageData(600, 1020); const R = rng(5); for (let i = 0; i < im.data.length; i += 4) { const v = 90 + R() * 165; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); })();
+
+/* =====================================================================
+ *  RENDER
+ * ===================================================================== */
+function vis(t, k) { const [a, b] = WIN[k]; const on = t >= a && t < b; L[k].style.display = on ? '' : 'none'; return on; }
+let IMPACT_FLASH = 0;
+const kick = (t) => (t >= 1.5 && t < 16 ? Math.exp(-((t - 1.5) % 0.5) * 11) : 0);
+
+function renderFrame(t) {
+  const fi = Math.round(t * 60);
+  /* fond */
+  T(bgBlobs, { x: 540 + Math.sin(t * 0.7) * 40, y: 960 + Math.cos(t * 0.5) * 50, s: 1.1 });
+  /* topo : se dessine pendant le hook puis s'efface */
+  const topoO = t < 1.9 ? 0.32 : 0.32 * (1 - pr(t, 1.9, 0.6));
+  if (topoO > 0) { L.topoA.style.display = ''; drawTopo(topoA, oCub(pr(t, 0, 1.45))); T(topoA, { x: 540, y: 960 - t * 18, s: 1 + t * 0.02, o: topoO }); } else L.topoA.style.display = 'none';
+
+  /* pulsation sur le kick (vie globale) */
+  const pulse = 1 + kick(t) * 0.006;
+  for (const k of ['com', 'map', 'club', 'sortie', 'carnet']) L[k].style.transform = `scale(${pulse})`;
+
+  T(touch, null); T(ripple, null); IMPACT_FLASH = 0;
+  hook(t); com(t); map(t); club(t); sortie(t); carnet(t); mont(t); end(t); hud(t);
+
+  /* flash de raccord sur chaque whoosh + grain */
+  let fl = IMPACT_FLASH;
+  for (const id of ['map.whoosh', 'club.whoosh', 'sortie.whoosh', 'carnet.whoosh']) { const c = C(id) + 0.12; if (t >= c && t < c + 0.18) fl = Math.max(fl, 0.55 * (1 - pr(t, c, 0.18))); }
+  T(flash, { x: 540, y: 960, o: fl, hide: fl <= 0.01 });
+  grainC.style.transform = `translate(${((fi * 37) % 60) - 30}px,${((fi * 53) % 60) - 30}px)`;
+}
+
+function hook(t) {
+  if (!vis(t, 'hook')) return;
+  T(hookLabel, { x: 540, y: 470, o: pr(t, 0.15, 0.25) * (1 - pr(t, 1.4, 0.15)), sx: 1 });
+  hookLabel.style.letterSpacing = (0.6 - 0.42 * oExpo(pr(t, 0.15, 0.6))) + 'em';
+  const W = [C('hook.w1'), C('hook.w2'), C('hook.w3')];
+  const sh = shake(t, W[0], 9) + shake(t, W[1], 9) + shake(t, W[2], 11);
+  hookWords.forEach((w, i) => {
+    const t0 = W[i], next = W[i + 1];
+    if (t < t0) return T(w, null);
+    const a = oExpo(pr(t, t0, 0.32));
+    let y = 900 + sh, s = lerp(1.45, 1, a), o = pr(t, t0, 0.05), blur = (1 - a) * 18;
+    if (next !== undefined && t >= next - 0.02) { const e = iCub(pr(t, next - 0.02, 0.12)); y -= e * 260; o *= 1 - e; }
+    if (i === 2) { const m = ioCub(pr(t, 1.42, 0.36)); y = lerp(y, 236, m); s *= lerp(1, 150 / 230, m); }
+    T(w, { x: 540 + (i === 2 ? 0 : sh * 0.4), y, s, o, blur, hide: o <= 0.01 });
+  });
+  // barre de soulignement + points de progression
+  const wi = t >= W[2] ? 2 : t >= W[1] ? 1 : 0;
+  const bp = oExpo(pr(t, W[wi] + 0.05, 0.28));
+  const barO = 1 - pr(t, 1.38, 0.12);
+  hookBar.style.transform = `translate3d(${330}px,${1050 + sh}px,0) scaleX(${bp})`;
+  hookBar.style.opacity = barO; hookBar.style.display = barO > 0 ? '' : 'none';
+  hookDots.forEach((d, i) => {
+    const on = t >= W[i];
+    T(d, { x: 500 + i * 40, y: 1130, s: on ? lerp(1.8, 1, oExpo(pr(t, W[i], 0.25))) : 0.6, o: (on ? 1 : 0.25) * barO });
+    d.style.background = on ? 'var(--green)' : 'var(--sage)';
+  });
+}
+
+function com(t) {
+  if (!vis(t, 'com')) return;
+  const tin = C('com.whoosh'), tout = C('map.whoosh');
+  const a = oBack(pr(t, tin, 0.42), 1.4);
+  const ex = iExpo(pr(t, tout, 0.3));
+  const cx = 540, cy = lerp(2900, 1185, a) - 40 * ex;
+  const s = lerp(0.92, 1, a) * lerp(1, 2.6, ex);
+  const scroll = 0;
+  setScroll(comPhone, scroll);
+  T(comPhone.wrap, { x: cx, y: cy + shake(t, C('com.land'), 7), s, r: lerp(-9, 0, oExpo(pr(t, tin, 0.5))), o: 1 - pr(t, tout + 0.12, 0.15), blur: ex * 14 });
+  // chip
+  const cp = spring(pr(t, C('com.chip'), 0.5));
+  T(comChip, { x: 540, y: 372, s: cp, o: pr(t, C('com.chip'), 0.05) * (1 - ex), hide: t < C('com.chip') });
+  // stories qui jaillissent de l'écran
+  comAvatars.forEach((e, i) => {
+    const t0 = C('com.s' + (i + 1));
+    if (t < t0) return T(e, null);
+    const [sx, sy] = scrPt(cx, cy, s, scroll, AV[i][0], AV[i][1]);
+    const k = oBack(pr(t, t0, 0.42), 2.2);
+    const [tx, ty, tr] = AV_T[i];
+    const fl = Math.sin((t - t0) * 2.4 + i) * 8;
+    const ox = pr(t, tout - 0.05, 0.2);
+    T(e, { x: lerp(sx, tx, k) + (tx < 540 ? -1 : 1) * oCub(ox) * 300, y: lerp(sy, ty, k) + fl * k, s: lerp(108 / 150, 1, k) * (1 - ox), r: tr * k, o: 1 - ox });
+  });
+  // doigt + like
+  const tp = C('com.tap');
+  const [hx, hy] = scrPt(cx, cy, s, scroll, 849, 1652);
+  const mv = ioCub(pr(t, tp - 0.32, 0.3));
+  const press = t >= tp ? 1 - 0.22 * Math.sin(Math.PI * pr(t, tp, 0.16)) : 1;
+  const tO = pr(t, tp - 0.34, 0.08) * (1 - pr(t, tp + 0.22, 0.15));
+  if (t > tp - 0.35 && t < tp + 0.4) T(touch, { x: lerp(860, hx, mv), y: lerp(1560, hy, mv), s: press, o: tO });
+  if (t >= tp && t < tp + 0.45) { const r = pr(t, tp, 0.45); T(ripple, { x: hx, y: hy, s: 1 + oCub(r) * 2.6, o: 1 - r }); }
+  const lk = C('com.like');
+  if (t >= lk) { const k = spring(pr(t, lk, 0.5)); const up = pr(t, lk + 0.2, 0.4); T(comHeart, { x: hx - 40, y: hy - 150 - oCub(up) * 70, s: k, o: 1 - pr(t, tout - 0.05, 0.12), r: -4 * k }); } else T(comHeart, null);
+}
+
+function map(t) {
+  if (!vis(t, 'map')) return;
+  const tin = C('map.whoosh'), tout = C('club.whoosh');
+  const fin = pr(t, tin + 0.05, 0.25);
+  const ex = iExpo(pr(t, tout, 0.3));
+  T(mapBg, { x: 540 + Math.sin(t) * 20, y: 960, s: lerp(1.4, 1.15, oCub(pr(t, tin, 2.5))), o: fin * (1 - ex), blur: 22 });
+  T(mapVeil, { x: 540, y: 960, o: fin * (1 - ex) });
+  const a = oExpo(pr(t, tin + 0.04, 0.55));
+  T(mapCard, { x: 540 - ex * 900, y: lerp(1500, 1080, a), p: 1500, rx: lerp(55, 22, a) - pr(t, 4.2, 1.6) * 6, ry: ex * -50, r: lerp(-8, -1.5, a), s: lerp(0.7, 1.02, a), o: pr(t, tin + 0.04, 0.12) });
+  mapCard.style.borderRadius = '40px';
+  // tracé
+  const rp = oCub(pr(t, C('map.route'), 1.0));
+  const glow = document.getElementById('rtGlow'), core = document.getElementById('rtCore');
+  for (const pth of [glow, core]) { pth.style.strokeDasharray = '1 1'; pth.style.strokeDashoffset = (1 - rp).toFixed(4); }
+  PINS.forEach((pin, i) => {
+    const t0 = C('map.p' + (i + 1));
+    if (t < t0) return T(pin, null);
+    const k = spring(pr(t, t0, 0.45));
+    T(pin, { x: pin._x, y: pin._y - 4, s: k * (i === 2 ? 1.35 : 1) });
+  });
+  if (t >= C('map.p3')) { const k = oBack(pr(t, C('map.p3') + 0.06, 0.35)); T(pinLabel, { x: PINS[2]._x + 30, y: PINS[2]._y - 78, s: k, o: pr(t, C('map.p3') + 0.06, 0.06) }); } else T(pinLabel, null);
+  // titres
+  const tt = C('map.title');
+  lineAt(mapT1, 540 - ex * 400, 250, oExpo(pr(t, tt, 0.4)), 1 - ex);
+  lineAt(mapT2, 540 + ex * 400, 390, oExpo(pr(t, tt + 0.1, 0.4)), 1 - ex);
+  // altitude
+  const ta = C('map.alt');
+  if (t >= ta - 0.12) {
+    const k = oBack(pr(t, ta - 0.12, 0.3));
+    const n = Math.round(4807 * oCub(pr(t, ta, 0.42)));
+    document.getElementById('altNum').textContent = fmt(n) + ' m';
+    const bump = t >= C('map.altdone') ? 1 + 0.12 * Math.sin(Math.PI * pr(t, C('map.altdone'), 0.2)) : 1;
+    T(altChip, { x: 540, y: 1560 + ex * 500, s: k * bump, o: 1 - ex });
+  } else T(altChip, null);
+  if (t >= C('map.fps')) T(fpsChip, { x: 540, y: 1700 + ex * 500, s: spring(pr(t, C('map.fps'), 0.45)), o: 1 - ex }); else T(fpsChip, null);
+}
+
+function club(t) {
+  if (!vis(t, 'club')) return;
+  const tin = C('club.whoosh'), tout = C('sortie.whoosh');
+  const a = oExpo(pr(t, tin, 0.5));
+  const ex = iExpo(pr(t, tout, 0.3));
+  const cx = lerp(1500, 400, a), cy = 1180 - ex * 1600, s = 0.94;
+  setScroll(clubPhone, 0);
+  T(clubPhone.wrap, { x: cx, y: cy, s, p: 1800, ry: lerp(40, 14, a) + pr(t, 6.5, 2) * 4, r: lerp(10, -2, a) });
+  lineAt(clubT, 540, 236 - ex * 300, oExpo(pr(t, C('club.title'), 0.4)));
+  STATS.forEach((st, i) => {
+    const t0 = C(st.cue);
+    if (t < t0) return T(st.e, null);
+    const [sx, sy] = scrPt(cx, cy, s, 0, st.src[0], st.src[1]);
+    const k = oBack(pr(t, t0, 0.45), 1.7);
+    const c = oCub(pr(t, t0 + 0.02, i === 0 ? 0.3 : 0.24));
+    st.n.textContent = fmt(st.v * c, c < 1 ? (st.dec ? 1 : 0) : st.dec);
+    T(st.e, { x: lerp(sx, 790, k) + Math.sin((t - t0) * 2 + i) * 6, y: lerp(sy, st.y, k) - ex * 1600, s: lerp(0.3, 1, k), r: lerp(-10, (i - 1) * 2.5, k), o: pr(t, t0, 0.06) });
+  });
+  const tp = C('club.post');
+  if (t >= tp) {
+    const [sx, sy] = scrPt(cx, cy, s, 0, 645, 1260);
+    const k = oBack(pr(t, tp, 0.5), 1.3);
+    T(clubPost, { x: lerp(sx, 560, k), y: lerp(sy, 1440, k) - ex * 1700, s: lerp(0.4, 1, k), r: lerp(4, -3, k), p: 1400, ry: lerp(30, 0, k) });
+  } else T(clubPost, null);
+  const tl = C('club.like');
+  if (t >= tl) T(clubLike, { x: 870, y: 1170 - ex * 1700 - oCub(pr(t, tl, 0.4)) * 30, s: spring(pr(t, tl, 0.5)), r: 6 }); else T(clubLike, null);
+}
+
+function sortie(t) {
+  if (!vis(t, 'sortie')) return;
+  const tout = C('carnet.whoosh');
+  const ex = iExpo(pr(t, tout, 0.3));
+  const td = C('sortie.date');
+  const sh = shake(t, td, 10);
+  if (t >= td - 0.12) { const a = oExpo(pr(t, td - 0.12, 0.14)); T(sortieDate, { x: 540 + ex * -1200, y: lerp(-300, 620, a) + sh, s: lerp(1.2, 1, oExpo(pr(t, td, 0.3))), r: ex * -10 }); } else T(sortieDate, null);
+  lineAt(sortieT1, 540 + ex * -1200, 222, oExpo(pr(t, C('sortie.title'), 0.4)));
+  const tc = C('sortie.card');
+  const ca = oBack(pr(t, tc, 0.45), 1.3);
+  T(sortieCard, { x: 540 + ex * 1200, y: lerp(2200, CARD_Y, ca), r: ex * 10, hide: t < tc });
+  const cb = oBack(pr(t, tc + 0.08, 0.45), 1.3);
+  T(sortieProg, { x: 540 + ex * -1200, y: lerp(2400, 1300, cb), hide: t < tc + 0.08 });
+  // bouton : la vraie capture, puis l'état « Inscrit » après le tap
+  const tok = C('sortie.ok');
+  const bo = pr(t, tok - 0.04, 0.08);
+  sortieBtn.style.transform = `translate3d(${BTN.x}px,${BTN.y}px,0) scale(${t >= tok ? 1 + 0.08 * Math.sin(Math.PI * pr(t, tok, 0.25)) : 1})`;
+  sortieBtn.style.opacity = bo; sortieBtn.style.display = bo > 0 ? 'flex' : 'none';
+  // doigt
+  const tp = C('sortie.tap');
+  const bx = 540 - 490 + BTN.x + BTN.w / 2, by = CARD_Y - sortieCard._h / 2 + BTN.y + BTN.h / 2;
+  if (t > tp - 0.6 && t < tp + 0.5) {
+    const mv = ioCub(pr(t, tp - 0.55, 0.5));
+    const press = t >= tp ? 1 - 0.25 * Math.sin(Math.PI * pr(t, tp, 0.16)) : 1;
+    T(touch, { x: lerp(900, bx + 40, mv), y: lerp(1750, by + 10, mv), s: press, o: pr(t, tp - 0.6, 0.1) * (1 - pr(t, tp + 0.3, 0.15)) });
+    if (t >= tp) { const r = pr(t, tp, 0.45); T(ripple, { x: bx + 40, y: by + 10, s: 1 + oCub(r) * 3, o: 1 - r }); }
+  }
+  // compteur d'inscrits
+  const tn = C('sortie.count');
+  if (t >= tc + 0.25) {
+    const k = oBack(pr(t, tc + 0.25, 0.4));
+    const flip = t >= tn;
+    document.getElementById('insN').textContent = flip ? '11' : '10';
+    document.getElementById('insBar').style.width = (lerp(10, 11, oExpo(pr(t, tn, 0.4))) / 14 * 100).toFixed(1) + '%';
+    const bump = flip ? 1 + 0.1 * Math.sin(Math.PI * pr(t, tn, 0.2)) : 1;
+    T(sortieCount, { x: 760 + ex * 1200, y: 1610, s: k * bump, r: 3 });
+  } else T(sortieCount, null);
+  lineAt(sortieT2, 540 + ex * 1200, 360, oExpo(pr(t, tok, 0.4)));
+  // confettis
+  CONF.forEach((c, i) => {
+    const dt = t - tok;
+    if (dt < 0 || dt > 1.0) return T(confEls[i], null);
+    const x = bx + Math.cos(c.a) * c.v * dt, y = by + Math.sin(c.a) * c.v * dt + 1400 * dt * dt;
+    T(confEls[i], { x, y, r: c.r + dt * 540, o: 1 - pr(dt, 0.6, 0.4), s: 1 });
+  });
+}
+
+function carnet(t) {
+  if (!vis(t, 'carnet')) return;
+  const tin = C('carnet.whoosh');
+  const a = oBack(pr(t, tin, 0.3), 1.2);
+  const ex = pr(t, 13.95, 0.12);
+  const cx = 540, cy = lerp(2800, 1060, a) + shake(t, C('carnet.land'), 7), s = 0.86;
+  setScroll(carnetPhone, 0);
+  const dim = pr(t, C('carnet.c1'), 0.4);
+  T(carnetPhone.wrap, { x: cx, y: cy, s: s * (1 - 0.06 * dim) * (1 - ex * 0.3), r: lerp(12, 0, a), o: 1 - ex });
+  carnetPhone.wrap.style.filter = dim > 0 ? `saturate(${1 - dim * 0.4}) brightness(${1 - dim * 0.08})` : 'none';
+  lineAt(carT1, 540, 190, oExpo(pr(t, C('carnet.title'), 0.4)), 1 - ex);
+  lineAt(carT2, 540, 318, oExpo(pr(t, C('carnet.title') + 0.1, 0.4)), 1 - ex);
+  DAYS.forEach(([x, y], i) => {
+    const t0 = C('carnet.d' + (i + 1));
+    if (t < t0) { T(dayEls[i], null); T(dayLbls[i], null); return; }
+    const [sx, sy] = scrPt(cx, cy, s, 0, x, y);
+    const k = oBack(pr(t, t0, 0.42), 2);
+    const tx = 200 + i * 170, ty = 1540 + (i % 2 ? 26 : 0);
+    T(dayEls[i], { x: lerp(sx, tx, k), y: lerp(sy, ty, k) + Math.sin(t * 3 + i) * 5 * k, s: lerp(0.46, 1, k) * (1 - ex), r: (i - 2) * 3 * k, o: 1 - ex });
+    T(dayLbls[i], { x: tx, y: ty + 108, s: spring(pr(t, t0 + 0.08, 0.4)) * (1 - ex), o: 1 - ex });
+  });
+  dayCards.forEach((e, i) => {
+    const t0 = C('carnet.c' + (i + 1));
+    if (t < t0) return T(e, null);
+    const [tx, ty, tr, side] = DC_T[i];
+    const k = oExpo(pr(t, t0, 0.4));
+    T(e, { x: lerp(540 + side * 1100, tx, k), y: ty, r: lerp(side * 18, tr, k), s: 1 - ex * 0.4, o: 1 - ex });
+  });
+  const tm = C('carnet.moments');
+  if (t >= tm) T(carChip, { x: 540, y: 520, s: spring(pr(t, tm, 0.5)) * (1 - ex), o: 1 - ex }); else T(carChip, null);
+}
+
+function mont(t) {
+  if (!vis(t, 'mont')) return;
+  const starts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => C('mt.' + i));
+  let idx = 0; starts.forEach((s, i) => { if (t >= s) idx = i; });
+  const lt = t - starts[idx];
+  const dark = idx % 2 === 1 || idx >= 6;
+  montBg.style.background = dark ? 'var(--forest)' : 'var(--cream)';
+  T(montBg, { x: 540, y: 960 });
+  montTopo.querySelector('svg').setAttribute('stroke', dark ? '#226148' : '#9DB8A6');
+  drawTopo(montTopo, pr(t, 14, 2.4), 0.2);
+  T(montTopo, { x: 540, y: 960, s: 1 + (t - 14) * 0.06, r: (t - 14) * 4, o: 0.45 });
+  CUTS.forEach((c, i) => {
+    const on = i === idx && t < 16.0 + (i === 7 ? 0.5 : 0);
+    const k = oExpo(cl(lt / 0.2));
+    if (c.e) T(c.e, on ? { x: 540, y: 1080, s: lerp(1.18, 1, k) + lt * 0.08, r: (i % 2 ? 1.5 : -1.5) * (1 - k) } : null);
+    const col = dark ? 'var(--cream)' : 'var(--ink)';
+    c.w.style.color = i === 7 ? 'var(--gold)' : col;
+    if (c.img) T(c.w, on ? { x: 540, y: 330, s: lerp(1.3, 1, k), o: k } : null);
+    else T(c.w, on ? { x: 540, y: i === 7 ? 900 : 920, s: lerp(1.4, 1, k) * (i === 7 ? 1 + pr(t, 16, 0.5) * 0.35 : 1), o: k * (i === 7 ? 1 - pr(t, 16.3, 0.18) : 1) } : null);
+    if (c.s) { c.s.style.color = 'rgba(251,250,246,0.82)'; T(c.s, on ? { x: 540, y: i === 7 ? 1180 : 1080, o: pr(lt, 0.06, 0.1) * (i === 7 ? 1 - pr(t, 16.3, 0.18) : 1) } : null); }
+  });
+  if (t >= C('mt.7') + 0.12) T(montPills, { x: 540, y: 1300, o: pr(t, C('mt.7') + 0.12, 0.1) * (1 - pr(t, 16.3, 0.18)) }); else T(montPills, null);
+  // iris : le cercle se referme sur le centre juste avant l'impact du logo
+  if (t >= 16.2) { const k = iCub(pr(t, 16.2, 0.3)); T(iris, { x: 540, y: 960, s: lerp(1, 0, k) }); } else T(iris, null);
+}
+
+function end(t) {
+  if (!vis(t, 'end')) return;
+  const ti = C('end.impact');
+  T(endBg, { x: 540, y: 960, s: 1 + (t - ti) * 0.02 });
+  drawTopo(endTopo, oCub(pr(t, ti, 2.6)), 0.6);
+  T(endTopo, { x: 540, y: 960 + (t - ti) * -12, o: 0.3 });
+  const sw = pr(t, ti, 0.7);
+  T(shock, { x: 540, y: 760, s: 1 + oCub(sw) * 9, o: (1 - sw) * (sw > 0 ? 1 : 0) });
+  const sw2 = pr(t, ti + 0.08, 0.9);
+  T(shock2, { x: 540, y: 760, s: 1 + oCub(sw2) * 11, o: (1 - sw2) * 0.9 });
+  const k = spring(pr(t, ti, 0.75));
+  const fl = Math.sin(t * 1.6) * 6 * pr(t, ti + 0.8, 0.5);
+  T(logo, { x: 540, y: 760 + fl + shake(t, ti, 14), s: lerp(2.3, 1, k), r: lerp(-30, 0, oExpo(pr(t, ti, 0.6))), blur: (1 - oExpo(pr(t, ti, 0.35))) * 26, o: pr(t, ti, 0.04) });
+  const shine = document.getElementById('shine');
+  shine.style.backgroundPosition = `${lerp(100, -50, ioCub(pr(t, C('end.shine'), 0.7)))}% 0`;
+  T(endWords, { x: 540, y: 1140 });
+  endWordIns.forEach((w, i) => { const p = oExpo(pr(t, C('end.w' + (i + 1)), 0.4)); w.style.transform = `translate3d(0,${((1 - p) * 105).toFixed(1)}%,0)`; });
+  const tg = C('end.tag');
+  T(endTag, { x: 540, y: 1268, o: pr(t, tg, 0.15) });
+  endTag.style.letterSpacing = lerp(0.7, 0.26, oExpo(pr(t, tg, 0.6))) + 'em';
+  endPills.forEach((p, i) => { const t0 = C('end.p' + (i + 1)); T(p, t >= t0 ? { x: 290 + i * 250, y: 1440, s: spring(pr(t, t0, 0.5)) } : null); });
+  T(endHint, { x: 540, y: 1760, o: pr(t, 19.0, 0.4) * 0.9 });
+  // flash d'impact
+  if (t >= ti && t < ti + 0.3) IMPACT_FLASH = 0.7 * (1 - oCub(pr(t, ti, 0.22)));
+}
+
+function hud(t) {
+  const on = t >= 1.6 && t < 13.95;
+  if (!on) { L.hud.style.display = 'none'; return; }
+  L.hud.style.display = '';
+  const o = pr(t, 1.6, 0.25) * (1 - pr(t, 13.8, 0.15));
+  T(hudLogo, { x: 92, y: 96, o, s: spring(pr(t, 1.6, 0.5)) });
+  T(hudName, { x: 236, y: 96, o });
+  const scenes = TL.scenes.filter((s) => !['hook', 'montage', 'end'].includes(s.id));
+  let i = 0; scenes.forEach((s, j) => { if (t >= s.from - 0.12) i = j; });
+  hudIdx.textContent = `0${i + 1} / 0${scenes.length}`;
+  T(hudIdx, { x: 890, y: 96, o });
+}
+
+/* ---- prêt : fonts + images ---- */
+window.renderFrame = renderFrame;
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all(['Inter', 'IS', 'Mono'].map((f) => document.fonts.load(`600 40px ${f}`)));
+  await document.fonts.load('italic 40px IS');
+  const urls = new Set(['logo.png', ...['communaute', 'club_map', 'cordee', 'sortie', 'tmb', 'islande', 'ferrata'].map(shot)]);
+  await Promise.all([...urls].map((u) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; i.src = u; })));
+  await Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => (i.onload = i.onerror = r)))));
+  // couleur du vrai bouton « S'inscrire » échantillonnée dans la capture
+  try {
+    const img = new Image(); img.src = shot('sortie'); await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d');
+    g.drawImage(img, 300, 830, 1, 1, 0, 0, 1, 1); const [r, gg, b] = g.getImageData(0, 0, 1, 1).data;
+    sortieBtn.style.setProperty('--btn', `rgb(${r},${gg},${b})`);
+  } catch (e) { /* garde la couleur par défaut */ }
+  renderFrame(0);
+  return true;
+})();
+</script>
+</body>
+</html>
