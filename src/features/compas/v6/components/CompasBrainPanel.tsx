@@ -8,16 +8,17 @@ import type { CompasV6Plan } from '../types';
 
 interface CompasBrainPanelProps {
   plan: CompasV6Plan;
+  onPlanChange?: (next: CompasV6Plan) => void;
 }
 
 /**
  * Panneau natif Compas Brain V6 dans la vue d'ensemble :
  * - Statut des 7 invariants (Vérifié / Abstention / À confirmer)
- * - 3 variantes comparables avec apprentissage Bradley-Terry live (POST /api/compas/feedback)
+ * - 3 variantes comparables actives sur le plan + apprentissage Bradley-Terry live (POST /api/compas/feedback)
  * - Sauvegarde 1-clic du Pack Terrain Offline dans IndexedDB
  * - Aperçu des Plans B géolocalisés par journée
  */
-export function CompasBrainPanel({ plan }: CompasBrainPanelProps) {
+export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) {
   const brain = plan.brain;
   const [selectedRole, setSelectedRole] = useState<RouteVariantRole>(
     brain?.variants[0]?.role ?? 'recommended'
@@ -35,8 +36,26 @@ export function CompasBrainPanel({ plan }: CompasBrainPanelProps) {
     if (!brain) return;
     setSelectedRole(role);
     const chosen = brain.variants.find((v) => v.role === role);
+    const baseline = brain.variants[0];
     const rejected = brain.variants.find((v) => v.role !== role);
     if (!chosen) return;
+
+    // Applique immédiatement la variante choisie sur le plan actif (km, D+, budget)
+    if (onPlanChange && baseline && baseline.totalKm > 0) {
+      const kmRatio = chosen.totalKm / baseline.totalKm;
+      const dplusRatio = baseline.totalDplusM > 0 ? chosen.totalDplusM / baseline.totalDplusM : kmRatio;
+      const updatedDays = plan.days.map((d) => ({
+        ...d,
+        distanceKm: d.distanceKm != null ? Number(Math.max(1.5, d.distanceKm * kmRatio).toFixed(1)) : d.distanceKm,
+        elevationGainM: d.elevationGainM != null ? Math.round(d.elevationGainM * dplusRatio) : d.elevationGainM,
+      }));
+      onPlanChange({
+        ...plan,
+        days: updatedDays,
+        budgetPerPersonEur: chosen.estimatedBudgetEur,
+        totalBudgetEur: chosen.estimatedBudgetEur * Math.max(1, plan.partySize),
+      });
+    }
     try {
       await fetch('/api/compas/feedback', {
         method: 'POST',

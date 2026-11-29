@@ -86,12 +86,6 @@ const requestSchema = z.object({
     .optional(),
 });
 
-function addDaysIso(iso: string, delta: number): string {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + delta);
-  return d.toISOString().slice(0, 10);
-}
-
 function slugify(text: string): string {
   const base = text
     .toLowerCase()
@@ -230,38 +224,17 @@ export async function POST(req: NextRequest) {
           detail: `${fusion.inventory.length} objets scannés · ${fusion.socialListings.length} offres dans ton cercle`,
         });
 
-        // STAGE 3 : Géocodage réel (origine + destination) & Itinéraire
+        // STAGE 3 : Géocodage réel, Vérité Terrain PostGIS + Solveur Compas Brain V6 EN PREMIER
         send({
           type: 'stage',
           stage: 3,
-          label: 'Itinéraire, géocodage & carte 3D',
-          detail: `Géocodage réel ${intent.origin} → ${intent.destination} (${intent.durationDays} j)…`,
+          label: 'Vérité terrain PostGIS & solveur multi-jours',
+          detail: `Chargement sentiers, refuges, eau & météo MET Norway (${intent.destination})…`,
         });
 
-        const [originLookup, destLookup, aiStagesRes] = await Promise.all([
+        const [originLookup, destLookup] = await Promise.all([
           lookupDestination(intent.origin).catch(() => null),
           lookupDestination(intent.destination).catch(() => null),
-          askAI({
-            feature: 'compas-autofill',
-            tier: COMPAS_AUTOFILL_SPEC.tier,
-            system: buildCompasStagesSystem('fr'),
-            prompt: buildCompasStagesPrompt({
-              destination: intent.destination,
-              country: null,
-              days: intent.durationDays,
-              activity: intent.activity,
-              partySize: intent.partySize,
-              month: intent.startDate.slice(0, 7),
-              pace: intent.pace,
-              wishes: intent.wishes,
-              avoid: intent.avoid,
-              level: intent.level,
-            }),
-            maxTokens: 1400,
-            userId,
-            json: true,
-            signal: AbortSignal.timeout(16_000),
-          }).catch(() => null),
         ]);
 
         const originLat = originLookup?.lat ?? 48.8566;
@@ -269,23 +242,33 @@ export async function POST(req: NextRequest) {
         const destLat = destLookup?.lat ?? 45.1885;
         const destLon = destLookup?.lon ?? 5.7245;
         const countryCode = destLookup?.countryCode ?? null;
+        const isOutdoor = ['hiking', 'trekking', 'bivouac', 'trail', 'cycling', 'mountaineering', 'ski'].includes(
+          intent.activity
+        );
+        const stayKind: 'bivouac' | 'refuge' | 'hebergement' =
+          intent.nights === 'bivouac' ? 'bivouac' : intent.nights === 'refuge' ? 'refuge' : 'hebergement';
 
-        let rawStages: Array<{
-          day: number;
-          place: string;
-          move: string;
-          note: string;
-          seedLat?: number;
-          seedLon?: number;
-          seedStayKind?: 'bivouac' | 'refuge' | 'hebergement';
-        }> =
-          aiStagesRes && !aiStagesRes.degraded && aiStagesRes.provider !== 'fallback'
-            ? parseAiStages(aiStagesRes.text, intent.durationDays)
-            : [];
-        if (rawStages.length > 0) usedAi = true;
+        // 1. Vérité terrain PostGIS + MET Norway AVANT tout appel IA
+        const rawGroundTruth = await loadGroundTruthBundle({
+          supabase,
+          intent,
+          originCoord: { lat: originLat, lon: originLon, label: intent.origin },
+          destCoord: { lat: destLat, lon: destLon, label: intent.destination },
+        });
 
-        // Si l'IA n'a pas renvoyé d'étapes complètes, utiliser le moteur de circuits géographiques réels
-        if (rawStages.length === 0) {
+        // 2. Fallback destination ouverte UNIQUEMENT si PostGIS n'a aucun sentier catalogue
+        let candidateStages: GroundTruthStage[] = rawGroundTruth.candidateStages;
+        if (candidateStages.length === 0) {
+          let rawStages: Array<{
+            day: number;
+            place: string;
+            move: string;
+            note: string;
+            seedLat?: number;
+            seedLon?: number;
+            seedStayKind?: 'bivouac' | 'refuge' | 'hebergement';
+          }> = [];
+
           const curated = resolveCuratedRealStages(
             intent.destination,
             countryCode,
@@ -302,6 +285,36 @@ export async function POST(req: NextRequest) {
               seedStayKind: s.stayKind,
             }));
           } else {
+            const aiStagesRes = await askAI({
+              feature: 'compas-autofill',
+              tier: COMPAS_AUTOFILL_SPEC.tier,
+              dataClass: 'public',
+              system: buildCompasStagesSystem('fr'),
+              prompt: buildCompasStagesPrompt({
+                destination: intent.destination,
+                country: countryCode,
+                days: intent.durationDays,
+                activity: intent.activity,
+                partySize: intent.partySize,
+                month: intent.startDate.slice(0, 7),
+                pace: intent.pace,
+                wishes: intent.wishes,
+                avoid: intent.avoid,
+                level: intent.level,
+              }),
+              maxTokens: 1400,
+              userId,
+              json: true,
+              signal: AbortSignal.timeout(14_000),
+            }).catch(() => null);
+
+            if (aiStagesRes && !aiStagesRes.degraded && aiStagesRes.provider !== 'fallback') {
+              rawStages = parseAiStages(aiStagesRes.text, intent.durationDays);
+              if (rawStages.length > 0) usedAi = true;
+            }
+          }
+
+          if (rawStages.length === 0) {
             rawStages = Array.from({ length: intent.durationDays }, (_, i) => ({
               day: i + 1,
               place:
@@ -310,105 +323,137 @@ export async function POST(req: NextRequest) {
                   : i === intent.durationDays - 1
                     ? `${intent.destination} — Retour`
                     : `${intent.destination} — Secteur ${i + 1}`,
-              move:
-                i === 0
-                  ? intent.carFree
-                    ? 'train'
-                    : 'voiture'
-                  : intent.activity === 'cycling'
-                    ? 'velo'
-                    : 'marche',
-              note:
-                i === 0
-                  ? 'Installation & repérage'
-                  : i === intent.durationDays - 1
-                    ? 'Derniers moments & retour'
-                    : 'Exploration de la région',
+              move: intent.activity === 'cycling' ? 'velo' : isOutdoor ? 'marche' : 'transport',
+              note: i === 0 ? 'Approche & installation' : 'Étape itinérante',
             }));
           }
+
+          const stageGeos = await Promise.all(
+            rawStages.slice(0, 21).map(async (s) => {
+              if (typeof s.seedLat === 'number' && typeof s.seedLon === 'number') {
+                return { lat: s.seedLat, lon: s.seedLon };
+              }
+              if (s.place.includes('— Secteur') || s.place.includes('— Arrivée') || s.place.includes('— Retour')) {
+                return null;
+              }
+              const g = await lookupDestination(`${s.place}, ${intent.destination}`).catch(() => null);
+              if (!g) return null;
+              const sameCountry =
+                countryCode && g.countryCode && g.countryCode.toUpperCase() === countryCode.toUpperCase();
+              const distFromAnchor = straightLineKm(destLat, destLon, g.lat, g.lon);
+              return sameCountry || distFromAnchor <= 700 ? { lat: g.lat, lon: g.lon } : null;
+            })
+          );
+
+          const contract = resolveActivityContract(intent.activity, intent.nights);
+          const defaultKm = contract.maxDailyKmByLevel[intent.level] * 0.72;
+          const defaultDplus = Math.round(contract.maxDailyDplusByLevel[intent.level] * 0.6);
+
+          candidateStages = rawStages.map((s, idx) => {
+            const geo = stageGeos[idx] ?? null;
+            const fallbackPt = buildSmoothLoopPoint(destLat, destLon, idx, rawStages.length);
+            const lat = geo?.lat ?? fallbackPt.lat;
+            const lon = geo?.lon ?? fallbackPt.lon;
+            const prevPt =
+              idx > 0
+                ? stageGeos[idx - 1] ?? buildSmoothLoopPoint(destLat, destLon, idx - 1, rawStages.length)
+                : { lat, lon };
+            const legKm = idx > 0 ? Math.round(straightLineKm(prevPt.lat, prevPt.lon, lat, lon)) : null;
+            const distKm = legKm != null && legKm > 1 && legKm <= 220 ? legKm : Number(defaultKm.toFixed(1));
+            return {
+              id: `open-stage-${idx + 1}`,
+              name: s.place,
+              startLat: prevPt.lat,
+              startLon: prevPt.lon,
+              lat,
+              lon,
+              distanceKm: distKm,
+              elevationGainM: defaultDplus,
+              elevationLossM: Math.round(defaultDplus * 0.92),
+              maxAltitudeM: isOutdoor ? 1650 : 220,
+              sacGrade: intent.level === 'aguerri' ? 3 : intent.level === 'debut' ? 1 : 2,
+              surface: isOutdoor ? 'trail' : 'paved',
+              waterPointsCount: rawGroundTruth.waterPoints.length > 0 ? 1 : 0,
+              maxDryStretchKm: Math.min(distKm, 8),
+              shelterAvailable: true,
+              bivouacAllowed: intent.nights === 'bivouac' || intent.nights === 'mixte',
+              resupplyAvailable: idx % 2 === 1,
+              stayName: null,
+              stayKind: s.seedStayKind ?? stayKind,
+              stayPriceEur: null,
+              source: 'seed_verified',
+            };
+          });
         }
+
+        // 3. Solveur Compas Brain V6 AUX COMMANDES AVANT carte 3D, sac et budget
+        const brainContract = resolveActivityContract(intent.activity, intent.nights);
+        const brainPhysiology = fusion.physiology ?? {
+          source: 'cold_start_prior' as const,
+          sessionCount: 0,
+          ctl: 28,
+          atl: 25,
+          tsb: 3,
+          acwr: 0.95,
+          readinessScore: 80,
+          acclimatizedAltitudeM: 1200,
+          bodyMassKg: 72,
+          rehabPainHigh: false,
+          hardVetoes: [],
+        };
+        const brainGear = fusion.gearSummary ?? {
+          basePackKg: brainContract.defaultPackBaseKg,
+          bivouacCapable: intent.nights !== 'bivouac',
+          sleepingBagComfortC: 5,
+          sleepingBagLimitC: 0,
+          waterCarryCapacityL: brainContract.waterCapacityL,
+          wornOutItems: [],
+        };
+        const brainGroup = resolveGroupCapacity({
+          size: intent.partySize,
+          weakestLevel: intent.level,
+          contract: brainContract,
+          budgetPerPersonEur: intent.budgetEur,
+          hasMixedLevels: intent.partySize > 1,
+        });
+        const brainLearning =
+          fusion.learningState ??
+          createColdStartLearningState({
+            level: intent.level,
+            profile: fusion.inferredProfile,
+          });
+
+        const verifiedPlan = solveMultiDayItinerary({
+          intent,
+          fusion,
+          physiology: brainPhysiology,
+          gear: brainGear,
+          group: brainGroup,
+          learningState: brainLearning,
+          groundTruth: { ...rawGroundTruth, candidateStages },
+        });
 
         // Aéroports réels les plus proches (OurAirports)
         const originAirport = nearestAirport(originLat, originLon, { country: fusion.homeCountryCode ?? 'FR' });
         const destAirport = nearestAirport(destLat, destLon, { country: countryCode ?? undefined });
 
-        const stayKind: 'bivouac' | 'refuge' | 'hebergement' =
-          intent.nights === 'bivouac' ? 'bivouac' : intent.nights === 'refuge' ? 'refuge' : 'hebergement';
-
-        // Géocodage réel de chaque étape nommée (accepte tout lieu du même pays — ex. Chili 4 300 km — ou < 700 km transfrontalier)
-        const stageGeos = await Promise.all(
-          rawStages.slice(0, 21).map(async (s) => {
-            if (typeof s.seedLat === 'number' && typeof s.seedLon === 'number') {
-              return { lat: s.seedLat, lon: s.seedLon };
-            }
-            if (s.place.includes('— Secteur') || s.place.includes('— Arrivée') || s.place.includes('— Retour')) {
-              return null;
-            }
-            const g = await lookupDestination(`${s.place}, ${intent.destination}`).catch(() => null);
-            if (!g) return null;
-            const sameCountry =
-              countryCode && g.countryCode && g.countryCode.toUpperCase() === countryCode.toUpperCase();
-            const distFromAnchor = straightLineKm(destLat, destLon, g.lat, g.lon);
-            return sameCountry || distFromAnchor <= 700 ? { lat: g.lat, lon: g.lon } : null;
-          })
-        );
-
-        // Si des étapes restent sans coordonnées, on tente un ancrage sur la dernière coordonnée valide en boucle douce (JAMAIS de zigzag en V)
-        const days: CompasV6Day[] = rawStages.map((s, idx) => {
-          const isOutdoor = ['hiking', 'trekking', 'bivouac', 'trail', 'cycling', 'mountaineering', 'ski'].includes(
-            intent.activity
-          );
-          const geo = stageGeos[idx] ?? null;
-          const fallbackPt = buildSmoothLoopPoint(destLat, destLon, idx, rawStages.length);
-          const lat = geo?.lat ?? fallbackPt.lat;
-          const lon = geo?.lon ?? fallbackPt.lon;
-          const prevGeo = idx > 0 ? stageGeos[idx - 1] : null;
-          const rawLegKm =
-            geo && prevGeo ? Math.round(straightLineKm(prevGeo.lat, prevGeo.lon, geo.lat, geo.lon)) : null;
-          // Pour un vol interne / transfert longue distance (> 280 km), on garde la distance d'exploration locale du jour
-          const isLongTransfer = s.move === 'vol' || (rawLegKm != null && rawLegKm > 280);
-          const dist =
-            rawLegKm != null && !isLongTransfer
-              ? Math.max(3, rawLegKm)
-              : idx === 0 && rawStages.length > 1
-                ? isOutdoor
-                  ? 10
-                  : 8
-                : intent.activity === 'cycling'
-                  ? 62
-                  : isOutdoor
-                    ? intent.level === 'aguerri'
-                      ? 18
-                      : intent.level === 'debut'
-                        ? 10
-                        : 14
-                    : 8;
-          const gain = isOutdoor ? (intent.level === 'aguerri' ? 920 : intent.level === 'debut' ? 380 : 620) : 140;
-          const isLast = idx === rawStages.length - 1;
-          const effectiveStayKind = s.seedStayKind ?? stayKind;
-          return {
-            day: s.day,
-            date: addDaysIso(intent.startDate, idx),
-            title: s.place,
-            from: idx === 0 ? intent.origin : rawStages[idx - 1]?.place ?? null,
-            to: s.place,
-            lat,
-            lon,
-            distanceKm: dist,
-            elevationGainM: gain,
-            move: s.move,
-            stayName: isLast
-              ? null
-              : effectiveStayKind === 'bivouac'
-                ? `Aire de bivouac près de ${s.place}`
-                : effectiveStayKind === 'refuge'
-                  ? `Refuge / Gîte d’étape — ${s.place}`
-                  : `Hébergement — ${s.place}`,
-            stayKind: effectiveStayKind,
-            stayPriceEur: null,
-            notes: s.note || null,
-          };
-        });
+        // Source de vérité unique : `days` est produit directement par Compas Brain V6
+        const days: CompasV6Day[] = verifiedPlan.days.map((vd) => ({
+          day: vd.day,
+          date: vd.date,
+          title: vd.title,
+          from: vd.from,
+          to: vd.to,
+          lat: vd.lat,
+          lon: vd.lon,
+          distanceKm: vd.distanceKm,
+          elevationGainM: vd.elevationGainM,
+          move: vd.move,
+          stayName: vd.stayName,
+          stayKind: vd.stayKind,
+          stayPriceEur: vd.stayPriceEur,
+          notes: vd.notes,
+        }));
 
         // En parallèle : altitude réelle DEM, taux FX live, alertes officielles, vrai routage géométrique (si étapes terrestres) & vrais POIs/hébergements OSM
         const localCur = currencyOfCountry(countryCode);
@@ -658,126 +703,28 @@ export async function POST(req: NextRequest) {
           level: intent.level,
         }).catch(() => null);
 
-        // Compas Brain V6 : couplage multi-jours, fatigue double compartiment, Plans B, 7 invariants & copilote OpenCode Go
-        let brainMeta: CompasBrainPlanMetadata | null = null;
-        try {
-          const contract = resolveActivityContract(intent.activity, intent.nights);
-          const seedStages: GroundTruthStage[] = days.map((d, idx) => ({
-            id: `seed-${idx + 1}`,
-            name: d.title,
-            lat: d.lat ?? destLat,
-            lon: d.lon ?? destLon,
-            distanceKm: d.distanceKm ?? 12,
-            elevationGainM: d.elevationGainM ?? 450,
-            elevationLossM: Math.round((d.elevationGainM ?? 450) * 0.92),
-            maxAltitudeM: maxAltitudeM ?? 1400,
-            sacGrade: intent.level === 'aguerri' ? 3 : intent.level === 'debut' ? 1 : 2,
-            surface: isOutdoor ? 'trail' : 'paved',
-            waterPointsCount: 2,
-            maxDryStretchKm: Math.min(d.distanceKm ?? 12, 8),
-            shelterAvailable: true,
-            bivouacAllowed: intent.nights === 'bivouac' || intent.nights === 'mixte',
-            resupplyAvailable: idx % 2 === 1,
-            stayName: d.stayName,
-            stayKind: d.stayKind,
-            stayPriceEur: d.stayPriceEur,
-            source: 'seed_verified',
-          }));
+        // Enrichissement copilote IA isolé (OpenCode Go ZDR ou repli déterministe 0 €) sur le plan déjà certifié en Stage 3
+        const copilotBriefing = await enrichPlanWithCopilot({
+          plan: verifiedPlan,
+          destination: intent.destination,
+          userId,
+          hasSensitiveHealthData: brainPhysiology.rehabPainHigh,
+        }).catch(() => verifiedPlan.copilotBriefing);
 
-          const groundTruth = await loadGroundTruthBundle({
-            supabase,
-            intent,
-            originCoord: { lat: originLat, lon: originLon, label: intent.origin },
-            destCoord: { lat: destLat, lon: destLon, label: intent.destination },
-            seedStages,
-            morOffers: econ.bookings,
-          });
-
-          const physiology = fusion.physiology ?? {
-            source: 'cold_start_prior',
-            sessionCount: 0,
-            ctl: 28,
-            atl: 25,
-            tsb: 3,
-            acwr: 0.95,
-            readinessScore: 80,
-            acclimatizedAltitudeM: 1200,
-            bodyMassKg: 72,
-            rehabPainHigh: false,
-            hardVetoes: [],
-          };
-
-          const gear = fusion.gearSummary ?? {
-            basePackKg: biomechanics?.packWeightKg ?? contract.defaultPackBaseKg,
-            bivouacCapable: intent.nights !== 'bivouac',
-            sleepingBagComfortC: 5,
-            sleepingBagLimitC: 0,
-            waterCarryCapacityL: contract.waterCapacityL,
-            wornOutItems: [],
-          };
-
-          const group = resolveGroupCapacity({
-            size: intent.partySize,
-            weakestLevel: intent.level,
-            contract,
-            budgetPerPersonEur: intent.budgetEur,
-            hasMixedLevels: intent.partySize > 1,
-          });
-
-          const learningState =
-            fusion.learningState ??
-            createColdStartLearningState({
-              level: intent.level,
-              profile: fusion.inferredProfile,
-            });
-
-          const verifiedPlan = solveMultiDayItinerary({
-            intent,
-            fusion,
-            physiology,
-            gear,
-            group,
-            learningState,
-            groundTruth,
-          });
-
-          const copilotBriefing = await enrichPlanWithCopilot({
-            plan: verifiedPlan,
-            destination: intent.destination,
-            userId,
-            hasSensitiveHealthData: physiology.rehabPainHigh,
-          });
-
-          brainMeta = {
-            solverVersion: verifiedPlan.solverVersion,
-            lifecycleState: verifiedPlan.lifecycleState,
-            solveTimeMs: verifiedPlan.solveTimeMs,
-            abstained: verifiedPlan.abstained,
-            abstentionReason: verifiedPlan.abstentionReason,
-            activeVetoes: verifiedPlan.activeVetoes,
-            invariantsAllPassed: verifiedPlan.invariants.allPassed,
-            invariants: verifiedPlan.invariants.checks,
-            dayStates: verifiedPlan.days.map((d) => d.state),
-            variants: verifiedPlan.variants,
-            tradeoffs: verifiedPlan.tradeoffs,
-            copilotBriefing,
-          };
-
-          // Enrichir les jours avec les métriques certifiées & notes Plan B sans casser la géométrie existante
-          for (let i = 0; i < days.length && i < verifiedPlan.days.length; i++) {
-            const vd = verifiedPlan.days[i];
-            if (vd.state) {
-              days[i].distanceKm = vd.distanceKm;
-              days[i].elevationGainM = vd.elevationGainM;
-              if (!days[i].notes && vd.notes) days[i].notes = vd.notes;
-            }
-          }
-        } catch (brainErr) {
-          console.warn(
-            '[compas-brain-v6] fallback silencieux:',
-            brainErr instanceof Error ? brainErr.message : brainErr
-          );
-        }
+        const brainMeta: CompasBrainPlanMetadata = {
+          solverVersion: verifiedPlan.solverVersion,
+          lifecycleState: verifiedPlan.lifecycleState,
+          solveTimeMs: verifiedPlan.solveTimeMs,
+          abstained: verifiedPlan.abstained,
+          abstentionReason: verifiedPlan.abstentionReason,
+          activeVetoes: verifiedPlan.activeVetoes,
+          invariantsAllPassed: verifiedPlan.invariants.allPassed,
+          invariants: verifiedPlan.invariants.checks,
+          dayStates: verifiedPlan.days.map((d) => d.state),
+          variants: verifiedPlan.variants,
+          tradeoffs: verifiedPlan.tradeoffs,
+          copilotBriefing,
+        };
 
         const highlights: string[] = [];
         if (brainMeta?.copilotBriefing.summary) {
@@ -909,6 +856,24 @@ export async function POST(req: NextRequest) {
                 }))
               );
             }
+            await supabase
+              .from('compas_plan_snapshots')
+              .insert({
+                trip_id: tripId,
+                user_id: userId,
+                solver_version: brainMeta.solverVersion,
+                lifecycle_state: brainMeta.lifecycleState,
+                invariants_passed: brainMeta.invariantsAllPassed,
+                invariant_report: brainMeta.invariants,
+                copilot_mode: brainMeta.copilotBriefing.mode,
+                plan_payload: {
+                  title: planBase.title,
+                  days: planBase.days,
+                  variants: brainMeta.variants,
+                  tradeoffs: brainMeta.tradeoffs,
+                },
+              })
+              .then(() => undefined, () => undefined);
             await setActiveAdventureAction(tripId).catch(() => undefined);
           }
         } catch (err) {

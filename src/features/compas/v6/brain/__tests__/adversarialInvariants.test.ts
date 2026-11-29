@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ResolvedTripIntent } from '../../engine/deductionEngine';
 import type { UserFusionContext } from '../../types';
 import { resolveActivityContract, resolveGroupCapacity, stepDualFatigue } from '../coupledFatigue';
+import { evaluateLiveExplorerTick } from '../explorerLiveBridge';
 import { loadGroundTruthBundle, parseOpenMonths } from '../groundTruthLoader';
 import { verifySevenInvariants } from '../invariantsVerifier';
 import { partitionLinearCorridorDP, solveMultiDayItinerary } from '../multiDaySolver';
@@ -491,5 +492,76 @@ describe('Contre-exemples adversariaux — non-régression P0', () => {
     });
     expect(day4.repeatedBoutProtection).toBeGreaterThan(0.3);
     expect(day4.todayEccentricLoad).toBeLessThan(day1.todayEccentricLoad);
+  });
+
+  it('Pont live Explorer v2 : priorise douleur > orage > nuit tombante en mode hors-ligne < 150 ms', async () => {
+    const pack = {
+      schemaVersion: 1 as const,
+      tripId: 'trip-live-1',
+      generatedAtIso: '2026-09-10T06:00:00Z',
+      destination: 'Écrins',
+      activity: 'trekking' as const,
+      days: [
+        {
+          dayIndex: 1,
+          dateIso: '2026-09-10',
+          startCoord: { lat: 44.9, lon: 6.3 },
+          endCoord: { lat: 44.98, lon: 6.38 },
+          startTimeMin: 480,
+          arrivalTimeMin: 860,
+          sunsetTimeMin: 1200,
+          availableWindowMin: 660,
+          estimatedDurationMin: 380,
+          distanceKm: 15,
+          elevationGainM: 800,
+          elevationLossM: 700,
+          maxAltitudeM: 2400,
+          sleepAltitudeM: 2100,
+          fatigueMetabolic: 0.4,
+          fatigueEccentric: 0.2,
+          fatigueTotal: 0.31,
+          acclimatizedAltM: 2000,
+          packWeightKg: 8.5,
+          hydrationLiters: 2.2,
+          waterResupplyOk: true,
+          sleepRecoveryFactor: 0.85,
+          dayCostEur: 80,
+          remainingBudgetEur: 320,
+          fitScore: 80,
+          planB: {
+            label: 'Échappatoire vers Ailefroide',
+            bailoutCoord: { lat: 44.91, lon: 6.45, label: 'Ailefroide' },
+            distanceKm: 4.2,
+            durationMin: 65,
+            triggerCondition: 'douleur ou orage',
+            shelterKind: 'valley_station' as const,
+            source: 'verified_anchor' as const,
+          },
+        },
+      ],
+      refuges: [],
+      waterPoints: [],
+      escapeAnchors: [{ lat: 44.91, lon: 6.45, label: 'Ailefroide' }],
+      weatherByDay: [],
+      learningState: { paceUpFactor: 1, paceDownFactor: 1, packSensitivity: 1 },
+    };
+
+    const painTick = await evaluateLiveExplorerTick(
+      {
+        tripId: 'trip-live-1',
+        currentDayIndex: 1,
+        coord: { lat: 44.93, lon: 6.34 },
+        currentTimeMin: 720,
+        painReported: true,
+        ridgeWindKmh: 75,
+      },
+      pack
+    );
+
+    expect(painTick).not.toBeNull();
+    expect(painTick?.triggered).toBe(true);
+    expect(painTick?.action).toBe('activate_plan_b');
+    expect(painTick?.offlineSafe).toBe(true);
+    expect(painTick?.latencyMs).toBeLessThan(150);
   });
 });

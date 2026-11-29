@@ -1265,8 +1265,8 @@ export function CompasLivingWorkspace({
               </div>
             )}
 
-            {/* Panneau natif Compas Brain V6 (invariants, 3 variantes, Plans B, Pack hors-ligne) */}
-            <CompasBrainPanel plan={plan} />
+            {/* Panneau natif Compas Brain V6 (invariants, 3 variantes actives, Plans B, Pack hors-ligne) */}
+            <CompasBrainPanel plan={plan} onPlanChange={onPlanChange} />
           </div>
         )}
 

@@ -243,7 +243,7 @@ export async function loadGroundTruthBundle(params: {
   );
   const approach = estimateApproachWindow(approachKm, intent.carFree);
 
-  const [routesRes, refugesRes, waterRes, poisRaw, weatherByDay] = await Promise.all([
+  const [routesRes, refugesRes, waterRes, poisRaw, bivouacLegalRes, weatherByDay] = await Promise.all([
     supabase
       .rpc('compas_search_routes', {
         p_lat: destCoord.lat,
@@ -279,8 +279,17 @@ export async function loadGroundTruthBundle(params: {
         p_limit: 60,
       })
       .then((r) => r.data as unknown, () => null),
+    supabase
+      .rpc('compas_check_bivouac_legal', {
+        p_lat: destCoord.lat,
+        p_lon: destCoord.lon,
+      })
+      .then((r) => (Array.isArray(r.data) && r.data[0] ? (r.data[0] as Record<string, unknown>) : null), () => null),
     fetchMetNorwayDaily(destCoord.lat, destCoord.lon, intent.startDate, intent.durationDays),
   ]);
+
+  const bivouacStatus = bivouacLegalRes ? String(bivouacLegalRes.status ?? 'unknown') : 'unknown';
+  const bivouacAllowedByLaw = bivouacStatus === 'allowed' || bivouacStatus === 'restricted';
 
   // Lecture correcte de `route_id` (bigint SQL) et appel de `compas_route_stages(p_route_id, p_days)`
   let postgisStages: GroundTruthStage[] = [];
@@ -318,7 +327,7 @@ export async function loadGroundTruthBundle(params: {
         waterPointsCount: 0, // sera enrichi par les vrais points d'eau PostGIS ci-dessous
         maxDryStretchKm: dist,
         shelterAvailable: false,
-        bivouacAllowed: false,
+        bivouacAllowed: bivouacAllowedByLaw,
         resupplyAvailable: i % 2 === 1,
         stayName: null,
         stayKind:
