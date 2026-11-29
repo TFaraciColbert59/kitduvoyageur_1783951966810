@@ -1,0 +1,437 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   LKDV ADMIN COMMAND — Design System Scopé "Ron Design · Urbanist Pastel"
+   Strictement isolé sous `.lkdv-admin-root` (zéro impact sur les pages publiques)
+   Palette : #D0CCFF · #F39E9E · #242424 · #FFFFFF (zéro #000000)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.lkdv-admin-root {
+  --adm-font: var(--font-admin-urbanist), -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* 4 Couleurs Mères Ron Design */
+  --adm-lavender: #D0CCFF;
+  --adm-lavender-strong: #B8B2FF;
+  --adm-lavender-soft: rgba(208, 204, 255, 0.30);
+  --adm-lavender-wash: rgba(208, 204, 255, 0.14);
+  --adm-lavender-ink: #3E378B;
+
+  --adm-coral: #F39E9E;
+  --adm-coral-strong: #EC8585;
+  --adm-coral-soft: rgba(243, 158, 158, 0.26);
+  --adm-coral-wash: rgba(243, 158, 158, 0.13);
+  --adm-coral-ink: #7A2929;
+
+  --adm-ink: #242424;
+  --adm-ink-2: #595966;
+  --adm-ink-3: #8D8D9B;
+  --adm-ink-ghost: #C2C3D0;
+
+  --adm-white: #FFFFFF;
+  --adm-canvas-base: #F4F3FA;
+  --adm-row-tint: #F8F8FC;
+  --adm-subtile: #FAFAFD;
+  --adm-divider: rgba(36, 36, 36, 0.06);
+  --adm-border-glass: rgba(255, 255, 255, 0.92);
+
+  /* Rayons & Ombres atmosphériques */
+  --adm-radius-card: 24px;
+  --adm-radius-panel: 28px;
+  --adm-radius-row: 14px;
+  --adm-radius-pill: 999px;
+  --adm-shadow-card: 0 12px 36px rgba(36, 36, 36, 0.028), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --adm-shadow-pill: 0 2px 10px rgba(36, 36, 36, 0.045);
+  --adm-shadow-float: 0 22px 60px rgba(36, 36, 36, 0.09);
+  --adm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  font-family: var(--adm-font);
+  color: var(--adm-ink);
+  min-height: 100dvh;
+  background-color: var(--adm-canvas-base);
+  background-image:
+    radial-gradient(58% 52% at 6% 3%, rgba(208, 204, 255, 0.44) 0%, rgba(208, 204, 255, 0) 100%),
+    radial-gradient(48% 50% at 95% 12%, rgba(243, 158, 158, 0.15) 0%, rgba(243, 158, 158, 0) 100%),
+    radial-gradient(55% 55% at 86% 94%, rgba(251, 239, 229, 0.65) 0%, rgba(251, 239, 229, 0) 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.lkdv-admin-root *,
+.lkdv-admin-root *::before,
+.lkdv-admin-root *::after {
+  font-family: var(--adm-font);
+}
+
+/* ─── Surfaces Bento & Verre Nacré ────────────────────────────────────────── */
+
+.adm-bento-card {
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid var(--adm-border-glass);
+  border-radius: var(--adm-radius-card);
+  box-shadow: var(--adm-shadow-card);
+  transition: transform 180ms var(--adm-ease), box-shadow 180ms var(--adm-ease), background-color 180ms var(--adm-ease);
+}
+
+.adm-bento-card:hover {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 16px 42px rgba(36, 36, 36, 0.042), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.adm-right-rail {
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: var(--adm-radius-panel);
+  box-shadow: 0 14px 44px rgba(36, 36, 36, 0.032);
+}
+
+/* ─── Top Navigation Track & Pills ────────────────────────────────────────── */
+
+.adm-nav-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.52);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: var(--adm-radius-pill);
+}
+
+.adm-nav-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--adm-radius-pill);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--adm-ink-3);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 160ms var(--adm-ease), background-color 160ms var(--adm-ease), box-shadow 160ms var(--adm-ease);
+}
+
+.adm-nav-pill:hover {
+  color: var(--adm-ink);
+}
+
+.adm-nav-pill[data-active="true"] {
+  background: var(--adm-white);
+  color: var(--adm-ink);
+  font-weight: 500;
+  box-shadow: var(--adm-shadow-pill);
+}
+
+.adm-circle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--adm-radius-pill);
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: var(--adm-shadow-pill);
+  color: var(--adm-ink);
+  cursor: pointer;
+  transition: transform 150ms var(--adm-ease), background-color 150ms var(--adm-ease);
+}
+
+.adm-circle-btn:hover {
+  background: var(--adm-white);
+  transform: translateY(-1px);
+}
+
+.adm-corner-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--adm-radius-pill);
+  background: rgba(248, 248, 252, 0.92);
+  border: 1px solid rgba(36, 36, 36, 0.04);
+  color: var(--adm-ink);
+  cursor: pointer;
+  transition: background-color 150ms var(--adm-ease), transform 150ms var(--adm-ease);
+}
+
+.adm-corner-arrow:hover {
+  background: var(--adm-lavender-soft);
+  transform: translate(1px, -1px);
+}
+
+/* ─── Sous-onglets soulignés (Style mhattrix sous le H1) ──────────────────── */
+
+.adm-subtab {
+  position: relative;
+  padding: 6px 0 9px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--adm-ink-3);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms var(--adm-ease);
+}
+
+.adm-subtab:hover {
+  color: var(--adm-ink);
+}
+
+.adm-subtab[data-active="true"] {
+  color: var(--adm-ink);
+  font-weight: 500;
+}
+
+.adm-subtab[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--adm-ink);
+}
+
+/* ─── Boutons Actions & Badges Pastel ─────────────────────────────────────── */
+
+.adm-action-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: var(--adm-radius-pill);
+}
+
+.adm-ghost-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--adm-radius-pill);
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--adm-ink-2);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color 150ms var(--adm-ease), background-color 150ms var(--adm-ease);
+}
+
+.adm-ghost-pill:hover {
+  color: var(--adm-ink);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.adm-primary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--adm-radius-pill);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--adm-ink);
+  background: var(--adm-white);
+  border: 1px solid rgba(36, 36, 36, 0.05);
+  box-shadow: var(--adm-shadow-pill);
+  cursor: pointer;
+  transition: transform 150ms var(--adm-ease), box-shadow 150ms var(--adm-ease), background-color 150ms var(--adm-ease);
+}
+
+.adm-primary-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px rgba(36, 36, 36, 0.08);
+}
+
+.adm-ink-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: var(--adm-radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--adm-white);
+  background: var(--adm-ink);
+  border: none;
+  cursor: pointer;
+  transition: opacity 150ms var(--adm-ease), transform 150ms var(--adm-ease);
+}
+
+.adm-ink-pill:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.adm-badge-lavender {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--adm-lavender);
+  color: var(--adm-white);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.adm-badge-lavender-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--adm-radius-pill);
+  background: var(--adm-lavender-soft);
+  color: var(--adm-lavender-ink);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.adm-badge-coral {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--adm-coral);
+  color: var(--adm-white);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.adm-badge-coral-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--adm-radius-pill);
+  background: var(--adm-coral-soft);
+  color: var(--adm-coral-ink);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.adm-badge-neutral {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--adm-radius-pill);
+  background: rgba(36, 36, 36, 0.05);
+  color: var(--adm-ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* ─── Champs de formulaire épurés Urbanist ────────────────────────────────── */
+
+.adm-input,
+.adm-select,
+.adm-textarea {
+  width: 100%;
+  background: var(--adm-white);
+  border: 1px solid rgba(36, 36, 36, 0.09);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  color: var(--adm-ink);
+  transition: border-color 150ms var(--adm-ease), box-shadow 150ms var(--adm-ease);
+}
+
+.adm-input::placeholder,
+.adm-textarea::placeholder {
+  color: var(--adm-ink-3);
+}
+
+.adm-input:focus,
+.adm-select:focus,
+.adm-textarea:focus {
+  outline: none;
+  border-color: var(--adm-lavender-strong);
+  box-shadow: 0 0 0 3px rgba(208, 204, 255, 0.35);
+}
+
+.lkdv-admin-root button:focus-visible,
+.lkdv-admin-root a:focus-visible {
+  outline: 2px solid var(--adm-lavender-strong);
+  outline-offset: 2px;
+}
+
+/* ─── Tables épurées sans lignes lourdes ──────────────────────────────────── */
+
+.adm-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.adm-table th {
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--adm-ink-3);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--adm-divider);
+}
+
+.adm-table td {
+  padding: 12px 16px;
+  font-size: 13.5px;
+  color: var(--adm-ink);
+  border-bottom: 1px solid rgba(36, 36, 36, 0.04);
+  vertical-align: middle;
+}
+
+.adm-table tbody tr {
+  transition: background-color 140ms var(--adm-ease);
+}
+
+.adm-table tbody tr:hover {
+  background-color: rgba(208, 204, 255, 0.11);
+}
+
+.adm-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ─── Scrollbars discrètes & Accessibilité mouvement ──────────────────────── */
+
+.adm-thin-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.adm-thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.adm-thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(36, 36, 36, 0.12);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lkdv-admin-root *,
+  .lkdv-admin-root *::before,
+  .lkdv-admin-root *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -11,5 +11,6 @@ redistribuer avec le site :
 | `inter.woff2` (variable 400–900) | Inter | Rasmus Andersson |
 | `plexmono-400/500/600.woff2` | IBM Plex Mono | IBM |
 | `instrumentserif.woff2`, `instrumentserif-italic.woff2` | Instrument Serif | Instrument |
+| `urbanist.woff2` (variable 300–800) | Urbanist | Corey Huerta |
 
 Texte de la licence : https://openfontlicense.org

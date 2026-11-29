@@ -13,6 +13,7 @@
 - **[UI-03]** `scripts/generate-design-bank.mjs` génère BOTH `tailwind.preset.generated.js` ET `.cjs` à chaque `predev`/`prebuild` — ne jamais supprimer l'un sans modifier le générateur, et toujours valider avec `npm run design:check`.
 - **[UI-04]** Les masques alpha CSS (`mask-image`) utilisent légitimement `#000` (non rendu) — `npm run design:audit` les ignore tout en bloquant tout `#000` rendu.
 - **[UI-05]** Sobriété drawers : pas de croix `×` redondante quand l'encoche (`38×5px`) contrôle déjà les crans/fermeture ; respecter la hiérarchie 5 niveaux des swipes (`data-no-swipe` sur carte, sliders et rails Stories).
+- **[UI-06]** `/admin` possède son propre Design System scopé (`.lkdv-admin-root` dans `src/styles/admin-command.css`, police `Urbanist`, `#D0CCFF`/`#F39E9E`/`#242424`/`#FFFFFF`) et exclut `MobileNavWrapper` (`isNoNavRoute`).
 - **[UX-01]** `CarnetCommunityCreateBridge` + `CommunitySheetShell` + `CreateSheetContext` permettent de monter `*FormV2` en drawer **sur place** (`dynamic(..., { ssr: false })`) sans rediriger ; `PostSharePanel` (`usePostShareTargets`) partage directement dans Messagerie.
 
 ## Base de Données Supabase & Sécurité

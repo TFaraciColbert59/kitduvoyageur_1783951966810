@@ -32,6 +32,7 @@ export default function MobileNavWrapper() {
   // Toutes les autres pages (Communauté, Compte, Hub, Explorer, Messagerie, Pays, Clubs, Profil, Carnets)
   // partagent la barre unique iOS 27 Liquid Glass.
   const isNoNavRoute =
+    pathname?.startsWith('/admin') ||
     pathname?.startsWith('/connexion') ||
     pathname?.startsWith('/inscription') ||
     pathname?.startsWith('/checkout') ||

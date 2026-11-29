@@ -1,12 +1,5 @@
-import type { Metadata } from 'next';
-import AdminProductsManager from './AdminProductsManager';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = {
-  title: 'Gestion Produits — Admin KDV',
-  description:
-    "Interface d'administration des produits : gestion du catalogue, des stocks, des prix et des fiches produits.",
-};
-
-export default function AdminProduitsPage() {
-  return <AdminProductsManager />;
+export default function AdminProduitsRedirectPage() {
+  redirect('/admin?hub=catalogue');
 }

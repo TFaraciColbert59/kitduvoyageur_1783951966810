@@ -51,9 +51,11 @@ export default function Header() {
   }, []);
 
   // Mesure initiale non conditionnée : la pilule doit être placée au 1er paint.
+  const [isAdminUser, setIsAdminUser] = useState(false);
+
   useLayoutEffect(() => {
     measurePill();
-  }, [measurePill, pathname, user]);
+  }, [measurePill, pathname, user, isAdminUser]);
 
   useEffect(() => {
     if (!isDesktop) return;
@@ -82,10 +84,14 @@ export default function Header() {
     // Invisible en mobile : on évite une requête + un canal realtime pour rien.
     if (!user || !isDesktop) {
       setUnreadCount(0);
+      setIsAdminUser(false);
       return;
     }
 
     const supabase = createClient();
+    supabase.rpc('is_admin').then(({ data }) => {
+      setIsAdminUser(Boolean(data));
+    });
 
     const fetchUnread = async () => {
       const { count } = await supabase
@@ -187,6 +193,7 @@ export default function Header() {
                 { label: 'Matériel', href: '/hub' },
                 { label: 'Communauté', href: '/communaute' },
                 { label: 'Mon compte', href: '/compte' },
+                ...(isAdminUser ? [{ label: 'Admin', href: '/admin' }] : []),
               ].map((link) => {
                 const isActive =
                   pathname === link.href ||

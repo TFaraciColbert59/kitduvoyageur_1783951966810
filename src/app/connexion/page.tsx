@@ -44,6 +44,7 @@ function AuthForm() {
   const { t } = useTranslation();
   // Accès direct au compte de démonstration partagé, sans identifiants.
   const [demoLoading, setDemoLoading] = useState(false);
+  const [adminLoading, setAdminLoading] = useState(false);
 
   const handleDemoLogin = async () => {
     setError('');
@@ -68,6 +69,27 @@ function AuthForm() {
       setError(t('auth.errorGeneric'));
     } finally {
       setDemoLoading(false);
+    }
+  };
+
+  const handleAdminLogin = async () => {
+    setError('');
+    setAdminLoading(true);
+    try {
+      const response = await fetch('/api/admin-login', { method: 'POST', credentials: 'include' });
+      const res = (await response.json().catch(() => ({ success: false, error: t('auth.errorGeneric') }))) as {
+        success: boolean;
+        error?: string;
+      };
+      if (!response.ok || !res.success) {
+        setError(res.error || t('auth.errorGeneric'));
+        setAdminLoading(false);
+        return;
+      }
+      window.location.assign('/admin');
+    } catch {
+      setError(t('auth.errorGeneric'));
+      setAdminLoading(false);
     }
   };
 
@@ -336,7 +358,7 @@ function AuthForm() {
             </form>
           )}
           {mode === 'connexion' && !forgotPasswordOpen && (
-            <div className="mt-[var(--space-3)]">
+            <div className="mt-[var(--space-3)] space-y-2.5">
               <a
                 href="/api/demo-login"
                 onClick={(e) => {
@@ -348,8 +370,19 @@ function AuthForm() {
               >
                 {demoLoading ? 'Connexion démo…' : 'Connexion démo'}
               </a>
-              <p className="mt-2 text-center text-[length:var(--lkv-text-caption-1)] text-[color:var(--lkv-text-muted)]">
-                Découvrez les fonctionnalités avec le compte de démonstration.
+              <a
+                href="/api/admin-login"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (!adminLoading) void handleAdminLogin();
+                }}
+                aria-disabled={adminLoading}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#17402C]/25 bg-[#17402C]/10 px-4 py-3 text-[length:var(--lkv-text-body-sm)] font-semibold text-[#17402C] shadow-elevation-1 backdrop-blur-md transition-colors hover:bg-[#17402C]/15"
+              >
+                {adminLoading ? 'Connexion admin…' : 'Connexion admin'}
+              </a>
+              <p className="text-center text-[length:var(--lkv-text-caption-1)] text-[color:var(--lkv-text-muted)]">
+                Découvrez les fonctionnalités avec le compte de démonstration ou l&apos;accès admin dev.
               </p>
             </div>
           )}

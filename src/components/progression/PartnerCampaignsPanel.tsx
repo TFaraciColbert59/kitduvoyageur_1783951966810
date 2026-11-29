@@ -92,18 +92,11 @@ export default function PartnerCampaignsPanel() {
   return (
     <section
       aria-label="Campagnes partenaires B2B"
-      className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5"
+      className="space-y-4 rounded-2xl bg-[#F8F8FC] p-5"
     >
-      <header className="space-y-1">
-        <p className="text-xs uppercase tracking-widest text-white/40">
-          Partenaires &amp; B2B · S6.26
-        </p>
-        <h2 className="text-lg font-semibold text-white">Campagnes sponsorisées &amp; agrégats</h2>
-        <p className="text-sm text-white/60">
-          Métriques agrégées uniquement : activités publiques validées, opt-outs et comptes bloqués
-          exclus. Aucun export nominatif.
-        </p>
-      </header>
+      <p className="text-[12.5px] text-[#595966]">
+        Métriques agrégées uniquement : activités publiques validées, opt-outs et comptes bloqués exclus. Aucun export nominatif.
+      </p>
 
       <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-2">
         <input
@@ -112,7 +105,7 @@ export default function PartnerCampaignsPanel() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Titre de la campagne"
-          className="h-10 rounded-lg border border-white/15 bg-black/30 px-3 text-sm text-white placeholder:text-white/40"
+          className="adm-input"
         />
         <input
           type="text"
@@ -120,12 +113,12 @@ export default function PartnerCampaignsPanel() {
           value={sponsorName}
           onChange={(e) => setSponsorName(e.target.value)}
           placeholder="Nom du partenaire"
-          className="h-10 rounded-lg border border-white/15 bg-black/30 px-3 text-sm text-white placeholder:text-white/40"
+          className="adm-input"
         />
         <select
           value={sport}
           onChange={(e) => setSport(e.target.value as typeof sport)}
-          className="h-10 rounded-lg border border-white/15 bg-black/30 px-3 text-sm text-white"
+          className="adm-select"
         >
           <option value="all">Tous sports</option>
           <option value="hiking">Randonnée</option>
@@ -140,12 +133,12 @@ export default function PartnerCampaignsPanel() {
             value={minDistanceMeters}
             onChange={(e) => setMinDistanceMeters(e.target.value)}
             placeholder="Distance min (m)"
-            className="h-10 w-full rounded-lg border border-white/15 bg-black/30 px-3 text-sm text-white"
+            className="adm-input"
           />
           <button
             type="submit"
             disabled={saving}
-            className="h-10 shrink-0 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+            className="adm-ink-pill shrink-0 disabled:opacity-50"
           >
             {saving ? 'Création…' : 'Créer'}
           </button>
@@ -153,36 +146,36 @@ export default function PartnerCampaignsPanel() {
       </form>
 
       {error && (
-        <p role="alert" className="text-sm text-rose-300">
+        <p role="alert" className="text-[12.5px] font-medium text-[#7A2929]">
           {error}
         </p>
       )}
 
       {loading ? (
-        <p className="text-sm text-white/50">Chargement des campagnes…</p>
+        <p className="text-[12.5px] text-[#8D8D9B]">Chargement des campagnes…</p>
       ) : campaigns.length === 0 ? (
-        <p className="text-sm text-white/50">Aucune campagne partenaire enregistrée.</p>
+        <p className="text-[12.5px] text-[#8D8D9B]">Aucune campagne partenaire enregistrée.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2.5">
           {campaigns.map((camp) => (
             <li
               key={camp.campaignId}
-              className="rounded-xl border border-white/10 bg-black/25 p-4 text-sm"
+              className="rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(36,36,36,0.03)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-white">{camp.title}</p>
-                  <p className="text-xs text-white/50">Partenaire : {camp.sponsorName}</p>
+                  <p className="text-[14px] font-medium text-[#242424]">{camp.title}</p>
+                  <p className="text-[11.5px] text-[#8D8D9B]">Partenaire : {camp.sponsorName}</p>
                 </div>
-                <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs text-emerald-300">
+                <span className="adm-badge-lavender-soft">
                   {camp.metrics.uniqueParticipants} participant(s) uniques
                 </span>
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-white/70 sm:grid-cols-4">
-                <span>Validées : {camp.metrics.validatedActivities}</span>
-                <span>Rejetées : {camp.metrics.rejectedActivities}</span>
-                <span>Distance : {Math.round(camp.metrics.totalDistanceMeters / 1000)} km</span>
-                <span>D+ : {Math.round(camp.metrics.totalElevationGainMeters)} m</span>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] text-[#595966] sm:grid-cols-4">
+                <span>Validées : <strong>{camp.metrics.validatedActivities}</strong></span>
+                <span>Rejetées : <strong>{camp.metrics.rejectedActivities}</strong></span>
+                <span>Distance : <strong>{Math.round(camp.metrics.totalDistanceMeters / 1000)} km</strong></span>
+                <span>D+ : <strong>{Math.round(camp.metrics.totalElevationGainMeters)} m</strong></span>
               </div>
             </li>
           ))}
