@@ -1356,53 +1356,93 @@ export function CompasLivingWorkspace({
               </button>
             )}
 
-            {/* Chips déduites cliquables (tap → HardSettingsDrawer) */}
+            {/* Paramètres du voyage — 1 seule carte blanche épurée en grille 2×3 (zéro nuage de pilules) */}
             {plan.deductions.length > 0 && (
-              <div className="cp6-deduced-wrap">
-                <div className="cp6-deduced-head">
-                  <span className="cp6-deduced-label">
+              <div
+                style={{
+                  borderRadius: 18,
+                  background: 'rgba(255, 255, 255, 0.92)',
+                  border: '1px solid rgba(23, 64, 44, 0.09)',
+                  padding: '12px 13px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#17402C' }}>
                     <Sparkles size={13} aria-hidden="true" />
-                    Déduit automatiquement
+                    Calibrage du voyage
                   </span>
                   <button
                     type="button"
-                    className="cp6-deduced-edit"
                     onClick={onOpenSettings}
+                    style={{
+                      border: 0,
+                      background: 'rgba(23, 64, 44, 0.07)',
+                      color: '#17402C',
+                      borderRadius: 9999,
+                      padding: '4px 10px',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      cursor: 'pointer',
+                    }}
                   >
-                    <SlidersHorizontal size={12} aria-hidden="true" />
+                    <SlidersHorizontal size={11} aria-hidden="true" />
                     Ajuster
                   </button>
                 </div>
-                <div className="cp6-deduced-chips">
-                  {plan.deductions.map((d) => (
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                    gap: '8px 12px',
+                  }}
+                >
+                  {plan.deductions.slice(0, 6).map((d) => (
                     <button
                       key={d.key}
                       type="button"
-                      className="cp6-deduced-chip"
                       onClick={onOpenSettings}
-                      title={`${d.label} : ${d.reason}`}
+                      title={d.reason}
+                      style={{
+                        border: 0,
+                        background: 'rgba(23, 64, 44, 0.035)',
+                        borderRadius: 12,
+                        padding: '7px 9px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 2,
+                        minWidth: 0,
+                      }}
                     >
-                      <span className="cp6-deduced-chip-k">{d.label}</span>
-                      <strong>{d.value}</strong>
+                      <span style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--cp6-ink2)' }}>
+                        {d.label}
+                      </span>
+                      <strong
+                        style={{
+                          fontSize: 12.5,
+                          color: '#172920',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {d.value}
+                      </strong>
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Points clés compacts en capsules */}
-            {plan.highlights.length > 0 && (
-              <div className="cp6-highlight-pills">
-                {plan.highlights.slice(0, 4).map((h, i) => (
-                  <span key={i} className="cp6-chip" data-tone="good">
-                    <Check size={11} aria-hidden="true" />
-                    {h}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Panneau natif Compas Brain V6 (invariants, 3 variantes actives, Plans B, Pack hors-ligne) */}
+            {/* Panneau natif Compas Brain V6 (certification, 3 variantes, Copilote Replan, Pack hors-ligne) */}
             <CompasBrainPanel plan={plan} onPlanChange={onPlanChange} />
           </div>
         )}
