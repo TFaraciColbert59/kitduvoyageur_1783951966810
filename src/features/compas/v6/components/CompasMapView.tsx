@@ -64,6 +64,44 @@ const DECISION_VISUAL: Record<
   plan_b: { emoji: '🛡️', bg: 'rgba(185, 76, 32, 0.94)', ring: 'rgba(224, 102, 54, 0.34)', label: 'Plan B' },
 };
 
+/** Évite tout chevauchement écran entre les pastilles de décision et les marqueurs J1..Jn. */
+function declutterDecisionPins(
+  raw: Array<{ node: RouteDecisionNode; x: number; y: number }>,
+  stagePins: Array<{ x: number; y: number }>
+): Array<{ node: RouteDecisionNode; x: number; y: number }> {
+  const occupied: Array<{ x: number; y: number }> = stagePins.map((p) => ({ x: p.x, y: p.y + 12 }));
+  const placed: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
+  const offsets: Array<[number, number]> = [
+    [0, -24],
+    [38, -18],
+    [-38, -18],
+    [42, 16],
+    [-42, 16],
+    [0, -56],
+    [68, -32],
+    [-68, -32],
+    [0, 40],
+  ];
+
+  for (const item of raw) {
+    let bestX = item.x;
+    let bestY = item.y - 24;
+    for (const [dx, dy] of offsets) {
+      const cx = item.x + dx;
+      const cy = item.y + dy;
+      const collides = occupied.some((o) => Math.hypot(o.x - cx, o.y - cy) < 36);
+      if (!collides) {
+        bestX = cx;
+        bestY = cy;
+        break;
+      }
+    }
+    occupied.push({ x: bestX, y: bestY });
+    placed.push({ node: item.node, x: bestX, y: bestY });
+  }
+  return placed;
+}
+
 /**
  * Carte 3D Compas V6 — reconstruite sur la base exacte d'Explorer v2 (`MapStage.tsx`) :
  * - Bootstrap MapLibre identique (`setWorkerUrl('/maplibre/maplibre-gl-worker.mjs')`, `OPENFREEMAP_STYLE_URL`)
@@ -229,39 +267,35 @@ export function CompasMapView({
 
     const syncPinPositions = () => {
       const list = coordsRef.current;
-      if (!list.length) {
-        setScreenPins([]);
-      } else {
-        const next: Array<{ day: number; title: string; x: number; y: number }> = [];
-        for (const c of list) {
-          try {
-            const pt = map.project([c.lon, c.lat]);
-            if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
-              next.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
-            }
-          } catch {
-            /* ignore */
+      const next: Array<{ day: number; title: string; x: number; y: number }> = [];
+      for (const c of list) {
+        try {
+          const pt = map.project([c.lon, c.lat]);
+          if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+            next.push({ day: c.day, title: c.title, x: pt.x, y: pt.y });
           }
+        } catch {
+          /* ignore */
         }
-        setScreenPins(next);
       }
+      setScreenPins(next);
 
       const dList = decisionNodesRef.current;
       if (!dList.length) {
         setScreenDecisionPins([]);
       } else {
-        const nextDecisions: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
+        const rawDecisions: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
         for (const node of dList) {
           try {
             const pt = map.project([node.lon, node.lat]);
             if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
-              nextDecisions.push({ node, x: pt.x, y: pt.y });
+              rawDecisions.push({ node, x: pt.x, y: pt.y });
             }
           } catch {
             /* ignore */
           }
         }
-        setScreenDecisionPins(nextDecisions);
+        setScreenDecisionPins(declutterDecisionPins(rawDecisions, next));
       }
     };
 
@@ -566,18 +600,18 @@ export function CompasMapView({
     }
     setScreenPins(nextPins);
 
-    const nextDecisionPins: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
+    const rawDecisionPins: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
     for (const node of decisionNodes) {
       try {
         const pt = map.project([node.lon, node.lat]);
         if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
-          nextDecisionPins.push({ node, x: pt.x, y: pt.y });
+          rawDecisionPins.push({ node, x: pt.x, y: pt.y });
         }
       } catch {
         /* ignore */
       }
     }
-    setScreenDecisionPins(nextDecisionPins);
+    setScreenDecisionPins(declutterDecisionPins(rawDecisionPins, nextPins));
   }, [ready, routeLineCoords, coords, activeDay, decisionNodes]);
 
   // ── 4. Synchronisation Three.js 3D (éléments GLB Compas + activation) ──
@@ -740,7 +774,7 @@ export function CompasMapView({
           );
         })}
 
-        {/* Pastilles explicables du tracé (détours panoramiques, ravitaillement, sorties club, activités, Plan B) */}
+        {/* Pastilles explicables du tracé (anti-collision 60 FPS : orbes compacts, label au clic) */}
         {screenDecisionPins.map(({ node, x, y }) => {
           const visual = DECISION_VISUAL[node.kind];
           const isActive = activeDecisionId === node.id;
@@ -759,35 +793,38 @@ export function CompasMapView({
                 position: 'absolute',
                 left: 0,
                 top: 0,
-                transform: `translate3d(${x}px, ${y - 14}px, 0) translate(-50%, -50%) scale(${isActive ? 1.18 : 1})`,
+                transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${isActive ? 1.12 : 1})`,
                 pointerEvents: 'auto',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 4,
-                height: 24,
-                padding: '0 8px',
+                justifyContent: 'center',
+                gap: isActive ? 5 : 0,
+                minWidth: 30,
+                height: 30,
+                padding: isActive ? '0 10px' : '0 6px',
                 borderRadius: 9999,
-                border: '1.5px solid rgba(255, 255, 255, 0.95)',
+                border: '2px solid rgba(255, 255, 255, 0.96)',
                 background: visual.bg,
                 color: '#ffffff',
-                fontSize: 10.5,
+                fontSize: isActive ? 11 : 13,
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
+                zIndex: isActive ? 14 : 9,
                 boxShadow: isActive
-                  ? `0 0 0 5px ${visual.ring}, 0 6px 16px rgba(15, 23, 42, 0.35)`
-                  : '0 2px 8px rgba(15, 23, 42, 0.28)',
+                  ? `0 0 0 5px ${visual.ring}, 0 6px 16px rgba(15, 23, 42, 0.38)`
+                  : '0 3px 10px rgba(15, 23, 42, 0.3)',
                 cursor: 'pointer',
-                transition: 'transform 180ms cubic-bezier(0.32, 0.72, 0, 1)',
+                transition: 'transform 180ms cubic-bezier(0.32, 0.72, 0, 1), padding 160ms ease',
               }}
             >
               <span aria-hidden="true">{visual.emoji}</span>
-              <span>{visual.label}</span>
+              {isActive && <span>{visual.label}</span>}
             </button>
           );
         })}
       </div>
 
-      {/* Tooltip explicatif Liquid Glass d'une décision du tracé + bouton Alternative 1 clic */}
+      {/* Tooltip explicatif Liquid Glass positionné en haut (toujours visible au-dessus du tiroir) */}
       {activeDecisionNode && (
         <div
           role="dialog"
@@ -797,17 +834,17 @@ export function CompasMapView({
             position: 'absolute',
             left: 12,
             right: 12,
-            bottom: 72,
+            top: 64,
             maxWidth: 380,
             margin: '0 auto',
-            zIndex: 16,
+            zIndex: 30,
             padding: '12px 14px',
             borderRadius: 18,
-            background: 'rgba(255, 255, 255, 0.93)',
-            backdropFilter: 'blur(18px)',
-            WebkitBackdropFilter: 'blur(18px)',
-            border: '1px solid rgba(23, 64, 44, 0.14)',
-            boxShadow: '0 14px 36px rgba(17, 41, 29, 0.22)',
+            background: 'rgba(255, 255, 255, 0.96)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            border: '1px solid rgba(23, 64, 44, 0.16)',
+            boxShadow: '0 16px 40px rgba(17, 41, 29, 0.28)',
             color: '#172920',
             display: 'flex',
             flexDirection: 'column',
