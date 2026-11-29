@@ -291,6 +291,7 @@ export function CompasLivingWorkspace({
   const [budgetViewMode, setBudgetViewMode] = useState<'per_person' | 'group'>('per_person');
   const [resaLens, setResaLens] = useState<ResaLens>('all');
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
+  const [focusedDecisionId, setFocusedDecisionId] = useState<string | null>(null);
   const [openSafetySection, setOpenSafetySection] = useState<'weather' | 'papers' | 'safety' | null>(null);
   const [editingKitId, setEditingKitId] = useState<string | null>(null);
   const [selectedKitProduct, setSelectedKitProduct] = useState<{
@@ -1147,6 +1148,54 @@ export function CompasLivingWorkspace({
     }
   };
 
+  const applyDecisionAlternative = (node: NonNullable<CompasV6Plan['brain']>['decisionNodes'][number]) => {
+    const nextDays = plan.days.map((d) => {
+      if (d.day !== node.day) return d;
+      const nextKm = Math.max(1, Math.round(((d.distanceKm ?? 0) + node.alternative.deltaKm) * 10) / 10);
+      const nextDplus = Math.max(0, Math.round((d.elevationGainM ?? 0) + node.alternative.deltaDplusM));
+      const altTag = `Alternative choisie : ${node.alternative.label}`;
+      const nextNote = d.notes ? `${d.notes} · ${altTag}` : altTag;
+      return {
+        ...d,
+        distanceKm: nextKm,
+        elevationGainM: nextDplus,
+        notes: nextNote,
+      };
+    });
+    const remainingNodes = (plan.brain?.decisionNodes ?? []).filter((n) => n.id !== node.id);
+    onPlanChange({
+      ...plan,
+      days: nextDays,
+      brain: plan.brain
+        ? {
+            ...plan.brain,
+            decisionNodes: remainingNodes,
+          }
+        : plan.brain,
+    });
+    if (focusedDecisionId === node.id) setFocusedDecisionId(null);
+    setStatusToast({
+      message: `J${node.day} adapté : ${node.alternative.label}`,
+      tone: 'good',
+    });
+    void fetch('/api/compas/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tripId: plan.tripId ?? undefined,
+        eventType: 'step_edited',
+        dayNumber: node.day,
+        payload: {
+          decisionNodeId: node.id,
+          kind: node.kind,
+          alternativeApplied: node.alternative.label,
+          deltaKm: node.alternative.deltaKm,
+          deltaDplusM: node.alternative.deltaDplusM,
+        },
+      }),
+    }).catch(() => {});
+  };
+
   return (
     <div
       className="cp6-workspace"
@@ -1212,58 +1261,35 @@ export function CompasLivingWorkspace({
           sheetHeightRatio={committedSheetPct / 100}
           activeTab={tab}
           activeDay={expandedDay}
+          activeDecisionId={focusedDecisionId}
           externalMap={externalMap}
           onSelectDay={(dayNum) => {
+            setFocusedDecisionId(null);
             setTab('jours');
             setExpandedDay((prev) => (prev === dayNum ? null : dayNum));
-            if (sheetDetent === 'peek') stepDetent('half');
+            if (sheetDetent === 'closed') stepDetent('peek');
+            else if (sheetDetent === 'peek') stepDetent('half');
+            window.setTimeout(() => {
+              document.getElementById(`cp6-timeline-day-${dayNum}`)?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest',
+              });
+            }, 90);
           }}
-          onApplyDecisionAlternative={(node) => {
-            const nextDays = plan.days.map((d) => {
-              if (d.day !== node.day) return d;
-              const nextKm = Math.max(1, Math.round(((d.distanceKm ?? 0) + node.alternative.deltaKm) * 10) / 10);
-              const nextDplus = Math.max(0, Math.round((d.elevationGainM ?? 0) + node.alternative.deltaDplusM));
-              const altTag = `Alternative choisie : ${node.alternative.label}`;
-              const nextNote = d.notes ? `${d.notes} · ${altTag}` : altTag;
-              return {
-                ...d,
-                distanceKm: nextKm,
-                elevationGainM: nextDplus,
-                notes: nextNote,
-              };
-            });
-            const remainingNodes = (plan.brain?.decisionNodes ?? []).filter((n) => n.id !== node.id);
-            onPlanChange({
-              ...plan,
-              days: nextDays,
-              brain: plan.brain
-                ? {
-                    ...plan.brain,
-                    decisionNodes: remainingNodes,
-                  }
-                : plan.brain,
-            });
-            setStatusToast({
-              message: `J${node.day} adapté : ${node.alternative.label}`,
-              tone: 'good',
-            });
-            void fetch('/api/compas/feedback', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                tripId: plan.tripId ?? undefined,
-                eventType: 'step_edited',
-                dayNumber: node.day,
-                payload: {
-                  decisionNodeId: node.id,
-                  kind: node.kind,
-                  alternativeApplied: node.alternative.label,
-                  deltaKm: node.alternative.deltaKm,
-                  deltaDplusM: node.alternative.deltaDplusM,
-                },
-              }),
-            }).catch(() => {});
+          onSelectDecisionNode={(node) => {
+            setFocusedDecisionId((prev) => (prev === node.id ? null : node.id));
+            setTab('jours');
+            setExpandedDay(node.day);
+            if (sheetDetent === 'closed') stepDetent('peek');
+            else if (sheetDetent === 'peek') stepDetent('half');
+            window.setTimeout(() => {
+              const target =
+                document.getElementById(`cp6-decision-card-${node.id}`) ??
+                document.getElementById(`cp6-timeline-day-${node.day}`);
+              target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 120);
           }}
+          onApplyDecisionAlternative={applyDecisionAlternative}
         />
         <div className="xp20-top-chrome cp6-map-overlay-top">
           <button
@@ -1817,24 +1843,109 @@ export function CompasLivingWorkspace({
                         </div>
                       </button>
 
-                      {/* Pépites & décisions du tracé sur cette journée (toujours visibles) */}
+                      {/* Pépites & décisions du tracé sur cette journée (cliquables pour cibler sur la carte) */}
                       {dayDecisions.length > 0 && (
                         <div className="cp6-highlight-pills" style={{ marginTop: 2 }}>
-                          {dayDecisions.map((dn) => (
-                            <span
-                              key={dn.id}
-                              className="cp6-chip"
-                              data-tone={dn.kind === 'plan_b' ? 'warn' : 'good'}
-                              title={dn.whyChosen}
-                            >
-                              {dn.badge} · {dn.impactLabel}
-                            </span>
-                          ))}
+                          {dayDecisions.map((dn) => {
+                            const isDecFocused = focusedDecisionId === dn.id;
+                            return (
+                              <button
+                                key={dn.id}
+                                type="button"
+                                className="cp6-chip"
+                                data-tone={dn.kind === 'plan_b' ? 'warn' : 'good'}
+                                title={dn.whyChosen}
+                                onClick={() => {
+                                  setExpandedDay(d.day);
+                                  setFocusedDecisionId((prev) => (prev === dn.id ? null : dn.id));
+                                }}
+                                style={{
+                                  border: isDecFocused ? '1.5px solid #17402C' : 0,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {dn.badge} · {dn.impactLabel}
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
 
                       {isOpen && (
                         <div className="cp6-tl-body" style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 6 }}>
+                          {/* Fiches détaillées des moments/décisions Compas (affichées directement dans le drawer, zéro tooltip sur carte) */}
+                          {dayDecisions.map((dn) => {
+                            const isDecFocused = focusedDecisionId === dn.id;
+                            return (
+                              <div
+                                key={`card-${dn.id}`}
+                                id={`cp6-decision-card-${dn.id}`}
+                                style={{
+                                  padding: '10px 12px',
+                                  borderRadius: 14,
+                                  background: isDecFocused
+                                    ? 'rgba(23, 64, 44, 0.08)'
+                                    : 'rgba(23, 64, 44, 0.04)',
+                                  border: isDecFocused
+                                    ? '1.5px solid rgba(23, 64, 44, 0.36)'
+                                    : '1px solid rgba(23, 64, 44, 0.1)',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: 6,
+                                  transition: 'background 200ms ease, border-color 200ms ease',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                                  <strong style={{ fontSize: 12.5, color: '#172920' }}>{dn.title}</strong>
+                                  <span style={{ fontSize: 11, fontWeight: 700, color: '#226148', whiteSpace: 'nowrap' }}>
+                                    {dn.impactLabel}
+                                  </span>
+                                </div>
+                                <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.4, color: '#394D43' }}>
+                                  {dn.whyChosen}
+                                </p>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => applyDecisionAlternative(dn)}
+                                    style={{
+                                      flex: '1 1 auto',
+                                      border: 0,
+                                      borderRadius: 10,
+                                      padding: '7px 10px',
+                                      background: '#17402C',
+                                      color: '#ffffff',
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                      textAlign: 'left',
+                                    }}
+                                  >
+                                    ↪ {dn.alternative.label}
+                                  </button>
+                                  {dn.externalUrl && (
+                                    <a
+                                      href={dn.externalUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      style={{
+                                        padding: '7px 10px',
+                                        borderRadius: 10,
+                                        background: 'rgba(23, 64, 44, 0.1)',
+                                        color: '#17402C',
+                                        fontSize: 11,
+                                        fontWeight: 700,
+                                        textDecoration: 'none',
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                    >
+                                      Ouvrir ↗
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
                           {/* Programme & métriques couplées de la journée */}
                           <div style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--cp6-ink)' }}>
                             {d.notes || `Découverte et traversée vers ${d.title}.`}

@@ -446,8 +446,8 @@ export class CompasCameraDirector {
     }
     this.stopOrbit(map);
     const h = map.getContainer().clientHeight || 600;
-    // Prend en compte la hauteur du tooltip Liquid Glass en haut + le drawer en bas !
-    const padding = computeDrawerCameraPadding(h, detent, true, sheetHeightRatio);
+    // Sans tooltip flottant sur la carte, on centre la caméra directement dans la fenêtre visible
+    const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
     const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
     const baseZoom = detent === 'full' ? 13.0 : 14.0;
     const zoom = Math.max(10.5, Math.min(16.6, baseZoom + tierMeta.zoomDelta * 0.85));
