@@ -134,10 +134,32 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
     if (ok) setOfflineSaved(true);
   }
 
+  const shortVariantLabel = (role: RouteVariantRole, fallback: string) => {
+    if (role === 'balanced_recommended') return 'Équilibré';
+    if (role === 'gentler_comfort') return 'Doux';
+    if (role === 'safer_sheltered') return 'Abrité';
+    return fallback.split(' ')[0];
+  };
+
   return (
-    <section className="cp6-card" aria-label="Analyse Compas Brain">
-      <div className="cp6-card-head">
-        <span className="cp6-chip" data-tone={brain.abstained ? 'warn' : brain.invariantsAllPassed ? 'good' : 'neutral'}>
+    <section
+      aria-label="Analyse Compas Brain"
+      style={{
+        borderRadius: 18,
+        background: 'rgba(255, 255, 255, 0.92)',
+        border: '1px solid rgba(23, 64, 44, 0.09)',
+        padding: '12px 13px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 11,
+      }}
+    >
+      {/* Ligne 1 : Statut certification + Pack hors-ligne */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span
+          className="cp6-chip"
+          data-tone={brain.abstained ? 'warn' : brain.invariantsAllPassed ? 'good' : 'neutral'}
+        >
           {brain.abstained ? (
             <ShieldAlert size={12} aria-hidden="true" />
           ) : (
@@ -151,41 +173,98 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
         </span>
         <button
           type="button"
-          className="cp6-deduced-chip"
           onClick={handleSaveOfflinePack}
           aria-label="Enregistrer le pack terrain hors-ligne"
+          style={{
+            border: '1px solid rgba(23, 64, 44, 0.14)',
+            background: offlineSaved ? 'rgba(34, 97, 72, 0.12)' : 'transparent',
+            color: '#17402C',
+            borderRadius: 9999,
+            padding: '4px 10px',
+            fontSize: 11.5,
+            fontWeight: 700,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            cursor: 'pointer',
+          }}
         >
           <CloudOff size={12} aria-hidden="true" />
-          <span>{offlineSaved ? 'Pack hors-ligne prêt' : 'Pack hors-ligne'}</span>
+          <span>{offlineSaved ? 'Pack prêt ✓' : 'Pack hors-ligne'}</span>
         </button>
       </div>
 
       {brain.abstentionReason && (
-        <p className="cp6-note" role="alert">
+        <p className="cp6-note" role="alert" style={{ margin: 0 }}>
           {brain.abstentionReason}
         </p>
       )}
 
+      {/* Ligne 2 : 3 variantes en grille 3 colonnes égales ultra-propres */}
       {brain.variants.length > 1 && (
-        <div className="cp6-deduced-grid" role="group" aria-label="Variantes comparables">
+        <div
+          role="group"
+          aria-label="Variantes comparables"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: `repeat(${Math.min(3, brain.variants.length)}, minmax(0, 1fr))`,
+            gap: 6,
+          }}
+        >
           {brain.variants.map((v) => {
             const active = selectedRole === v.role;
             return (
               <button
                 key={v.role}
                 type="button"
-                className="cp6-deduced-chip"
-                style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 3, textAlign: 'left' }}
                 aria-pressed={active}
                 onClick={() => handleSelectVariant(v.role)}
+                style={{
+                  border: active ? '1.5px solid #17402C' : '1px solid rgba(23, 64, 44, 0.1)',
+                  borderRadius: 14,
+                  padding: '9px 8px',
+                  background: active ? '#17402C' : 'rgba(23, 64, 44, 0.035)',
+                  color: active ? '#ffffff' : '#172920',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                  gap: 3,
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  transition: 'all 160ms ease',
+                }}
               >
-                <span className="cp6-deduced-chip-k">
-                  {active ? <Check size={11} aria-hidden="true" /> : <Sparkles size={11} aria-hidden="true" />}{' '}
-                  {v.label}
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    opacity: active ? 0.95 : 0.78,
+                  }}
+                >
+                  {active ? <Check size={11} aria-hidden="true" /> : <Sparkles size={11} aria-hidden="true" />}
+                  {shortVariantLabel(v.role, v.label)}
                 </span>
-                <strong>
-                  {v.totalKm} km · D+{v.totalDplusM} m · {v.estimatedBudgetEur} €
+                <strong
+                  style={{
+                    fontSize: 13,
+                    fontVariantNumeric: 'tabular-nums',
+                    lineHeight: 1.15,
+                  }}
+                >
+                  {Math.round(v.totalKm)} km
                 </strong>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    opacity: active ? 0.82 : 0.65,
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {Math.round(v.estimatedBudgetEur)} €
+                </span>
               </button>
             );
           })}
@@ -193,12 +272,12 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
       )}
 
       {feedbackSaved && (
-        <p style={{ fontSize: 12, color: 'var(--cp6-brand)', margin: 0 }}>
-          Préférence enregistrée pour calibrer tes prochains itinéraires.
+        <p style={{ fontSize: 11.5, color: 'var(--cp6-brand)', margin: 0 }}>
+          Préférence enregistrée pour tes prochains voyages.
         </p>
       )}
 
-      {/* Barre Copilot Replan en 1 phrase */}
+      {/* Ligne 3 : Barre Copilot Replan en 1 phrase */}
       {onPlanChange && (
         <form onSubmit={handleCopilotReplan} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <input
@@ -206,14 +285,14 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
             className="cp6-inline-input"
             value={replanInput}
             onChange={(e) => setReplanInput(e.target.value)}
-            placeholder="Ajuster en 1 phrase (ex. J3 plus cool, baisse de 150 €)…"
+            placeholder="Adapter en 1 phrase (ex. J3 plus cool)…"
             aria-label="Ajuster l’itinéraire avec le copilote"
           />
           <button
             type="submit"
             className="cp6-btn-primary"
             disabled={replanBusy || !replanInput.trim()}
-            style={{ minHeight: 36, padding: '0 12px' }}
+            style={{ minHeight: 36, width: 38, padding: 0, borderRadius: 12, flexShrink: 0 }}
             aria-label="Appliquer l’ajustement copilote"
           >
             <Send size={13} aria-hidden="true" />
@@ -227,52 +306,71 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
         </p>
       )}
 
-      {/* Pépites vérifiées sur vrais POIs & pièges locaux */}
+      {/* Pépites & pièges éventuels */}
       {briefing.curatedGems && briefing.curatedGems.length > 0 && (
-        <div className="cp6-highlight-pills">
-          {briefing.curatedGems.map((g, i) => (
-            <span key={i} className="cp6-chip" data-tone="good">
-              <Compass size={11} aria-hidden="true" />
-              J{g.day} · {g.name} — {g.why}
-            </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {briefing.curatedGems.slice(0, 3).map((g, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#172920' }}>
+              <Compass size={12} color="#226148" aria-hidden="true" />
+              <span>
+                <strong>J{g.day} · {g.name}</strong> — {g.why}
+              </span>
+            </div>
           ))}
         </div>
       )}
 
       {briefing.localTraps && briefing.localTraps.length > 0 && (
-        <div className="cp6-highlight-pills">
-          {briefing.localTraps.map((t, i) => (
-            <span key={i} className="cp6-chip" data-tone="warn">
-              {t}
-            </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {briefing.localTraps.slice(0, 2).map((t, i) => (
+            <div key={i} style={{ fontSize: 12, color: 'var(--cp6-warn)' }}>
+              • {t}
+            </div>
           ))}
         </div>
       )}
 
-      {briefing.gearTip && (
-        <p style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--cp6-ink2)', margin: 0 }}>
-          {briefing.gearTip}
-        </p>
-      )}
-
+      {/* Accordéon sobre Plans B terrain */}
       {brain.dayStates.length > 0 && (
-        <div>
+        <div style={{ borderTop: '1px solid rgba(23, 64, 44, 0.07)', paddingTop: 8 }}>
           <button
             type="button"
-            className="cp6-deduced-chip"
             onClick={() => setShowPlansB((prev) => !prev)}
             aria-expanded={showPlansB}
+            style={{
+              width: '100%',
+              border: 0,
+              background: 'transparent',
+              padding: '2px 0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontSize: 12,
+              fontWeight: 700,
+              color: '#17402C',
+              cursor: 'pointer',
+            }}
           >
-            <span>
-              {showPlansB ? 'Masquer les Plans B' : `Plans B terrain (${brain.dayStates.length} j)`}
+            <span>Plans B terrain ({brain.dayStates.length} j)</span>
+            <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.65 }}>
+              {showPlansB ? 'Masquer' : 'Voir'}
             </span>
           </button>
           {showPlansB && (
-            <div className="cp6-highlight-pills">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 8 }}>
               {brain.dayStates.map((d) => (
-                <span key={d.dayIndex} className="cp6-chip" data-tone={d.planB.source === 'verified_anchor' ? 'good' : 'warn'}>
-                  J{d.dayIndex} : {d.planB.label} ({d.planB.distanceKm} km · ~{d.planB.durationMin} min)
-                </span>
+                <div
+                  key={d.dayIndex}
+                  style={{
+                    fontSize: 11.5,
+                    color: '#394D43',
+                    padding: '6px 8px',
+                    borderRadius: 10,
+                    background: 'rgba(23, 64, 44, 0.04)',
+                  }}
+                >
+                  <strong>J{d.dayIndex}</strong> · {d.planB.label} ({d.planB.distanceKm} km · ~{d.planB.durationMin} min)
+                </div>
               ))}
             </div>
           )}
