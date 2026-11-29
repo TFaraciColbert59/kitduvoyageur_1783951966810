@@ -175,6 +175,7 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
                 key={v.role}
                 type="button"
                 className="cp6-deduced-chip"
+                style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 3, textAlign: 'left' }}
                 aria-pressed={active}
                 onClick={() => handleSelectVariant(v.role)}
               >
@@ -192,7 +193,7 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
       )}
 
       {feedbackSaved && (
-        <p className="cp6-note">
+        <p style={{ fontSize: 12, color: 'var(--cp6-brand)', margin: 0 }}>
           Préférence enregistrée pour calibrer tes prochains itinéraires.
         </p>
       )}
@@ -221,7 +222,7 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
       )}
 
       {replanMessage && (
-        <p className="cp6-note">
+        <p style={{ fontSize: 12, color: 'var(--cp6-brand)', margin: 0, display: 'flex', alignItems: 'center', gap: 5 }}>
           <Sparkles size={11} aria-hidden="true" /> {replanMessage}
         </p>
       )}
@@ -249,7 +250,9 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
       )}
 
       {briefing.gearTip && (
-        <p className="cp6-note">{briefing.gearTip}</p>
+        <p style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--cp6-ink2)', margin: 0 }}>
+          {briefing.gearTip}
+        </p>
       )}
 
       {brain.dayStates.length > 0 && (

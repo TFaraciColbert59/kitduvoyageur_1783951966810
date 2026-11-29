@@ -266,10 +266,24 @@ export function resolveIntentWithDeductions(input: {
     activity = actFromAction;
   } else if (fusion.favoriteActivities[0]) {
     activity = fusion.favoriteActivities[0];
+    const ACT_FR: Record<string, string> = {
+      hiking: 'Randonnée',
+      trekking: 'Trek itinérant',
+      bivouac: 'Bivouac',
+      cycling: 'Vélo',
+      citytrip: 'City-trip',
+      cultural: 'Culture & découverte',
+      roadtrip: 'Road-trip',
+      vanlife: 'Vanlife',
+      trail: 'Trail',
+      ski: 'Ski',
+      beach: 'Plage & nature',
+      mixed: 'Voyage découverte',
+    };
     deductions.push({
       key: 'activity',
       label: 'Activité',
-      value: activity,
+      value: ACT_FR[activity] ?? activity,
       reason: 'Déduite de tes activités habituelles LKDV',
     });
   } else {

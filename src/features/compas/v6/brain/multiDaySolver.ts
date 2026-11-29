@@ -276,7 +276,15 @@ function simulateCoupledSchedule(params: {
         ? Math.min(weather.sunsetMin - contract.sunsetSafetyMarginMin, weather.stormAfterHour * 60 - 30)
         : weather.sunsetMin - contract.sunsetSafetyMarginMin;
 
-    const availableWindowMin = Math.max(0, latestFinishMin - approachStartMin);
+    const rawWindowMin = Math.max(0, latestFinishMin - approachStartMin);
+    // Différencie réellement la fenêtre cible par variante (Doux = 76 %, Abrité = 88 %, Équilibré = 100 %)
+    const variantWindowCap =
+      role === 'gentler_comfort'
+        ? Math.round(rawWindowMin * 0.76)
+        : role === 'safer_sheltered'
+          ? Math.round(rawWindowMin * 0.88)
+          : rawWindowMin;
+    const availableWindowMin = rawWindowMin;
     if (availableWindowMin < 45) {
       allVetoes.add('impossible_door_to_door_window');
       tradeoffs.push(
@@ -394,12 +402,12 @@ function simulateCoupledSchedule(params: {
       windKmh: weather.maxWindKmh,
     });
 
-    if (availableWindowMin >= 45 && estDurationMin > availableWindowMin) {
-      const shrink = Math.max(0.45, (availableWindowMin * 0.92) / estDurationMin);
+    if (availableWindowMin >= 45 && estDurationMin > variantWindowCap) {
+      const shrink = Math.max(0.45, (variantWindowCap * 0.92) / estDurationMin);
       distKm = Number(Math.max(2, distKm * shrink).toFixed(1));
       dplusM = Math.round(dplusM * shrink);
       dminusM = Math.round(dminusM * shrink);
-      estDurationMin = Math.round(availableWindowMin * 0.92);
+      estDurationMin = Math.round(variantWindowCap * 0.92);
     }
 
     const arrivalTimeMin = approachStartMin + estDurationMin;
