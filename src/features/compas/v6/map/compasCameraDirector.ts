@@ -1,7 +1,61 @@
 import { LngLatBounds, type Map as MapLibreMap, type PaddingOptions } from 'maplibre-gl';
-import { easeCinematicOut } from '@/features/explorer-v2/map/camera';
 
 export type CompasSheetDetent = 'closed' | 'peek' | 'half' | 'full';
+
+/** 3 niveaux de dézoom cinématiques réglables au scroll : Très rapproché, Rapproché, Éloigné (Vue globale). */
+export type CompasZoomTier = 'very_close' | 'close' | 'far';
+
+export const COMPAS_ZOOM_TIER_ORDER: readonly CompasZoomTier[] = ['very_close', 'close', 'far'] as const;
+
+export const COMPAS_ZOOM_TIER_META: Record<
+  CompasZoomTier,
+  {
+    readonly label: string;
+    readonly badge: string;
+    readonly zoomDelta: number;
+    readonly pitchBias: number;
+    readonly durationMs: number;
+  }
+> = {
+  very_close: {
+    label: 'Très rapproché',
+    badge: 'Zoom · Très rapproché',
+    zoomDelta: 1.55,
+    pitchBias: 9,
+    durationMs: 1120,
+  },
+  close: {
+    label: 'Rapproché',
+    badge: 'Zoom · Rapproché',
+    zoomDelta: 0,
+    pitchBias: 0,
+    durationMs: 1060,
+  },
+  far: {
+    label: 'Vue globale',
+    badge: 'Zoom · Vue globale',
+    zoomDelta: -2.4,
+    pitchBias: -14,
+    durationMs: 1240,
+  },
+};
+
+/**
+ * Courbe physique réaliste (inertie douce au démarrage + atterrissage amorti type gimbal / drone cinéma).
+ * Garantit f(0) = 0, f(1) = 1 et dérivée nulle aux bornes (aucun à-coup mécanique).
+ */
+export function easeRealisticGimbal(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  // S-curve asymétrique : accélération progressive (0..0.28) puis longue décélération douce (0.28..1)
+  if (x < 0.28) {
+    const u = x / 0.28;
+    return 0.22 * u * u * (3 - 2 * u);
+  }
+  const u = (x - 0.28) / 0.72;
+  // Amortissement exponentiel doux normalisé
+  const decel = 1 - Math.pow(1 - u, 3.4);
+  return 0.22 + 0.78 * decel;
+}
 
 export type CompasCameraMoveKind =
   | 'overview_sweep'
@@ -145,16 +199,19 @@ export class CompasCameraDirector {
     });
   }
 
-  /** 1. Vue globale respirante (Synthèse) alignée sur l'axe du voyage. */
+  /** 1. Vue globale respirante (Synthèse ou niveau Éloigné) alignée sur l'axe du voyage. */
   public playOverviewSweep(
     map: MapLibreMap,
     routeCoords: readonly [number, number][],
     detent: CompasSheetDetent,
-    sheetHeightRatio?: number
+    sheetHeightRatio?: number,
+    zoomTier: CompasZoomTier = 'far',
+    customBadge?: string
   ): CameraHudCue {
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
+    const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
 
     if (routeCoords.length >= 2) {
       const bounds = new LngLatBounds();
@@ -165,40 +222,50 @@ export class CompasCameraDirector {
         { lat: first[1], lon: first[0] },
         { lat: last[1], lon: last[0] }
       );
-      // Légère inclinaison cinématique (-18°..18°) pour garder le Nord lisible
-      const subtleBearing = Math.max(-22, Math.min(22, axisBearing * 0.16));
+      // Légère inclinaison cinématique (-20°..20°) pour garder le Nord lisible
+      const subtleBearing = Math.max(-20, Math.min(20, axisBearing * 0.16));
+      const baseMaxZoom = zoomTier === 'very_close' ? 14.0 : zoomTier === 'close' ? 12.8 : 11.4;
+      const basePitch = detent === 'full' ? 30 : zoomTier === 'far' ? 34 : 46;
 
       map.fitBounds(bounds, {
         padding,
-        maxZoom: 12.6,
-        pitch: detent === 'full' ? 32 : 46,
+        maxZoom: baseMaxZoom,
+        pitch: Math.max(18, Math.min(62, basePitch)),
         bearing: subtleBearing,
-        duration: this.prefersReducedMotion ? 0 : 920,
-        easing: easeCinematicOut,
+        duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
+        easing: easeRealisticGimbal,
         essential: true,
       });
     }
     return {
       kind: 'overview_sweep',
-      badge: 'Vue globale',
+      badge: customBadge ?? (zoomTier === 'far' ? 'Vue globale' : tierMeta.badge),
       title: 'Itinéraire complet',
     };
   }
 
-  /** 2. Focus cinématique sur une étape J1..Jn, orienté vers l'étape suivante + micro-orbite. */
+  /** 2. Focus cinématique sur une étape J1..Jn, orienté vers l'étape suivante + micro-orbite réaliste. */
   public playStageFocus(
     map: MapLibreMap,
     stage: CameraCoord & { day: number; title: string },
     nextStage: CameraCoord | null,
     detent: CompasSheetDetent,
-    sheetHeightRatio?: number
+    sheetHeightRatio?: number,
+    zoomTier: CompasZoomTier = 'close',
+    routeCoords?: readonly [number, number][]
   ): CameraHudCue {
+    if (zoomTier === 'far' && routeCoords && routeCoords.length >= 2) {
+      return this.playOverviewSweep(map, routeCoords, detent, sheetHeightRatio, 'far', `Vue globale · J${stage.day}`);
+    }
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
+    const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
     const bearing = nextStage ? computeDirectionalBearing(stage, nextStage) * 0.35 : -12;
-    const zoom = detent === 'full' ? 12.2 : 13.1;
-    const pitch = detent === 'full' ? 44 : 56;
+    const baseZoom = detent === 'full' ? 12.1 : 13.0;
+    const zoom = Math.max(9.5, Math.min(16.2, baseZoom + tierMeta.zoomDelta));
+    const basePitch = detent === 'full' ? 44 : 54;
+    const pitch = Math.max(24, Math.min(66, basePitch + tierMeta.pitchBias));
 
     map.flyTo({
       center: [stage.lon, stage.lat],
@@ -206,17 +273,26 @@ export class CompasCameraDirector {
       pitch,
       bearing,
       padding,
-      curve: 1.35,
-      duration: this.prefersReducedMotion ? 0 : 880,
-      easing: easeCinematicOut,
+      curve: zoomTier === 'very_close' ? 1.52 : 1.4,
+      duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
+      easing: easeRealisticGimbal,
       essential: true,
     });
 
-    this.startGentleOrbit(map, [stage.lon, stage.lat], bearing, pitch, zoom, padding, 8, 12_000);
+    this.startGentleOrbit(
+      map,
+      [stage.lon, stage.lat],
+      bearing,
+      pitch,
+      zoom,
+      padding,
+      zoomTier === 'very_close' ? 6 : 8,
+      13_000
+    );
 
     return {
       kind: 'stage_focus',
-      badge: `Focus J${stage.day}`,
+      badge: `Focus J${stage.day} · ${tierMeta.label}`,
       title: stage.title,
     };
   }
@@ -227,14 +303,22 @@ export class CompasCameraDirector {
     from: CameraCoord,
     to: CameraCoord & { day: number; title: string },
     detent: CompasSheetDetent,
-    sheetHeightRatio?: number
+    sheetHeightRatio?: number,
+    zoomTier: CompasZoomTier = 'close',
+    routeCoords?: readonly [number, number][]
   ): CameraHudCue {
+    if (zoomTier === 'far' && routeCoords && routeCoords.length >= 2) {
+      return this.playOverviewSweep(map, routeCoords, detent, sheetHeightRatio, 'far', `Vue globale · J${to.day}`);
+    }
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
+    const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
     const bearing = computeDirectionalBearing(from, to) * 0.45;
-    const zoom = detent === 'full' ? 12.1 : 12.9;
-    const pitch = detent === 'full' ? 46 : 58;
+    const baseZoom = detent === 'full' ? 12.0 : 12.8;
+    const zoom = Math.max(9.5, Math.min(16.0, baseZoom + tierMeta.zoomDelta));
+    const basePitch = detent === 'full' ? 46 : 56;
+    const pitch = Math.max(24, Math.min(66, basePitch + tierMeta.pitchBias));
 
     map.flyTo({
       center: [to.lon, to.lat],
@@ -242,17 +326,17 @@ export class CompasCameraDirector {
       pitch,
       bearing,
       padding,
-      curve: 1.25,
-      duration: this.prefersReducedMotion ? 0 : 940,
-      easing: easeCinematicOut,
+      curve: 1.38,
+      duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs + 80,
+      easing: easeRealisticGimbal,
       essential: true,
     });
 
-    this.startGentleOrbit(map, [to.lon, to.lat], bearing, pitch, zoom, padding, 7, 11_000);
+    this.startGentleOrbit(map, [to.lon, to.lat], bearing, pitch, zoom, padding, 7, 12_000);
 
     return {
       kind: 'corridor_glide',
-      badge: `Cap J${to.day}`,
+      badge: `Cap J${to.day} · ${tierMeta.label}`,
       title: to.title,
       subtitle: 'Transition sur le tracé',
     };
@@ -263,14 +347,22 @@ export class CompasCameraDirector {
     map: MapLibreMap,
     moment: CameraCoord & { badge: string; title: string; impactLabel: string },
     detent: CompasSheetDetent,
-    sheetHeightRatio?: number
+    sheetHeightRatio?: number,
+    zoomTier: CompasZoomTier = 'close',
+    routeCoords?: readonly [number, number][]
   ): CameraHudCue {
+    if (zoomTier === 'far' && routeCoords && routeCoords.length >= 2) {
+      return this.playOverviewSweep(map, routeCoords, detent, sheetHeightRatio, 'far', `Vue globale · ${moment.badge}`);
+    }
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
     // Prend en compte la hauteur du tooltip Liquid Glass en haut + le drawer en bas !
     const padding = computeDrawerCameraPadding(h, detent, true, sheetHeightRatio);
-    const zoom = detent === 'full' ? 13.0 : 14.1;
-    const pitch = detent === 'full' ? 48 : 62;
+    const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
+    const baseZoom = detent === 'full' ? 13.0 : 14.0;
+    const zoom = Math.max(10.5, Math.min(16.6, baseZoom + tierMeta.zoomDelta * 0.85));
+    const basePitch = detent === 'full' ? 48 : 60;
+    const pitch = Math.max(28, Math.min(68, basePitch + tierMeta.pitchBias * 0.7));
     const bearing = 18;
 
     map.flyTo({
@@ -279,17 +371,17 @@ export class CompasCameraDirector {
       pitch,
       bearing,
       padding,
-      curve: 1.42,
-      duration: this.prefersReducedMotion ? 0 : 860,
-      easing: easeCinematicOut,
+      curve: 1.48,
+      duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
+      easing: easeRealisticGimbal,
       essential: true,
     });
 
-    this.startGentleOrbit(map, [moment.lon, moment.lat], bearing, pitch, zoom, padding, 13, 10_000);
+    this.startGentleOrbit(map, [moment.lon, moment.lat], bearing, pitch, zoom, padding, 11, 11_000);
 
     return {
       kind: 'moment_dive',
-      badge: moment.badge,
+      badge: `${moment.badge} · ${tierMeta.label}`,
       title: moment.title,
       subtitle: moment.impactLabel,
     };
@@ -300,13 +392,20 @@ export class CompasCameraDirector {
     map: MapLibreMap,
     hub: CameraCoord & { title: string },
     detent: CompasSheetDetent,
-    sheetHeightRatio?: number
+    sheetHeightRatio?: number,
+    zoomTier: CompasZoomTier = 'close',
+    routeCoords?: readonly [number, number][]
   ): CameraHudCue {
+    if (zoomTier === 'far' && routeCoords && routeCoords.length >= 2) {
+      return this.playOverviewSweep(map, routeCoords, detent, sheetHeightRatio, 'far', 'Vue globale');
+    }
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
-    const zoom = detent === 'full' ? 11.4 : 12.2;
-    const pitch = 46;
+    const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
+    const baseZoom = detent === 'full' ? 11.4 : 12.2;
+    const zoom = Math.max(9.2, Math.min(15.6, baseZoom + tierMeta.zoomDelta));
+    const pitch = Math.max(24, Math.min(64, 46 + tierMeta.pitchBias));
     const bearing = -14;
 
     map.flyTo({
@@ -315,9 +414,9 @@ export class CompasCameraDirector {
       pitch,
       bearing,
       padding,
-      curve: 1.3,
-      duration: this.prefersReducedMotion ? 0 : 820,
-      easing: easeCinematicOut,
+      curve: 1.4,
+      duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
+      easing: easeRealisticGimbal,
       essential: true,
     });
 
@@ -325,7 +424,7 @@ export class CompasCameraDirector {
 
     return {
       kind: 'hub_orbit',
-      badge: 'Vue étape',
+      badge: `Vue étape · ${tierMeta.label}`,
       title: hub.title,
     };
   }
@@ -335,28 +434,30 @@ export class CompasCameraDirector {
     map: MapLibreMap,
     routeCoords: readonly [number, number][],
     detent: CompasSheetDetent,
-    sheetHeightRatio?: number
+    sheetHeightRatio?: number,
+    zoomTier: CompasZoomTier = 'far'
   ): CameraHudCue {
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
+    const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
 
     if (routeCoords.length >= 2) {
       const bounds = new LngLatBounds();
       for (const c of routeCoords) bounds.extend(c);
       map.fitBounds(bounds, {
         padding,
-        maxZoom: 12.0,
-        pitch: 20,
+        maxZoom: zoomTier === 'very_close' ? 13.8 : zoomTier === 'close' ? 12.4 : 11.2,
+        pitch: zoomTier === 'very_close' ? 32 : 20,
         bearing: 0,
-        duration: this.prefersReducedMotion ? 0 : 840,
-        easing: easeCinematicOut,
+        duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
+        easing: easeRealisticGimbal,
         essential: true,
       });
     }
     return {
       kind: 'tactical_topdown',
-      badge: 'Vue tactique',
+      badge: `Vue tactique · ${tierMeta.label}`,
       title: 'Relief & Plans B',
     };
   }

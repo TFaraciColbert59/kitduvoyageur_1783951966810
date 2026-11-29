@@ -15,9 +15,12 @@ import {
 } from '@/components/map/engine/createMapStyle';
 import { applyExplorerSilkyPhysics } from '@/features/explorer-v2/map/camera';
 import {
+  COMPAS_ZOOM_TIER_META,
+  COMPAS_ZOOM_TIER_ORDER,
   CompasCameraDirector,
   type CameraHudCue,
   type CompasSheetDetent,
+  type CompasZoomTier,
 } from '../map/compasCameraDirector';
 import {
   asCartoMap,
@@ -179,7 +182,11 @@ export function CompasMapView({
   const [ready, setReady] = useState(false);
   const [baseStyle, setBaseStyle] = useState<BaseStyleMode>('relief');
   const [show3D, setShow3D] = useState(true);
+  const [zoomTier, setZoomTier] = useState<CompasZoomTier>('close');
   const [cameraCue, setCameraCue] = useState<CameraHudCue | null>(null);
+  const wheelAccumRef = useRef(0);
+  const wheelCooldownUntilRef = useRef(0);
+  const pinchStartDistRef = useRef<number | null>(null);
   const [screenPins, setScreenPins] = useState<
     Array<{ day: number; label: string; title: string; x: number; y: number; days: number[] }>
   >([]);
@@ -746,7 +753,7 @@ export function CompasMapView({
         ctrl.setSelectedId(decId);
         ctrl.triggerSelectionJuice(decId);
       }
-      cue = director.playMomentDive(map, activeDecisionNode, sheetDetent, sheetHeightRatio);
+      cue = director.playMomentDive(map, activeDecisionNode, sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
     } else if (activeDay != null) {
       if (ctrl) {
         const selId = `compas-day-${activeDay}`;
@@ -760,28 +767,119 @@ export function CompasMapView({
       const nextStage = targetIdx >= 0 && targetIdx + 1 < coords.length ? coords[targetIdx + 1] : null;
 
       if (target && prevStage) {
-        cue = director.playCorridorGlide(map, prevStage, target, sheetDetent, sheetHeightRatio);
+        cue = director.playCorridorGlide(map, prevStage, target, sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
       } else if (target) {
-        cue = director.playStageFocus(map, target, nextStage, sheetDetent, sheetHeightRatio);
+        cue = director.playStageFocus(map, target, nextStage, sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
       }
     } else if (activeTab === 'securite' && routeLineCoords.length >= 2) {
       ctrl?.setSelectedId(null);
-      cue = director.playTacticalTopdown(map, routeLineCoords, sheetDetent, sheetHeightRatio);
+      cue = director.playTacticalTopdown(map, routeLineCoords, sheetDetent, sheetHeightRatio, zoomTier);
     } else if ((activeTab === 'budget' || activeTab === 'logistique') && coords.length > 0) {
       ctrl?.setSelectedId(`compas-day-${coords[0].day}`);
-      cue = director.playHubOrbit(map, coords[0], sheetDetent, sheetHeightRatio);
+      cue = director.playHubOrbit(map, coords[0], sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
     } else if (routeLineCoords.length >= 2) {
       ctrl?.setSelectedId(null);
-      cue = director.playOverviewSweep(map, routeLineCoords, sheetDetent, sheetHeightRatio);
+      if (zoomTier === 'very_close' && coords.length > 0) {
+        cue = director.playStageFocus(
+          map,
+          coords[0],
+          coords.length > 1 ? coords[1] : null,
+          sheetDetent,
+          sheetHeightRatio,
+          'very_close',
+          routeLineCoords
+        );
+      } else {
+        cue = director.playOverviewSweep(map, routeLineCoords, sheetDetent, sheetHeightRatio, zoomTier);
+      }
     } else if (coords.length === 1) {
-      cue = director.playStageFocus(map, coords[0], null, sheetDetent, sheetHeightRatio);
+      cue = director.playStageFocus(map, coords[0], null, sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
     }
 
     prevActiveDayRef.current = activeDay;
     if (cue) {
       setCameraCue(cue);
     }
-  }, [ready, activeDay, activeDecisionNode, activeTab, expanded, sheetDetent, sheetHeightRatio, routeSig, coords, routeLineCoords]);
+  }, [ready, activeDay, activeDecisionNode, activeTab, expanded, sheetDetent, sheetHeightRatio, zoomTier, routeSig, coords, routeLineCoords]);
+
+  // ── 5a. Contrôle fluide au scroll & pinch des 3 niveaux de dézoom (Très rapproché / Rapproché / Vue globale) ──
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !ready) return;
+    const freeExplore = expanded && sheetDetent === 'closed';
+    if (freeExplore) return;
+
+    const stepTier = (direction: 1 | -1) => {
+      setZoomTier((curr) => {
+        const idx = COMPAS_ZOOM_TIER_ORDER.indexOf(curr);
+        const nextIdx = Math.max(0, Math.min(COMPAS_ZOOM_TIER_ORDER.length - 1, idx + direction));
+        return COMPAS_ZOOM_TIER_ORDER[nextIdx];
+      });
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      // Laisse passer si l'utilisateur scrolle à l'intérieur d'une bulle explicative
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[role="dialog"]')) return;
+      e.preventDefault();
+
+      const now = performance.now();
+      if (now < wheelCooldownUntilRef.current) return;
+
+      // Normalise deltaY (molette crantée ou trackpad continu)
+      const delta = e.deltaMode === 1 ? e.deltaY * 28 : e.deltaY;
+      wheelAccumRef.current += delta;
+
+      if (Math.abs(wheelAccumRef.current) >= 56) {
+        // Scroll bas (> 0) = dézoomer (very_close -> close -> far), Scroll haut (< 0) = rapprocher
+        const dir: 1 | -1 = wheelAccumRef.current > 0 ? 1 : -1;
+        wheelAccumRef.current = 0;
+        wheelCooldownUntilRef.current = now + 360;
+        stepTier(dir);
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchStartDistRef.current = Math.hypot(dx, dy);
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || pinchStartDistRef.current == null) return;
+      const now = performance.now();
+      if (now < wheelCooldownUntilRef.current) return;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const diff = dist - pinchStartDistRef.current;
+      if (Math.abs(diff) >= 34) {
+        // Pinch-in (diff < 0) = dézoomer (+1), Pinch-out (diff > 0) = rapprocher (-1)
+        const dir: 1 | -1 = diff < 0 ? 1 : -1;
+        pinchStartDistRef.current = dist;
+        wheelCooldownUntilRef.current = now + 380;
+        stepTier(dir);
+      }
+    };
+
+    const onTouchEnd = () => {
+      pinchStartDistRef.current = null;
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: true });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+    };
+  }, [ready, expanded, sheetDetent]);
 
   // Auto-fade discret de la pilule HUD cinématique après 2.4 s
   useEffect(() => {
@@ -1269,6 +1367,69 @@ export function CompasMapView({
               </a>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Sélecteur cinématique 3 niveaux de dézoom (réglable au scroll ou au clic) */}
+      {!(expanded && sheetDetent === 'closed') && (
+        <div
+          role="group"
+          aria-label="Niveaux de dézoom caméra"
+          className="cp6-glass-capsule"
+          style={{
+            position: 'absolute',
+            right: 12,
+            top: 112,
+            zIndex: 14,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 4,
+            padding: '6px 5px',
+            borderRadius: 9999,
+          }}
+        >
+          {COMPAS_ZOOM_TIER_ORDER.map((tier) => {
+            const active = zoomTier === tier;
+            const meta = COMPAS_ZOOM_TIER_META[tier];
+            return (
+              <button
+                key={tier}
+                type="button"
+                onClick={() => setZoomTier(tier)}
+                aria-label={meta.label}
+                aria-pressed={active}
+                title={`${meta.label} (ou scroller sur la carte)`}
+                style={{
+                  border: 0,
+                  width: 24,
+                  height: 24,
+                  borderRadius: 9999,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  background: active ? '#17402C' : 'transparent',
+                  color: active ? '#ffffff' : '#17402C',
+                  transition: 'background 220ms ease, transform 220ms ease',
+                  transform: active ? 'scale(1.06)' : 'scale(1)',
+                  padding: 0,
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: tier === 'very_close' ? 9 : tier === 'close' ? 7 : 5,
+                    height: tier === 'very_close' ? 9 : tier === 'close' ? 7 : 5,
+                    borderRadius: 9999,
+                    background: active ? '#ffffff' : 'rgba(23, 64, 44, 0.45)',
+                    boxShadow: active ? '0 0 0 2px rgba(255,255,255,0.28)' : 'none',
+                    transition: 'background 200ms ease',
+                  }}
+                />
+              </button>
+            );
+          })}
         </div>
       )}
 
