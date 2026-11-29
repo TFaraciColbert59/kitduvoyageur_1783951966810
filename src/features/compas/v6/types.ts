@@ -1,5 +1,11 @@
 import type { CompasActivity } from '../engine/compasModel';
 import type { InventoryMode, InventoryStatus } from '@/features/materiel/domain/inventory';
+import type {
+  CompasBrainPlanMetadata,
+  GearReadinessSnapshot,
+  PhysiologySnapshot,
+  UserLearningState,
+} from './brain/types';
 
 /** Réglages fixés en dur par l'utilisateur via le drawer Réglages. */
 export interface CompasHardSettings {
@@ -98,6 +104,11 @@ export interface UserFusionContext {
   inventory: FusionUserGearItem[];
   socialListings: SocialGearListing[];
   shopCatalog: FusionShopCandidate[];
+  /** Enrichissement Compas Brain V6 (Explorer v2 + Kit Studio + Carnets + Online Learner). */
+  physiology?: PhysiologySnapshot;
+  gearSummary?: GearReadinessSnapshot;
+  carnetsCount?: number;
+  learningState?: UserLearningState;
 }
 
 export type FusionGearResolutionStatus =
@@ -251,6 +262,8 @@ export interface CompasV6Plan {
     totalKcal: number;
     packWeightKg: number;
   } | null;
+  /** Sortie certifiée Compas Brain V6 (invariants, fatigue couplée, Plans B, copilote). */
+  brain?: CompasBrainPlanMetadata | null;
   generatedAt: string;
 }
 

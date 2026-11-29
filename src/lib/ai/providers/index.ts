@@ -1,6 +1,7 @@
 import type { AIProvider } from './types';
 import { openrouterProvider, modelFor } from './openrouter';
 import { nvidiaExpertProvider, nvidiaProvider, nvidiaModelFor, NIM_EXPERT_MODEL } from './nvidia';
+import { opencodeGoProvider, opencodeGoModelFor } from './opencodeGo';
 import { noopProvider } from './noop';
 
 /**
@@ -29,6 +30,8 @@ import { noopProvider } from './noop';
  */
 export function providerChain(_tier?: 'heavy' | 'fast', opts: { expert?: boolean } = {}): AIProvider[] {
   const disponibles: AIProvider[] = [];
+  // OpenCode Go (modèle ultra-économique muse-spark-1.3-contributor) si OPENCODE_GO_API_KEY est configurée.
+  if (opencodeGoProvider.isAvailable()) disponibles.push(opencodeGoProvider);
   // Savoir d'un grand modèle demandé (`AIRequest.expert`) : Nemotron 3 Ultra d'abord, Lightning en relais.
   if (opts.expert && nvidiaExpertProvider.isAvailable()) disponibles.push(nvidiaExpertProvider);
   if (nvidiaProvider.isAvailable()) disponibles.push(nvidiaProvider);
@@ -44,13 +47,15 @@ export function getProvider(tier?: 'heavy' | 'fast'): AIProvider {
 }
 
 export function modelNameFor(provider: AIProvider, tier: 'heavy' | 'fast'): string {
+  if (provider.name === 'opencode-go') return opencodeGoModelFor(tier);
   if (provider.name === 'openrouter') return modelFor(tier);
   if (provider.name === 'nvidia') return nvidiaModelFor(tier);
   if (provider.name === 'nvidia-expert') return NIM_EXPERT_MODEL;
   return provider.name;
 }
 
-export { openrouterProvider, nvidiaProvider, nvidiaExpertProvider, noopProvider };
+export { opencodeGoProvider, openrouterProvider, nvidiaProvider, nvidiaExpertProvider, noopProvider };
+export { OPENCODE_GO_DEFAULT_MODEL, OPENCODE_GO_FALLBACK_MODEL, opencodeGoModelFor } from './opencodeGo';
 export { MODEL_BY_TIER, modelFor } from './openrouter';
 export { NIM_MODEL_BY_TIER, NIM_EXPERT_MODEL, nvidiaModelFor } from './nvidia';
 export type { AIProvider, AIRequest, AIResponse, AITier } from './types';

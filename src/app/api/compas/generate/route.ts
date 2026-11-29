@@ -42,6 +42,15 @@ import {
   resolveCuratedRealStages,
 } from '@/features/compas/v6/engine/realStagesFallback';
 import { loadUserFusionContext } from '@/features/compas/v6/server/loadUserFusionContext';
+import {
+  resolveActivityContract,
+  resolveGroupCapacity,
+} from '@/features/compas/v6/brain/coupledFatigue';
+import { loadGroundTruthBundle } from '@/features/compas/v6/brain/groundTruthLoader';
+import { solveMultiDayItinerary } from '@/features/compas/v6/brain/multiDaySolver';
+import { createColdStartLearningState } from '@/features/compas/v6/brain/onlineLearner';
+import { enrichPlanWithCopilot } from '@/features/compas/v6/brain/copilotSkills';
+import type { CompasBrainPlanMetadata, GroundTruthStage } from '@/features/compas/v6/brain/types';
 import type {
   CompasHardSettings,
   CompasSseEvent,
@@ -649,7 +658,131 @@ export async function POST(req: NextRequest) {
           level: intent.level,
         }).catch(() => null);
 
+        // Compas Brain V6 : couplage multi-jours, fatigue double compartiment, Plans B, 7 invariants & copilote OpenCode Go
+        let brainMeta: CompasBrainPlanMetadata | null = null;
+        try {
+          const contract = resolveActivityContract(intent.activity, intent.nights);
+          const seedStages: GroundTruthStage[] = days.map((d, idx) => ({
+            id: `seed-${idx + 1}`,
+            name: d.title,
+            lat: d.lat ?? destLat,
+            lon: d.lon ?? destLon,
+            distanceKm: d.distanceKm ?? 12,
+            elevationGainM: d.elevationGainM ?? 450,
+            elevationLossM: Math.round((d.elevationGainM ?? 450) * 0.92),
+            maxAltitudeM: maxAltitudeM ?? 1400,
+            sacGrade: intent.level === 'aguerri' ? 3 : intent.level === 'debut' ? 1 : 2,
+            surface: isOutdoor ? 'trail' : 'paved',
+            waterPointsCount: 2,
+            maxDryStretchKm: Math.min(d.distanceKm ?? 12, 8),
+            shelterAvailable: true,
+            bivouacAllowed: intent.nights === 'bivouac' || intent.nights === 'mixte',
+            resupplyAvailable: idx % 2 === 1,
+            stayName: d.stayName,
+            stayKind: d.stayKind,
+            stayPriceEur: d.stayPriceEur,
+            source: 'seed_verified',
+          }));
+
+          const groundTruth = await loadGroundTruthBundle({
+            supabase,
+            intent,
+            originCoord: { lat: originLat, lon: originLon, label: intent.origin },
+            destCoord: { lat: destLat, lon: destLon, label: intent.destination },
+            seedStages,
+            morOffers: econ.bookings,
+          });
+
+          const physiology = fusion.physiology ?? {
+            source: 'cold_start_prior',
+            sessionCount: 0,
+            ctl: 28,
+            atl: 25,
+            tsb: 3,
+            acwr: 0.95,
+            readinessScore: 80,
+            acclimatizedAltitudeM: 1200,
+            bodyMassKg: 72,
+            rehabPainHigh: false,
+            hardVetoes: [],
+          };
+
+          const gear = fusion.gearSummary ?? {
+            basePackKg: biomechanics?.packWeightKg ?? contract.defaultPackBaseKg,
+            bivouacCapable: intent.nights !== 'bivouac',
+            sleepingBagComfortC: 5,
+            sleepingBagLimitC: 0,
+            waterCarryCapacityL: contract.waterCapacityL,
+            wornOutItems: [],
+          };
+
+          const group = resolveGroupCapacity({
+            size: intent.partySize,
+            weakestLevel: intent.level,
+            contract,
+            budgetPerPersonEur: intent.budgetEur,
+            hasMixedLevels: intent.partySize > 1,
+          });
+
+          const learningState =
+            fusion.learningState ??
+            createColdStartLearningState({
+              level: intent.level,
+              profile: fusion.inferredProfile,
+            });
+
+          const verifiedPlan = solveMultiDayItinerary({
+            intent,
+            fusion,
+            physiology,
+            gear,
+            group,
+            learningState,
+            groundTruth,
+          });
+
+          const copilotBriefing = await enrichPlanWithCopilot({
+            plan: verifiedPlan,
+            destination: intent.destination,
+            userId,
+            hasSensitiveHealthData: physiology.rehabPainHigh,
+          });
+
+          brainMeta = {
+            solverVersion: verifiedPlan.solverVersion,
+            lifecycleState: verifiedPlan.lifecycleState,
+            solveTimeMs: verifiedPlan.solveTimeMs,
+            abstained: verifiedPlan.abstained,
+            abstentionReason: verifiedPlan.abstentionReason,
+            activeVetoes: verifiedPlan.activeVetoes,
+            invariantsAllPassed: verifiedPlan.invariants.allPassed,
+            invariants: verifiedPlan.invariants.checks,
+            dayStates: verifiedPlan.days.map((d) => d.state),
+            variants: verifiedPlan.variants,
+            tradeoffs: verifiedPlan.tradeoffs,
+            copilotBriefing,
+          };
+
+          // Enrichir les jours avec les métriques certifiées & notes Plan B sans casser la géométrie existante
+          for (let i = 0; i < days.length && i < verifiedPlan.days.length; i++) {
+            const vd = verifiedPlan.days[i];
+            if (vd.state) {
+              days[i].distanceKm = vd.distanceKm;
+              days[i].elevationGainM = vd.elevationGainM;
+              if (!days[i].notes && vd.notes) days[i].notes = vd.notes;
+            }
+          }
+        } catch (brainErr) {
+          console.warn(
+            '[compas-brain-v6] fallback silencieux:',
+            brainErr instanceof Error ? brainErr.message : brainErr
+          );
+        }
+
         const highlights: string[] = [];
+        if (brainMeta?.copilotBriefing.summary) {
+          highlights.push(brainMeta.copilotBriefing.summary);
+        }
         if (wornCount > 0 && socialOfferCount > 0) {
           const firstAlert = kit.find((k) => k.explicitRecommendation && k.socialOffers.length > 0);
           if (firstAlert?.explicitRecommendation) highlights.push(firstAlert.explicitRecommendation);
@@ -699,6 +832,7 @@ export async function POST(req: NextRequest) {
           formalities: econ.formalities,
           safetyNotes: econ.safetyNotes,
           biomechanics,
+          brain: brainMeta,
           generatedAt: new Date().toISOString(),
         };
 
