@@ -53,6 +53,8 @@ const READER_PAGES = new Set([
   'src/app/compas/page.tsx',
   'src/app/compte/voyageur/page.tsx',
   'src/features/compte/data/accountBootstrap.ts',
+  // Altitude du domicile seule (readTravellerHomeAltitude), rendue à la personne elle-même.
+  'src/app/api/explorer/v2/capabilities/route.ts',
 ]);
 const CARD_ALLOWED = new Set([
   'src/app/compte/voyageur/page.tsx',

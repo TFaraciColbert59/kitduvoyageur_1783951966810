@@ -145,10 +145,13 @@ describe('POST /api/csp-report', () => {
     expect(h.rows).toEqual([]);
   });
 
-  it('limite par adresse : 60 rapports, puis 429 sans écriture', async () => {
+  it('limite par adresse : 60 rapports, puis plus rien d’écrit (204 silencieux, en-têtes de limite)', async () => {
     for (let i = 0; i < 60; i++) expect((await POST(request(classic()))).status).toBe(204);
+    // Depuis le 27 nov. (57087d1) : 204 et non 429, pour ne pas polluer la console du navigateur ;
+    // la protection est l'absence d'écriture, vérifiée juste après.
     const res = await POST(request(classic()));
-    expect(res.status).toBe(429);
+    expect(res.status).toBe(204);
+    expect(res.headers.get('RateLimit-Remaining') ?? res.headers.get('X-RateLimit-Remaining')).toBe('0');
     expect(h.rows).toHaveLength(60);
     // Une autre adresse n’est pas touchée.
     expect((await POST(request(classic(), { 'x-forwarded-for': '198.51.100.9' }))).status).toBe(204);
@@ -178,15 +181,15 @@ describe('POST /api/csp-report', () => {
 });
 
 describe('la politique vise bien cette route', () => {
-  it('report-uri pointe vers /api/csp-report, qui existe, et la CSP reste en observation', async () => {
+  it('report-uri pointe vers /api/csp-report, qui existe, et la CSP est appliquée (audit 2026-11-29)', async () => {
     const config = (await import('../../next.config.mjs')).default as { headers: () => Promise<Array<{ headers: Array<{ key: string; value: string }> }>> };
     const all = (await config.headers()).flatMap((r) => r.headers);
-    const policy = all.find((x) => x.key === 'Content-Security-Policy-Report-Only');
+    const policy = all.find((x) => x.key === 'Content-Security-Policy');
     expect(policy?.value).toContain('report-uri /api/csp-report');
     expect(policy?.value).not.toContain('/api/telemetry/hub');
     expect(existsSync(resolve(__dirname, '../../src/app/api/csp-report/route.ts'))).toBe(true);
-    // Le mode appliqué n'est pas en place : il attend une semaine de rapports lue (plan 2.11).
-    expect(all.some((x) => x.key === 'Content-Security-Policy')).toBe(false);
+    // 45 jours de rapports lus : mode appliqué par défaut, plus d'en-tête Report-Only en double.
+    expect(all.some((x) => x.key === 'Content-Security-Policy-Report-Only')).toBe(false);
   });
 
   it('la migration garde les violations CSP hors du seuil « erreurs serveur » et expose le résumé', () => {

@@ -66,6 +66,24 @@ export async function readTravellerTimeZone(supabase: Reader, userId: string): P
   }
 }
 
+/**
+ * Altitude du domicile seule (mètres, entier), pour l'acclimatation du moteur d'itinéraires
+ * Explorer v2 : jamais les coordonnées ni le nom du domicile. Client de la personne (RLS).
+ */
+export async function readTravellerHomeAltitude(supabase: Reader, userId: string): Promise<number | null> {
+  try {
+    const { data } = await (supabase as Supa)
+      .from('user_traveller')
+      .select('home_altitude_m')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const alt = (data as { home_altitude_m?: unknown } | null)?.home_altitude_m;
+    return typeof alt === 'number' && Number.isFinite(alt) ? Math.round(alt) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Remplace tout le profil de la personne ; le domicile est déjà retrouvé et arrondi. */
 export async function writeTraveller(
   supabase: Supa,

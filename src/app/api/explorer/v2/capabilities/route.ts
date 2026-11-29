@@ -8,6 +8,7 @@ import {
 import type { BiometricWellnessSnapshot, SessionRecord } from '@/features/explorer-v2/adaptive/types';
 import type { Sport } from '@/features/explorer-v2/state/types';
 import type { UserCapabilityManifest } from '@/features/explorer-v2/routing/types';
+import { readTravellerHomeAltitude } from '@/features/compas/server/traveller';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,11 +75,11 @@ export async function loadServerCapabilityManifest(options?: {
         .select('priority, experience')
         .eq('user_id', user.id)
         .maybeSingle(),
-      supabase
-        .from('user_traveller')
-        .select('home_altitude_m')
-        .eq('user_id', user.id)
-        .maybeSingle(),
+      // Profil voyageur : l'altitude du domicile seule, par le lecteur dédié (verrou de vie privée).
+      readTravellerHomeAltitude(supabase, user.id).then((home_altitude_m) => ({
+        data: home_altitude_m == null ? null : { home_altitude_m },
+        error: null,
+      })),
       supabase
         .from('user_performance_profiles')
         .select('flat_speed_kmh, ascent_speed_m_per_h, descent_speed_m_per_h, sample_count, calibration_level')

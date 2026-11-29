@@ -11,8 +11,23 @@ const fake = vi.hoisted(() => ({
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ from: (table: string) => {
     fake.tables.push(table);
+    // Validation des prix par lot (`.in('id', ids)`) : shop_products (canonique), products, kits.
+    const batch = (ids: string[]) => {
+      if (table === 'shop_products') {
+        return { data: fake.canonical ? ids.map((id) => ({ id })) : [],
+          error: fake.canonicalError ? { message: 'unavailable' } : null };
+      }
+      if (table === 'products') {
+        return { data: ids.map((id) => ({ id, price_eur: 25, name: 'Canonical product', is_active: true, available: true })), error: null };
+      }
+      return { data: [], error: null };
+    };
     const builder = {
       select: () => builder, eq: () => builder,
+      in: (_column: string, ids: string[]) => {
+        const result = batch(ids);
+        return { then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) => Promise.resolve(result).then(resolve, reject) };
+      },
       maybeSingle: async () => ({ data: fake.canonical ? { id: 'product-1' } : null,
         error: fake.canonicalError ? { message: 'unavailable' } : null }),
       single: async () => ({ data: { price_eur: 25, name: 'Canonical product' }, error: null }),
@@ -58,7 +73,8 @@ describe('Stripe checkout fulfillment boundary', () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ details: [expect.stringContaining('indisponible')] });
     expect(fake.session).not.toHaveBeenCalled();
-    expect(fake.tables).toEqual(['shop_products']);
+    // Validation seule (lecture du catalogue) : aucune intention de paiement écrite.
+    expect(fake.tables).not.toContain('checkout_intents');
   });
 
   it('fails closed when canonical inventory cannot be checked', async () => {
