@@ -27,6 +27,26 @@ interface CuratedCircuit {
 
 const CURATED_CIRCUITS: CuratedCircuit[] = [
   {
+    match: /\b(allemagne|germany|deutschland|for[êe]t[- ]?noire|bavi[èe]re|berlin|munich)\b/i,
+    countryCodes: ['DE'],
+    stops: [
+      { place: 'Fribourg-en-Brisgau (Forêt-Noire)', lat: 47.999, lon: 7.8421, move: 'train', note: 'Porte sud de la Forêt-Noire & vieille ville', stayKind: 'hebergement' },
+      { place: 'Triberg & crêtes de Forêt-Noire', lat: 48.1304, lon: 8.2314, move: 'marche', note: 'Cascades, forêts profondes & sentier Westweg', stayKind: 'hebergement' },
+      { place: 'Heidelberg', lat: 49.3988, lon: 8.6724, move: 'train', note: 'Château romantique, Neckar & chemin des Philosophes', stayKind: 'hebergement' },
+      { place: 'Francfort-sur-le-Main', lat: 50.1109, lon: 8.6821, move: 'train', note: 'Römerberg, rives du Main & musées', stayKind: 'hebergement' },
+      { place: 'Wurtzbourg (Route Romantique)', lat: 49.7913, lon: 9.9534, move: 'train', note: 'Résidence UNESCO & vignobles de Franconie', stayKind: 'hebergement' },
+      { place: 'Rothenburg ob der Tauber', lat: 49.3768, lon: 10.179, move: 'train', note: 'Cité médiévale fortifiée sur la Tauber', stayKind: 'hebergement' },
+      { place: 'Nuremberg', lat: 49.4521, lon: 11.0767, move: 'train', note: 'Château impérial & remparts historiques', stayKind: 'hebergement' },
+      { place: 'Munich', lat: 48.1351, lon: 11.582, move: 'train', note: 'Marienplatz, Englischer Garten & brasseries', stayKind: 'hebergement' },
+      { place: 'Garmisch-Partenkirchen (Alpes bavaroises)', lat: 47.4917, lon: 11.0955, move: 'marche', note: 'Gorges de Partnach & panorama Zugspitze', stayKind: 'refuge' },
+      { place: 'Ratisbonne (Regensburg)', lat: 49.0134, lon: 12.1016, move: 'train', note: 'Pont de pierre médiéval sur le Danube', stayKind: 'hebergement' },
+      { place: 'Dresde & Suisse saxonne', lat: 51.0504, lon: 13.7373, move: 'train', note: 'Elbe, Frauenkirche & rochers du Bastei', stayKind: 'hebergement' },
+      { place: 'Leipzig', lat: 51.3397, lon: 12.3731, move: 'train', note: 'Quartiers créatifs, canaux & histoire musicale', stayKind: 'hebergement' },
+      { place: 'Berlin', lat: 52.52, lon: 13.405, move: 'train', note: 'Porte de Brandebourg, Kreuzberg & Île aux Musées', stayKind: 'hebergement' },
+      { place: 'Hambourg', lat: 53.5511, lon: 9.9937, move: 'train', note: 'Speicherstadt, Elbphilharmonie & port sur l’Elbe', stayKind: 'hebergement' },
+    ],
+  },
+  {
     match: /\b(chili|chile|atacama|patagonie chilienne|torres del paine)\b/i,
     countryCodes: ['CL'],
     stops: [

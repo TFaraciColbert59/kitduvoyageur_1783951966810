@@ -110,7 +110,61 @@ function extractSpecificPlaceFromPrompt(prompt: string, fallbackPlace: string | 
       }
     }
   }
-  return fallbackPlace;
+  if (fallbackPlace) return fallbackPlace;
+
+  // Reconnaissance directe des pays, régions et massifs majeurs (évite tout faux repli vers Vercors)
+  const knownDestinations: Array<{ match: RegExp; label: string }> = [
+    { match: /\b(allemagne|germany|deutschland|foret[- ]?noire|baviere|berlin|munich)\b/i, label: 'Allemagne' },
+    { match: /\b(italie|italy|toscane|sicile|sardaigne|rome|venise|milan)\b/i, label: 'Italie' },
+    { match: /\b(espagne|spain|andalousie|catalogne|barcelone|madrid|picos de europa)\b/i, label: 'Espagne' },
+    { match: /\b(portugal|lisbonne|porto|madere|acores|algarve)\b/i, label: 'Portugal' },
+    { match: /\b(suisse|switzerland|valais|grisons|engadine|oberland)\b/i, label: 'Suisse' },
+    { match: /\b(autriche|austria|tyrol|vienne|salzbourg)\b/i, label: 'Autriche' },
+    { match: /\b(norvege|norway|bergen|oslo|tromso)\b/i, label: 'Norvège' },
+    { match: /\b(suede|sweden|stockholm|laponie|kungsleden)\b/i, label: 'Suède' },
+    { match: /\b(islande|iceland|reykjavik|laugavegur)\b/i, label: 'Islande' },
+    { match: /\b(ecosse|scotland|highlands|skye|edimbourg)\b/i, label: 'Écosse' },
+    { match: /\b(irlande|ireland|dublin|connemara)\b/i, label: 'Irlande' },
+    { match: /\b(grece|greece|crete|cyclades|athenes)\b/i, label: 'Grèce' },
+    { match: /\b(croatie|croatia|dalmatie|split|dubrovnik)\b/i, label: 'Croatie' },
+    { match: /\b(slovenie|slovenia|triglav|ljubljana|bled)\b/i, label: 'Slovénie' },
+    { match: /\b(pologne|poland|tatras|cracovie|varsovie)\b/i, label: 'Pologne' },
+    { match: /\b(belgique|belgium|ardennes|bruges|bruxelles)\b/i, label: 'Belgique' },
+    { match: /\b(pays[- ]?bas|hollande|amsterdam)\b/i, label: 'Pays-Bas' },
+    { match: /\b(danemark|denmark|copenhague)\b/i, label: 'Danemark' },
+    { match: /\b(finlande|finland|helsinki)\b/i, label: 'Finlande' },
+    { match: /\b(corse|gr20|ajaccio|bastia|bonifacio)\b/i, label: 'Corse' },
+    { match: /\b(bretagne|gr34|finistere|morbihan)\b/i, label: 'Bretagne' },
+    { match: /\b(pyrenees|gr10|gavarnie|cauterets)\b/i, label: 'Pyrénées' },
+    { match: /\b(japon|japan|tokyo|osaka|hokkaido)\b/i, label: 'Japon' },
+    { match: /\b(maroc|morocco|atlas|essaouira|fes)\b/i, label: 'Maroc' },
+    { match: /\b(canada|montreal|vancouver|rocheuses)\b/i, label: 'Canada' },
+    { match: /\b(nouvelle[- ]?zelande|new zealand)\b/i, label: 'Nouvelle-Zélande' },
+    { match: /\b(argentine|patagonie|ushuaia)\b/i, label: 'Argentine' },
+    { match: /\b(perou|peru|cusco|lima)\b/i, label: 'Pérou' },
+    { match: /\b(chili|chile|santiago)\b/i, label: 'Chili' },
+    { match: /\b(france|hexagone)\b/i, label: 'France' },
+  ];
+  for (const entry of knownDestinations) {
+    if (entry.match.test(normP)) return entry.label;
+  }
+
+  // Fallback verbes de traversée / découverte (« traverser l'Allemagne », « parcourir la Bavière »)
+  const verbMatch = prompt.match(
+    /\b(?:traverser|parcourir|visiter|d[ée]couvrir|explorer|faire le tour d[eu']|tour d[eu']|aller (?:en|au|aux|à)|partir (?:en|au|aux|à))\s+(?:l['’]|la\s+|le\s+|les\s+)?([A-ZÀ-Ÿa-zà-ÿ][A-Za-zÀ-ÿ'-]{2,28})/i
+  );
+  if (verbMatch?.[1]) {
+    const raw = verbMatch[1].trim();
+    if (
+      !/^(un|une|des|mon|ma|mes|le|la|les|tout|toute|plusieurs|quelques|soleil|chaud|froid|mer|plage|montagne|neige|ski|campagne|nature|foret|forêt|rando|trek|bivouac|velo|vélo|van|voiture|train|avion|weekend|vacances|voyage|aventure|pied|pieds)$/i.test(
+        raw
+      )
+    ) {
+      return raw.charAt(0).toUpperCase() + raw.slice(1);
+    }
+  }
+
+  return null;
 }
 
 function defaultDestinationFor(
