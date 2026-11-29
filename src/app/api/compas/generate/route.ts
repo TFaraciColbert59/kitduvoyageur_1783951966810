@@ -163,8 +163,14 @@ export async function POST(req: NextRequest) {
 
   const stream = new ReadableStream({
     async start(controller) {
+      let streamClosed = false;
       const send = (ev: CompasSseEvent) => {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`));
+        if (streamClosed) return;
+        try {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`));
+        } catch {
+          streamClosed = true;
+        }
       };
 
       try {
@@ -951,7 +957,14 @@ export async function POST(req: NextRequest) {
           message: 'Impossible de finaliser la génération pour le moment. Réessaie en un clic.',
         });
       } finally {
-        controller.close();
+        if (!streamClosed) {
+          streamClosed = true;
+          try {
+            controller.close();
+          } catch {
+            /* flux déjà fermé par le client */
+          }
+        }
       }
     },
   });
