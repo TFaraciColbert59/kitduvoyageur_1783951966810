@@ -277,6 +277,7 @@ export function CompasLivingWorkspace({
   const [tab, setTab] = useState<TabId>('synthese');
   const [sacLens, setSacLens] = useState<'all' | 'alerts' | 'todo'>('all');
   const [budgetLens, setBudgetLens] = useState<'lines' | 'timeline'>('lines');
+  const [budgetViewMode, setBudgetViewMode] = useState<'per_person' | 'group'>('per_person');
   const [resaLens, setResaLens] = useState<ResaLens>('all');
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
   const [openSafetySection, setOpenSafetySection] = useState<'weather' | 'papers' | 'safety' | null>(null);
@@ -298,28 +299,25 @@ export function CompasLivingWorkspace({
   const [followUp, setFollowUp] = useState('');
   const [listening, setListening] = useState(false);
   const [offersRefreshing, setOffersRefreshing] = useState(false);
-  const autoSelectedBookings = useMemo(() => selectEssentialBookings(plan), [plan]);
   const [selectedBookingIds, setSelectedBookingIds] = useState<string[]>(() =>
-    selectEssentialBookings(plan).selectedIds
+    plan.bookings.map((b) => b.id)
   );
 
-  // Synchronise automatiquement la présélection des réservations nécessaires dès que le plan ou les offres live changent
+  // Sélectionne automatiquement toutes les réservations du voyage dès que le plan ou les offres live changent
   useEffect(() => {
-    setSelectedBookingIds(autoSelectedBookings.selectedIds);
-  }, [plan.tripId, plan.destination, autoSelectedBookings.selectedIds]);
+    const essential = selectEssentialBookings(plan).selectedIds;
+    const allIds = plan.bookings.map((b) => b.id);
+    setSelectedBookingIds(allIds.length > 0 ? allIds : essential);
+  }, [plan]);
 
-  const toggleSelectedBooking = (offerId: string) => {
-    setSelectedBookingIds((prev) =>
-      prev.includes(offerId) ? prev.filter((id) => id !== offerId) : [...prev, offerId]
-    );
-  };
+  const selectedBookings = useMemo(
+    () => plan.bookings.filter((b) => selectedBookingIds.includes(b.id)),
+    [plan.bookings, selectedBookingIds]
+  );
 
   const selectedBookingsTotalEur = useMemo(
-    () =>
-      plan.bookings
-        .filter((b) => selectedBookingIds.includes(b.id))
-        .reduce((sum, b) => sum + b.amountEur, 0),
-    [plan.bookings, selectedBookingIds]
+    () => selectedBookings.reduce((sum, b) => sum + b.amountEur, 0),
+    [selectedBookings]
   );
 
   const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
@@ -435,12 +433,12 @@ export function CompasLivingWorkspace({
   }, [plan.kit, sacLens]);
 
   const filteredBookings = useMemo(() => {
-    if (resaLens === 'all') return plan.bookings;
+    if (resaLens === 'all') return selectedBookings;
     if (resaLens === 'flight') {
-      return plan.bookings.filter((b) => b.vertical === 'flight' || b.vertical === 'car');
+      return selectedBookings.filter((b) => b.vertical === 'flight' || b.vertical === 'car');
     }
-    return plan.bookings.filter((b) => b.vertical === resaLens);
-  }, [plan.bookings, resaLens]);
+    return selectedBookings.filter((b) => b.vertical === resaLens);
+  }, [selectedBookings, resaLens]);
 
   const budgetSegments = useMemo(() => {
     const order: CompasV6BudgetLine['category'][] = [
@@ -1972,39 +1970,126 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 4 : BUDGET (BARRE SEGMENTÉE LIQUID GLASS + POSTES ÉDITABLES + TIMELINE) */}
-        {tab === 'budget' && (
-          <div className="cp6-list cp6-animate-in">
+        {/* VOLET 4 : BUDGET — SOBRE, ÉPURÉ, VISUEL (SOLO & GROUPE) */}
+        {tab === 'budget' && (() => {
+          const isGroup = plan.partySize > 1;
+          const showPerPerson = !isGroup || budgetViewMode === 'per_person';
+          const divisor = showPerPerson ? Math.max(1, plan.partySize) : 1;
+          const headlineAmount = showPerPerson ? plan.budgetPerPersonEur : plan.totalBudgetEur;
+          const perDayEur = Math.max(1, Math.round(headlineAmount / Math.max(1, plan.durationDays)));
+
+          return (
+          <div className="cp6-list cp6-animate-in" style={{ paddingBottom: 64 }}>
+            <style>{`
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs {
+                background: rgba(255, 255, 255, 0.94) !important;
+                border: 1px solid rgba(23, 64, 44, 0.14) !important;
+                box-shadow: 0 8px 22px rgba(23, 64, 44, 0.14) !important;
+              }
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs .ig-th {
+                background: #17402C !important;
+                border: 0 !important;
+                box-shadow: 0 2px 8px rgba(23, 64, 44, 0.25) !important;
+              }
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs button {
+                color: #56665D !important;
+              }
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs button.cur,
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs button[aria-selected="true"] {
+                color: #ffffff !important;
+              }
+            `}</style>
             {plan.budgetAlert && (
               <div className="cp6-panel cp6-panel-warn">
                 <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cp6-warn)' }}>
                   <AlertTriangle size={15} />
                   Alerte budget cible
                 </strong>
-                <p style={{ margin: 0, fontSize: 13 }}>{plan.budgetAlert}</p>
+                <p style={{ margin: 0, fontSize: 12.5 }}>{plan.budgetAlert}</p>
               </div>
             )}
 
-            <div className="cp6-panel cp6-panel-good" style={{ gap: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            {/* Carte synthèse épurée Solo / Groupe */}
+            <div
+              className="cp6-panel"
+              style={{
+                gap: 12,
+                padding: '16px 16px 14px',
+                background: 'linear-gradient(180deg, rgba(236, 245, 240, 0.72), rgba(255, 255, 255, 0.92))',
+                border: '1px solid rgba(23, 64, 44, 0.1)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                 <div>
-                  <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>Total ({plan.partySize} pers.)</div>
-                  <strong style={{ fontSize: 24, color: 'var(--cp6-brand)', fontVariantNumeric: 'tabular-nums' }}>
-                    {plan.totalBudgetEur} €
-                  </strong>
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--cp6-ink2)', letterSpacing: '0.01em' }}>
+                    {isGroup
+                      ? showPerPerson
+                        ? `Part par personne (sur ${plan.partySize})`
+                        : `Budget total (${plan.partySize} pers.)`
+                      : `Budget estimé · ${plan.durationDays} j`}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
+                    <strong style={{ fontSize: 28, lineHeight: 1.1, color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
+                      {headlineAmount.toLocaleString('fr-FR')} €
+                    </strong>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--cp6-ink2)' }}>
+                      ~{perDayEur} €/j
+                    </span>
+                  </div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>Par personne</div>
-                  <strong style={{ fontSize: 18, color: 'var(--cp6-good)', fontVariantNumeric: 'tabular-nums' }}>
-                    {plan.budgetPerPersonEur} €
-                  </strong>
-                </div>
+
+                {isGroup && (
+                  <div
+                    role="group"
+                    aria-label="Mode d'affichage du budget"
+                    style={{
+                      display: 'inline-flex',
+                      padding: 3,
+                      borderRadius: 9999,
+                      background: 'rgba(23, 64, 44, 0.08)',
+                      gap: 2,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setBudgetViewMode('per_person')}
+                      style={{
+                        border: 0,
+                        borderRadius: 9999,
+                        padding: '5px 10px',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: showPerPerson ? '#17402C' : 'transparent',
+                        color: showPerPerson ? '#ffffff' : '#394D43',
+                      }}
+                    >
+                      / pers
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBudgetViewMode('group')}
+                      style={{
+                        border: 0,
+                        borderRadius: 9999,
+                        padding: '5px 10px',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: !showPerPerson ? '#17402C' : 'transparent',
+                        color: !showPerPerson ? '#ffffff' : '#394D43',
+                      }}
+                    >
+                      Groupe
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {/* Barre segmentée Liquid Glass par catégorie */}
+              {/* Barre segmentée fine & légende visuelle */}
               {budgetSegments.length > 0 && (
                 <>
-                  <div className="cp6-budget-bar" role="img" aria-label="Répartition du budget par catégorie">
+                  <div className="cp6-budget-bar" style={{ height: 7 }} role="img" aria-label="Répartition du budget par catégorie">
                     {budgetSegments.map((seg) => (
                       <span
                         key={seg.category}
@@ -2013,19 +2098,43 @@ export function CompasLivingWorkspace({
                           width: `${Math.max(4, seg.pct)}%`,
                           background: seg.meta.color,
                         }}
-                        title={`${seg.meta.label} : ${seg.amountEur} € (${seg.pct}%)`}
+                        title={`${seg.meta.label} : ${Math.round(seg.amountEur / divisor)} € (${seg.pct}%)`}
                       />
                     ))}
                   </div>
-                  <div className="cp6-budget-legend">
-                    {budgetSegments.map((seg) => (
-                      <span key={seg.category} className="cp6-budget-leg-item">
-                        <span className="cp6-budget-dot" style={{ background: seg.meta.color }} aria-hidden="true" />
-                        <BudgetCategoryIcon category={seg.category} />
-                        <span>{seg.meta.label}</span>
-                        <strong>{seg.amountEur} €</strong>
-                      </span>
-                    ))}
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                      gap: 6,
+                    }}
+                  >
+                    {budgetSegments.map((seg) => {
+                      const val = Math.round(seg.amountEur / divisor);
+                      return (
+                        <div
+                          key={seg.category}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '6px 9px',
+                            borderRadius: 12,
+                            background: 'rgba(255, 255, 255, 0.78)',
+                            border: '0.5px solid rgba(23, 64, 44, 0.08)',
+                            fontSize: 12,
+                          }}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#394D43' }}>
+                            <span className="cp6-budget-dot" style={{ background: seg.meta.color }} aria-hidden="true" />
+                            <span>{seg.meta.label}</span>
+                          </span>
+                          <strong style={{ color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
+                            {val} € <small style={{ fontWeight: 500, opacity: 0.65 }}>{seg.pct}%</small>
+                          </strong>
+                        </div>
+                      );
+                    })}
                   </div>
                 </>
               )}
@@ -2033,58 +2142,103 @@ export function CompasLivingWorkspace({
 
             {budgetLens === 'lines' ? (
               <>
-                {plan.budgetLines.map((line) => {
-                  const isEditing = editingBudgetId === line.id;
-                  return (
-                    <div key={line.id} className="cp6-item-row">
-                      <div className="cp6-item-head">
-                        <button
-                          type="button"
-                          onClick={() => setEditingBudgetId(isEditing ? null : line.id)}
-                          style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', flex: 1 }}
-                        >
-                          <strong style={{ fontSize: 14, display: 'block' }}>{line.label}</strong>
-                          {line.detail && <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>{line.detail}</span>}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingBudgetId(isEditing ? null : line.id)}
-                          style={{ border: 0, background: 'transparent', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
-                        >
-                          <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', fontVariantNumeric: 'tabular-nums' }}>
-                            {line.amountEur} €
-                          </strong>
-                          <Pencil size={13} color="var(--cp6-ink2)" />
-                        </button>
-                      </div>
-                      {isEditing && (
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                          <input
-                            type="number"
-                            min={0}
-                            className="cp6-inline-input"
-                            value={line.amountEur}
-                            onChange={(e) => updateBudgetLine(line.id, Number(e.target.value) || 0)}
-                          />
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    borderRadius: 18,
+                    background: 'rgba(255, 255, 255, 0.9)',
+                    border: '1px solid rgba(23, 64, 44, 0.08)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {plan.budgetLines.map((line, idx) => {
+                    const isEditing = editingBudgetId === line.id;
+                    const displayAmount = showPerPerson ? line.perPersonEur : line.amountEur;
+                    const shortSub = line.detail
+                      ? line.detail.split('·')[0].replace(/barème[^)]+/i, '').trim()
+                      : null;
+                    return (
+                      <div
+                        key={line.id}
+                        style={{
+                          padding: '11px 13px',
+                          borderTop: idx > 0 ? '1px solid rgba(23, 64, 44, 0.07)' : 'none',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <span
+                            style={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: 9999,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              background: 'rgba(23, 64, 44, 0.08)',
+                              color: '#17402C',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <BudgetCategoryIcon category={line.category} />
+                          </span>
                           <button
                             type="button"
-                            className="cp6-btn-ghost"
-                            style={{ minHeight: 36, color: 'var(--cp6-bad)' }}
-                            onClick={() => removeBudgetLine(line.id)}
+                            onClick={() => setEditingBudgetId(isEditing ? null : line.id)}
+                            style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', flex: 1, minWidth: 0 }}
                           >
-                            <Trash2 size={14} />
+                            <strong style={{ fontSize: 13.5, display: 'block', color: '#172920' }}>{line.label}</strong>
+                            {shortSub && (
+                              <span style={{ fontSize: 11.5, color: 'var(--cp6-ink2)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {shortSub}
+                              </span>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingBudgetId(isEditing ? null : line.id)}
+                            aria-label={`Modifier ${line.label}`}
+                            style={{ border: 0, background: 'transparent', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', flexShrink: 0 }}
+                          >
+                            <strong style={{ fontSize: 14.5, color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
+                              {displayAmount} €
+                            </strong>
+                            <Pencil size={12} color="var(--cp6-ink2)" />
                           </button>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                        {isEditing && (
+                          <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingLeft: 40 }}>
+                            <input
+                              type="number"
+                              min={0}
+                              className="cp6-inline-input"
+                              value={line.amountEur}
+                              onChange={(e) => updateBudgetLine(line.id, Number(e.target.value) || 0)}
+                            />
+                            <button
+                              type="button"
+                              className="cp6-btn-ghost"
+                              aria-label="Supprimer cette ligne"
+                              style={{ minHeight: 36, color: 'var(--cp6-bad)' }}
+                              onClick={() => removeBudgetLine(line.id)}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
 
                 {/* Ajouter une dépense personnalisée */}
                 <div style={{ display: 'flex', gap: 6 }}>
                   <input
                     className="cp6-inline-input"
-                    placeholder="Nouveau poste (ex. forfait ski)"
+                    placeholder="Ajouter un poste (ex. forfait ski)"
                     value={newExpenseLabel}
                     onChange={(e) => setNewExpenseLabel(e.target.value)}
                   />
@@ -2092,12 +2246,18 @@ export function CompasLivingWorkspace({
                     type="number"
                     min={1}
                     className="cp6-inline-input"
-                    style={{ width: 92 }}
+                    style={{ width: 84 }}
                     placeholder="€"
                     value={newExpenseAmount}
                     onChange={(e) => setNewExpenseAmount(e.target.value)}
                   />
-                  <button type="button" className="cp6-btn-primary" style={{ minHeight: 36, padding: '0 12px' }} onClick={addBudgetLine}>
+                  <button
+                    type="button"
+                    className="cp6-btn-primary"
+                    aria-label="Ajouter ce poste au budget"
+                    style={{ minHeight: 36, padding: '0 12px' }}
+                    onClick={addBudgetLine}
+                  >
                     <Plus size={15} />
                   </button>
                 </div>
@@ -2114,7 +2274,7 @@ export function CompasLivingWorkspace({
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{step.title}</div>
                       </div>
                       <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                        {step.amountEur} €
+                        {Math.round(step.amountEur / divisor)} €
                       </strong>
                     </div>
                   </div>
@@ -2122,25 +2282,30 @@ export function CompasLivingWorkspace({
               </div>
             )}
           </div>
-        )}
+          );
+        })()}
 
-        {/* VOLET 5 : RÉSAS (BILLETS PERFORÉS COMPASBOOKINGTICKET + SKELETONS + LENTILLES BAS-DROITE) */}
+        {/* VOLET 5 : RÉSERVATIONS (UNIQUEMENT NOS RÉSERVATIONS SÉLECTIONNÉES · LENTILLES = FILTRES) */}
         {tab === 'logistique' && (
-          <div className="cp6-list cp6-animate-in">
-            <div className="cp6-deduced-head">
-              <span className="cp6-deduced-label">
-                <Ticket size={13} aria-hidden="true" />
-                {filteredBookings.length} offre{filteredBookings.length > 1 ? 's' : ''}
-              </span>
-              <Link
-                href="/kit-studio"
-                className="cp6-deduced-edit"
-                style={{ textDecoration: 'none' }}
-              >
-                <Backpack size={12} aria-hidden="true" />
-                Kit Studio
-              </Link>
-            </div>
+          <div className="cp6-list cp6-animate-in" style={{ paddingBottom: 64 }}>
+            <style>{`
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs {
+                background: rgba(255, 255, 255, 0.94) !important;
+                border: 1px solid rgba(23, 64, 44, 0.14) !important;
+                box-shadow: 0 8px 22px rgba(23, 64, 44, 0.14) !important;
+              }
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs .ig-th {
+                background: #17402C !important;
+                border: 0 !important;
+              }
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs button {
+                color: #56665D !important;
+              }
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs button.cur,
+              .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs button[aria-selected="true"] {
+                color: #ffffff !important;
+              }
+            `}</style>
 
             {offersRefreshing && (
               <div
@@ -2163,90 +2328,80 @@ export function CompasLivingWorkspace({
               </div>
             )}
 
-            {selectedBookingIds.length > 0 && (
-              <div className="cp6-card" aria-label="Réservations nécessaires présélectionnées">
-                <div className="cp6-card-head">
-                  <span className="cp6-chip" data-tone="good">
-                    <Check size={12} aria-hidden="true" />
-                    {selectedBookingIds.length} nécessaire{selectedBookingIds.length > 1 ? 's' : ''} présélectionnée{selectedBookingIds.length > 1 ? 's' : ''} · {Math.round(selectedBookingsTotalEur)} €
+            <div
+              className="cp6-card"
+              style={{ padding: '10px 12px' }}
+              aria-label="Récapitulatif de mes réservations"
+            >
+              <div className="cp6-card-head" style={{ alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Ticket size={14} color="#17402C" aria-hidden="true" />
+                  <strong style={{ fontSize: 13.5, color: '#17402C' }}>
+                    {filteredBookings.length} réservation{filteredBookings.length > 1 ? 's' : ''}
+                  </strong>
+                  <span style={{ fontSize: 12.5, color: 'var(--cp6-ink2)', fontVariantNumeric: 'tabular-nums' }}>
+                    · {Math.round(selectedBookingsTotalEur)} €
                   </span>
-                  {nextUnbookedSelectedOffer && (
-                    <button
-                      type="button"
-                      className="cp6-btn-primary"
-                      style={{ minHeight: 34, fontSize: 12, padding: '0 12px' }}
-                      onClick={() =>
-                        void handleIntegratedCheckout({
-                          offerId: nextUnbookedSelectedOffer.id,
-                          vertical: nextUnbookedSelectedOffer.vertical,
-                          provider: nextUnbookedSelectedOffer.provider,
-                          providerReference: nextUnbookedSelectedOffer.providerReference ?? null,
-                          externalUrl: nextUnbookedSelectedOffer.externalUrl ?? null,
-                          title: nextUnbookedSelectedOffer.title,
-                          amountEur: nextUnbookedSelectedOffer.amountEur,
-                          currency: nextUnbookedSelectedOffer.currency,
-                          imageUrl: nextUnbookedSelectedOffer.imageUrl ?? null,
-                          stars: nextUnbookedSelectedOffer.stars ?? null,
-                        })
-                      }
-                    >
-                      Confirmer ({Math.round(selectedBookingsTotalEur)} €)
-                    </button>
-                  )}
                 </div>
+                {nextUnbookedSelectedOffer && (
+                  <button
+                    type="button"
+                    className="cp6-btn-primary"
+                    style={{ minHeight: 34, fontSize: 12, padding: '0 12px' }}
+                    onClick={() =>
+                      void handleIntegratedCheckout({
+                        offerId: nextUnbookedSelectedOffer.id,
+                        vertical: nextUnbookedSelectedOffer.vertical,
+                        provider: nextUnbookedSelectedOffer.provider,
+                        providerReference: nextUnbookedSelectedOffer.providerReference ?? null,
+                        externalUrl: nextUnbookedSelectedOffer.externalUrl ?? null,
+                        title: nextUnbookedSelectedOffer.title,
+                        amountEur: nextUnbookedSelectedOffer.amountEur,
+                        currency: nextUnbookedSelectedOffer.currency,
+                        imageUrl: nextUnbookedSelectedOffer.imageUrl ?? null,
+                        stars: nextUnbookedSelectedOffer.stars ?? null,
+                      })
+                    }
+                  >
+                    Confirmer ({Math.round(selectedBookingsTotalEur)} €)
+                  </button>
+                )}
               </div>
-            )}
+            </div>
 
             <div className="cp6-list">
               {filteredBookings.map((b) => {
                 const bookedRef = bookedRefs[b.id] ?? null;
-                const isSelected = selectedBookingIds.includes(b.id);
-                const autoReason = autoSelectedBookings.reasons[b.id];
                 return (
-                  <div key={b.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <button
-                        type="button"
-                        className="cp6-deduced-chip"
-                        aria-pressed={isSelected}
-                        onClick={() => toggleSelectedBooking(b.id)}
-                      >
-                        <Check size={11} aria-hidden="true" style={{ opacity: isSelected ? 1 : 0.3 }} />
-                        <span>{isSelected ? 'Sélectionné · Nécessaire' : 'Ajouter à ma sélection'}</span>
-                      </button>
-                      {autoReason && isSelected && (
-                        <span style={{ fontSize: 11, color: 'var(--cp6-ink2)' }}>{autoReason}</span>
-                      )}
-                    </div>
-                    <CompasBookingTicket
-                      offer={b}
-                      booked={Boolean(bookedRef)}
-                      confirmationRef={bookedRef === 'Confirmé' ? null : bookedRef}
-                      busy={checkoutBusyId === b.id}
-                      onAmountChange={(offerId, amount) => updateBookingAmount(offerId, amount)}
-                      onBook={(offer, amountEur) =>
-                        void handleIntegratedCheckout({
-                          offerId: offer.id,
-                          vertical: offer.vertical,
-                          provider: offer.provider,
-                          providerReference: offer.providerReference ?? null,
-                          externalUrl: offer.externalUrl ?? null,
-                          title: offer.title,
-                          amountEur,
-                          currency: offer.currency,
-                          imageUrl: offer.imageUrl ?? null,
-                          stars: offer.stars ?? null,
-                        })
-                      }
-                    />
-                  </div>
+                  <CompasBookingTicket
+                    key={b.id}
+                    offer={b}
+                    booked={Boolean(bookedRef)}
+                    confirmationRef={bookedRef === 'Confirmé' ? null : bookedRef}
+                    busy={checkoutBusyId === b.id}
+                    onAmountChange={(offerId, amount) => updateBookingAmount(offerId, amount)}
+                    onBook={(offer, amountEur) =>
+                      void handleIntegratedCheckout({
+                        offerId: offer.id,
+                        vertical: offer.vertical,
+                        provider: offer.provider,
+                        providerReference: offer.providerReference ?? null,
+                        externalUrl: offer.externalUrl ?? null,
+                        title: offer.title,
+                        amountEur,
+                        currency: offer.currency,
+                        imageUrl: offer.imageUrl ?? null,
+                        stars: offer.stars ?? null,
+                      })
+                    }
+                  />
                 );
               })}
 
               {!offersRefreshing && filteredBookings.length === 0 && (
                 <div className="cp6-panel" style={{ alignItems: 'center', textAlign: 'center', padding: 18 }}>
                   <span style={{ fontSize: 13, color: 'var(--cp6-ink2)' }}>
-                    Aucune offre sur ce filtre.
+                    Aucune réservation dans ce filtre.
                   </span>
                   <button
                     type="button"
