@@ -1214,124 +1214,108 @@ export function CompasLivingWorkspace({
             </div>
 
             {/* 4 KPI cards visuels avec jauge / anneau */}
-            <div className="cp6-kpi-grid">
+            {/* 1 seule ligne fine KPI Liquid Glass (Sac · Effort · Budget · Distance) */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                alignItems: 'center',
+                borderRadius: 16,
+                background: 'rgba(255, 255, 255, 0.92)',
+                border: '1px solid rgba(23, 64, 44, 0.1)',
+                boxShadow: '0 2px 10px rgba(23, 64, 44, 0.05)',
+                padding: '7px 2px',
+              }}
+            >
               <button
                 type="button"
-                className="cp6-kpi cp6-kpi-visual"
                 onClick={() => setTab('sac')}
                 aria-label="Ouvrir le sac intelligent"
+                style={{
+                  border: 0,
+                  background: 'transparent',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 1,
+                  padding: '2px 4px',
+                  cursor: 'pointer',
+                  borderRight: '1px solid rgba(23, 64, 44, 0.08)',
+                }}
               >
-                <div className="cp6-kpi-top">
-                  <svg className="cp6-kpi-ring" width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-                    <circle
-                      cx="19"
-                      cy="19"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="var(--cp6-border)"
-                      strokeWidth="3.5"
-                    />
-                    <circle
-                      cx="19"
-                      cy="19"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="var(--cp6-action)"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                      transform="rotate(-90 19 19)"
-                    />
-                  </svg>
-                  <div className="cp6-kpi-vals">
-                    <strong>{kitStats.readyPct} %</strong>
-                    <span>Sac prêt</span>
-                  </div>
-                </div>
+                <strong style={{ fontSize: 13.5, color: '#17402C', fontVariantNumeric: 'tabular-nums', lineHeight: 1.15 }}>
+                  {kitStats.readyPct}%
+                </strong>
+                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--cp6-ink2)' }}>Sac</span>
               </button>
 
               <button
                 type="button"
-                className="cp6-kpi cp6-kpi-visual"
                 onClick={onOpenSettings}
                 aria-label="Modifier les réglages et l'effort"
+                style={{
+                  border: 0,
+                  background: 'transparent',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 1,
+                  padding: '2px 4px',
+                  cursor: 'pointer',
+                  borderRight: '1px solid rgba(23, 64, 44, 0.08)',
+                }}
               >
-                <div className="cp6-kpi-head-row">
-                  <span className="cp6-kpi-ico">
-                    <Flame size={13} aria-hidden="true" />
-                  </span>
-                  <strong>
-                    {plan.biomechanics
-                      ? `~${Math.max(1, Math.round(plan.biomechanics.totalDurationMin / 60))}h`
-                      : `${plan.durationDays} j`}
-                  </strong>
-                </div>
-                <span className="cp6-kpi-sub">
+                <strong style={{ fontSize: 13.5, color: '#17402C', fontVariantNumeric: 'tabular-nums', lineHeight: 1.15 }}>
                   {plan.biomechanics
-                    ? `${plan.biomechanics.totalKcal} kcal · ${plan.biomechanics.packWeightKg} kg`
-                    : plan.startDate}
-                </span>
-                <span className="cp6-kpi-bar" aria-hidden="true">
-                  <i
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        plan.biomechanics
-                          ? Math.round((plan.biomechanics.totalKcal / 4500) * 100)
-                          : Math.round((plan.durationDays / 7) * 100)
-                      )}%`,
-                    }}
-                  />
+                    ? `~${Math.max(1, Math.round(plan.biomechanics.totalDurationMin / 60))}h`
+                    : `${plan.durationDays}j`}
+                </strong>
+                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--cp6-ink2)' }}>
+                  {plan.biomechanics ? `${plan.biomechanics.packWeightKg} kg` : 'Durée'}
                 </span>
               </button>
 
               <button
                 type="button"
-                className="cp6-kpi cp6-kpi-visual"
                 onClick={() => setTab('budget')}
                 aria-label="Ouvrir le budget détaillé"
+                style={{
+                  border: 0,
+                  background: 'transparent',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 1,
+                  padding: '2px 4px',
+                  cursor: 'pointer',
+                  borderRight: '1px solid rgba(23, 64, 44, 0.08)',
+                }}
               >
-                <div className="cp6-kpi-head-row">
-                  <span className="cp6-kpi-ico">
-                    <Wallet size={13} aria-hidden="true" />
-                  </span>
-                  <strong>{plan.budgetPerPersonEur} €</strong>
-                </div>
-                <span className="cp6-kpi-sub">
-                  /pers · {plan.totalBudgetEur} €
-                </span>
-                <span className="cp6-kpi-bar" aria-hidden="true">
-                  <i
-                    style={{
-                      width: `${Math.min(100, Math.round((plan.budgetPerPersonEur / 900) * 100))}%`,
-                    }}
-                  />
-                </span>
+                <strong style={{ fontSize: 13.5, color: '#17402C', fontVariantNumeric: 'tabular-nums', lineHeight: 1.15 }}>
+                  {plan.budgetPerPersonEur} €
+                </strong>
+                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--cp6-ink2)' }}>/pers</span>
               </button>
 
               <button
                 type="button"
-                className="cp6-kpi cp6-kpi-visual"
                 onClick={() => setTab('jours')}
                 aria-label="Ouvrir la timeline des jours"
+                style={{
+                  border: 0,
+                  background: 'transparent',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 1,
+                  padding: '2px 4px',
+                  cursor: 'pointer',
+                }}
               >
-                <div className="cp6-kpi-head-row">
-                  <span className="cp6-kpi-ico">
-                    <Mountain size={13} aria-hidden="true" />
-                  </span>
-                  <strong>{totalKm} km</strong>
-                </div>
-                <span className="cp6-kpi-sub">
-                  D+ {totalElevationM} m
-                </span>
-                <span className="cp6-kpi-bar" aria-hidden="true">
-                  <i
-                    style={{
-                      width: `${Math.min(100, Math.round((totalKm / 80) * 100))}%`,
-                    }}
-                  />
-                </span>
+                <strong style={{ fontSize: 13.5, color: '#17402C', fontVariantNumeric: 'tabular-nums', lineHeight: 1.15 }}>
+                  {totalKm} km
+                </strong>
+                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--cp6-ink2)' }}>D+ {totalElevationM}m</span>
               </button>
             </div>
 
@@ -2542,28 +2526,77 @@ export function CompasLivingWorkspace({
                 {openSafetySection === 'papers' ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
               </button>
               {openSafetySection === 'papers' && (
-                <div className="cp6-tl-body cp6-animate-in" style={{ paddingTop: 10 }}>
+                <div
+                  className="cp6-animate-in"
+                  style={{
+                    marginTop: 8,
+                    borderTop: '1px solid rgba(23, 64, 44, 0.08)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
                   {plan.formalities.map((rawF, i) => {
                     const key = `f-${i}`;
+                    const checked = Boolean(checkedSafety[key]);
                     const f = rawF.includes('(undefined)')
                       ? 'Carte d’identité valide + carte Vitale / attestation mutuelle.'
                       : rawF;
                     return (
-                      <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer' }}>
-                        <input
-                          type="checkbox"
-                          checked={Boolean(checkedSafety[key])}
-                          onChange={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
-                        />
-                        <span style={{ textDecoration: checkedSafety[key] ? 'line-through' : 'none' }}>{f}</span>
-                      </label>
+                      <button
+                        key={key}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        onClick={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          padding: '10px 4px',
+                          border: 0,
+                          borderTop: i > 0 ? '1px solid rgba(23, 64, 44, 0.06)' : 'none',
+                          background: 'transparent',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: 9999,
+                            flexShrink: 0,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            border: checked ? '1.5px solid #17402C' : '1.5px solid rgba(23, 64, 44, 0.25)',
+                            background: checked ? '#17402C' : '#ffffff',
+                            color: '#ffffff',
+                            transition: 'all 160ms ease',
+                          }}
+                        >
+                          {checked && <Check size={11} strokeWidth={3} />}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 12.5,
+                            lineHeight: 1.4,
+                            color: checked ? 'var(--cp6-ink2)' : '#172920',
+                            textDecoration: checked ? 'line-through' : 'none',
+                            opacity: checked ? 0.7 : 1,
+                          }}
+                        >
+                          {f}
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
               )}
             </article>
 
-            {/* Carte visuelle 3 : Sécurité & Hors-ligne */}
+            {/* Carte visuelle 3 : Sécurité & Hors-ligne (design checklist moderne) */}
             <article className="cp6-vis-card">
               <button
                 type="button"
@@ -2591,35 +2624,100 @@ export function CompasLivingWorkspace({
                 {openSafetySection === 'safety' ? <ChevronDown size={16} color="var(--cp6-ink2)" /> : <ChevronRight size={16} color="var(--cp6-ink2)" />}
               </button>
               {openSafetySection === 'safety' && (
-                <div className="cp6-tl-body cp6-animate-in" style={{ paddingTop: 10 }}>
-                  {plan.safetyNotes.map((s, i) => {
-                    const key = `s-${i}`;
-                    return (
-                      <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer' }}>
-                        <input
-                          type="checkbox"
-                          checked={Boolean(checkedSafety[key])}
-                          onChange={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
-                        />
-                        <span style={{ textDecoration: checkedSafety[key] ? 'line-through' : 'none' }}>
-                          <Check size={12} style={{ display: 'inline', marginRight: 4 }} />
-                          {s}
-                        </span>
-                      </label>
-                    );
-                  })}
-                  <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                <div
+                  className="cp6-animate-in"
+                  style={{
+                    marginTop: 8,
+                    borderTop: '1px solid rgba(23, 64, 44, 0.08)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    {plan.safetyNotes.map((s, i) => {
+                      const key = `s-${i}`;
+                      const checked = Boolean(checkedSafety[key]);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={checked}
+                          onClick={() => setCheckedSafety((m) => ({ ...m, [key]: !m[key] }))}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            padding: '10px 4px',
+                            border: 0,
+                            borderTop: i > 0 ? '1px solid rgba(23, 64, 44, 0.06)' : 'none',
+                            background: 'transparent',
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: 20,
+                              height: 20,
+                              borderRadius: 9999,
+                              flexShrink: 0,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              border: checked ? '1.5px solid #17402C' : '1.5px solid rgba(23, 64, 44, 0.25)',
+                              background: checked ? '#17402C' : '#ffffff',
+                              color: '#ffffff',
+                              transition: 'all 160ms ease',
+                            }}
+                          >
+                            {checked && <Check size={11} strokeWidth={3} />}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: 12.5,
+                              lineHeight: 1.4,
+                              color: checked ? 'var(--cp6-ink2)' : '#172920',
+                              textDecoration: checked ? 'line-through' : 'none',
+                              opacity: checked ? 0.7 : 1,
+                            }}
+                          >
+                            {s}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 6 }}>
                     <input
                       className="cp6-inline-input"
                       placeholder="Ajouter un rappel…"
                       value={newSafetyNote}
                       onChange={(e) => setNewSafetyNote(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') addSafetyReminder();
+                      }}
                     />
-                    <button type="button" className="cp6-btn-ghost" style={{ minHeight: 36 }} onClick={addSafetyReminder}>
+                    <button
+                      type="button"
+                      className="cp6-btn-primary"
+                      aria-label="Ajouter un rappel sécurité"
+                      style={{ minHeight: 36, padding: '0 12px' }}
+                      onClick={addSafetyReminder}
+                    >
                       <Plus size={14} />
                     </button>
                   </div>
-                  <Link href="/explorer" className="cp6-btn-ghost" style={{ alignSelf: 'flex-start', minHeight: 36, textDecoration: 'none' }}>
+
+                  <Link
+                    href="/explorer"
+                    className="cp6-btn-primary"
+                    style={{ alignSelf: 'flex-start', minHeight: 34, padding: '0 14px', fontSize: 12, textDecoration: 'none' }}
+                  >
+                    <WifiOff size={13} aria-hidden="true" />
                     Carte offline Explorer
                   </Link>
                 </div>
