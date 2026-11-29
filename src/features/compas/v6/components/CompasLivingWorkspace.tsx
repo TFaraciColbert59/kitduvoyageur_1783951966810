@@ -90,10 +90,7 @@ import {
   type CompasInAppCheckoutSession,
 } from './CompasInAppCheckoutSheet';
 
-const CompasMapView = dynamic(
-  () => import('./CompasMapView').then((m) => m.CompasMapView),
-  { ssr: false }
-);
+import { CompasMapView } from './CompasMapView';
 
 const KitProductSheetV2 = dynamic(
   () => import('@/features/community/v2/create/kit/KitProductSheetV2').then((m) => m.KitProductSheetV2),

@@ -668,6 +668,23 @@ class ExplorerErrorBoundary extends React.Component<
           <p style={{ margin: '0 0 16px', fontSize: 13, color: '#56665D' }}>
             Un module de la carte a rencontré un imprévu.
           </p>
+          {process.env.NODE_ENV !== 'production' && this.state.error?.message ? (
+            <pre
+              style={{
+                margin: '0 0 16px',
+                padding: '8px 12px',
+                maxWidth: '100%',
+                overflowX: 'auto',
+                borderRadius: 10,
+                background: 'rgba(23, 64, 44, 0.06)',
+                color: '#9A3412',
+                fontSize: 11,
+                textAlign: 'left',
+              }}
+            >
+              {this.state.error.message}
+            </pre>
+          ) : null}
           <button
             type="button"
             onClick={() => this.setState({ hasError: false, error: null })}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import {
   ArrowUp,
@@ -30,6 +30,75 @@ import '../compas-v6.css';
 const OFFLINE_CACHE_KEY = 'lkdv.compas.v6.offline_plan';
 
 type HudView = 'prompt' | 'building' | 'workspace';
+
+class CompasHudErrorBoundary extends Component<
+  { children: ReactNode; onReset: () => void },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('[ExplorerCompasHud caught]', error);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div
+          role="alert"
+          className="cp6-glass-capsule"
+          style={{
+            position: 'fixed',
+            left: 16,
+            right: 16,
+            bottom: 24,
+            maxWidth: 420,
+            margin: '0 auto',
+            zIndex: 40,
+            padding: '16px 18px',
+            borderRadius: 20,
+            background: 'rgba(255, 255, 255, 0.96)',
+            color: '#172B24',
+            pointerEvents: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            boxShadow: '0 16px 40px rgba(16, 36, 26, 0.24)',
+          }}
+        >
+          <strong style={{ fontSize: 15 }}>Le panneau Compas a rencontré un imprévu</strong>
+          <span style={{ fontSize: 12, color: '#56665D' }}>
+            {this.state.error.message || 'Erreur inattendue lors de l’ouverture du voyage.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              this.setState({ error: null });
+              this.props.onReset();
+            }}
+            style={{
+              height: 38,
+              borderRadius: 9999,
+              border: 0,
+              background: '#17402C',
+              color: '#ffffff',
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Revenir à l’invite Compas
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export interface ExplorerCompasHudProps {
   mapInstance: MapLibreMap | null;
@@ -743,23 +812,30 @@ export function ExplorerCompasHud({
 
       {/* ÉTAT 3 : WORKSPACE COMPAS V6 COMPLET SUR LA CARTE PARTAGÉE EXPLORER (100 % DES FONCTIONS) */}
       {view === 'workspace' && plan && (
-        <CompasLivingWorkspace
-          plan={plan}
-          saveState={saveState}
-          canUndo={undoStack.length > 0}
-          onUndo={handleUndo}
-          onOpenTrips={() => setTripsOpen(true)}
-          onPlanChange={handlePlanChange}
-          onRefinePrompt={(refined) => void runLiveGeneration(refined, plan.tripId)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onNewTrip={() => {
-            setPromptText('');
+        <CompasHudErrorBoundary
+          onReset={() => {
             setView('prompt');
             if (mapRef.current) clearCompasOverlayData(mapRef.current);
           }}
-          externalMap={mapInstance}
-          onExitCompas={onClose}
-        />
+        >
+          <CompasLivingWorkspace
+            plan={plan}
+            saveState={saveState}
+            canUndo={undoStack.length > 0}
+            onUndo={handleUndo}
+            onOpenTrips={() => setTripsOpen(true)}
+            onPlanChange={handlePlanChange}
+            onRefinePrompt={(refined) => void runLiveGeneration(refined, plan.tripId)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onNewTrip={() => {
+              setPromptText('');
+              setView('prompt');
+              if (mapRef.current) clearCompasOverlayData(mapRef.current);
+            }}
+            externalMap={mapInstance}
+            onExitCompas={onClose}
+          />
+        </CompasHudErrorBoundary>
       )}
 
       <HardSettingsDrawer
