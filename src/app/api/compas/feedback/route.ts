@@ -13,6 +13,7 @@ export const runtime = 'nodejs';
 const feedbackSchema = z.object({
   tripId: z.string().uuid().optional().nullable(),
   hikeSessionId: z.string().uuid().optional().nullable(),
+  dayNumber: z.number().int().min(1).max(31).optional(),
   eventType: z.enum([
     'step_completed',
     'step_edited',
@@ -24,14 +25,19 @@ const feedbackSchema = z.object({
     'gear_incident',
     'variant_chosen',
   ]),
-  contextVector: z.array(z.number().min(0).max(1)).length(LINUCB_DIM),
+  contextVector: z
+    .array(z.number().min(0).max(1))
+    .length(LINUCB_DIM)
+    .optional()
+    .default(() => Array.from({ length: LINUCB_DIM }, () => 0.5)),
   rejectedContextVector: z.array(z.number().min(0).max(1)).length(LINUCB_DIM).optional(),
-  reward: z.number().min(-1).max(1),
+  reward: z.number().min(-1).max(1).optional().default(0.35),
   predictedDurationSec: z.number().int().positive().optional(),
   observedDurationSec: z.number().int().positive().optional(),
   slopeBucket: z.enum(['up', 'down', 'mixed']).optional(),
   packKg: z.number().min(0).max(40).optional(),
   gpsNoiseFiltered: z.boolean().optional(),
+  payload: z.record(z.string(), z.unknown()).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
 

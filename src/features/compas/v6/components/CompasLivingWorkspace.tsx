@@ -120,20 +120,20 @@ const RESA_LENSES: SlotLens[] = [
   { id: 'activity', label: 'Activités', icon: <Compass size={15} /> },
 ];
 
-const COVER_POOL = [
-  '/assets/images/club-alpin.jpg',
-  '/assets/images/adventure-bivouac.jpg',
-  '/assets/images/adventure-hiking.jpg',
-  '/assets/images/lake-1.jpg',
-  '/assets/images/mountain-1.jpg',
-  '/assets/images/journal-refuge.jpg',
-  '/assets/images/hero-editorial.jpg',
-] as const;
-
 function resolveDestinationCover(plan: CompasV6Plan): string {
   const hay = `${plan.destination} ${plan.title} ${plan.activity} ${plan.nights}`.toLowerCase();
-  if (hay.includes('ski') || hay.includes('raquette') || hay.includes('neige') || hay.includes('hiver')) {
+  if (plan.activity === 'ski' || hay.includes('raquette') || hay.includes('neige')) {
     return '/assets/images/club-ski.jpg';
+  }
+  if (
+    /(espagne|andalousie|portugal|lisbonne|italie|gr[èe]ce|cyclades|croatie|sardaigne|bali|costa rica|vietnam|maroc|jordanie|[ée]gypte|r[ée]union|prague|amsterdam|tokyo|japon|citytrip|cultural|beach|roadtrip)/.test(
+      hay
+    )
+  ) {
+    if (/(mer|plage|cyclades|gr[èe]ce|croatie|sardaigne|bali|beach|lac|bled|bretagne|corse|r[ée]union)/.test(hay)) {
+      return '/assets/images/lake-1.jpg';
+    }
+    return '/assets/images/hero-editorial.jpg';
   }
   if (plan.nights === 'bivouac' || hay.includes('bivouac') || hay.includes('camp')) {
     return '/assets/images/adventure-bivouac.jpg';
@@ -147,14 +147,7 @@ function resolveDestinationCover(plan: CompasV6Plan): string {
   if (hay.includes('alpin') || hay.includes('chamonix') || hay.includes('mont') || hay.includes('vercors') || hay.includes('pyr')) {
     return '/assets/images/club-alpin.jpg';
   }
-  if (hay.includes('city') || hay.includes('ville') || hay.includes('lisbonne') || hay.includes('tokyo') || hay.includes('paris')) {
-    return '/assets/images/hero-editorial.jpg';
-  }
-  let hash = 0;
-  for (let i = 0; i < hay.length; i++) {
-    hash = (hash * 31 + hay.charCodeAt(i)) >>> 0;
-  }
-  return COVER_POOL[hash % COVER_POOL.length];
+  return '/assets/images/adventure-hiking.jpg';
 }
 
 function wearPercentForStatus(status: FusionGearResolutionStatus): number {

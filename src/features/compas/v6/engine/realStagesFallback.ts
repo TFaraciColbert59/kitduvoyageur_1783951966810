@@ -27,16 +27,198 @@ interface CuratedCircuit {
 
 const CURATED_CIRCUITS: CuratedCircuit[] = [
   {
-    match: /\b(lisbonne|lisbon|lisboa|sintra|cascais|portugal)\b/i,
+    match: /\b(lisbonne|lisbon|lisboa|sintra|cascais)\b/i,
+    countryCodes: [],
+    stops: [
+      { place: 'Lisbonne — Alfama & Baixa', lat: 38.7117, lon: -9.1303, move: 'marche', note: 'Quartier historique d’Alfama, Tram 28 & château São Jorge', stayKind: 'hebergement' },
+      { place: 'Belém & LX Factory', lat: 38.6916, lon: -9.216, move: 'train', note: 'Tour de Belém, Monastère des Hiéronymites & rives du Tage', stayKind: 'hebergement' },
+      { place: 'Sintra — Palais de Pena & Quinta da Regaleira', lat: 38.7979, lon: -9.3906, move: 'train', note: 'Train depuis Rossio (40 min) · palais romantiques & forêt', stayKind: 'hebergement' },
+      { place: 'Cabo da Roca & Cascais', lat: 38.6979, lon: -9.4215, move: 'marche', note: 'Sentier côtier atlantique, falaises & port de Cascais', stayKind: 'hebergement' },
+      { place: 'Setúbal & Parc naturel d’Arrábida', lat: 38.5244, lon: -8.8882, move: 'train', note: 'Crêtes calcaires, criques turquoise & réserve naturelle', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(portugal|porto|algarve|alentejo)\b/i,
     countryCodes: ['PT'],
     stops: [
       { place: 'Lisbonne — Alfama & Baixa', lat: 38.7117, lon: -9.1303, move: 'marche', note: 'Quartier historique d’Alfama, Tram 28 & château São Jorge', stayKind: 'hebergement' },
-      { place: 'Sintra — Palais de Pena & Quinta da Regaleira', lat: 38.7979, lon: -9.3906, move: 'train', note: 'Train depuis Rossio (40 min) · palais romantiques & forêt', stayKind: 'hebergement' },
-      { place: 'Cabo da Roca & Cascais', lat: 38.6979, lon: -9.4215, move: 'marche', note: 'Sentier côtier atlantique, falaises & port de Cascais', stayKind: 'hebergement' },
-      { place: 'Belém & LX Factory', lat: 38.6916, lon: -9.216, move: 'train', note: 'Tour de Belém, Monastère des Hiéronymites & rives du Tage', stayKind: 'hebergement' },
-      { place: 'Setúbal & Parc naturel d’Arrábida', lat: 38.5244, lon: -8.8882, move: 'train', note: 'Crêtes calcaires, criques turquoise & réserve naturelle', stayKind: 'hebergement' },
+      { place: 'Sintra & Cabo da Roca', lat: 38.7979, lon: -9.3906, move: 'train', note: 'Palais de Pena & falaises atlantiques', stayKind: 'hebergement' },
       { place: 'Évora (Alentejo)', lat: 38.5714, lon: -7.9135, move: 'train', note: 'Temple romain, centre UNESCO & collines d’oliviers', stayKind: 'hebergement' },
+      { place: 'Lagos & Falaises de l’Algarve', lat: 37.1028, lon: -8.673, move: 'voiture', note: 'Ponta da Piedade, criques & sentier des Sept Vallées', stayKind: 'hebergement' },
+      { place: 'Coimbra', lat: 40.2033, lon: -8.4103, move: 'train', note: 'Université historique & rives du Mondego', stayKind: 'hebergement' },
       { place: 'Porto — Ribeira & Douro', lat: 41.1406, lon: -8.613, move: 'train', note: 'Pont Dom-Luís, caves de Vila Nova de Gaia & océan', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(andalousie|andalusia|s[ée]ville|grenade|malaga|ronda|cordoue)\b/i,
+    countryCodes: [],
+    stops: [
+      { place: 'Málaga — Alcazaba & Côte', lat: 36.7213, lon: -4.4214, move: 'train', note: 'Centre historique, musée Picasso & front de mer', stayKind: 'hebergement' },
+      { place: 'Grenade & Alhambra', lat: 37.1773, lon: -3.5986, move: 'train', note: 'Palais nasrides, Albaicín & belvédère San Nicolás', stayKind: 'hebergement' },
+      { place: 'Ronda & Villages Blancs', lat: 36.7462, lon: -5.1612, move: 'voiture', note: 'Puente Nuevo, gorges du Tajo & Serranía de Ronda', stayKind: 'hebergement' },
+      { place: 'Séville — Alcázar & Santa Cruz', lat: 37.3891, lon: -5.9845, move: 'train', note: 'Cathédrale, Plaza de España & tapas à Triana', stayKind: 'hebergement' },
+      { place: 'Cordoue — Mezquita', lat: 37.8882, lon: -4.7794, move: 'train', note: 'Grande Mosquée-Cathédrale, patios & quartier juif', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(bretagne|brittany|finist[èe]re|morbihan|saint[- ]?malo|crozon)\b/i,
+    countryCodes: [],
+    stops: [
+      { place: 'Saint-Malo & Dinard', lat: 48.6493, lon: -2.0257, move: 'train', note: 'Remparts intra-muros, grandes marées & côte d’Émeraude', stayKind: 'hebergement' },
+      { place: 'Cap Fréhel & Fort La Latte', lat: 48.6836, lon: -2.3193, move: 'marche', note: 'GR34 sur les falaises de grès rose & landes maritimes', stayKind: 'hebergement' },
+      { place: 'Côte de Granit Rose (Ploumanac’h)', lat: 48.8355, lon: -3.4856, move: 'marche', note: 'Sentier des Douaniers & chaos granitiques', stayKind: 'hebergement' },
+      { place: 'Presqu’île de Crozon (Cap de la Chèvre)', lat: 48.1683, lon: -4.5546, move: 'marche', note: 'Anse de l’Île Vierge & falaises atlantiques', stayKind: 'hebergement' },
+      { place: 'Quimper & Pointe du Raz', lat: 48.0394, lon: -4.741, move: 'marche', note: 'Grand Site de France & centre historique breton', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(alsace|strasbourg|colmar|riquewihr|vosges)\b/i,
+    countryCodes: [],
+    stops: [
+      { place: 'Strasbourg — Petite France', lat: 48.5839, lon: 7.7455, move: 'train', note: 'Cathédrale gothique, canaux & winstubs traditionnelles', stayKind: 'hebergement' },
+      { place: 'Obernai & Mont Sainte-Odile', lat: 48.4622, lon: 7.4822, move: 'train', note: 'Remparts médiévaux & panorama sur la plaine d’Alsace', stayKind: 'hebergement' },
+      { place: 'Riquewihr & Kaysersberg', lat: 48.1665, lon: 7.2974, move: 'bus', note: 'Route des Vins, maisons à colombages & vignobles grands crus', stayKind: 'hebergement' },
+      { place: 'Colmar & Eguisheim', lat: 48.0794, lon: 7.3585, move: 'train', note: 'Petite Venise, musée Unterlinden & village médiéval', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(slov[ée]nie|slovenia|bled|bohinj|triglav|ljubljana|so[čc]a)\b/i,
+    countryCodes: ['SI'],
+    stops: [
+      { place: 'Lac de Bled & Château', lat: 46.3636, lon: 14.0938, move: 'train', note: 'Îlot du lac, belvédère d’Ojstrica & gorges de Vintgar', stayKind: 'hebergement' },
+      { place: 'Lac de Bohinj (Parc du Triglav)', lat: 46.2839, lon: 13.8608, move: 'bus', note: 'Cascade Savica, eaux turquoise & sentiers des Alpes juliennes', stayKind: 'hebergement' },
+      { place: 'Col de Vršič & Vallée de la Soča', lat: 46.4336, lon: 13.7436, move: 'voiture', note: 'Rivière émeraude, ponts suspendus & Bovec', stayKind: 'hebergement' },
+      { place: 'Grottes de Škocjan (UNESCO)', lat: 45.6634, lon: 13.9895, move: 'voiture', note: 'Canyon souterrain monumental du Karst slovène', stayKind: 'hebergement' },
+      { place: 'Ljubljana', lat: 46.0569, lon: 14.5058, move: 'train', note: 'Vieille ville piétonne, Triple Pont & château', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(amsterdam|pays[- ]?bas|hollande|netherlands)\b/i,
+    countryCodes: ['NL'],
+    stops: [
+      { place: 'Amsterdam — Jordaan & Canaux', lat: 52.3752, lon: 4.884, move: 'marche', note: 'Anneau des canaux UNESCO, maison d’Anne Frank & Nine Streets', stayKind: 'hebergement' },
+      { place: 'Quartier des Musées (Rijksmuseum & Van Gogh)', lat: 52.3584, lon: 4.8811, move: 'marche', note: 'Museumplein, Vondelpark & quartier De Pijp', stayKind: 'hebergement' },
+      { place: 'Zaanse Schans & Edam', lat: 52.4731, lon: 4.8165, move: 'train', note: 'Moulins historiques, maisons en bois & polders à vélo', stayKind: 'hebergement' },
+      { place: 'Haarlem & Dunes de Zandvoort', lat: 52.3874, lon: 4.6462, move: 'train', note: 'Grote Markt, musées & côte de la mer du Nord', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(prague|praha|tch[èe]quie|czech)\b/i,
+    countryCodes: ['CZ'],
+    stops: [
+      { place: 'Prague — Vieille Ville & Pont Charles', lat: 50.0875, lon: 14.4213, move: 'marche', note: 'Horloge astronomique, Josefov & rives de la Vltava', stayKind: 'hebergement' },
+      { place: 'Château de Prague & Malá Strana', lat: 50.0909, lon: 14.4005, move: 'marche', note: 'Cathédrale Saint-Guy, Ruelle d’Or & colline Petřín', stayKind: 'hebergement' },
+      { place: 'Vyšehrad & Parc de Letná', lat: 50.0644, lon: 14.4179, move: 'marche', note: 'Forteresse panoramique, brasseries & belvédères sur les ponts', stayKind: 'hebergement' },
+      { place: 'Kutná Hora ou Český Krumlov', lat: 49.9484, lon: 15.2682, move: 'train', note: 'Joyau médiéval UNESCO à 1h de train de Prague', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(croatie|croatia|zagreb|plitvice|split|dubrovnik|dalmatie)\b/i,
+    countryCodes: ['HR'],
+    stops: [
+      { place: 'Zagreb', lat: 45.815, lon: 15.9819, move: 'train', note: 'Ville haute médiévale, marché Dolac & cafés', stayKind: 'hebergement' },
+      { place: 'Lacs de Plitvice (UNESCO)', lat: 44.8654, lon: 15.582, move: 'voiture', note: '16 lacs turquoise reliés par des cascades & passerelles bois', stayKind: 'hebergement' },
+      { place: 'Zadar & Archipel des Kornati', lat: 44.1194, lon: 15.2314, move: 'voiture', note: 'Orgue marin, vieille ville romaine & îles dalmates', stayKind: 'hebergement' },
+      { place: 'Parc national de Krka & Šibenik', lat: 43.8022, lon: 15.9636, move: 'voiture', note: 'Cascades Skradinski Buk & cathédrale Saint-Jacques', stayKind: 'hebergement' },
+      { place: 'Split — Palais de Dioclétien', lat: 43.5081, lon: 16.4402, move: 'voiture', note: 'Cœur antique romain, Riva & colline Marjan', stayKind: 'hebergement' },
+      { place: 'Île de Hvar', lat: 43.1729, lon: 16.4411, move: 'bateau', note: 'Forteresse espagnole, criques & îles Pakleni', stayKind: 'hebergement' },
+      { place: 'Korčula', lat: 42.9603, lon: 17.1353, move: 'bateau', note: 'Cité fortifiée vénitienne & vignobles côtiers', stayKind: 'hebergement' },
+      { place: 'Dubrovnik', lat: 42.6507, lon: 18.0944, move: 'voiture', note: 'Tour des remparts, Stradun & île de Lokrum', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(jordanie|jordan|petra|p[ée]tra|wadi rum|amman)\b/i,
+    countryCodes: ['JO'],
+    stops: [
+      { place: 'Amman & Jerash', lat: 31.9539, lon: 35.9106, move: 'voiture', note: 'Citadelle d’Amman & cité romaine antique de Jerash', stayKind: 'hebergement' },
+      { place: 'Madaba & Mer Morte', lat: 31.559, lon: 35.4732, move: 'voiture', note: 'Mont Nébo & baignade flottante à -430 m', stayKind: 'hebergement' },
+      { place: 'Pétra — Le Siq & Le Trésor', lat: 30.3285, lon: 35.4444, move: 'marche', note: 'Cité nabatéenne sculptée dans le grès rose & Monastère', stayKind: 'hebergement' },
+      { place: 'Désert du Wadi Rum', lat: 29.5765, lon: 35.4194, move: 'voiture', note: 'Canyons rouges, arches naturelles & nuit en camp bédouin', stayKind: 'bivouac' },
+      { place: 'Aqaba (Mer Rouge)', lat: 29.5321, lon: 35.0063, move: 'voiture', note: 'Récifs coralliens & snorkeling en mer Rouge', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(r[ée]union|mafate|cilaos|salazie|piton de la fournaise)\b/i,
+    countryCodes: ['RE'],
+    stops: [
+      { place: 'Saint-Denis & Cirque de Salazie', lat: -21.0281, lon: 55.5392, move: 'voiture', note: 'Voile de la Mariée & village créole d’Hell-Bourg', stayKind: 'hebergement' },
+      { place: 'Cirque de Mafate (La Nouvelle)', lat: -21.0558, lon: 55.4419, move: 'marche', note: 'Îlets inaccessibles en voiture au cœur du parc national', stayKind: 'refuge' },
+      { place: 'Cirque de Cilaos', lat: -21.1333, lon: 55.4714, move: 'marche', note: 'Route aux 400 virages, canyoning & Piton des Neiges', stayKind: 'hebergement' },
+      { place: 'Plaine des Sables & Piton de la Fournaise', lat: -21.2442, lon: 55.7089, move: 'marche', note: 'Cratère Dolomieu & paysages lunaires volcaniques', stayKind: 'refuge' },
+      { place: 'Saint-Gilles & Lagon de l’Ermitage', lat: -21.0575, lon: 55.2244, move: 'voiture', note: 'Récif corallien, snorkeling & marchés tropicaux', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(gr[èe]ce|greece|cyclades|ath[èe]nes|santorin|naxos|cr[èe]te)\b/i,
+    countryCodes: ['GR'],
+    stops: [
+      { place: 'Athènes — Acropole & Plaka', lat: 37.9715, lon: 23.7257, move: 'marche', note: 'Parthénon, musée de l’Acropole & quartier Anafiotika', stayKind: 'hebergement' },
+      { place: 'Paros (Naoussa & Lefkes)', lat: 37.0853, lon: 25.1489, move: 'bateau', note: 'Port cycladique, sentier byzantin & criques cristallines', stayKind: 'hebergement' },
+      { place: 'Naxos — Mont Zas & Villages', lat: 37.1036, lon: 25.376, move: 'bateau', note: 'Portara, villages de marbre & plus haut sommet des Cyclades', stayKind: 'hebergement' },
+      { place: 'Amorgos — Monastère de Chozoviotissa', lat: 36.8319, lon: 25.8994, move: 'bateau', note: 'Falaises du Grand Bleu & sentiers muletiers panoramiques', stayKind: 'hebergement' },
+      { place: 'Santorin — Caldeira Fira à Oia', lat: 36.4167, lon: 25.4324, move: 'bateau', note: 'Sentier de crête volcanique & coucher de soleil sur la mer Égée', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(lofoten|norv[èe]ge|norway|troms[øo]|bergen|oslo)\b/i,
+    countryCodes: ['NO'],
+    stops: [
+      { place: 'Bodø & Traversée Vestfjord', lat: 67.2804, lon: 14.4049, move: 'bateau', note: 'Porte des îles Lofoten & courant Saltstraumen', stayKind: 'hebergement' },
+      { place: 'Reine & Reinebringen', lat: 67.9325, lon: 13.0886, move: 'voiture', note: 'Village de pêcheurs rorbuer & belvédère sur les fjords', stayKind: 'hebergement' },
+      { place: 'Nusfjord & Plage de Kvalvika', lat: 68.0342, lon: 13.3474, move: 'marche', note: 'Baie sauvage arctique & crête de Ryten', stayKind: 'hebergement' },
+      { place: 'Henningsvær', lat: 68.1536, lon: 14.2019, move: 'voiture', note: 'Venise des Lofoten, galeries photo & pics granitiques', stayKind: 'hebergement' },
+      { place: 'Svolvær & Trollfjord', lat: 68.2342, lon: 14.5683, move: 'bateau', note: 'Croisière fjord, aigles de mer & lumières arctiques', stayKind: 'hebergement' },
+      { place: 'Tromsø — Capitale Arctique', lat: 69.6492, lon: 18.9553, move: 'voiture', note: 'Fjords du nord, téléphérique Fjellheisen & aurores boréales', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(chamonix|mont[- ]?blanc|argenti[èe]re)\b/i,
+    countryCodes: [],
+    stops: [
+      { place: 'Chamonix — Brévent & Flégère', lat: 45.9324, lon: 6.8371, move: 'marche', note: 'Domaine panoramique face au massif du Mont-Blanc', stayKind: 'hebergement' },
+      { place: 'Argentière — Grands Montets', lat: 45.9817, lon: 6.9278, move: 'train', note: 'Glacier d’Argentière, haute montagne & hors-piste/rando', stayKind: 'hebergement' },
+      { place: 'Aiguille du Midi & Mer de Glace', lat: 45.8788, lon: 6.8875, move: 'train', note: 'Panorama 3 842 m, train du Montenvers & glacier', stayKind: 'hebergement' },
+      { place: 'Domaine de Balme — Le Tour / Vallorcine', lat: 46.0029, lon: 6.9478, move: 'train', note: 'Alpages frontaliers Suisse & descentes panoramiques', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(mercantour|vall[ée]e des merveilles|saint[- ]?martin[- ]?v[ée]subie)\b/i,
+    countryCodes: [],
+    stops: [
+      { place: 'Saint-Martin-Vésubie', lat: 44.0694, lon: 7.2564, move: 'bus', note: 'Suisse niçoise & porte du Parc national du Mercantour', stayKind: 'hebergement' },
+      { place: 'Le Boréon & Lac de Trécolpas', lat: 44.1136, lon: 7.2856, move: 'marche', note: 'Forêt de mélèzes, chamois & refuge de la Cougourde', stayKind: 'refuge' },
+      { place: 'Refuge des Merveilles', lat: 44.0764, lon: 7.4567, move: 'marche', note: 'Gravures rupestres préhistoriques & lacs glaciaires', stayKind: 'refuge' },
+      { place: 'Castérino — Vallée de la Roya', lat: 44.0981, lon: 7.5089, move: 'marche', note: 'Alpages lumineux & retour vallée', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(sardaigne|sardinia|cagliari|olbia|orosei)\b/i,
+    countryCodes: [],
+    stops: [
+      { place: 'Olbia & Archipel de La Maddalena', lat: 41.2144, lon: 9.4067, move: 'bateau', note: 'Criques granitiques & eaux émeraude du nord sarde', stayKind: 'hebergement' },
+      { place: 'Golfe d’Orosei (Cala Goloritzé)', lat: 40.1086, lon: 9.6897, move: 'marche', note: 'Gorges de Gorropu & criques calcaires accessibles à pied', stayKind: 'hebergement' },
+      { place: 'Alghero & Capo Caccia', lat: 40.558, lon: 8.3193, move: 'voiture', note: 'Vieille ville catalane & grotte de Neptune', stayKind: 'hebergement' },
+      { place: 'Cagliari & Côte Sud', lat: 39.2238, lon: 9.1217, move: 'voiture', note: 'Quartier Castello, flamants roses & plages de Chia', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(mad[èe]re|madeira|funchal)\b/i,
+    countryCodes: [],
+    stops: [
+      { place: 'Funchal & Monte', lat: 32.6669, lon: -16.9241, move: 'marche', note: 'Marché dos Lavradores, jardins tropicaux & océan', stayKind: 'hebergement' },
+      { place: 'Pico do Arieiro — Pico Ruivo', lat: 32.7589, lon: -16.9422, move: 'marche', note: 'Crête volcanique mythique au-dessus des nuages (1 862 m)', stayKind: 'refuge' },
+      { place: 'Levada das 25 Fontes (Rabaçal)', lat: 32.7611, lon: -17.1342, move: 'marche', note: 'Forêt primaire Laurissilva UNESCO & cascades', stayKind: 'hebergement' },
+      { place: 'Ponta de São Lourenço', lat: 32.7433, lon: -16.7008, move: 'marche', note: 'Presqu’île volcanique aride & falaises atlantiques', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b([ée]gypte|egypt|caire|louxor|assouan)\b/i,
+    countryCodes: ['EG'],
+    stops: [
+      { place: 'Le Caire & Pyramides de Gizeh', lat: 29.9792, lon: 31.1342, move: 'vol', note: 'Plateau de Gizeh, Grand Musée Égyptien & souk Khan el-Khalili', stayKind: 'hebergement' },
+      { place: 'Louxor — Vallée des Rois & Karnak', lat: 25.6872, lon: 32.6396, move: 'train', note: 'Temples monumentaux & survol en montgolfière sur le Nil', stayKind: 'hebergement' },
+      { place: 'Edfou & Kom Ombo (Croisière Nil)', lat: 24.4525, lon: 32.9282, move: 'bateau', note: 'Navigation en felouque & temples riverains', stayKind: 'hebergement' },
+      { place: 'Assouan & Philae', lat: 24.0889, lon: 32.8998, move: 'bateau', note: 'Île Éléphantine, villages nubiens & Abou Simbel', stayKind: 'hebergement' },
     ],
   },
   {
@@ -477,27 +659,56 @@ function sampleCircuitForDuration(stops: RealStageSeed[], durationDays: number):
 }
 
 /**
- * Cherche un circuit géographique réel pour la destination ou le code pays.
+ * Cherche un circuit géographique réel + métadonnées pays/coordonnées (évite tout faux repli Grenoble/FR).
  */
+export function resolveCuratedCircuitMeta(
+  destination: string,
+  countryCode: string | null,
+  durationDays: number
+): { stops: RealStageSeed[]; countryCode: string | null; centerLat: number; centerLon: number } | null {
+  const cc = countryCode?.toUpperCase() ?? null;
+  let matched: CuratedCircuit | null = null;
+  for (const circuit of CURATED_CIRCUITS) {
+    if (circuit.match.test(destination)) {
+      matched = circuit;
+      break;
+    }
+  }
+  if (!matched && cc) {
+    for (const circuit of CURATED_CIRCUITS) {
+      if (circuit.countryCodes?.includes(cc)) {
+        matched = circuit;
+        break;
+      }
+    }
+  }
+  if (!matched) return null;
+  const stops = sampleCircuitForDuration(matched.stops, durationDays);
+  const inferredCc = matched.countryCodes?.[0] ?? inferCountryFromMatch(destination) ?? cc;
+  return {
+    stops,
+    countryCode: inferredCc,
+    centerLat: stops[0].lat,
+    centerLon: stops[0].lon,
+  };
+}
+
+function inferCountryFromMatch(destination: string): string | null {
+  const d = destination.toLowerCase();
+  if (/(bretagne|alsace|chamonix|vercors|ecrins|écrins|mercantour|corse|pyr[ée]n[ée]es|c[ée]vennes|jura|vosges|pays basque)/.test(d)) return 'FR';
+  if (/(andalousie|espagne|barcelone|madrid|s[ée]ville|grenade|tenerife)/.test(d)) return 'ES';
+  if (/(lisbonne|portugal|mad[èe]re|a[çc]ores|porto)/.test(d)) return 'PT';
+  if (/(sardaigne|dolomites|italie|toscane|sicile|rome|venise)/.test(d)) return 'IT';
+  if (/(r[ée]union)/.test(d)) return 'RE';
+  return null;
+}
+
 export function resolveCuratedRealStages(
   destination: string,
   countryCode: string | null,
   durationDays: number
 ): RealStageSeed[] | null {
-  const cc = countryCode?.toUpperCase() ?? null;
-  for (const circuit of CURATED_CIRCUITS) {
-    if (circuit.match.test(destination)) {
-      return sampleCircuitForDuration(circuit.stops, durationDays);
-    }
-  }
-  if (cc) {
-    for (const circuit of CURATED_CIRCUITS) {
-      if (circuit.countryCodes?.includes(cc)) {
-        return sampleCircuitForDuration(circuit.stops, durationDays);
-      }
-    }
-  }
-  return null;
+  return resolveCuratedCircuitMeta(destination, countryCode, durationDays)?.stops ?? null;
 }
 
 /**

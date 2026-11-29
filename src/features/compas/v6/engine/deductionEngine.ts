@@ -57,31 +57,36 @@ export function inferActivityFromPrompt(text: string): CompasActivity | null {
   if (/\b(city[- ]?trip|week[- ]?end urbain)\b/.test(q)) return 'citytrip';
   if (/\b(bivouac|bivouak|tente|dormir dehors|sous les etoiles)\b/.test(q)) return 'bivouac';
   if (/\b(alpinisme|glacier|crampons|4000)\b/.test(q)) return 'mountaineering';
-  if (/\b(escalade|grimpe|falaise)\b/.test(q)) return 'climbing';
-  if (/\b(ski|raquettes|neige|station)\b/.test(q)) return 'ski';
-  if (/\b(vanlife|en van|camping[- ]?car|fourgon)\b/.test(q)) return 'vanlife';
+  if (/\b(escalade|grimpe|falaise|via ferrata)\b/.test(q)) return 'climbing';
+  if (/\b(ski|raquettes|neige|station de ski)\b/.test(q)) return 'ski';
+  if (/\b(vanlife|en van|van amenage|camping[- ]?car|fourgon)\b/.test(q)) return 'vanlife';
   if (/\b(road[- ]?trip|boucle en voiture)\b/.test(q)) return 'roadtrip';
-  if (/\b(velo|bikepacking|cyclotourisme|vtt)\b/.test(q)) return 'cycling';
+  if (/\b(velo|bikepacking|cyclotourisme|gravel|vtt)\b/.test(q)) return 'cycling';
   if (/\b(trail|courir|course)\b/.test(q)) return 'trail';
   if (/\b(trek|trekking|gr20|gr10|tmb|tour du mont blanc|traversee|itinerant)\b/.test(q)) return 'trekking';
-  if (/\b(kayak|canoe|paddle|voile|bateau|riviere)\b/.test(q)) return 'water';
+  if (/\b(kayak|canoe|paddle|voile|bateau|riviere|canyoning|rafting)\b/.test(q)) return 'water';
+  if (/\b(parapente|saut en parapente|sensations|photo nature|faune sauvage)\b/.test(q)) return 'mixed';
+  if (/\b(plage|mer|soleil|baignade|crique|farniente|surf|snorkeling|plongee)\b/.test(q)) return 'beach';
+  if (/\b(culture|culturel|culturelles|patrimoine|musee|musees|temples|gastronomie|visites?|grottes?)\b/.test(q)) {
+    return 'cultural';
+  }
   if (/\b(rando|randonnee|marche|sentier|sommet|col)\b/.test(q)) return 'hiking';
-  if (/\b(plage|mer|soleil|baignade|crique|farniente|surf)\b/.test(q)) return 'beach';
-  if (/\b(culture|culturel|patrimoine|musee|temples|gastronomie)\b/.test(q)) return 'cultural';
   return null;
 }
 
-/** Nettoie les suffixes sociaux / logistiques collés au nom d'une destination (ex. "Bali entre amis" -> "Bali"). */
+/** Nettoie les suffixes sociaux / logistiques / activités collés au nom d'une destination (ex. "Amsterdam city-trip musées" -> "Amsterdam"). */
 export function sanitizeDestinationLabel(raw: string): string {
   const cleaned = raw
+    .replace(/\s*·.*$/g, '')
     .replace(
-      /\s+(?:entre amis|en couple|en famille|avec\s+\d+\s+enfants?|solo\b.*|a\s+\d+|à\s+\d+|sans voiture|en train|en van|en bivouac|en rando|en trek|à vélo|a velo|city[- ]?trip|pas cher|budget\b.*|pour\s+\d+.*)$/i,
+      /\s+(?:entre\s+.*|avec\s+.*|autour\s+.*|du\s+nord\s+.*|en\s+(?:couple|famille|train|van|bivouac|rando|trek|voiture|refuge|h[oô]tel|camping|janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\b.*|niveau\s+.*|rythme\s+.*|budget\s+.*|pas\s+cher.*|sans\s+voiture.*|au\s+soleil.*|pour\s+\d+.*|depui[s]?\s+.*|solo\b.*|groupe\b.*|potes\b.*|stp\b.*|a\s+\d+.*|à\s+\d+.*|city[- ]?trip.*|road[- ]?trip.*|bikepacking.*|ski\b.*|rando(?:nn[ée]e)?\b.*|trek(?:king)?\b.*|kayak\b.*|canyoning\b.*|parapente\b.*|saut\b.*|trail\b.*|surf\b.*|plage\b.*|escalade\b.*|photo\b.*|faune\b.*|gastronomie\b.*|visites?\b.*|mus[ée]es?\b.*|grottes?\b.*|à\s+v[ée]lo.*|a\s+velo.*)$/i,
       ''
     )
-    .replace(/^[’'`"\s-]+|[’'`"\s-]+$/g, '')
+    .replace(/^[’'`"\s·,-]+|[’'`"\s·,-]+$/g, '')
     .trim();
   if (!cleaned) return raw.trim();
   if (/^hauts?\s+plateaux$/i.test(cleaned)) return 'Vercors';
+  if (/^r[ée]union$/i.test(cleaned)) return 'La Réunion';
   return cleaned;
 }
 
@@ -276,6 +281,13 @@ export function resolveIntentWithDeductions(input: {
           ? 7
           : null);
 
+  const CITY_TRIP_DESTINATION_RE =
+    /\b(lisbonne|lisbon|prague|amsterdam|vienne|istanbul|new york|barcelone|madrid|rome|venise|florence|berlin|munich|dublin|edimbourg|stockholm|copenhague|bruges|bruxelles|montreal|tokyo|kyoto)\b/i;
+
+  const isCityDestinationPrompt =
+    CITY_TRIP_DESTINATION_RE.test(normPrompt) &&
+    !/\b(rando|trek|bivouac|sommet|montagne|velo|ski|van|road[- ]?trip)\b/i.test(normPrompt);
+
   let activity: CompasActivity;
   if (hardSettings.activity) {
     activity = hardSettings.activity;
@@ -283,6 +295,14 @@ export function resolveIntentWithDeductions(input: {
     activity = actFromPrompt;
   } else if (actFromAction) {
     activity = actFromAction;
+  } else if (isCityDestinationPrompt && (explicitDurationHint ?? 3) <= 5) {
+    activity = 'citytrip';
+    deductions.push({
+      key: 'activity',
+      label: 'Activité',
+      value: 'City-trip & découverte',
+      reason: 'Format urbain adapté à une escapade citadine',
+    });
   } else if (isCountryWidePrompt && (explicitDurationHint ?? 0) >= 5) {
     activity = 'roadtrip';
     deductions.push({
@@ -465,27 +485,56 @@ export function resolveIntentWithDeductions(input: {
     });
   }
 
-  // 6. Rythme, Nuits, Niveau
+  // 6. Rythme, Nuits, Niveau (respect strict des indices explicites famille / débutant / van / bivouac / refuge)
+  const hasFamilyOrKids = /\b(en famille|enfants?|bebe|bébé)\b/i.test(normPrompt);
+  const explicitDebutant = /\b(debutant|débutant|premiere fois|facile)\b/i.test(normPrompt);
+  const explicitAguerri = /\b(aguerri|expert|intensif|sportif)\b/i.test(normPrompt);
+  const explicitTranquille = /\b(tranquille|cool|detente|farniente|doux)\b/i.test(normPrompt);
+  const explicitSoutenu = /\b(soutenu|intense|rapide)\b/i.test(normPrompt);
+
   const paceFromAction = findAction('set_pace')?.pace ?? null;
-  const pace = hardSettings.pace ?? paceFromAction ?? defaultPaceFor(fusion);
+  const pace =
+    hardSettings.pace ??
+    (explicitTranquille ? 'tranquille' : explicitSoutenu ? 'soutenu' : null) ??
+    (hasFamilyOrKids || explicitDebutant ? 'tranquille' : null) ??
+    paceFromAction ??
+    defaultPaceFor(fusion);
   if (!hardSettings.pace && !paceFromAction) {
     deductions.push({
       key: 'pace',
       label: 'Rythme',
       value: pace === 'tranquille' ? 'Tranquille' : pace === 'soutenu' ? 'Soutenu' : 'Équilibré',
-      reason: `Calibré sur ton profil ${fusion.inferredProfile}`,
+      reason:
+        hasFamilyOrKids || explicitDebutant
+          ? 'Adapté pour un groupe famille / débutant'
+          : `Calibré sur ton profil ${fusion.inferredProfile}`,
     });
   }
 
   const nightsFromAction = findAction('set_nights')?.nights ?? null;
-  const nights = hardSettings.nights ?? nightsFromAction ?? defaultNightsFor(activity, fusion);
+  const explicitNightsFromPrompt: CompasNights | null =
+    /\b(en bivouac|bivouac|sous tente|camping)\b/i.test(normPrompt) || activity === 'bivouac' || activity === 'vanlife'
+      ? 'bivouac'
+      : /\b(en refuge|refuges)\b/i.test(normPrompt)
+        ? 'refuge'
+        : /\b(en hotel|hotel|confort|auberge|riad)\b/i.test(normPrompt) ||
+            ['citytrip', 'cultural', 'beach'].includes(activity)
+          ? 'hebergement'
+          : null;
+  const nights =
+    hardSettings.nights ??
+    explicitNightsFromPrompt ??
+    nightsFromAction ??
+    defaultNightsFor(activity, fusion);
   if (!hardSettings.nights && !nightsFromAction) {
     deductions.push({
       key: 'nights',
       label: 'Hébergement',
       value:
         nights === 'bivouac'
-          ? 'Bivouac'
+          ? activity === 'vanlife'
+            ? 'Van / spots nature'
+            : 'Bivouac'
           : nights === 'refuge'
             ? 'Refuges / gîtes'
             : nights === 'mixte'
@@ -496,7 +545,11 @@ export function resolveIntentWithDeductions(input: {
   }
 
   const levelFromAction = findAction('set_level')?.level ?? null;
-  const level = hardSettings.level ?? levelFromAction ?? fusion.inferredLevel;
+  const level =
+    hardSettings.level ??
+    (explicitDebutant || hasFamilyOrKids ? 'debut' : explicitAguerri ? 'aguerri' : null) ??
+    levelFromAction ??
+    fusion.inferredLevel;
 
   // 7. Budget, Sans voiture (inclut "en train", "tgv", "eurostar", "transports en commun"), Envies
   const budgetFromAction = findAction('set_budget')?.amount ?? null;

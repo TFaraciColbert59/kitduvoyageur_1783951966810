@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  addProtocol,
   LngLatBounds,
   Map as MapLibreMap,
   setWorkerUrl,
@@ -264,6 +265,12 @@ export function CompasMapView({
 
     setReady(false);
     setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
+    // Évite les erreurs CORS console `lkdv-contour://` quand le protocole contour Explorer n'est pas enregistré
+    try {
+      addProtocol('lkdv-contour', async () => ({ data: new ArrayBuffer(0) }));
+    } catch {
+      /* protocole déjà enregistré */
+    }
 
     let map: MapLibreMap;
     try {
@@ -678,7 +685,7 @@ export function CompasMapView({
       const bounds = new LngLatBounds();
       for (const c of routeLineCoords) bounds.extend(c);
       map.fitBounds(bounds, {
-        padding: { top: 64, bottom: 52, left: 48, right: 48 },
+        padding: { top: 76, bottom: expanded ? 72 : 124, left: 36, right: 36 },
         maxZoom: 12.5,
         pitch: 48,
         duration: 620,
@@ -693,7 +700,7 @@ export function CompasMapView({
         essential: true,
       });
     }
-  }, [ready, activeDay, routeSig, coords, routeLineCoords]);
+  }, [ready, activeDay, expanded, routeSig, coords, routeLineCoords]);
 
   // ── 6. Redimensionnement fluide quand la carte s'agrandit / se réduit ──
   useEffect(() => {
@@ -951,8 +958,9 @@ export function CompasMapView({
                 }}
               >
                 ↪ {activeDecisionNode.alternative.label}
-                {(activeDecisionNode.alternative.deltaKm !== 0 ||
-                  activeDecisionNode.alternative.deltaDplusM !== 0) && (
+                {!/km|D\+/i.test(activeDecisionNode.alternative.label) &&
+                  (activeDecisionNode.alternative.deltaKm !== 0 ||
+                    activeDecisionNode.alternative.deltaDplusM !== 0) && (
                   <span style={{ opacity: 0.85, fontWeight: 500 }}>
                     {' '}
                     ({activeDecisionNode.alternative.deltaKm > 0 ? '+' : ''}

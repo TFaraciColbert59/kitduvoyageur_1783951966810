@@ -44,11 +44,17 @@ export function resolveActivityContract(
       maxSacGradeByLevel: { debut: 2, regulier: 2, aguerri: 3 },
     };
   }
-  if (activity === 'city' || activity === 'culture' || activity === 'beach') {
+  if (
+    activity === 'citytrip' ||
+    activity === 'city' ||
+    activity === 'cultural' ||
+    activity === 'culture' ||
+    activity === 'beach'
+  ) {
     return {
       family: 'city_multimodal',
-      maxDailyKmByLevel: { debut: 9, regulier: 14, aguerri: 18 },
-      maxDailyDplusByLevel: { debut: 200, regulier: 350, aguerri: 500 },
+      maxDailyKmByLevel: { debut: 8, regulier: 12, aguerri: 16 },
+      maxDailyDplusByLevel: { debut: 100, regulier: 160, aguerri: 220 },
       defaultPackBaseKg: 2.5,
       waterCapacityL: 1.5,
       sunsetSafetyMarginMin: 0,

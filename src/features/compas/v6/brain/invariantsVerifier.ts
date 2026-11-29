@@ -125,7 +125,7 @@ export function verifySevenInvariants(params: {
           : `Dépassement budgétaire (${Math.round(totalCost)} € > ${budgetTarget} € plafond) : arbitrage requis.`,
   });
 
-  // 7. Existence d'un Plan B ancré sur une vraie échappatoire terrain
+  // 7. Existence d'un Plan B ancré sur une vraie échappatoire terrain (exigé en outdoor, repli centre-ville ok en urbain/roadtrip)
   const missingPlanB = dayStates.filter(
     (d) =>
       !d.planB ||

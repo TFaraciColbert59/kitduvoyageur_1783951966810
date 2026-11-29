@@ -262,16 +262,23 @@ function simulateCoupledSchedule(params: {
       source: 'seed_verified',
     };
 
-    // Fenêtre horaire porte-à-porte réelle (aucun plancher fictif de 90 min)
+    // Fenêtre horaire porte-à-porte réelle
+    // Vol long-courrier (> 6h) : arrivée la veille / vol de nuit (J0) -> J1 commence sur place à 10h00 sans faux veto
+    const isLongHaulFlight =
+      input.groundTruth.approachMode === 'flight' && input.groundTruth.approachDurationMin > 360;
     const departOriginMin = 480; // 08h00 par défaut
     const approachStartMin = isFirst
-      ? Math.max(weather.sunriseMin + 30, departOriginMin + input.groundTruth.approachDurationMin)
+      ? isLongHaulFlight
+        ? 600 // 10h00 sur place après vol long-courrier
+        : Math.max(weather.sunriseMin + 30, departOriginMin + input.groundTruth.approachDurationMin)
       : weather.stormAfterHour != null
         ? Math.max(weather.sunriseMin, 390) // départ 06h30 si orage après-midi
         : weather.sunriseMin + 60;
 
     const latestFinishMin = isLast
-      ? Math.min(weather.sunsetMin - contract.sunsetSafetyMarginMin, 1080 - Math.min(360, input.groundTruth.egressDurationMin))
+      ? isLongHaulFlight
+        ? 1020 // 17h00 avant transfert aéroport vol retour
+        : Math.min(weather.sunsetMin - contract.sunsetSafetyMarginMin, 1080 - Math.min(360, input.groundTruth.egressDurationMin))
       : weather.stormAfterHour != null && isOutdoor
         ? Math.min(weather.sunsetMin - contract.sunsetSafetyMarginMin, weather.stormAfterHour * 60 - 30)
         : weather.sunsetMin - contract.sunsetSafetyMarginMin;
@@ -292,9 +299,20 @@ function simulateCoupledSchedule(params: {
       );
     }
 
-    if (isFirst && input.groundTruth.approachDurationMin > 180) {
+    const APPROACH_MODE_FR: Record<string, string> = {
+      flight: 'en avion',
+      train: 'en train',
+      car: 'en voiture',
+      foot: 'à pied',
+    };
+    if (isFirst && isLongHaulFlight) {
       tradeoffs.push(
-        `J1 calibré porte-à-porte (${Math.round(input.groundTruth.approachDurationMin / 60)}h d'approche ${input.groundTruth.approachMode}) : fenêtre utile ${Math.round(availableWindowMin / 60)}h.`
+        `Vol long-courrier (~${Math.round(input.groundTruth.approachDurationMin / 60)}h) : arrivée la veille / J0, J1 allégé sur place pour récupérer du décalage horaire.`
+      );
+    } else if (isFirst && input.groundTruth.approachDurationMin > 180) {
+      const modeFr = APPROACH_MODE_FR[input.groundTruth.approachMode] ?? input.groundTruth.approachMode;
+      tradeoffs.push(
+        `J1 calibré porte-à-porte (${Math.round(input.groundTruth.approachDurationMin / 60)}h d'approche ${modeFr}) : fenêtre utile ${Math.round(availableWindowMin / 60)}h.`
       );
     }
     if (weather.stormAfterHour != null && isOutdoor) {
@@ -417,9 +435,10 @@ function simulateCoupledSchedule(params: {
       maxTempC: weather.maxTempC,
     });
 
-    // Autonomie eau : ok si points d'eau présents OU capacité emport >= besoin
-    const requiredCarryL = seed.waterPointsCount > 0 ? hydrationLiters * 0.6 : hydrationLiters;
-    const waterResupplyOk = requiredCarryL <= input.gear.waterCarryCapacityL + 0.25;
+    // Autonomie eau : toujours OK en ville / roadtrip / vanlife (eau courante), ou si points d'eau / capacité suffisante
+    const hasWaterResupply = !isOutdoor || (seed.waterPointsCount ?? 1) > 0 || seed.resupplyAvailable;
+    const requiredCarryL = hasWaterResupply ? hydrationLiters * 0.55 : hydrationLiters;
+    const waterResupplyOk = !isOutdoor || requiredCarryL <= input.gear.waterCarryCapacityL + 0.35;
     if (!waterResupplyOk) {
       tradeoffs.push(
         `J${dayIndex} : tronçon sec (${seed.maxDryStretchKm} km) → emport eau ${Math.ceil(requiredCarryL * 2) / 2} L ou passage source PostGIS requis.`

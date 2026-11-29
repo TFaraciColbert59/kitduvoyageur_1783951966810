@@ -221,6 +221,11 @@ export function assembleRealWorldEconomicsAndSafety(input: {
     }, 0)
   );
 
+  const STAY_LABEL_FR: Record<string, string> = {
+    bivouac: 'bivouac',
+    refuge: 'refuge',
+    hebergement: 'hébergement',
+  };
   const budgetLines: CompasV6BudgetLine[] = [
     {
       id: 'b-transport',
@@ -238,12 +243,14 @@ export function assembleRealWorldEconomicsAndSafety(input: {
     {
       id: 'b-lodging',
       category: 'hebergement',
-      label: `${nightsCount} nuit${nightsCount > 1 ? 's' : ''} (${stayKind})`,
+      label: `${nightsCount} nuit${nightsCount > 1 ? 's' : ''} (${STAY_LABEL_FR[stayKind] ?? stayKind})`,
       amountEur: lodgingTotal,
       perPersonEur: Math.round(lodgingTotal / Math.max(1, intent.partySize)),
       detail:
         stayKind === 'bivouac'
-          ? 'Gratuit en zone autorisée'
+          ? intent.activity === 'vanlife'
+            ? 'Nuitées van / spots nature'
+            : 'Gratuit en zone autorisée'
           : `${nightUnit} €/nuit/pers (barème ${countryCode ?? 'local'})`,
     },
     {
@@ -407,7 +414,9 @@ export function assembleRealWorldEconomicsAndSafety(input: {
   const wornCount = kit.filter((k) => k.status !== 'owned_ok' && k.status !== 'missing').length;
   if (wornCount > 0) {
     safetyNotes.push(
-      `${wornCount} équipement(s) de ton inventaire sont marqués usés, périmés ou prêtés — vérifie les alternatives abonnés dans l’onglet Sac.`
+      wornCount === 1
+        ? '1 équipement de ton inventaire est marqué usé, périmé ou prêté — vérifie les alternatives de ton cercle dans l’onglet Sac.'
+        : `${wornCount} équipements de ton inventaire sont marqués usés, périmés ou prêtés — vérifie les alternatives de ton cercle dans l’onglet Sac.`
     );
   }
 

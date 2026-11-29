@@ -209,7 +209,34 @@ export function buildRequirementsForTrip(input: {
     );
   }
 
-  if (input.nights === 'bivouac' || input.nights === 'mixte') {
+  const isNonBivouacMode = ['citytrip', 'cultural', 'beach', 'roadtrip', 'vanlife'].includes(input.activity);
+  if (input.durationDays >= 7) {
+    reqs.push(
+      {
+        name: 'Trousse de toilette & linge léger',
+        category: 'Hygiène',
+        keywords: ['toilette', 'serviette', 'savon', 'hygiene'],
+        priority: 'essentiel',
+        defaultWeightG: 420,
+      },
+      {
+        name: 'Vêtements de rechange multi-couches',
+        category: 'Vêtements',
+        keywords: ['vetement', 'tshirt', 'pantalon', 'merinos', 'change'],
+        priority: 'essentiel',
+        defaultWeightG: 1100,
+      },
+      {
+        name: 'Pochette documents & carte d’assurance',
+        category: 'Documents',
+        keywords: ['passeport', 'documents', 'assurance', 'ceam'],
+        priority: 'essentiel',
+        defaultWeightG: 120,
+      }
+    );
+  }
+
+  if ((input.nights === 'bivouac' || input.nights === 'mixte') && !isNonBivouacMode) {
     reqs.push(
       {
         name: 'Tente ou abri bivouac',

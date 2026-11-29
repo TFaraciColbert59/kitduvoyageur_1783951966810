@@ -38,7 +38,7 @@ import {
 import { computeTripBiomechanicsRust } from '@/features/compas/v6/engine/rustBiomechanics';
 import {
   buildSmoothTransferPolyline,
-  resolveCuratedRealStages,
+  resolveCuratedCircuitMeta,
 } from '@/features/compas/v6/engine/realStagesFallback';
 import { loadUserFusionContext } from '@/features/compas/v6/server/loadUserFusionContext';
 import {
@@ -237,11 +237,17 @@ export async function POST(req: NextRequest) {
           lookupDestination(intent.destination).catch(() => null),
         ]);
 
+        const curatedMeta = resolveCuratedCircuitMeta(
+          intent.destination,
+          destLookup?.countryCode ?? null,
+          intent.durationDays
+        );
+
         const originLat = originLookup?.lat ?? 48.8566;
         const originLon = originLookup?.lon ?? 2.3522;
-        const destLat = destLookup?.lat ?? 45.1885;
-        const destLon = destLookup?.lon ?? 5.7245;
-        const countryCode = destLookup?.countryCode ?? null;
+        const destLat = curatedMeta?.centerLat ?? destLookup?.lat ?? 45.1885;
+        const destLon = curatedMeta?.centerLon ?? destLookup?.lon ?? 5.7245;
+        const countryCode = curatedMeta?.countryCode ?? destLookup?.countryCode ?? null;
         const isOutdoor = ['hiking', 'trekking', 'bivouac', 'trail', 'cycling', 'mountaineering', 'ski'].includes(
           intent.activity
         );
@@ -256,8 +262,24 @@ export async function POST(req: NextRequest) {
           destCoord: { lat: destLat, lon: destLon, label: intent.destination },
         });
 
-        // 2. Fallback destination ouverte UNIQUEMENT si PostGIS n'a aucun sentier catalogue
-        let candidateStages: GroundTruthStage[] = rawGroundTruth.candidateStages;
+        // 2. Filtrage sécurité des sentiers PostGIS (jamais de piste VTT sur du ski, ni de micro-boucle <15 km sur 3+j vélo/ski)
+        const postgisKm = rawGroundTruth.candidateStages.reduce((s, st) => s + (st.distanceKm || 0), 0);
+        const postgisHasMismatchedVtt =
+          intent.activity === 'ski' &&
+          rawGroundTruth.candidateStages.some((st) => /\b(vtt|mtb|bike|velo)\b/i.test(st.title));
+        const postgisTooShortForMultiDay =
+          ['cycling', 'ski', 'roadtrip', 'vanlife', 'citytrip', 'cultural'].includes(intent.activity) &&
+          intent.durationDays >= 3 &&
+          postgisKm < 15;
+        const preferCuratedOverPostgis =
+          Boolean(curatedMeta) &&
+          (['roadtrip', 'vanlife', 'citytrip', 'cultural', 'beach', 'mixed'].includes(intent.activity) ||
+            postgisHasMismatchedVtt ||
+            postgisTooShortForMultiDay);
+
+        let candidateStages: GroundTruthStage[] = preferCuratedOverPostgis
+          ? []
+          : rawGroundTruth.candidateStages;
         if (candidateStages.length === 0) {
           let rawStages: Array<{
             day: number;
@@ -269,11 +291,7 @@ export async function POST(req: NextRequest) {
             seedStayKind?: 'bivouac' | 'refuge' | 'hebergement';
           }> = [];
 
-          const curated = resolveCuratedRealStages(
-            intent.destination,
-            countryCode,
-            intent.durationDays
-          );
+          const curated = curatedMeta?.stops ?? null;
           if (curated && curated.length > 0) {
             rawStages = curated.map((s, idx) => ({
               day: idx + 1,
@@ -673,6 +691,13 @@ export async function POST(req: NextRequest) {
           ? `${entryKindLabel}${entryReq?.maxStayDays ? ` (jusqu’à ${entryReq.maxStayDays} j)` : ''} — vérifié`
           : null;
 
+        const firstDayLat = days[0]?.lat ?? destLat;
+        const firstDayLon = days[0]?.lon ?? destLon;
+        const effectiveDestAirport =
+          nearestAirport(firstDayLat, firstDayLon, {
+            country: countryCode ?? undefined,
+          }) ?? destAirport;
+
         const econ = assembleRealWorldEconomicsAndSafety({
           intent,
           fusion,
@@ -683,11 +708,11 @@ export async function POST(req: NextRequest) {
             airportIata: originAirport?.iata ?? null,
           },
           destGeo: {
-            lat: destLat,
-            lon: destLon,
+            lat: firstDayLat,
+            lon: firstDayLon,
             countryCode,
             maxAltitudeM,
-            airportIata: destAirport?.iata ?? null,
+            airportIata: effectiveDestAirport?.iata ?? null,
           },
           days,
           kit,

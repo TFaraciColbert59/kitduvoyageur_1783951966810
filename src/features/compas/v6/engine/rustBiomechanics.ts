@@ -59,8 +59,15 @@ export async function computeTripBiomechanicsRust(input: {
   let currentEle = isOutdoor ? 900 : 120;
   for (let i = 0; i < input.days.length; i++) {
     const d = input.days[i];
-    const distM = Math.max(1000, (d.distanceKm ?? 8) * 1000);
-    const dplusM = Math.max(0, d.elevationGainM ?? (isOutdoor ? 450 : 60));
+    const rawDistM = Math.max(1000, (d.distanceKm ?? 8) * 1000);
+    // Sur roadtrip/vanlife/citytrip/cultural/beach, on mesure l'effort piéton d'exploration sur place (jamais 270 km d'autoroute à pied !)
+    const distM = isOutdoor
+      ? rawDistM
+      : input.activity === 'roadtrip' || input.activity === 'vanlife'
+        ? Math.min(7_500, Math.max(3_500, rawDistM * 0.08))
+        : Math.min(11_000, Math.max(3_500, rawDistM));
+    const rawDplusM = Math.max(0, d.elevationGainM ?? (isOutdoor ? 450 : 60));
+    const dplusM = isOutdoor ? rawDplusM : Math.min(180, rawDplusM);
     const dminusM = Math.round(dplusM * 0.85);
     currentEle = Math.max(50, currentEle + Math.round((dplusM - dminusM) * 0.4));
 
