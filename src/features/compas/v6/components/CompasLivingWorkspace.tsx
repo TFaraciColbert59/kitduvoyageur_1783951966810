@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CompasBrainPanel } from './CompasBrainPanel';
+import { selectEssentialBookings } from '../brain/bookingAutoSelector';
 import {
   AlertTriangle,
   ArrowUp,
@@ -288,6 +289,37 @@ export function CompasLivingWorkspace({
   const [followUp, setFollowUp] = useState('');
   const [listening, setListening] = useState(false);
   const [offersRefreshing, setOffersRefreshing] = useState(false);
+  const autoSelectedBookings = useMemo(() => selectEssentialBookings(plan), [plan]);
+  const [selectedBookingIds, setSelectedBookingIds] = useState<string[]>(() =>
+    selectEssentialBookings(plan).selectedIds
+  );
+
+  // Synchronise automatiquement la présélection des réservations nécessaires dès que le plan ou les offres live changent
+  useEffect(() => {
+    setSelectedBookingIds(autoSelectedBookings.selectedIds);
+  }, [plan.tripId, plan.destination, autoSelectedBookings.selectedIds]);
+
+  const toggleSelectedBooking = (offerId: string) => {
+    setSelectedBookingIds((prev) =>
+      prev.includes(offerId) ? prev.filter((id) => id !== offerId) : [...prev, offerId]
+    );
+  };
+
+  const selectedBookingsTotalEur = useMemo(
+    () =>
+      plan.bookings
+        .filter((b) => selectedBookingIds.includes(b.id))
+        .reduce((sum, b) => sum + b.amountEur, 0),
+    [plan.bookings, selectedBookingIds]
+  );
+
+  const nextUnbookedSelectedOffer = useMemo(
+    () =>
+      plan.bookings.find(
+        (b) => selectedBookingIds.includes(b.id) && !bookedRefs[b.id]
+      ) ?? null,
+    [plan.bookings, selectedBookingIds, bookedRefs]
+  );
   const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
   const [bookedRefs, setBookedRefs] = useState<Record<string, string>>({});
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
@@ -1808,32 +1840,83 @@ export function CompasLivingWorkspace({
               </div>
             )}
 
+            {selectedBookingIds.length > 0 && (
+              <div className="cp6-card" aria-label="Réservations nécessaires présélectionnées">
+                <div className="cp6-card-head">
+                  <span className="cp6-chip" data-tone="good">
+                    <Check size={12} aria-hidden="true" />
+                    {selectedBookingIds.length} nécessaire{selectedBookingIds.length > 1 ? 's' : ''} présélectionnée{selectedBookingIds.length > 1 ? 's' : ''} · {Math.round(selectedBookingsTotalEur)} €
+                  </span>
+                  {nextUnbookedSelectedOffer && (
+                    <button
+                      type="button"
+                      className="cp6-btn-primary"
+                      style={{ minHeight: 34, fontSize: 12, padding: '0 12px' }}
+                      onClick={() =>
+                        void handleIntegratedCheckout({
+                          offerId: nextUnbookedSelectedOffer.id,
+                          vertical: nextUnbookedSelectedOffer.vertical,
+                          provider: nextUnbookedSelectedOffer.provider,
+                          providerReference: nextUnbookedSelectedOffer.providerReference ?? null,
+                          externalUrl: nextUnbookedSelectedOffer.externalUrl ?? null,
+                          title: nextUnbookedSelectedOffer.title,
+                          amountEur: nextUnbookedSelectedOffer.amountEur,
+                          currency: nextUnbookedSelectedOffer.currency,
+                          imageUrl: nextUnbookedSelectedOffer.imageUrl ?? null,
+                          stars: nextUnbookedSelectedOffer.stars ?? null,
+                        })
+                      }
+                    >
+                      Confirmer ({Math.round(selectedBookingsTotalEur)} €)
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="cp6-list">
               {filteredBookings.map((b) => {
                 const bookedRef = bookedRefs[b.id] ?? null;
+                const isSelected = selectedBookingIds.includes(b.id);
+                const autoReason = autoSelectedBookings.reasons[b.id];
                 return (
-                  <CompasBookingTicket
-                    key={b.id}
-                    offer={b}
-                    booked={Boolean(bookedRef)}
-                    confirmationRef={bookedRef === 'Confirmé' ? null : bookedRef}
-                    busy={checkoutBusyId === b.id}
-                    onAmountChange={(offerId, amount) => updateBookingAmount(offerId, amount)}
-                    onBook={(offer, amountEur) =>
-                      void handleIntegratedCheckout({
-                        offerId: offer.id,
-                        vertical: offer.vertical,
-                        provider: offer.provider,
-                        providerReference: offer.providerReference ?? null,
-                        externalUrl: offer.externalUrl ?? null,
-                        title: offer.title,
-                        amountEur,
-                        currency: offer.currency,
-                        imageUrl: offer.imageUrl ?? null,
-                        stars: offer.stars ?? null,
-                      })
-                    }
-                  />
+                  <div key={b.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <button
+                        type="button"
+                        className="cp6-deduced-chip"
+                        aria-pressed={isSelected}
+                        onClick={() => toggleSelectedBooking(b.id)}
+                      >
+                        <Check size={11} aria-hidden="true" style={{ opacity: isSelected ? 1 : 0.3 }} />
+                        <span>{isSelected ? 'Sélectionné · Nécessaire' : 'Ajouter à ma sélection'}</span>
+                      </button>
+                      {autoReason && isSelected && (
+                        <span style={{ fontSize: 11, color: 'var(--cp6-ink2)' }}>{autoReason}</span>
+                      )}
+                    </div>
+                    <CompasBookingTicket
+                      offer={b}
+                      booked={Boolean(bookedRef)}
+                      confirmationRef={bookedRef === 'Confirmé' ? null : bookedRef}
+                      busy={checkoutBusyId === b.id}
+                      onAmountChange={(offerId, amount) => updateBookingAmount(offerId, amount)}
+                      onBook={(offer, amountEur) =>
+                        void handleIntegratedCheckout({
+                          offerId: offer.id,
+                          vertical: offer.vertical,
+                          provider: offer.provider,
+                          providerReference: offer.providerReference ?? null,
+                          externalUrl: offer.externalUrl ?? null,
+                          title: offer.title,
+                          amountEur,
+                          currency: offer.currency,
+                          imageUrl: offer.imageUrl ?? null,
+                          stars: offer.stars ?? null,
+                        })
+                      }
+                    />
+                  </div>
                 );
               })}
 
