@@ -6,7 +6,7 @@ import { useCookieConsent } from '@/lib/cookieConsent';
  * Travelpayouts Drive (NTYxMTY5 — tag manuel fourni par Travelpayouts).
  *
  * Injecté UNIQUEMENT après consentement marketing/analytique explicite,
- * même modèle que RocketConsentScripts et GoogleAnalytics (Z7) :
+ * même modèle que GoogleAnalytics (Z7) :
  * aucun traceur tiers passif hors consentement. Le snippet (attributs +
  * IIFE) reste fidèle à celui fourni par Travelpayouts.
  */

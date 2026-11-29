@@ -19,6 +19,8 @@
 - **[DB-01]** Avant tout `DROP TABLE`, toujours croiser `src/`, `pg_proc.prosrc`, `pg_views`/`pg_matviews`, `scripts/` et `SELECT count(*)` en direct. Toujours utiliser `DROP TABLE IF EXISTS ... RESTRICT` (jamais `CASCADE`). *(Preuve terrain : sur 38 candidates, 6 avaient des lignes et `route_points` avait une dépendance → 31 supprimées proprement, 0 régression.)*
 - **[DB-02]** Ne jamais supprimer un bucket Storage via SQL direct (`DELETE FROM storage.buckets` bloqué par `storage.protect_delete()`) — passer par l'API `supabase.storage.deleteBucket()`.
 - **[RGPD-01]** Toute donnée biométrique/santé (FC, VMA, fatigue, RPE) relève de l'Art. 9 RGPD → partage IA strictement opt-in (`buildAiActivityInsightPayload`).
+- **[SEC-01]** Les GRANT Supabase dérivent en prod (REVOKE de migration perdus : `user_field_signature`, colonnes GPS `hike_sessions`, policy `share_tokens` hors code) → après tout audit, vérifier `has_table_privilege`/`has_column_privilege` en prod, jamais seulement les migrations.
+- **[SEC-02]** Une fonction `SECURITY DEFINER` exposée en RPC ne doit jamais faire confiance à un `p_viewer_id`/`p_user_id` fourni : le borner à `auth.uid()` hors service_role.
 
 ## Tests & Fixtures Protégées
 - **[TEST-01]** 5 fichiers dans `docs/` sont lus par des tests actifs et ne doivent jamais être supprimés : `docs/design-system/maquettes/compte-ios27-v8.html`, `docs/progression/2.0/{economie.md,rules-registry.json}`, `docs/kit-studio/reference/kit-studio.html`, `docs/audit/communaute-v2-2026-11-08/integration/fixtures.mjs`, `docs/coverage/*`.

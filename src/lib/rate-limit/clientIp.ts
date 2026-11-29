@@ -124,7 +124,21 @@ function proxyHop(value: string | null): string | null {
   return hops.length ? hops[hops.length - 1].key : null;
 }
 
+/**
+ * Vrai uniquement dans le runtime Cloudflare Workers (prod LKDV). Là, `CF-Connecting-IP` est posé
+ * par Cloudflare et toute valeur envoyée par le client est écrasée : c'est la seule source non
+ * falsifiable. Hors Workers (dev local, tests), cet en-tête n'est jamais lu, car un client
+ * pourrait alors l'inventer.
+ */
+function onCloudflareWorkers(): boolean {
+  return typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
+}
+
 export function clientIpFromHeaders(headers: Headers): string {
+  if (onCloudflareWorkers()) {
+    const edge = proxyHop(headers.get('cf-connecting-ip'));
+    if (edge) return edge;
+  }
   if (process.env.VERCEL) {
     const platform = proxyHop(headers.get('x-vercel-forwarded-for'));
     if (platform) return platform;

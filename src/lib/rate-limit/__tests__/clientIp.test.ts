@@ -70,6 +70,35 @@ describe('adresse du client : le saut ajouté par notre proxy, pas celui du navi
   });
 });
 
+describe('sur Cloudflare Workers : CF-Connecting-IP, posé par Cloudflare', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('dans un Worker, cf-connecting-ip prime sur un x-forwarded-for forgé', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Cloudflare-Workers' });
+    expect(
+      clientIpFromHeaders(
+        headers({ 'cf-connecting-ip': '198.51.100.9', 'x-forwarded-for': '203.0.113.7' })
+      )
+    ).toBe('198.51.100.9');
+  });
+
+  it('IPv6 via Cloudflare : toujours le préfixe /64', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Cloudflare-Workers' });
+    expect(clientIpFromHeaders(headers({ 'cf-connecting-ip': '2001:db8:1:2:aaaa::1' }))).toBe(
+      '2001:db8:1:2::/64'
+    );
+  });
+
+  it('hors Worker, un cf-connecting-ip écrit par le client est ignoré', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0' });
+    expect(
+      clientIpFromHeaders(
+        headers({ 'cf-connecting-ip': '198.51.100.9', 'x-forwarded-for': '203.0.113.7' })
+      )
+    ).toBe('203.0.113.7');
+  });
+});
+
 describe('sur Vercel : l’en-tête posé par la plateforme', () => {
   it('x-vercel-forwarded-for prime sur x-forwarded-for', () => {
     vi.stubEnv('VERCEL', '1');

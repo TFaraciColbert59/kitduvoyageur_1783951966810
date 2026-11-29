@@ -57,7 +57,7 @@ La **seule vérité design** est documentée en 5 volets dans `docs/06-design-sy
 
 ## 7. Stack, Commandes, Anti-Dette & Garde-Fous Critiques (Mac 8 Go RAM)
 - **Règle Anti-Dette** : Quand tu remplaces une page, un composant, une route API ou une table par une v2, **supprime la v1 dans le même commit** (jamais de vieux code mort laissé « au cas où »).
-- **Stack** : Next.js `15.5.25` App Router, React `19.3.1`, TypeScript, **Cloudflare Workers (`vinext`) uniquement** (Vercel supprimé), Capacitor 8 (`ios/` + `android/`), Supabase Postgres 17 + PostGIS, MapLibre GL + Three.js `r186`, Rust/WASM (`crates/lkdv-route-core`).
+- **Stack** : Next.js `15.5.29` App Router, React `19.3.1`, TypeScript, **Cloudflare Workers (`vinext`) uniquement** (Vercel supprimé), Capacitor 8 (`ios/` + `android/`), Supabase Postgres 17 + PostGIS, MapLibre GL + Three.js `r186`, Rust/WASM (`crates/lkdv-route-core`).
 - **Budget strict** : **0 €** (Waymarked Trails, Overpass, Open-Meteo, AWS Terrarium DEM, NOAA offline).
 - **Commandes clés** :
   - `npm run design:check && npm run design:audit` — Vérifie `src/design/bank.ts` + garde-fous Bible Design (zéro noir pur, zéro `.xp20-root` portaled).
