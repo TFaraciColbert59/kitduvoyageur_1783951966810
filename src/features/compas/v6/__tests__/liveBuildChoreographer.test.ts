@@ -22,11 +22,11 @@ describe('CompasLiveBuildChoreographer primitives', () => {
     expect(sampled[sampled.length - 1][1]).toBeCloseTo(45.0, 4);
   });
 
-  it('computeLiveBuildDurationMs stays readable and bounded between 3400ms and 4600ms', () => {
-    expect(computeLiveBuildDurationMs(1)).toBeGreaterThanOrEqual(3400);
-    expect(computeLiveBuildDurationMs(3)).toBeLessThanOrEqual(3800);
-    expect(computeLiveBuildDurationMs(14)).toBeLessThanOrEqual(4600);
-    expect(computeLiveBuildDurationMs(21)).toBe(4600);
+  it('computeLiveBuildDurationMs stays slow, cinematic, and bounded between 6200ms and 8800ms', () => {
+    expect(computeLiveBuildDurationMs(1)).toBeGreaterThanOrEqual(6200);
+    expect(computeLiveBuildDurationMs(3)).toBeLessThanOrEqual(6800);
+    expect(computeLiveBuildDurationMs(14)).toBeLessThanOrEqual(8800);
+    expect(computeLiveBuildDurationMs(21)).toBe(8800);
   });
 
   it('smoothLinearEnds is monotonic, normalized, and steady through the middle', () => {

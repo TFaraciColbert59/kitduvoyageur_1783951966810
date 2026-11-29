@@ -572,7 +572,7 @@ export function ExplorerCompasHud({
             pointerEvents: 'none',
             background:
               'radial-gradient(circle at 50% 45%, rgba(255,255,255,0) 44%, rgba(56,189,248,0.08) 78%, rgba(9,22,40,0.16) 100%)',
-            animation: 'cp6AtmoFlash 1620ms ease-out forwards',
+            animation: 'cp6AtmoFlash 2800ms ease-out forwards',
           }}
         />
       )}

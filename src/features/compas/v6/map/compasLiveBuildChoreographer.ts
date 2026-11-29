@@ -21,10 +21,10 @@ export function lerpAngleDeg(from: number, to: number, t: number): number {
   return from + diff * Math.max(0, Math.min(1, t));
 }
 
-/** Courbe vitesse constante avec démarrage et atterrissage doux (10 % / 80 % / 10 %) pour un suivi tracé lisible. */
+/** Courbe vitesse constante avec démarrage et atterrissage très doux (16 % / 68 % / 16 %) pour un suivi majestueux. */
 export function smoothLinearEnds(t: number): number {
   const x = Math.max(0, Math.min(1, t));
-  const edge = 0.12;
+  const edge = 0.16;
   if (x < edge) {
     const u = x / edge;
     return (edge * u * u) / (2 - edge);
@@ -36,10 +36,10 @@ export function smoothLinearEnds(t: number): number {
   return (x - edge / 2) / (1 - edge);
 }
 
-/** Calcule la durée du suivi tracé (lisible, posé et fluide : 3.4 s à 4.6 s selon le nombre de jours). */
+/** Calcule la durée du suivi tracé (lent, posé et cinématique : 6.2 s à 8.8 s selon le nombre de jours). */
 export function computeLiveBuildDurationMs(daysCount: number): number {
   const safeDays = Math.max(1, Math.min(21, Math.round(daysCount)));
-  return Math.round(Math.min(4600, Math.max(3400, 3200 + safeDays * 130)));
+  return Math.round(Math.min(8800, Math.max(6200, 5800 + safeDays * 220)));
 }
 
 /** Rééchantillonne une polyline à pas géodésique régulier pour une vitesse caméra constante à 60 FPS. */
@@ -314,12 +314,12 @@ export class CompasLiveBuildChoreographer {
     const currentCenter = map.getCenter();
     map.flyTo({
       center: [currentCenter.lng, Math.max(-22, Math.min(46, currentCenter.lat))],
-      zoom: 2.05,
+      zoom: 2.2,
       pitch: 0,
       bearing: 0,
       padding: { top: 44, bottom: 44, left: 16, right: 16 },
-      curve: 1.15,
-      duration: 1120,
+      curve: 1.08,
+      duration: 1900,
       easing: easeRealisticGimbal,
       essential: true,
     });
@@ -336,14 +336,14 @@ export class CompasLiveBuildChoreographer {
           return;
         }
         const dtSec = (now - t0) / 1000;
-        if (dtSec > 12) {
+        if (dtSec > 18) {
           this.rafId = null;
           return;
         }
         try {
           map.jumpTo({
-            center: [baseLng + dtSec * 1.8, baseLat],
-            zoom: 2.05,
+            center: [baseLng + dtSec * 0.9, baseLat],
+            zoom: 2.2,
             pitch: 0,
             bearing: 0,
           });
@@ -411,20 +411,20 @@ export class CompasLiveBuildChoreographer {
         resolve();
       };
 
-      const durationMs = 1620;
+      const durationMs = 2800;
       map.flyTo({
         center: [target.lon, target.lat],
-        zoom: 10.6,
-        pitch: 48,
-        bearing: -8,
+        zoom: 10.2,
+        pitch: 42,
+        bearing: -6,
         padding: { top: 72, bottom: 90, left: 20, right: 20 },
-        curve: 1.24,
+        curve: 1.12,
         duration: durationMs,
         easing: easeRealisticGimbal,
         essential: true,
       });
 
-      this.diveTimerId = window.setTimeout(finish, durationMs + 60);
+      this.diveTimerId = window.setTimeout(finish, durationMs + 80);
     });
   }
 
@@ -491,14 +491,14 @@ export class CompasLiveBuildChoreographer {
       sampled[sampled.length - 1][0] - sampled[0][0],
       sampled[sampled.length - 1][1] - sampled[0][1]
     );
-    const followZoom = spanDeg < 0.25 ? 12.2 : spanDeg < 0.9 ? 11.1 : spanDeg < 3.5 ? 9.4 : 7.6;
-    const followPitch = 50;
-    const initialLookIdx = Math.min(sampled.length - 1, Math.max(12, Math.round(sampled.length * 0.14)));
+    const followZoom = spanDeg < 0.25 ? 11.9 : spanDeg < 0.9 ? 10.9 : spanDeg < 3.5 ? 9.2 : 7.5;
+    const followPitch = 46;
+    const initialLookIdx = Math.min(sampled.length - 1, Math.max(12, Math.round(sampled.length * 0.16)));
     const openingBearingRaw = computeDirectionalBearing(
       { lat: sampled[0][1], lon: sampled[0][0] },
       { lat: sampled[initialLookIdx][1], lon: sampled[initialLookIdx][0] }
     );
-    const openingBearing = Math.max(-32, Math.min(32, openingBearingRaw * 0.35));
+    const openingBearing = Math.max(-24, Math.min(24, openingBearingRaw * 0.25));
 
     // Efface le tracé avant de commencer le dessin depuis le départ exact
     routeSource?.setData(EMPTY_FC as never);
@@ -509,7 +509,7 @@ export class CompasLiveBuildChoreographer {
     } as never);
 
     return new Promise<void>((resolve) => {
-      // Phase 3a : approche douce sur le départ exact `J1` (480 ms)
+      // Phase 3a : approche très douce sur le départ exact `J1` (1100 ms)
       opts.onPhase?.({
         phase: 'drawing_pov',
         badge: 'Départ J1',
@@ -523,8 +523,8 @@ export class CompasLiveBuildChoreographer {
         pitch: followPitch,
         bearing: openingBearing,
         padding: { top: 80, bottom: 96, left: 20, right: 20 },
-        curve: 1.15,
-        duration: 480,
+        curve: 1.08,
+        duration: 1100,
         easing: easeRealisticGimbal,
         essential: true,
       });
@@ -603,17 +603,17 @@ export class CompasLiveBuildChoreographer {
             }
           }
 
-          // 4. Caméra synchronisée sur `headCoord` (ressort serré 0.24 = suit le tracé sans retard ni saccade)
-          const lookIdx = Math.min(sampled.length - 1, headIdx + Math.max(14, Math.round(sampled.length * 0.14)));
+          // 4. Caméra ultra-douce synchronisée sur `headCoord` (ressort velouté 0.14, cap très lent 0.018)
+          const lookIdx = Math.min(sampled.length - 1, headIdx + Math.max(16, Math.round(sampled.length * 0.18)));
           const aheadBearingRaw = computeDirectionalBearing(
             { lat: headCoord[1], lon: headCoord[0] },
             { lat: sampled[lookIdx][1], lon: sampled[lookIdx][0] }
           );
-          const clampedGoalBearing = Math.max(-34, Math.min(34, aheadBearingRaw * 0.35));
+          const clampedGoalBearing = Math.max(-24, Math.min(24, aheadBearingRaw * 0.25));
 
-          camLng += (headCoord[0] - camLng) * 0.24;
-          camLat += (headCoord[1] - camLat) * 0.24;
-          camBearing = lerpAngleDeg(camBearing, clampedGoalBearing, 0.03);
+          camLng += (headCoord[0] - camLng) * 0.14;
+          camLat += (headCoord[1] - camLat) * 0.14;
+          camBearing = lerpAngleDeg(camBearing, clampedGoalBearing, 0.018);
 
           try {
             map.jumpTo({
@@ -645,16 +645,16 @@ export class CompasLiveBuildChoreographer {
               }
             }
             headSource?.setData(EMPTY_FC as never);
-            // Courte respiration (220 ms) sur le tracé terminé avant le recul en Vue globale
+            // Respiration douce (450 ms) sur le tracé terminé avant le recul en Vue globale
             this.diveTimerId = window.setTimeout(() => {
               this.diveTimerId = null;
               resolve();
-            }, 220);
+            }, 450);
           }
         };
 
         this.rafId = requestAnimationFrame(step);
-      }, 500);
+      }, 1120);
     });
   }
 }
