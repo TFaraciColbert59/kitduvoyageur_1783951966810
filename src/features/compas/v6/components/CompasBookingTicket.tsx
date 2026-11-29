@@ -7,6 +7,7 @@ import {
   Car,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Compass,
   CreditCard,
   Plane,
@@ -121,11 +122,77 @@ export function CompasBookingTicket({
         .filter(Boolean)
         .join(' ')}
     >
-      <button
-        type="button"
+      <style>{`
+        @keyframes cp6TicketPhotoPush {
+          0% { transform: translateX(26px); }
+          100% { transform: translateX(0); }
+        }
+        @keyframes cp6TicketArrowReveal {
+          0% { opacity: 0; transform: translateX(-28px) scaleX(0.55); }
+          100% { opacity: 1; transform: translateX(0) scaleX(1); }
+        }
+        .cp6-ticket-visual-group {
+          position: relative;
+          display: inline-flex;
+          align-items: stretch;
+          gap: 5px;
+          flex-shrink: 0;
+        }
+        .cp6-ticket-visual-group .cp6-ticket-thumb {
+          position: relative;
+          z-index: 2;
+          animation: cp6TicketPhotoPush 560ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+        }
+        .cp6-ticket-arrow-btn {
+          position: relative;
+          z-index: 1;
+          width: 24px;
+          align-self: stretch;
+          border: 0;
+          border-radius: 10px;
+          background: #17402C;
+          color: #ffffff;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          padding: 0;
+          flex-shrink: 0;
+          box-shadow: 0 3px 10px rgba(23, 64, 44, 0.22);
+          animation: cp6TicketArrowReveal 560ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+          transition: transform 180ms ease, background 180ms ease;
+        }
+        .cp6-ticket-arrow-btn:hover {
+          background: #226148;
+          transform: translateX(1px);
+        }
+        .cp6-ticket-arrow-btn:active {
+          transform: scale(0.95);
+        }
+        .cp6-ticket-arrow-btn.is-booked {
+          background: rgba(34, 97, 72, 0.14);
+          color: #17402C;
+          box-shadow: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .cp6-ticket-visual-group .cp6-ticket-thumb,
+          .cp6-ticket-arrow-btn {
+            animation: none !important;
+          }
+        }
+      `}</style>
+      <div
+        role="button"
+        tabIndex={0}
         className="cp6-ticket-main"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setExpanded((prev) => !prev);
+          }
+        }}
       >
         {/* Left date stamp stub */}
         <span className="cp6-ticket-stub" aria-hidden="true">
@@ -184,19 +251,38 @@ export function CompasBookingTicket({
           </span>
         </span>
 
-        {/* Right visual thumbnail (76x76 rounded 14px) */}
-        <span className="cp6-ticket-thumb">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={resolvedImgSrc}
-            alt={offer.title}
-            loading="lazy"
-            onError={() => {
-              if (!imgFailed) setImgFailed(true);
+        {/* Right visual thumbnail + slim full-height animated reveal arrow button */}
+        <span className="cp6-ticket-visual-group">
+          <span className="cp6-ticket-thumb">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={resolvedImgSrc}
+              alt={offer.title}
+              loading="lazy"
+              onError={() => {
+                if (!imgFailed) setImgFailed(true);
+              }}
+            />
+          </span>
+          <button
+            type="button"
+            className={['cp6-ticket-arrow-btn', booked ? 'is-booked' : ''].filter(Boolean).join(' ')}
+            disabled={busy}
+            aria-label={booked ? `${offer.title} réservé` : `Réserver ${offer.title}`}
+            title={booked ? 'Réservé' : `Réserver (${effectiveAmount} €)`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (booked) {
+                setExpanded((prev) => !prev);
+              } else {
+                onBook?.(offer, effectiveAmount);
+              }
             }}
-          />
+          >
+            {booked ? <CheckCircle2 size={13} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
+          </button>
         </span>
-      </button>
+      </div>
 
       {/* Expandable footer panel */}
       {expanded && (

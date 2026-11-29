@@ -315,20 +315,8 @@ export function CompasLivingWorkspace({
     [plan.bookings, selectedBookingIds]
   );
 
-  const selectedBookingsTotalEur = useMemo(
-    () => selectedBookings.reduce((sum, b) => sum + b.amountEur, 0),
-    [selectedBookings]
-  );
-
   const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
   const [bookedRefs, setBookedRefs] = useState<Record<string, string>>({});
-  const nextUnbookedSelectedOffer = useMemo(
-    () =>
-      plan.bookings.find(
-        (b) => selectedBookingIds.includes(b.id) && !bookedRefs[b.id]
-      ) ?? null,
-    [plan.bookings, selectedBookingIds, bookedRefs]
-  );
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<StatusToast | null>(null);
 
@@ -2328,47 +2316,6 @@ export function CompasLivingWorkspace({
               </div>
             )}
 
-            <div
-              className="cp6-card"
-              style={{ padding: '10px 12px' }}
-              aria-label="Récapitulatif de mes réservations"
-            >
-              <div className="cp6-card-head" style={{ alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Ticket size={14} color="#17402C" aria-hidden="true" />
-                  <strong style={{ fontSize: 13.5, color: '#17402C' }}>
-                    {filteredBookings.length} réservation{filteredBookings.length > 1 ? 's' : ''}
-                  </strong>
-                  <span style={{ fontSize: 12.5, color: 'var(--cp6-ink2)', fontVariantNumeric: 'tabular-nums' }}>
-                    · {Math.round(selectedBookingsTotalEur)} €
-                  </span>
-                </div>
-                {nextUnbookedSelectedOffer && (
-                  <button
-                    type="button"
-                    className="cp6-btn-primary"
-                    style={{ minHeight: 34, fontSize: 12, padding: '0 12px' }}
-                    onClick={() =>
-                      void handleIntegratedCheckout({
-                        offerId: nextUnbookedSelectedOffer.id,
-                        vertical: nextUnbookedSelectedOffer.vertical,
-                        provider: nextUnbookedSelectedOffer.provider,
-                        providerReference: nextUnbookedSelectedOffer.providerReference ?? null,
-                        externalUrl: nextUnbookedSelectedOffer.externalUrl ?? null,
-                        title: nextUnbookedSelectedOffer.title,
-                        amountEur: nextUnbookedSelectedOffer.amountEur,
-                        currency: nextUnbookedSelectedOffer.currency,
-                        imageUrl: nextUnbookedSelectedOffer.imageUrl ?? null,
-                        stars: nextUnbookedSelectedOffer.stars ?? null,
-                      })
-                    }
-                  >
-                    Confirmer ({Math.round(selectedBookingsTotalEur)} €)
-                  </button>
-                )}
-              </div>
-            </div>
-
             <div className="cp6-list">
               {filteredBookings.map((b) => {
                 const bookedRef = bookedRefs[b.id] ?? null;
@@ -2414,6 +2361,36 @@ export function CompasLivingWorkspace({
                 </div>
               )}
             </div>
+
+            {/* Pilule flottante Kit Studio en bas (superposition Liquid Glass identique au sélecteur de lentilles) */}
+            <Link
+              href="/kit-studio"
+              aria-label="Ouvrir Kit Studio"
+              style={{
+                position: 'fixed',
+                left: 16,
+                bottom: 18,
+                zIndex: 15,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                height: 30,
+                padding: '0 12px',
+                borderRadius: 9999,
+                background: 'rgba(255, 255, 255, 0.94)',
+                backdropFilter: 'blur(24px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+                border: '1px solid rgba(23, 64, 44, 0.14)',
+                boxShadow: '0 8px 22px rgba(23, 64, 44, 0.14)',
+                color: '#17402C',
+                fontSize: 12,
+                fontWeight: 700,
+                textDecoration: 'none',
+              }}
+            >
+              <Backpack size={13} aria-hidden="true" />
+              Kit Studio
+            </Link>
           </div>
         )}
 
