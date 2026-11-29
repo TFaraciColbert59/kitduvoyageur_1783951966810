@@ -243,10 +243,19 @@ export function CompasMapView({
   );
 
   const routeLineCoords = useMemo<[number, number][]>(() => {
-    if (routeGeojson?.coordinates && routeGeojson.coordinates.length >= 2) {
-      return routeGeojson.coordinates;
-    }
-    return coords.map((c) => [c.lon, c.lat]);
+    const raw: [number, number][] =
+      routeGeojson?.coordinates && routeGeojson.coordinates.length >= 2
+        ? routeGeojson.coordinates
+        : coords.map((c) => [c.lon, c.lat]);
+    return raw.filter(
+      (c): c is [number, number] =>
+        Array.isArray(c) &&
+        c.length >= 2 &&
+        typeof c[0] === 'number' &&
+        typeof c[1] === 'number' &&
+        Number.isFinite(c[0]) &&
+        Number.isFinite(c[1])
+    );
   }, [routeGeojson, coords]);
 
   const coordsRef = useRef(coords);
@@ -455,11 +464,11 @@ export function CompasMapView({
           id: 'compas-v6-route-casing',
           type: 'line',
           source: 'compas-v6-route',
-          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
           paint: {
             'line-color': '#FFFFFF',
-            'line-width': 9,
-            'line-opacity': 0.94,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 4, 7, 10, 9, 15, 11],
+            'line-opacity': 0.96,
           },
         });
       }
@@ -468,11 +477,11 @@ export function CompasMapView({
           id: 'compas-v6-route-line',
           type: 'line',
           source: 'compas-v6-route',
-          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
           paint: {
             'line-color': '#17402C',
-            'line-width': 5,
-            'line-opacity': 0.98,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 10, 5.5, 15, 6.5],
+            'line-opacity': 1,
           },
         });
       }
@@ -481,12 +490,12 @@ export function CompasMapView({
           id: 'compas-v6-route-dash',
           type: 'line',
           source: 'compas-v6-route',
-          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
           paint: {
             'line-color': '#D3EBD9',
-            'line-width': 2.2,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.8, 10, 2.4, 15, 2.8],
             'line-dasharray': [2, 3],
-            'line-opacity': 0.95,
+            'line-opacity': 0.96,
           },
         });
       }
@@ -636,6 +645,24 @@ export function CompasMapView({
     } else if (map.getLayer('compas-satellite-layer')) {
       map.setLayoutProperty('compas-satellite-layer', 'visibility', isSat ? 'visible' : 'none');
     }
+
+    // Garantit que le tracé Compas V6 reste TOUJOURS au-dessus des couches carto/satellite/presets
+    for (const lid of [
+      'compas-v6-route-casing',
+      'compas-v6-route-line',
+      'compas-v6-route-dash',
+      'compas-v6-stops-halo',
+      'compas-v6-stops-dot',
+    ]) {
+      try {
+        if (map.getLayer(lid)) {
+          map.setLayoutProperty(lid, 'visibility', 'visible');
+          map.moveLayer(lid);
+        }
+      } catch {
+        /* ignore */
+      }
+    }
   }, [baseStyle, ready]);
 
   // ── 3. Mise à jour temps réel du tracé GeoJSON & des points d'étapes ──
@@ -658,6 +685,22 @@ export function CompasMapView({
         } as never);
       } else {
         routeSource.setData(EMPTY_FC as never);
+      }
+    }
+    for (const lid of [
+      'compas-v6-route-casing',
+      'compas-v6-route-line',
+      'compas-v6-route-dash',
+      'compas-v6-stops-halo',
+      'compas-v6-stops-dot',
+    ]) {
+      try {
+        if (map.getLayer(lid)) {
+          map.setLayoutProperty(lid, 'visibility', 'visible');
+          map.moveLayer(lid);
+        }
+      } catch {
+        /* ignore */
       }
     }
 
