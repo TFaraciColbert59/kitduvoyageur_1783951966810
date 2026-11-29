@@ -40,6 +40,13 @@ export interface AIRequest {
    */
   json?: boolean;
   /**
+   * Classification confidentialité de la requête :
+   * - `public` : faits publics uniquement (modèles Contributor autorisés)
+   * - `personal` : contexte utilisateur (exige training:false, zdr:true)
+   * - `health` : données santé RGPD Art. 9 (exige opt-in + zdr:true)
+   */
+  dataClass?: 'public' | 'personal' | 'health';
+  /**
    * La feature a besoin du savoir d'un grand modèle (les étapes d'un sentier nommé, les lieux d'un
    * pays) : la chaîne essaie d'abord le modèle expert (Nemotron 3 Ultra), puis le modèle du tier.
    */

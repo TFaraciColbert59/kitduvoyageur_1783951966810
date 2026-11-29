@@ -113,6 +113,8 @@ export interface GeoCoord {
 export interface GroundTruthStage {
   readonly id: string;
   readonly name: string;
+  readonly startLat?: number;
+  readonly startLon?: number;
   readonly lat: number;
   readonly lon: number;
   readonly distanceKm: number;
@@ -194,12 +196,14 @@ export interface DayPlanB {
   readonly durationMin: number;
   readonly triggerCondition: string;
   readonly shelterKind: 'valley_station' | 'refuge' | 'road_access' | 'hotel_center';
+  readonly source: 'verified_anchor' | 'unverified_fallback';
 }
 
 /** Vecteur d'état S_d propagé de J_1 à J_D. */
 export interface DayCoupledState {
   readonly dayIndex: number; // 1..D
   readonly dateIso: string;
+  readonly startCoord: GeoCoord;
   readonly endCoord: GeoCoord;
   readonly startTimeMin: number;
   readonly arrivalTimeMin: number;

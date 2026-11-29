@@ -4,27 +4,42 @@ import type { AIProvider, AIRequest, AITier } from './types';
 import { ProviderError } from './types';
 
 /**
- * Adaptateur OpenCode Go — couche copilote IA ultra-économique pour Compas Brain V6.
+ * Adaptateur OpenCode Go — couche copilote IA isolée avec routage strict par `dataClass`.
  *
- * Contraintes strictes :
+ * Faits vérifiés sur `https://opencode.ai/inference/go/v1/models` :
+ * - `muse-spark-1.3-contributor` : `training: true, zdr: false` -> STRICTEMENT réservé à `dataClass === 'public'`.
+ * - `glm-5.3-flash` : `training: false, zdr: true` -> OBLIGATOIRE pour `dataClass: 'personal' | 'health'` (et défaut sûr).
  * - Lit EXCLUSIVEMENT `process.env.OPENCODE_GO_API_KEY` côté serveur (zéro secret en dur).
- * - Modèle par défaut : `opencode-go/muse-spark-1.3-contributor` (fallback `opencode-go/beam-free`).
- * - Sanitisation anti-PII avant envoi (certains modèles Contributor pouvant entraîner sur les prompts).
- * - Si la clé est absente ou en erreur, renvoie une erreur capturée par `askAI` -> repli `noopProvider` (0 €).
+ * - Note CGU : obtenir l'accord écrit d'OpenCode avant mise en production multi-utilisateurs.
  */
-export const OPENCODE_GO_DEFAULT_MODEL = 'opencode-go/muse-spark-1.3-contributor';
-export const OPENCODE_GO_FALLBACK_MODEL = 'opencode-go/beam-free';
+export const OPENCODE_GO_PUBLIC_MODEL = 'muse-spark-1.3-contributor';
+export const OPENCODE_GO_ZDR_MODEL = 'glm-5.3-flash';
+export const OPENCODE_GO_DEFAULT_MODEL = OPENCODE_GO_ZDR_MODEL;
+export const OPENCODE_GO_FALLBACK_MODEL = OPENCODE_GO_ZDR_MODEL;
 
 const OPENCODE_GO_BASE_URL =
-  process.env.OPENCODE_GO_BASE_URL?.trim() || 'https://opencode.ai/zen/v1';
+  process.env.OPENCODE_GO_BASE_URL?.trim() || 'https://opencode.ai/inference/go/v1';
+
+/**
+ * Sélectionne le modèle HTTP OpenCode Go selon la classe de confidentialité.
+ * Garantie dure : `muse-spark-1.3-contributor` n'est JAMAIS renvoyé pour `personal` ou `health`.
+ */
+export function selectOpenCodeGoModel(
+  dataClass: AIRequest['dataClass'] = 'personal'
+): string {
+  if (dataClass === 'public') {
+    return process.env.OPENCODE_GO_PUBLIC_MODEL?.trim() || OPENCODE_GO_PUBLIC_MODEL;
+  }
+  return process.env.OPENCODE_GO_ZDR_MODEL?.trim() || OPENCODE_GO_ZDR_MODEL;
+}
 
 export function opencodeGoModelFor(_tier: AITier): string {
-  return process.env.OPENCODE_GO_MODEL?.trim() || OPENCODE_GO_DEFAULT_MODEL;
+  return selectOpenCodeGoModel('personal');
 }
 
 /**
  * Supprime toute PII évidente (email, téléphone, coordonnées GPS haute précision)
- * avant transmission à un modèle Contributor.
+ * comme défense en profondeur avant tout envoi HTTP externe.
  */
 export function sanitizePromptForContributor(text: string): string {
   return text
@@ -90,14 +105,15 @@ export const opencodeGoProvider: AIProvider = {
       throw new ProviderError('OPENCODE_GO_API_KEY absente.', 503);
     }
 
-    const primary = opencodeGoModelFor(req.tier);
+    const dataClass = req.dataClass ?? 'personal';
+    const primary = selectOpenCodeGoModel(dataClass);
     try {
       return await callOpenCodeModel(apiKey, primary, req);
     } catch (err) {
-      // Fallback interne ultra-économique si le modèle principal est indisponible
-      if (primary !== OPENCODE_GO_FALLBACK_MODEL && !req.signal?.aborted) {
+      // Si la requête publique échoue sur Muse Spark, repli vers GLM ZDR
+      if (dataClass === 'public' && primary !== OPENCODE_GO_ZDR_MODEL && !req.signal?.aborted) {
         try {
-          return await callOpenCodeModel(apiKey, OPENCODE_GO_FALLBACK_MODEL, req);
+          return await callOpenCodeModel(apiKey, OPENCODE_GO_ZDR_MODEL, req);
         } catch {
           throw err;
         }

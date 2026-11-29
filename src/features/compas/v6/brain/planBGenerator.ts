@@ -66,23 +66,25 @@ export function buildDayPlanB(params: {
       durationMin: Math.max(15, Math.round((distanceKm / speedKmh) * 60)),
       triggerCondition,
       shelterKind: bestAnchor.kind,
+      source: 'verified_anchor',
     };
   }
 
-  // Repli déterministe vers l'axe routier / bourg le plus proche
+  // Aucune ancre réelle trouvée -> marqué explicitement `unverified_fallback` (ne passe PAS l'invariant dur outdoor)
   const fallbackCoord: GeoCoord = {
-    lat: Number((stageCoord.lat - 0.025).toFixed(5)),
-    lon: Number((stageCoord.lon - 0.025).toFixed(5)),
-    label: `Repli vallée — ${params.stageTitle}`,
+    lat: stageCoord.lat,
+    lon: stageCoord.lon,
+    label: `Échappatoire à confirmer — ${params.stageTitle}`,
   };
   return {
     label: isOutdoor
-      ? `Descente vallée / accès routier depuis ${params.stageTitle}`
-      : `Alternative abritée centre — ${params.stageTitle}`,
+      ? `Échappatoire non vérifiée depuis ${params.stageTitle} (à confirmer avant départ)`
+      : `Alternative centre — ${params.stageTitle}`,
     bailoutCoord: fallbackCoord,
-    distanceKm: isOutdoor ? 4.5 : 2.0,
-    durationMin: isOutdoor ? 70 : 20,
+    distanceKm: isOutdoor ? 0 : 2.0,
+    durationMin: isOutdoor ? 0 : 20,
     triggerCondition,
     shelterKind: isOutdoor ? 'road_access' : 'hotel_center',
+    source: 'unverified_fallback',
   };
 }

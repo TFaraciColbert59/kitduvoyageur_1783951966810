@@ -68,6 +68,78 @@ export function buildPlanContextVector(params: {
   return v.slice(0, LINUCB_DIM).map((x) => Number(Math.max(0, Math.min(1, x)).toFixed(4)));
 }
 
+/**
+ * Programmation Dynamique (DP) exacte pour un corridor linéaire (GR / traversée) :
+ * partitionne K étapes élémentaires ordonnées en D journées contiguës en minimisant
+ * la variance d'effort (distance + D+/100) autour de la charge cible.
+ * Complexité O(D * K^2), déterministe et explicable.
+ */
+export function partitionLinearCorridorDP(
+  stages: GroundTruthStage[],
+  targetDays: number
+): GroundTruthStage[] {
+  const K = stages.length;
+  const D = Math.max(1, targetDays);
+  if (K <= D || D === 1) return stages;
+
+  const prefixEffort = new Array<number>(K + 1).fill(0);
+  for (let i = 0; i < K; i++) {
+    prefixEffort[i + 1] = prefixEffort[i] + stages[i].distanceKm + stages[i].elevationGainM / 100;
+  }
+  const idealPerDay = prefixEffort[K] / D;
+
+  const dp: number[][] = Array.from({ length: D + 1 }, () => new Array<number>(K + 1).fill(Infinity));
+  const parent: number[][] = Array.from({ length: D + 1 }, () => new Array<number>(K + 1).fill(-1));
+  dp[0][0] = 0;
+
+  for (let d = 1; d <= D; d++) {
+    for (let j = d; j <= K - (D - d); j++) {
+      for (let i = d - 1; i < j; i++) {
+        if (!Number.isFinite(dp[d - 1][i])) continue;
+        const segEffort = prefixEffort[j] - prefixEffort[i];
+        const cost = dp[d - 1][i] + (segEffort - idealPerDay) ** 2;
+        if (cost < dp[d][j]) {
+          dp[d][j] = cost;
+          parent[d][j] = i;
+        }
+      }
+    }
+  }
+
+  // Reconstruction des D journées optimales
+  const ranges: Array<[number, number]> = [];
+  let cur = K;
+  for (let d = D; d >= 1; d--) {
+    const prev = parent[d][cur];
+    if (prev < 0) return stages.slice(0, D);
+    ranges.push([prev, cur]);
+    cur = prev;
+  }
+  ranges.reverse();
+
+  return ranges.map(([startIdx, endIdx], dayIdx) => {
+    const slice = stages.slice(startIdx, endIdx);
+    const first = slice[0];
+    const last = slice[slice.length - 1];
+    return {
+      ...last,
+      id: `dp-day-${dayIdx + 1}`,
+      name: last.name,
+      startLat: first.startLat ?? first.lat,
+      startLon: first.startLon ?? first.lon,
+      lat: last.lat,
+      lon: last.lon,
+      distanceKm: Number(slice.reduce((s, x) => s + x.distanceKm, 0).toFixed(1)),
+      elevationGainM: slice.reduce((s, x) => s + x.elevationGainM, 0),
+      elevationLossM: slice.reduce((s, x) => s + x.elevationLossM, 0),
+      maxAltitudeM: slice.reduce((m, x) => Math.max(m, x.maxAltitudeM), 0),
+      sacGrade: slice.reduce((m, x) => Math.max(m, x.sacGrade), 1),
+      waterPointsCount: slice.reduce((s, x) => s + x.waterPointsCount, 0),
+      maxDryStretchKm: slice.reduce((m, x) => Math.max(m, x.maxDryStretchKm), 0),
+    };
+  });
+}
+
 interface SimulatedSchedule {
   days: Array<CompasV6Day & { state: DayCoupledState; fitScore: number }>;
   stayKinds: Array<'bivouac' | 'refuge' | 'hebergement'>;
@@ -87,8 +159,12 @@ function simulateCoupledSchedule(params: {
   role: RouteVariantRole;
   loadScaleOverride?: number;
 }): SimulatedSchedule {
-  const { input, contract, stages, role } = params;
+  const { input, contract, role } = params;
   const nDays = Math.max(1, input.intent.durationDays);
+  const stages =
+    params.stages.length > nDays
+      ? partitionLinearCorridorDP(params.stages, nDays)
+      : params.stages;
   const startMonth = Number(input.intent.startDate.slice(5, 7)) || 6;
   const isOutdoor = contract.family !== 'city_multimodal' && contract.family !== 'roadtrip_vanlife';
 
@@ -138,6 +214,7 @@ function simulateCoupledSchedule(params: {
   let prevMet = input.physiology.tsb < -15 ? 0.35 : 0.1;
   let prevEcc = 0.05;
   let prevEccLoad = 0;
+  let cumEccentricLoad = 0;
   let acclimatizedAltM = input.physiology.acclimatizedAltitudeM;
   let remainingBudget = budgetCap ?? 9999;
 
@@ -185,10 +262,10 @@ function simulateCoupledSchedule(params: {
       source: 'seed_verified',
     };
 
-    // Fenêtre horaire porte-à-porte (J1 et J_fin intègrent approche/retour)
+    // Fenêtre horaire porte-à-porte réelle (aucun plancher fictif de 90 min)
     const departOriginMin = 480; // 08h00 par défaut
     const approachStartMin = isFirst
-      ? Math.max(weather.sunriseMin + 30, departOriginMin + Math.min(480, input.groundTruth.approachDurationMin))
+      ? Math.max(weather.sunriseMin + 30, departOriginMin + input.groundTruth.approachDurationMin)
       : weather.stormAfterHour != null
         ? Math.max(weather.sunriseMin, 390) // départ 06h30 si orage après-midi
         : weather.sunriseMin + 60;
@@ -199,7 +276,13 @@ function simulateCoupledSchedule(params: {
         ? Math.min(weather.sunsetMin - contract.sunsetSafetyMarginMin, weather.stormAfterHour * 60 - 30)
         : weather.sunsetMin - contract.sunsetSafetyMarginMin;
 
-    const availableWindowMin = Math.max(90, latestFinishMin - approachStartMin);
+    const availableWindowMin = Math.max(0, latestFinishMin - approachStartMin);
+    if (availableWindowMin < 45) {
+      allVetoes.add('impossible_door_to_door_window');
+      tradeoffs.push(
+        `J${dayIndex} : fenêtre porte-à-porte insuffisante (${availableWindowMin} min) — avancer le départ ou ajouter une nuit d'approche.`
+      );
+    }
 
     if (isFirst && input.groundTruth.approachDurationMin > 180) {
       tradeoffs.push(
@@ -296,7 +379,7 @@ function simulateCoupledSchedule(params: {
       windKmh: weather.maxWindKmh,
     });
 
-    if (estDurationMin > availableWindowMin) {
+    if (availableWindowMin >= 45 && estDurationMin > availableWindowMin) {
       const shrink = Math.max(0.45, (availableWindowMin * 0.92) / estDurationMin);
       distKm = Number(Math.max(2, distKm * shrink).toFixed(1));
       dplusM = Math.round(dplusM * shrink);
@@ -330,6 +413,7 @@ function simulateCoupledSchedule(params: {
       prevMetabolic: prevMet,
       prevEccentric: prevEcc,
       prevDayEccentricLoad: prevEccLoad,
+      cumEccentricLoad,
       restHours: 10,
       sleepRecoveryFactor,
       durationMin: estDurationMin,
@@ -364,9 +448,16 @@ function simulateCoupledSchedule(params: {
       rehabPainHigh: input.physiology.rehabPainHigh,
     });
 
+    const prevEndCoord = i > 0 ? outDays[i - 1].state.endCoord : null;
+    const startCoord =
+      seed.startLat != null && seed.startLon != null
+        ? { lat: seed.startLat, lon: seed.startLon, label: prevEndCoord?.label ?? input.intent.origin }
+        : prevEndCoord ?? { lat: seed.lat, lon: seed.lon, label: input.intent.origin };
+
     const state: DayCoupledState = {
       dayIndex,
       dateIso,
+      startCoord,
       endCoord: { lat: seed.lat, lon: seed.lon, label: seed.name },
       startTimeMin: approachStartMin,
       arrivalTimeMin,
@@ -422,6 +513,7 @@ function simulateCoupledSchedule(params: {
     prevMet = fat.fatigueMetabolic;
     prevEcc = fat.fatigueEccentric;
     prevEccLoad = fat.todayEccentricLoad;
+    cumEccentricLoad += fat.todayEccentricLoad;
     if (sleepAltM > acclimatizedAltM) {
       acclimatizedAltM = Math.min(sleepAltM, acclimatizedAltM + 450);
     }
@@ -551,12 +643,20 @@ export function solveMultiDayItinerary(input: UnifiedBrainInput): VerifiedMultiD
       `J${d.day} (${d.title}) : ${d.distanceKm} km · D+${d.elevationGainM} m · Sac ${d.state.packWeightKg} kg · Plan B : ${d.state.planB.label}.`
   );
 
+  const impossibleWindow = winner.sim.vetoes.includes('impossible_door_to_door_window');
+
   return {
-    lifecycleState: winner.inv.hardPassed ? 'VERIFIED' : 'DRAFT',
+    lifecycleState: impossibleWindow
+      ? 'ABSTAINED'
+      : winner.inv.hardPassed
+        ? 'VERIFIED'
+        : 'DRAFT',
     solverVersion: BRAIN_SOLVER_VERSION,
     solveTimeMs,
-    abstained: false,
-    abstentionReason: null,
+    abstained: impossibleWindow,
+    abstentionReason: impossibleWindow
+      ? 'Fenêtre porte-à-porte négative ou insuffisante (< 45 min) : avancer le départ ou ajouter une nuit d’approche.'
+      : null,
     activeVetoes: winner.sim.vetoes,
     days: winner.sim.days,
     variants: candidates.map((c) => c.summary),

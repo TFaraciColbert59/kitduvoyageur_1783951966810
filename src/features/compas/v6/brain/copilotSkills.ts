@@ -67,6 +67,7 @@ export async function enrichPlanWithCopilot(params: {
     const res = await askAI({
       feature: 'compas-autofill',
       tier: 'fast',
+      dataClass: 'personal',
       system: COPILOT_SYSTEM_PROMPT,
       prompt: sanitizePromptForContributor(rawPrompt),
       maxTokens: 700,
@@ -75,7 +76,11 @@ export async function enrichPlanWithCopilot(params: {
       signal: AbortSignal.timeout(6_000),
     });
 
-    if (res.degraded || res.provider === 'fallback' || res.provider === 'noop') {
+    if (
+      res.degraded ||
+      res.provider === 'fallback' ||
+      res.provider === 'noop'
+    ) {
       return plan.copilotBriefing;
     }
 
@@ -86,7 +91,7 @@ export async function enrichPlanWithCopilot(params: {
     }
 
     return {
-      mode: 'opencode_go',
+      mode: res.provider === 'opencode-go' ? 'opencode_go' : 'deterministic_fallback',
       model: res.model || OPENCODE_GO_DEFAULT_MODEL,
       summary: validated.data.summary,
       dailyNotes:

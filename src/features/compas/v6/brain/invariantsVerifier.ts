@@ -8,7 +8,9 @@ import type {
 
 /**
  * Vérificateur déterministe des 7 invariants de Compas Brain V6 (0 € strict).
- * Aucun plan ne peut être certifié `VERIFIED` si un invariant `hard` échoue.
+ * - Continuité vérifiée sur `dist(end_d, start_{d+1}) <= 500 m` (0.5 km).
+ * - Plan B outdoor exige `source === 'verified_anchor'` (jamais une coordonnée inventée).
+ * - Budget plafonné strict : un dépassement > +5 % sur un plafond explicite bloque `hardPassed`.
  */
 export function verifySevenInvariants(params: {
   input: UnifiedBrainInput;
@@ -23,33 +25,25 @@ export function verifySevenInvariants(params: {
   const { input, contract, dayStates, stayKinds } = params;
   const checks: InvariantCheckResult[] = [];
 
-  // 1. Continuité spatiale inter-jours
+  // 1. Continuité spatiale réelle : dist(fin_J, début_{J+1}) <= 500 m
   let maxGapKm = 0;
   for (let i = 1; i < dayStates.length; i++) {
-    const prev = dayStates[i - 1].endCoord;
-    const curr = dayStates[i].endCoord;
-    const gap = straightLineKm(prev.lat, prev.lon, curr.lat, curr.lon);
+    const prevEnd = dayStates[i - 1].endCoord;
+    const currStart = dayStates[i].startCoord;
+    const gap = straightLineKm(prevEnd.lat, prevEnd.lon, currStart.lat, currStart.lon);
     if (gap > maxGapKm) maxGapKm = gap;
   }
-  const maxAllowedSpanKm =
-    contract.family === 'roadtrip_vanlife'
-      ? 550
-      : contract.family === 'cycling_bikepacking'
-        ? 160
-        : contract.family === 'city_multimodal'
-          ? 120
-          : 55;
+  const continuityOk = dayStates.length > 0 && maxGapKm <= 0.5;
   checks.push({
     id: 'spatial_continuity',
-    passed: dayStates.length > 0 && maxGapKm <= maxAllowedSpanKm,
+    passed: continuityOk,
     severity: 'hard',
-    detail:
-      maxGapKm <= maxAllowedSpanKm
-        ? `Enchaînement continu vérifié (écart max inter-ancres ${maxGapKm.toFixed(1)} km).`
-        : `Rupture spatiale détectée (${maxGapKm.toFixed(1)} km > ${maxAllowedSpanKm} km).`,
+    detail: continuityOk
+      ? `Enchaînement continu vérifié (écart max fin_J → début_J+1 : ${(maxGapKm * 1000).toFixed(0)} m).`
+      : `Rupture spatiale détectée (${maxGapKm.toFixed(1)} km > 0.5 km entre fin d'étape et départ suivant).`,
   });
 
-  // 2. Fenêtre solaire & horaire porte-à-porte
+  // 2. Fenêtre solaire & horaire porte-à-porte (aucun plancher fictif)
   const daylightViolations = dayStates.filter(
     (d) =>
       d.availableWindowMin < 45 ||
@@ -113,32 +107,37 @@ export function verifySevenInvariants(params: {
         : `${waterFailures.length} étape(s) dépassent la capacité d'emport eau sans point de ravitaillement.`,
   });
 
-  // 6. Enveloppe budgétaire (soft si pas de budget fixé, hard-warn si dépassement > +5 %)
+  // 6. Enveloppe budgétaire (dure quand un plafond explicite est fixé)
   const totalCost = dayStates.reduce((sum, d) => sum + d.dayCostEur, 0);
   const budgetTarget = input.group.minBudgetPerPersonEur ?? input.intent.budgetEur ?? null;
   const budgetOk = budgetTarget == null || totalCost <= budgetTarget * 1.05;
   checks.push({
     id: 'budget_envelope',
     passed: budgetOk,
-    severity: 'soft',
+    severity: budgetTarget != null ? 'hard' : 'soft',
     detail:
       budgetTarget == null
         ? `Coût estimé ${Math.round(totalCost)} €/pers (aucun plafond strict imposé).`
         : budgetOk
           ? `Budget respecté (${Math.round(totalCost)} € <= ${Math.round(budgetTarget * 1.05)} € tolérance 5 %).`
-          : `Dépassement budgétaire (${Math.round(totalCost)} € > ${budgetTarget} € cible) : arbitrage recommandé.`,
+          : `Dépassement budgétaire (${Math.round(totalCost)} € > ${budgetTarget} € plafond) : arbitrage requis.`,
   });
 
-  // 7. Existence d'un Plan B géolocalisé
-  const missingPlanB = dayStates.filter((d) => !d.planB || !d.planB.label);
+  // 7. Existence d'un Plan B ancré sur une vraie échappatoire terrain
+  const missingPlanB = dayStates.filter(
+    (d) =>
+      !d.planB ||
+      !d.planB.label ||
+      (contract.requiresPlanB && d.planB.source !== 'verified_anchor')
+  );
   checks.push({
     id: 'plan_b_availability',
     passed: missingPlanB.length === 0,
     severity: 'hard',
     detail:
       missingPlanB.length === 0
-        ? `Plan B / échappatoire géolocalisée disponible sur ${dayStates.length}/${dayStates.length} jours.`
-        : `${missingPlanB.length} journée(s) sans Plan B.`,
+        ? `Plan B / échappatoire vérifiée disponible sur ${dayStates.length}/${dayStates.length} jours.`
+        : `${missingPlanB.length} journée(s) sans échappatoire terrain vérifiée.`,
   });
 
   const hardPassed = checks.filter((c) => c.severity === 'hard').every((c) => c.passed);

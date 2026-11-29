@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import {
-  OPENCODE_GO_DEFAULT_MODEL,
+  OPENCODE_GO_PUBLIC_MODEL,
+  OPENCODE_GO_ZDR_MODEL,
   opencodeGoProvider,
   sanitizePromptForContributor,
+  selectOpenCodeGoModel,
 } from '@/lib/ai/providers/opencodeGo';
 
-describe('OpenCode Go provider — sécurité, sanitisation & repli gracieux', () => {
+describe('OpenCode Go provider — sécurité dataClass, ZDR & repli gracieux', () => {
   const prevKey = process.env.OPENCODE_GO_API_KEY;
 
   afterEach(() => {
@@ -19,10 +21,17 @@ describe('OpenCode Go provider — sécurité, sanitisation & repli gracieux', (
   it('se désactive proprement si OPENCODE_GO_API_KEY est absente', () => {
     delete process.env.OPENCODE_GO_API_KEY;
     expect(opencodeGoProvider.isAvailable()).toBe(false);
-    expect(OPENCODE_GO_DEFAULT_MODEL).toBe('opencode-go/muse-spark-1.3-contributor');
   });
 
-  it('sanitise emails, téléphones et coordonnées GPS haute précision avant envoi Contributor', () => {
+  it('route strictement par dataClass : muse-spark-1.3-contributor uniquement sur public, glm-5.3-flash ZDR sur personal/health', () => {
+    expect(selectOpenCodeGoModel('public')).toBe(OPENCODE_GO_PUBLIC_MODEL);
+    expect(selectOpenCodeGoModel('personal')).toBe(OPENCODE_GO_ZDR_MODEL);
+    expect(selectOpenCodeGoModel('health')).toBe(OPENCODE_GO_ZDR_MODEL);
+    expect(selectOpenCodeGoModel(undefined)).toBe(OPENCODE_GO_ZDR_MODEL);
+    expect(selectOpenCodeGoModel('personal')).not.toBe('muse-spark-1.3-contributor');
+  });
+
+  it('sanitise emails, téléphones et coordonnées GPS haute précision en défense en profondeur', () => {
     const raw =
       'Contact alice.dupont@example.com ou +33 6 12 34 56 78 près de 45.123456, 6.987654.';
     const clean = sanitizePromptForContributor(raw);

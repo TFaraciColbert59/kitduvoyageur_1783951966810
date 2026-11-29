@@ -1,0 +1,26 @@
+{
+  "generatedAtIso": "2026-11-29T11:42:12.831Z",
+  "totalEpisodes": 10000,
+  "archetypesCount": 12,
+  "totalWallTimeMs": 1026,
+  "safety": {
+    "verifiedPlans": 10000,
+    "abstainedPlans": 0,
+    "hardViolationsOnVerified": 0,
+    "hardViolationRatePct": 0
+  },
+  "etaAccuracy": {
+    "coldStartMaePct": 10.54,
+    "calibratedAfter5TripsMaePct": 4.76
+  },
+  "preferenceLearning": {
+    "coldStartTop1Pct": 41.7,
+    "calibratedAfter5TripsTop1Pct": 100
+  },
+  "latencyMs": {
+    "solverP50": 0.06,
+    "solverP95": 0.11,
+    "realtimeOfflineP50": 0,
+    "realtimeOfflineP95": 0
+  }
+}

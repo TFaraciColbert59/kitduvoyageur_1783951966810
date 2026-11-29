@@ -198,12 +198,14 @@ export function estimateStageDurationMin(params: {
 }
 
 /**
- * Propage la fatigue à double compartiment (métabolique rapide + DOMS excentrique retardée 24-48h).
+ * Propage la fatigue à double compartiment (métabolique rapide + DOMS excentrique retardée 24-48h
+ * avec effet de répétition / repeated bout effect P_d sur les treks longs).
  */
 export function stepDualFatigue(params: {
   prevMetabolic: number;
   prevEccentric: number;
   prevDayEccentricLoad: number;
+  cumEccentricLoad?: number;
   restHours: number;
   sleepRecoveryFactor: number;
   durationMin: number;
@@ -217,6 +219,7 @@ export function stepDualFatigue(params: {
   fatigueEccentric: number;
   fatigueTotal: number;
   todayEccentricLoad: number;
+  repeatedBoutProtection: number;
 } {
   const effectiveRest = Math.max(4, params.restHours) * params.sleepRecoveryFactor;
   const trimpApprox = params.durationMin * 0.72 + params.elevationGainM * 0.055;
@@ -226,8 +229,12 @@ export function stepDualFatigue(params: {
     params.prevMetabolic * Math.exp(-effectiveRest / TAU_METABOLIC_H) + metLoad;
 
   const loadRatio = params.bodyMassKg > 0 ? params.packWeightKg / params.bodyMassKg : 0.1;
-  const todayEccentricLoad =
+  const rawEccentricLoad =
     0.22 * Math.pow(Math.max(0, params.elevationLossM) / 1000, 1.25) * (1 + loadRatio);
+
+  // Effet de répétition (repeated bout effect) : réduit les micro-lésions cumulées après J2-J3
+  const repeatedBoutProtection = Math.min(0.6, 0.35 * (params.cumEccentricLoad ?? 0));
+  const todayEccentricLoad = rawEccentricLoad * (1 - repeatedBoutProtection);
 
   // Pic DOMS décalé à 24-48h : 60 % charge du jour + 40 % charge de la veille
   const fatigueEccentric =
@@ -242,6 +249,7 @@ export function stepDualFatigue(params: {
     fatigueEccentric: Number(fatigueEccentric.toFixed(3)),
     fatigueTotal: Number(fatigueTotal.toFixed(3)),
     todayEccentricLoad: Number(todayEccentricLoad.toFixed(3)),
+    repeatedBoutProtection: Number(repeatedBoutProtection.toFixed(3)),
   };
 }
 
