@@ -5,8 +5,16 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CompasBrainPanel } from './CompasBrainPanel';
 import { selectEssentialBookings } from '../brain/bookingAutoSelector';
+import {
+  KitCard,
+  KIT_CARD_CSS,
+  type KitEntry,
+  type KitProductView,
+} from '@/components/compte/drawer/cards/KitCard';
+import type { PickerProduct } from '@/features/community/v2/create/kit/KitProductSheetV2';
 import {
   AlertTriangle,
   ArrowUp,
@@ -76,6 +84,11 @@ import {
 
 const CompasMapView = dynamic(
   () => import('./CompasMapView').then((m) => m.CompasMapView),
+  { ssr: false }
+);
+
+const KitProductSheetV2 = dynamic(
+  () => import('@/features/community/v2/create/kit/KitProductSheetV2').then((m) => m.KitProductSheetV2),
   { ssr: false }
 );
 
@@ -268,6 +281,12 @@ export function CompasLivingWorkspace({
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
   const [openSafetySection, setOpenSafetySection] = useState<'weather' | 'papers' | 'safety' | null>(null);
   const [editingKitId, setEditingKitId] = useState<string | null>(null);
+  const [selectedKitProduct, setSelectedKitProduct] = useState<{
+    products: KitProductView[];
+    index: number;
+    kitTitle: string;
+    totalWeightG: number;
+  } | null>(null);
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [newKitName, setNewKitName] = useState('');
   const [newExpenseLabel, setNewExpenseLabel] = useState('');
@@ -345,6 +364,57 @@ export function CompasLivingWorkspace({
   );
 
   const heroCover = useMemo(() => resolveDestinationCover(plan), [plan]);
+
+  // Bloc Kit canonique LKDV (`KitCard` + sous-volets produits + fiche produit `KitProductSheetV2`)
+  const compasKitEntry = useMemo<KitEntry>(() => {
+    const products: KitProductView[] = plan.kit.map((item) => {
+      const condLabel =
+        item.status === 'owned_ok'
+          ? 'En stock'
+          : item.status === 'owned_worn'
+            ? 'Usé'
+            : item.status === 'owned_expired'
+              ? 'Périmé'
+              : item.status === 'owned_maintenance'
+                ? 'Entretien'
+                : item.status === 'owned_lent_out'
+                  ? 'Prêté'
+                  : 'À compléter';
+      const priceEur = item.shopOffer?.priceEur ?? item.socialOffers[0]?.priceEur ?? null;
+      return {
+        id: item.id,
+        name: item.name,
+        category: item.category ?? 'Équipement',
+        weightG: item.weightG ?? null,
+        quantity: 1,
+        condition: condLabel,
+        priority: item.priority,
+        vital: item.priority === 'essentiel',
+        brand: item.ownedItem?.brand ?? null,
+        description:
+          item.explicitRecommendation ??
+          `${condLabel} · ${item.category} pour ${plan.title}.`,
+        image: resolveGearProductImage(
+          item.name,
+          item.category ?? '',
+          item.shopOffer?.image ?? undefined
+        ),
+        priceCents: priceEur != null ? Math.round(priceEur * 100) : null,
+        isLent: item.status === 'owned_lent_out',
+        status: item.status,
+      };
+    });
+    const totalWeightG = products.reduce((sum, p) => sum + (p.weightG ?? 0), 0);
+    return {
+      id: `compas-kit-${plan.tripId ?? plan.destination}`,
+      name: `Kit ${plan.title}`,
+      description: `Sac optimisé Compas (${plan.activity}) · ${products.length} équipements`,
+      coverImage: heroCover,
+      total_weight_g: totalWeightG,
+      items: products.length,
+      products,
+    };
+  }, [plan.kit, plan.tripId, plan.destination, plan.title, plan.activity, heroCover]);
 
   const kitStats = useMemo(() => {
     const total = plan.kit.length || 1;
@@ -1665,9 +1735,25 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 3 : SAC (RAIL PRODUCTGLASSCARD + WEARBAR CANONIQUE + IDENTITYPILL SOCIAL) */}
+        {/* VOLET 3 : SAC (VRAI BLOC KIT CANONIQUE LKDV + SOUS-VOLETS PRODUITS + FICHE PRODUIT KITPRODUCTSHEETV2) */}
         {tab === 'sac' && (
           <div className="cp6-list cp6-animate-in">
+            <style dangerouslySetInnerHTML={{ __html: KIT_CARD_CSS }} />
+
+            {/* Bloc Kit complet LKDV (couverture, sous-volet produits par catégorie, actions kit, fiche produit) */}
+            <KitCard
+              kit={compasKitEntry}
+              viewer="owner"
+              onSelectProduct={(_product, products, index) =>
+                setSelectedKitProduct({
+                  products,
+                  index,
+                  kitTitle: compasKitEntry.name ?? `Kit ${plan.title}`,
+                  totalWeightG: compasKitEntry.total_weight_g ?? 0,
+                })
+              }
+            />
+
             {/* Rail horizontal Boutique LKDV pour objets manquants / usés */}
             {shopRailItems.length > 0 && (
               <div className="cp6-shop-rail-wrap">
@@ -2471,6 +2557,65 @@ export function CompasLivingWorkspace({
           }}
         />
       )}
+      {selectedKitProduct &&
+        selectedKitProduct.products[selectedKitProduct.index] &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          (() => {
+            const p = selectedKitProduct.products[selectedKitProduct.index];
+            const kitItem = plan.kit.find((k) => k.id === p.id);
+            const product: PickerProduct = {
+              key: p.id,
+              source: 'inventory',
+              id: p.id,
+              name: p.name,
+              brand: p.brand || null,
+              category: p.category || null,
+              weightG: p.weightG || null,
+              image: p.image || null,
+              wear: kitItem ? wearPercentForStatus(kitItem.status) : null,
+              conditionLabel: p.condition || 'Équipement du voyage',
+              description: p.description || `Inclus dans ${selectedKitProduct.kitTitle}.`,
+              priceLabel:
+                p.priceCents != null && p.priceCents > 0
+                  ? `${Math.round(p.priceCents / 100)} €`
+                  : null,
+              owner: null,
+              cartable: null,
+              ownershipId: null,
+              productId: kitItem?.shopOffer?.id ?? null,
+            };
+            return (
+              <KitProductSheetV2
+                product={product}
+                initialCategory={p.category || undefined}
+                currentKitWeightG={selectedKitProduct.totalWeightG}
+                alreadyInKit
+                positionLabel={`${selectedKitProduct.index + 1} / ${selectedKitProduct.products.length}`}
+                hasPrev={selectedKitProduct.index > 0}
+                hasNext={selectedKitProduct.index < selectedKitProduct.products.length - 1}
+                onPrev={() =>
+                  setSelectedKitProduct((s) =>
+                    s && s.index > 0 ? { ...s, index: s.index - 1 } : s
+                  )
+                }
+                onNext={() =>
+                  setSelectedKitProduct((s) =>
+                    s && s.index < s.products.length - 1 ? { ...s, index: s.index + 1 } : s
+                  )
+                }
+                onAdd={() => {
+                  if (kitItem && !kitItem.packed) {
+                    toggleKitPacked(kitItem.id);
+                  }
+                  setSelectedKitProduct(null);
+                }}
+                onClose={() => setSelectedKitProduct(null)}
+              />
+            );
+          })(),
+          document.body
+        )}
     </div>
   );
 }
