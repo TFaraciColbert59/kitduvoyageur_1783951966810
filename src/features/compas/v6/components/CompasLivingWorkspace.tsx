@@ -285,12 +285,29 @@ export function CompasLivingWorkspace({
   /** Quitter le mode Compas pour revenir à Explorer v2. */
   onExitCompas?: () => void;
 }) {
-  const [tab, setTab] = useState<TabId>('synthese');
+  const uiStorageKey = `lkdv.compas.v6.ui.${plan.tripId || plan.title || 'default'}`;
+  const [savedUi] = useState<{
+    tab?: TabId;
+    expandedDay?: number | null;
+    sheetHeightPct?: number;
+    checkedSafety?: Record<string, boolean>;
+    bookedRefs?: Record<string, string>;
+  }>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = window.localStorage.getItem(uiStorageKey);
+      return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [tab, setTab] = useState<TabId>(savedUi.tab ?? 'synthese');
   const [sacLens, setSacLens] = useState<'all' | 'alerts' | 'todo'>('all');
   const [budgetLens, setBudgetLens] = useState<'lines' | 'timeline'>('lines');
   const [budgetViewMode, setBudgetViewMode] = useState<'per_person' | 'group'>('per_person');
   const [resaLens, setResaLens] = useState<ResaLens>('all');
-  const [expandedDay, setExpandedDay] = useState<number | null>(null);
+  const [expandedDay, setExpandedDay] = useState<number | null>(savedUi.expandedDay ?? null);
   const [focusedDecisionId, setFocusedDecisionId] = useState<string | null>(null);
   const [openSafetySection, setOpenSafetySection] = useState<'weather' | 'papers' | 'safety' | null>(null);
   const [editingKitId, setEditingKitId] = useState<string | null>(null);
@@ -305,9 +322,9 @@ export function CompasLivingWorkspace({
   const [newExpenseLabel, setNewExpenseLabel] = useState('');
   const [newExpenseAmount, setNewExpenseAmount] = useState('');
   const [newSafetyNote, setNewSafetyNote] = useState('');
-  const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
-  const [sheetHeightPct, setSheetHeightPct] = useState<number>(36);
-  const [committedSheetPct, setCommittedSheetPct] = useState<number>(36);
+  const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>(savedUi.checkedSafety ?? {});
+  const [sheetHeightPct, setSheetHeightPct] = useState<number>(savedUi.sheetHeightPct ?? 36);
+  const [committedSheetPct, setCommittedSheetPct] = useState<number>(savedUi.sheetHeightPct ?? 36);
   const [isDraggingSheet, setIsDraggingSheet] = useState<boolean>(false);
   const sheetDetent: SheetDetent =
     sheetHeightPct <= 0
@@ -338,7 +355,26 @@ export function CompasLivingWorkspace({
   );
 
   const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
-  const [bookedRefs, setBookedRefs] = useState<Record<string, string>>({});
+  const [bookedRefs, setBookedRefs] = useState<Record<string, string>>(savedUi.bookedRefs ?? {});
+
+  // Sauvegarde automatique de l'état UI (onglet, jour, hauteur tiroir, checklist, réservations)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(
+        uiStorageKey,
+        JSON.stringify({
+          tab,
+          expandedDay,
+          sheetHeightPct: committedSheetPct,
+          checkedSafety,
+          bookedRefs,
+        })
+      );
+    } catch {
+      /* ignore */
+    }
+  }, [uiStorageKey, tab, expandedDay, committedSheetPct, checkedSafety, bookedRefs]);
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<StatusToast | null>(null);
 

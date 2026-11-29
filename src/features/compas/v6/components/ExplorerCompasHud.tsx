@@ -28,6 +28,31 @@ import { TripsSwitcherDrawer } from './TripsSwitcherDrawer';
 import '../compas-v6.css';
 
 const OFFLINE_CACHE_KEY = 'lkdv.compas.v6.offline_plan';
+const ACTIVE_VIEW_KEY = 'lkdv.compas.v6.active_view';
+
+function readCachedCompasPlan(): CompasV6Plan | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(OFFLINE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CompasV6Plan;
+    if (parsed && Array.isArray(parsed.days) && Array.isArray(parsed.kit)) {
+      return parsed;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function setPersistedActiveView(v: 'workspace' | 'prompt') {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ACTIVE_VIEW_KEY, v);
+  } catch {
+    /* ignore */
+  }
+}
 
 type HudView = 'prompt' | 'building' | 'workspace';
 
@@ -115,9 +140,22 @@ export function ExplorerCompasHud({
   forceNewPrompt = false,
   onClose,
 }: ExplorerCompasHudProps) {
-  const [view, setView] = useState<HudView>('prompt');
+  const [initialBoot] = useState<{ view: HudView; plan: CompasV6Plan | null }>(() => {
+    if (forceNewPrompt || initialTripId) {
+      return { view: 'prompt', plan: null };
+    }
+    const wantsPrompt =
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem(ACTIVE_VIEW_KEY) === 'prompt';
+    if (wantsPrompt) return { view: 'prompt', plan: null };
+    const cached = readCachedCompasPlan();
+    if (cached) return { view: 'workspace', plan: cached };
+    return { view: 'prompt', plan: null };
+  });
+
+  const [view, setView] = useState<HudView>(initialBoot.view);
   const [promptText, setPromptText] = useState(initialPrompt ?? '');
-  const [plan, setPlanState] = useState<CompasV6Plan | null>(null);
+  const [plan, setPlanState] = useState<CompasV6Plan | null>(initialBoot.plan);
   const [undoStack, setUndoStack] = useState<CompasV6Plan[]>([]);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'offline'>('idle');
   const [trips, setTrips] = useState<CompasTripChoice[]>([]);
@@ -137,6 +175,7 @@ export function ExplorerCompasHud({
 
   const choreographerRef = useRef<CompasLiveBuildChoreographer | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPlanSyncRef = useRef<CompasV6Plan | null>(null);
   const mapRef = useRef<MapLibreMap | null>(mapInstance);
   mapRef.current = mapInstance;
 
@@ -164,7 +203,7 @@ export function ExplorerCompasHud({
     };
   }, []);
 
-  // Chargement discret de la liste des voyages sauvegardés + éventuel tripId en URL
+  // Chargement de la liste des voyages sauvegardés + restauration automatique du dernier voyage actif
   useEffect(() => {
     let active = true;
     void fetch('/api/voyages/mine')
@@ -177,6 +216,28 @@ export function ExplorerCompasHud({
             ? json.items
             : [];
         setTrips(list);
+
+        const wantsPrompt =
+          typeof window !== 'undefined' &&
+          window.localStorage.getItem(ACTIVE_VIEW_KEY) === 'prompt';
+        if (!forceNewPrompt && !initialTripId && !wantsPrompt && !initialBoot.plan && list.length > 0) {
+          void fetch(`/api/compas/plan?tripId=${encodeURIComponent(list[0].id)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d: { plan?: CompasV6Plan } | null) => {
+              if (!active || !d?.plan) return;
+              setPlanState(d.plan);
+              setView('workspace');
+              setPersistedActiveView('workspace');
+              try {
+                window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(d.plan));
+              } catch {
+                /* ignore */
+              }
+            })
+            .catch(() => {
+              /* silencieux */
+            });
+        }
       })
       .catch(() => {
         /* silencieux */
@@ -189,6 +250,12 @@ export function ExplorerCompasHud({
           if (!active || !json?.plan) return;
           setPlanState(json.plan);
           setView('workspace');
+          setPersistedActiveView('workspace');
+          try {
+            window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(json.plan));
+          } catch {
+            /* ignore */
+          }
         })
         .catch(() => {
           /* reste sur prompt */
@@ -197,15 +264,49 @@ export function ExplorerCompasHud({
     return () => {
       active = false;
     };
-  }, [initialTripId, forceNewPrompt]);
+  }, [initialTripId, forceNewPrompt, initialBoot.plan]);
+
+  const flushPendingSync = useCallback(() => {
+    const pending = pendingPlanSyncRef.current;
+    if (!pending?.tripId) return;
+    pendingPlanSyncRef.current = null;
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    try {
+      void fetch('/api/compas/plan', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tripId: pending.tripId, plan: pending }),
+        keepalive: true,
+      });
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // Sauvegarde garantie à la fermeture de l'onglet/app ou quand on quitte le mode Compas
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onHide = () => flushPendingSync();
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      flushPendingSync();
+    };
+  }, [flushPendingSync]);
 
   const persistPlan = useCallback((next: CompasV6Plan) => {
     try {
       window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(next));
+      setPersistedActiveView('workspace');
     } catch {
       /* ignore */
     }
     if (!next.tripId) return;
+    pendingPlanSyncRef.current = next;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setSaveState('offline');
       return;
@@ -213,6 +314,7 @@ export function ExplorerCompasHud({
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     setSaveState('saving');
     saveTimerRef.current = setTimeout(() => {
+      pendingPlanSyncRef.current = null;
       void fetch('/api/compas/plan', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -270,6 +372,12 @@ export function ExplorerCompasHud({
         setPlanState(json.plan);
         setUndoStack([]);
         setView('workspace');
+        setPersistedActiveView('workspace');
+        try {
+          window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(json.plan));
+        } catch {
+          /* ignore */
+        }
         setTripsOpen(false);
       }
     } catch {
@@ -337,6 +445,7 @@ export function ExplorerCompasHud({
   const commitFinalPlan = useCallback((finalPlan: CompasV6Plan) => {
     setPlanState(finalPlan);
     setSaveState(finalPlan.persisted ? 'saved' : 'offline');
+    setPersistedActiveView('workspace');
     try {
       window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(finalPlan));
     } catch {
@@ -830,6 +939,7 @@ export function ExplorerCompasHud({
             onNewTrip={() => {
               setPromptText('');
               setView('prompt');
+              setPersistedActiveView('prompt');
               if (mapRef.current) clearCompasOverlayData(mapRef.current);
             }}
             externalMap={mapInstance}
@@ -856,6 +966,7 @@ export function ExplorerCompasHud({
           setTripsOpen(false);
           setPromptText('');
           setView('prompt');
+          setPersistedActiveView('prompt');
           if (mapRef.current) clearCompasOverlayData(mapRef.current);
         }}
         onClose={() => setTripsOpen(false)}
