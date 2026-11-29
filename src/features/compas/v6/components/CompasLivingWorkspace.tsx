@@ -5,6 +5,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CompasBrainPanel } from './CompasBrainPanel';
 import {
   AlertTriangle,
   ArrowUp,
@@ -1263,6 +1264,9 @@ export function CompasLivingWorkspace({
                 ))}
               </div>
             )}
+
+            {/* Panneau natif Compas Brain V6 (invariants, 3 variantes, Plans B, Pack hors-ligne) */}
+            <CompasBrainPanel plan={plan} />
           </div>
         )}
 

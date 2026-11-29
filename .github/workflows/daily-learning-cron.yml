@@ -1,0 +1,46 @@
+name: Daily Learning & Telemetry Cron
+
+on:
+  schedule:
+    # Exécution quotidienne à 03:15 UTC (réactive process-hike-sessions, aggregate-segments, run-adventure-shadows, process-adventure-events)
+    - cron: '15 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-daily-cron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check secrets availability
+        id: check
+        env:
+          APP_URL: ${{ secrets.LKDV_APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::LKDV_APP_URL ou CRON_SECRET non configuré dans GitHub Secrets — tir ignoré proprement."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Call /api/cron/daily
+        if: steps.check.outputs.ready == 'true'
+        env:
+          APP_URL: ${{ secrets.LKDV_APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BASE="${APP_URL%/}"
+          HTTP_CODE=$(curl -sS -o /tmp/cron_response.json -w "%{http_code}" \
+            --max-time 290 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Accept: application/json" \
+            "${BASE}/api/cron/daily")
+          echo "HTTP_STATUS=${HTTP_CODE}"
+          cat /tmp/cron_response.json
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi

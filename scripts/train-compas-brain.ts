@@ -366,7 +366,7 @@ function main() {
     'src/features/compas/v6/brain/trainingReport.json'
   );
   fs.writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
-  console.log(JSON.stringify(report, null, 2));
+  console.info(JSON.stringify(report, null, 2));
 }
 
 main();
