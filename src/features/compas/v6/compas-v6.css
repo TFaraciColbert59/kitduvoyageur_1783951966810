@@ -3356,3 +3356,22 @@
     display: none !important;
   }
 }
+
+/* Cartes de la frise chronologique Compas : plus aérées et jamais collées aux bords */
+.cp6-root .lkdv-carnet-hevent {
+  width: 214px;
+}
+
+.cp6-root .lkdv-carnet-hcard {
+  max-height: none;
+  min-height: 94px;
+  padding: 11px 14px;
+  gap: 7px;
+}
+
+.cp6-root .lkdv-carnet-hcard-text p {
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
