@@ -328,11 +328,26 @@ function simulateCoupledSchedule(params: {
         stayPriceEur = Math.round(affordable.amountEur);
         stayName = affordable.title;
       } else {
-        stayPriceEur = budgetCap != null && budgetCap / nDays < 110 ? 68 : 105;
+        // Arbitrage budgétaire réaliste : ajuste la gamme d'hébergement au budget cible (auberge/gîte si budget serré)
+        const targetPerDay = budgetCap != null ? budgetCap / Math.max(1, nDays) : null;
+        if (targetPerDay != null && targetPerDay < 65) {
+          stayPriceEur = Math.max(22, Math.round(targetPerDay * 0.55));
+        } else if (targetPerDay != null && targetPerDay < 110) {
+          stayPriceEur = Math.round(targetPerDay * 0.6);
+        } else {
+          stayPriceEur = 95;
+        }
       }
     }
 
-    const mealCostEur = stayKind === 'bivouac' ? 16 : stayKind === 'refuge' ? 24 : 34;
+    const mealCostEur =
+      stayKind === 'bivouac'
+        ? 14
+        : stayKind === 'refuge'
+          ? 22
+          : budgetCap != null && budgetCap / Math.max(1, nDays) < 65
+            ? 16
+            : 30;
     const dayCostEur = (isLast ? 0 : stayPriceEur ?? 0) + mealCostEur;
     remainingBudget = Math.max(0, remainingBudget - dayCostEur);
 

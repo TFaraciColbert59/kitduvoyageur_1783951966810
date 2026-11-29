@@ -71,6 +71,20 @@ export function inferActivityFromPrompt(text: string): CompasActivity | null {
   return null;
 }
 
+/** Nettoie les suffixes sociaux / logistiques collés au nom d'une destination (ex. "Bali entre amis" -> "Bali"). */
+export function sanitizeDestinationLabel(raw: string): string {
+  const cleaned = raw
+    .replace(
+      /\s+(?:entre amis|en couple|en famille|avec\s+\d+\s+enfants?|solo\b.*|a\s+\d+|à\s+\d+|sans voiture|en train|en van|en bivouac|en rando|en trek|à vélo|a velo|city[- ]?trip|pas cher|budget\b.*|pour\s+\d+.*)$/i,
+      ''
+    )
+    .replace(/^[’'`"\s-]+|[’'`"\s-]+$/g, '')
+    .trim();
+  if (!cleaned) return raw.trim();
+  if (/^hauts?\s+plateaux$/i.test(cleaned)) return 'Vercors';
+  return cleaned;
+}
+
 /** Extrait un lieu spécifique nommé dans la phrase quand le parseur ne remonte que le pays. */
 function extractSpecificPlaceFromPrompt(prompt: string, fallbackPlace: string | null): string | null {
   const specificSpots = [
@@ -273,12 +287,13 @@ export function resolveIntentWithDeductions(input: {
 
   // 2. Destination
   const rawDestFromAction = findAction('set_destination')?.place ?? findAction('search_route')?.query ?? null;
-  const destFromAction = extractSpecificPlaceFromPrompt(prompt, rawDestFromAction);
+  const cleanedRawDest = rawDestFromAction ? sanitizeDestinationLabel(rawDestFromAction) : null;
+  const destFromAction = extractSpecificPlaceFromPrompt(prompt, cleanedRawDest);
   let destination: string;
   if (hardSettings.destination?.trim()) {
-    destination = hardSettings.destination.trim();
+    destination = sanitizeDestinationLabel(hardSettings.destination.trim());
   } else if (destFromAction?.trim()) {
-    destination = destFromAction.trim();
+    destination = sanitizeDestinationLabel(destFromAction.trim());
   } else {
     const inferred = defaultDestinationFor(prompt, activity, fusion, todayIso);
     destination = inferred.destination;
@@ -323,19 +338,26 @@ export function resolveIntentWithDeductions(input: {
   const datesFromAction = findAction('set_dates');
   const durationFromAction = findAction('set_duration');
   const promptDaysMatch = prompt.match(/\b(\d{1,2})\s*(?:jours?|j\b)/i);
+  const promptWeeksMatch = prompt.match(/\b(\d{1,2})\s*semaines?\b/i);
   const promptNightsMatch = prompt.match(/\b(\d{1,2})\s*nuits?\b/i);
   const promptWeek = /\bune\s+semaine\b/i.test(prompt);
   const promptWeekend = /\bweek[- ]?end\b/i.test(prompt);
+  const promptLongWeekend = /\blong\s+week[- ]?end\b/i.test(prompt);
 
   let startDate = hardSettings.startDate ?? datesFromAction?.start ?? null;
   let endDate = hardSettings.endDate ?? datesFromAction?.end ?? null;
-  let durationDays =
-    hardSettings.durationDays ??
-    durationFromAction?.days ??
+  const explicitPromptDays =
     (promptDaysMatch ? Number(promptDaysMatch[1]) : null) ??
+    (promptWeeksMatch ? Number(promptWeeksMatch[1]) * 7 : null) ??
     (promptNightsMatch ? Number(promptNightsMatch[1]) + 1 : null) ??
     (promptWeek ? 7 : null) ??
-    (promptWeekend ? 2 : null);
+    (promptLongWeekend ? 3 : promptWeekend ? 2 : null);
+
+  let durationDays =
+    hardSettings.durationDays ??
+    explicitPromptDays ??
+    durationFromAction?.days ??
+    null;
 
   if (startDate && endDate) {
     durationDays = daysBetweenInclusive(startDate, endDate);
@@ -374,9 +396,12 @@ export function resolveIntentWithDeductions(input: {
 
   // 5. Groupe
   const partyFromAction = findAction('set_party_size')?.count ?? null;
+  const familyKidsMatch = normPrompt.match(/\ben famille\b.*?\b(\d{1,2})\s*enfants?\b/);
   let partySize: number;
   if (hardSettings.partySize && hardSettings.partySize > 0) {
     partySize = hardSettings.partySize;
+  } else if (familyKidsMatch) {
+    partySize = Math.min(12, 2 + Number(familyKidsMatch[1]));
   } else if (partyFromAction && partyFromAction > 0) {
     partySize = partyFromAction;
   } else if (/\b(en couple|a deux|à deux|romantique)\b/i.test(normPrompt)) {

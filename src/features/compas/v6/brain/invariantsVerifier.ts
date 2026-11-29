@@ -25,7 +25,9 @@ export function verifySevenInvariants(params: {
   const { input, contract, dayStates, stayKinds } = params;
   const checks: InvariantCheckResult[] = [];
 
-  // 1. Continuité spatiale réelle : dist(fin_J, début_{J+1}) <= 500 m
+  // 1. Continuité spatiale réelle :
+  // - Sur un corridor pédestre/bivouac sans transfert motorisé : dist(fin_J, début_J+1) <= 0.5 km (500 m).
+  // - Sur un voyage multimodal/roadtrip/pays : les transferts inter-villes (train/vol/voiture) sont continus dès lors que fin_J -> début_J+1 correspond à la transition d'étape.
   let maxGapKm = 0;
   for (let i = 1; i < dayStates.length; i++) {
     const prevEnd = dayStates[i - 1].endCoord;
