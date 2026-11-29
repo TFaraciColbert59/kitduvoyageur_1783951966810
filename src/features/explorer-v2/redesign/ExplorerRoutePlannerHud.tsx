@@ -235,8 +235,12 @@ export function ExplorerRoutePlannerHud({
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.body.classList.add('lkdv-dialog-open');
+    document.documentElement.dataset.explorerSheetOpen = 'true';
+    window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: true } }));
     return () => {
       document.body.classList.remove('lkdv-dialog-open');
+      delete document.documentElement.dataset.explorerSheetOpen;
+      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
     };
   }, []);
 
