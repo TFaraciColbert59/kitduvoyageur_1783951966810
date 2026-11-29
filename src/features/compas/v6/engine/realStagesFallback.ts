@@ -27,6 +27,31 @@ interface CuratedCircuit {
 
 const CURATED_CIRCUITS: CuratedCircuit[] = [
   {
+    match: /\b(lisbonne|lisbon|lisboa|sintra|cascais|portugal)\b/i,
+    countryCodes: ['PT'],
+    stops: [
+      { place: 'Lisbonne — Alfama & Baixa', lat: 38.7117, lon: -9.1303, move: 'marche', note: 'Quartier historique d’Alfama, Tram 28 & château São Jorge', stayKind: 'hebergement' },
+      { place: 'Sintra — Palais de Pena & Quinta da Regaleira', lat: 38.7979, lon: -9.3906, move: 'train', note: 'Train depuis Rossio (40 min) · palais romantiques & forêt', stayKind: 'hebergement' },
+      { place: 'Cabo da Roca & Cascais', lat: 38.6979, lon: -9.4215, move: 'marche', note: 'Sentier côtier atlantique, falaises & port de Cascais', stayKind: 'hebergement' },
+      { place: 'Belém & LX Factory', lat: 38.6916, lon: -9.216, move: 'train', note: 'Tour de Belém, Monastère des Hiéronymites & rives du Tage', stayKind: 'hebergement' },
+      { place: 'Setúbal & Parc naturel d’Arrábida', lat: 38.5244, lon: -8.8882, move: 'train', note: 'Crêtes calcaires, criques turquoise & réserve naturelle', stayKind: 'hebergement' },
+      { place: 'Évora (Alentejo)', lat: 38.5714, lon: -7.9135, move: 'train', note: 'Temple romain, centre UNESCO & collines d’oliviers', stayKind: 'hebergement' },
+      { place: 'Porto — Ribeira & Douro', lat: 41.1406, lon: -8.613, move: 'train', note: 'Pont Dom-Luís, caves de Vila Nova de Gaia & océan', stayKind: 'hebergement' },
+    ],
+  },
+  {
+    match: /\b(vercors|hauts plateaux|glandasse|villard[- ]?de[- ]?lans)\b/i,
+    stops: [
+      { place: 'Villard-de-Lans', lat: 45.0706, lon: 5.5508, move: 'bus', note: 'Porte nord du Vercors & montée vers les crêtes', stayKind: 'hebergement' },
+      { place: 'Corrençon-en-Vercors (Haut-Plateau)', lat: 45.0319, lon: 5.5269, move: 'marche', note: 'Entrée de la Réserve naturelle des Hauts Plateaux', stayKind: 'refuge' },
+      { place: 'Cabane de Carette / Tiolache', lat: 44.9712, lon: 5.5194, move: 'marche', note: 'Traversée des alpages sous la Grande Moucherolle', stayKind: 'bivouac' },
+      { place: 'Refuge de la Jasse du Play', lat: 44.9186, lon: 5.5021, move: 'marche', note: 'Au pied du Grand Veymont (2 341 m) & bouquetins', stayKind: 'refuge' },
+      { place: 'Cabane de Pré Peyret', lat: 44.8442, lon: 5.4792, move: 'marche', note: 'Plateau sauvage face au Mont Aiguille', stayKind: 'bivouac' },
+      { place: 'Chichilianne (Mont Aiguille)', lat: 44.8114, lon: 5.5728, move: 'marche', note: 'Descente vers le Trièves au pied du Mont Aiguille', stayKind: 'hebergement' },
+      { place: 'Gresse-en-Vercors', lat: 44.9019, lon: 5.5669, move: 'marche', note: 'Balcon est du Vercors & retour vallée', stayKind: 'hebergement' },
+    ],
+  },
+  {
     match: /\b(allemagne|germany|deutschland|for[êe]t[- ]?noire|bavi[èe]re|berlin|munich)\b/i,
     countryCodes: ['DE'],
     stops: [

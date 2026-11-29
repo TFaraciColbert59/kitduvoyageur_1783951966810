@@ -37,7 +37,6 @@ import {
 } from '@/features/compas/v6/engine/realPlanAssembler';
 import { computeTripBiomechanicsRust } from '@/features/compas/v6/engine/rustBiomechanics';
 import {
-  buildSmoothLoopPoint,
   buildSmoothTransferPolyline,
   resolveCuratedRealStages,
 } from '@/features/compas/v6/engine/realStagesFallback';
@@ -349,20 +348,28 @@ export async function POST(req: NextRequest) {
           const defaultKm = contract.maxDailyKmByLevel[intent.level] * 0.72;
           const defaultDplus = Math.round(contract.maxDailyDplusByLevel[intent.level] * 0.6);
 
+          // Ancres réelles sur terre (refuges + échappatoires + POIs) pour ne JAMAIS poser un point dans l'eau
+          const realLandAnchors = [
+            ...rawGroundTruth.escapeAnchors,
+            ...rawGroundTruth.refuges.map((r) => ({ lat: r.lat, lon: r.lon, label: r.name })),
+            ...rawGroundTruth.waterPoints,
+          ];
+
           candidateStages = rawStages.map((s, idx) => {
             const geo = stageGeos[idx] ?? null;
-            const fallbackPt = buildSmoothLoopPoint(destLat, destLon, idx, rawStages.length);
-            const lat = geo?.lat ?? fallbackPt.lat;
-            const lon = geo?.lon ?? fallbackPt.lon;
+            const landAnchor = realLandAnchors[idx % Math.max(1, realLandAnchors.length)] ?? null;
+            const lat = geo?.lat ?? landAnchor?.lat ?? destLat;
+            const lon = geo?.lon ?? landAnchor?.lon ?? destLon;
             const prevPt =
               idx > 0
-                ? stageGeos[idx - 1] ?? buildSmoothLoopPoint(destLat, destLon, idx - 1, rawStages.length)
+                ? stageGeos[idx - 1] ??
+                  realLandAnchors[(idx - 1) % Math.max(1, realLandAnchors.length)] ?? { lat: destLat, lon: destLon }
                 : { lat, lon };
             const legKm = idx > 0 ? Math.round(straightLineKm(prevPt.lat, prevPt.lon, lat, lon)) : null;
             const distKm = legKm != null && legKm > 1 && legKm <= 220 ? legKm : Number(defaultKm.toFixed(1));
             return {
               id: `open-stage-${idx + 1}`,
-              name: s.place,
+              name: geo ? s.place : landAnchor?.label || s.place,
               startLat: prevPt.lat,
               startLon: prevPt.lon,
               lat,
