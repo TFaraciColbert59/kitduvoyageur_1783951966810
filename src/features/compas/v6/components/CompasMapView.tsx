@@ -853,8 +853,11 @@ export function CompasMapView({
       const exactIdx = progress * totalPts;
       const i0 = Math.min(totalPts - 1, Math.floor(exactIdx));
       const frac = exactIdx - i0;
-      const [x0, y0] = routeLineCoords[i0];
-      const [x1, y1] = routeLineCoords[i0 + 1];
+      const p0 = routeLineCoords[i0];
+      const p1 = routeLineCoords[i0 + 1];
+      if (!p0 || !p1) return;
+      const [x0, y0] = p0;
+      const [x1, y1] = p1;
       const lon = x0 + (x1 - x0) * frac;
       const lat = y0 + (y1 - y0) * frac;
 
@@ -1088,11 +1091,7 @@ export function CompasMapView({
                 e.stopPropagation();
                 vfxCtrlRef.current?.spawnTapRipple(x, y, '#226148');
                 threeCtrlRef.current?.triggerSelectionJuice(`compas-dec-${node.id}`);
-                const nextActive = activeDecisionId === node.id ? null : node.id;
-                setActiveDecisionId(nextActive);
-                if (nextActive) {
-                  onSelectDayRef.current?.(node.day);
-                }
+                setActiveDecisionId((prev) => (prev === node.id ? null : node.id));
               }}
               aria-label={`${visual.label} · ${node.title}`}
               title={`${node.badge} — ${node.title}`}

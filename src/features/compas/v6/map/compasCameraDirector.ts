@@ -44,7 +44,7 @@ export function computeDrawerCameraPadding(
           ? 0.56
           : 0.72;
 
-  const topBase = hasTopTooltip ? 168 : 68;
+  const topBase = hasTopTooltip ? 236 : 68;
   const rawBottom = Math.round(h * coveredRatio) + 22;
   // Garantie MapLibre : top + bottom ne doit jamais dépasser h - 110 px
   const maxBottom = Math.max(32, h - topBase - 110);
