@@ -228,7 +228,7 @@ export class CompasCameraDirector {
     map.once('moveend', onMoveEnd);
   }
 
-  /** 1. Vue globale respirante (Synthèse ou niveau Éloigné) alignée sur l'axe du voyage. */
+  /** 1. Vue globale respirante (Synthèse ou niveau Éloigné) adaptée exactement à la taille du voyage. */
   public playOverviewSweep(
     map: MapLibreMap,
     routeCoords: readonly [number, number][],
@@ -255,16 +255,60 @@ export class CompasCameraDirector {
         { lat: first[1], lon: first[0] },
         { lat: last[1], lon: last[0] }
       );
-      // Légère inclinaison cinématique (-18°..18°) pour garder le Nord lisible
-      const subtleBearing = Math.max(-18, Math.min(18, axisBearing * 0.16));
-      const baseMaxZoom = zoomTier === 'very_close' ? 13.8 : zoomTier === 'close' ? 12.2 : 10.2;
-      const basePitch = detent === 'full' ? 26 : zoomTier === 'far' ? 30 : 44;
+      // Légère inclinaison cinématique (-16°..16°) pour garder le Nord lisible
+      const subtleBearing = Math.max(-16, Math.min(16, axisBearing * 0.14));
 
-      map.fitBounds(bounds, {
-        padding,
-        maxZoom: baseMaxZoom,
-        pitch: Math.max(16, Math.min(60, basePitch)),
+      // Calcul exact en 2D (pitch 0) via cameraForBounds pour éviter le bug MapLibre
+      // qui dézoome excessivement quand fitBounds combine pitch 3D + grand padding bas.
+      const tightPadding: PaddingOptions = {
+        top: Math.max(52, (padding.top ?? 68) - 10),
+        bottom: Math.max(24, (padding.bottom ?? 180) - 10),
+        left: 26,
+        right: 26,
+      };
+      const cam = map.cameraForBounds(bounds, {
+        padding: tightPadding,
+        maxZoom: 14.2,
+      });
+
+      const sw = bounds.getSouthWest();
+      const ne = bounds.getNorthEast();
+      const midLat = ((sw.lat + ne.lat) / 2) * (Math.PI / 180);
+      const dLatKm = Math.abs(ne.lat - sw.lat) * 111.32;
+      const dLonKm = Math.abs(ne.lng - sw.lng) * 111.32 * Math.max(0.2, Math.cos(midLat));
+      const spanKm = Math.hypot(dLatKm, dLonKm);
+
+      // Zoom global calibré à la taille réelle du voyage (ni trop loin, ni coupé)
+      const fallbackZoom =
+        spanKm < 8 ? 13.0 : spanKm < 25 ? 11.6 : spanKm < 60 ? 10.4 : spanKm < 200 ? 8.8 : 6.6;
+      const baseGlobalZoom =
+        typeof cam?.zoom === 'number' && Number.isFinite(cam.zoom)
+          ? Math.max(4.4, Math.min(14.0, cam.zoom + 0.35))
+          : fallbackZoom;
+
+      const targetZoom =
+        zoomTier === 'very_close'
+          ? Math.min(16.0, baseGlobalZoom + 2.6)
+          : zoomTier === 'close'
+            ? Math.min(14.8, baseGlobalZoom + 1.3)
+            : baseGlobalZoom;
+      const targetPitch =
+        detent === 'full'
+          ? 24
+          : zoomTier === 'very_close'
+            ? 58
+            : zoomTier === 'close'
+              ? 44
+              : 26;
+      const center = cam?.center ?? bounds.getCenter();
+
+      map.flyTo({
+        center,
+        zoom: targetZoom,
+        pitch: targetPitch,
         bearing: subtleBearing,
+        padding,
+        curve: 1.36,
         duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
         easing: easeRealisticGimbal,
         essential: true,
@@ -272,8 +316,8 @@ export class CompasCameraDirector {
     } else if (validCoords.length === 1) {
       map.flyTo({
         center: validCoords[0],
-        zoom: zoomTier === 'far' ? 9.2 : 11.4,
-        pitch: zoomTier === 'far' ? 28 : 44,
+        zoom: zoomTier === 'far' ? 11.2 : zoomTier === 'close' ? 12.8 : 14.4,
+        pitch: zoomTier === 'far' ? 26 : 44,
         bearing: 0,
         padding,
         duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
@@ -486,14 +530,41 @@ export class CompasCameraDirector {
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
     const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
 
-    if (routeCoords.length >= 2) {
+    const validCoords = routeCoords.filter(
+      (c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1])
+    );
+
+    if (validCoords.length >= 2) {
       const bounds = new LngLatBounds();
-      for (const c of routeCoords) bounds.extend(c);
-      map.fitBounds(bounds, {
-        padding,
-        maxZoom: zoomTier === 'very_close' ? 13.8 : zoomTier === 'close' ? 12.4 : 11.2,
-        pitch: zoomTier === 'very_close' ? 32 : 20,
+      for (const c of validCoords) bounds.extend(c);
+      const tightPadding: PaddingOptions = {
+        top: Math.max(52, (padding.top ?? 68) - 10),
+        bottom: Math.max(24, (padding.bottom ?? 180) - 10),
+        left: 26,
+        right: 26,
+      };
+      const cam = map.cameraForBounds(bounds, {
+        padding: tightPadding,
+        maxZoom: 14.2,
+      });
+      const baseZoom =
+        typeof cam?.zoom === 'number' && Number.isFinite(cam.zoom)
+          ? Math.max(4.4, Math.min(14.0, cam.zoom + 0.25))
+          : 10.6;
+      const targetZoom =
+        zoomTier === 'very_close'
+          ? Math.min(15.6, baseZoom + 2.2)
+          : zoomTier === 'close'
+            ? Math.min(14.4, baseZoom + 1.0)
+            : baseZoom;
+
+      map.flyTo({
+        center: cam?.center ?? bounds.getCenter(),
+        zoom: targetZoom,
+        pitch: zoomTier === 'very_close' ? 30 : 18,
         bearing: 0,
+        padding,
+        curve: 1.32,
         duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
         easing: easeRealisticGimbal,
         essential: true,
