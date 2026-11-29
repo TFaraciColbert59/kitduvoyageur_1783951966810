@@ -300,7 +300,9 @@ export class CompasCameraDirector {
             : zoomTier === 'close'
               ? 44
               : 26;
-      const center = cam?.center ?? bounds.getCenter();
+      // Toujours centrer sur le vrai centre géographique du voyage : `padding` dans flyTo
+      // décale déjà le point optique au milieu exact entre la barre haute et le drawer !
+      const center = bounds.getCenter();
 
       map.flyTo({
         center,
@@ -559,7 +561,7 @@ export class CompasCameraDirector {
             : baseZoom;
 
       map.flyTo({
-        center: cam?.center ?? bounds.getCenter(),
+        center: bounds.getCenter(),
         zoom: targetZoom,
         pitch: zoomTier === 'very_close' ? 30 : 18,
         bearing: 0,
