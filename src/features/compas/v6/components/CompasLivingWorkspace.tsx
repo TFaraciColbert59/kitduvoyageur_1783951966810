@@ -294,7 +294,17 @@ export function CompasLivingWorkspace({
   const [newExpenseAmount, setNewExpenseAmount] = useState('');
   const [newSafetyNote, setNewSafetyNote] = useState('');
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>({});
-  const [sheetDetent, setSheetDetent] = useState<SheetDetent>('peek');
+  const [sheetHeightPct, setSheetHeightPct] = useState<number>(36);
+  const [committedSheetPct, setCommittedSheetPct] = useState<number>(36);
+  const [isDraggingSheet, setIsDraggingSheet] = useState<boolean>(false);
+  const sheetDetent: SheetDetent =
+    sheetHeightPct <= 0
+      ? 'closed'
+      : sheetHeightPct < 45
+        ? 'peek'
+        : sheetHeightPct < 75
+          ? 'half'
+          : 'full';
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [followUp, setFollowUp] = useState('');
   const [listening, setListening] = useState(false);
@@ -320,7 +330,16 @@ export function CompasLivingWorkspace({
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<StatusToast | null>(null);
 
-  const grabberStartYRef = useRef<number | null>(null);
+  const grabberDragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startHeightPx: number;
+    lastY: number;
+    lastTime: number;
+    velocityY: number;
+    moved: boolean;
+    livePct: number;
+  } | null>(null);
   const grabberSwipedRef = useRef(false);
 
   useEffect(() => {
@@ -487,32 +506,105 @@ export function CompasLivingWorkspace({
     ];
   }, [plan.budgetLines, plan.days, plan.partySize]);
 
-  /* ---- Gestes & detents du drawer principal ---- */
+  /* ---- Gestes & hauteur 100 % modulaire du drawer principal ---- */
+  const DETENT_PCT: Record<SheetDetent, number> = {
+    closed: 0,
+    peek: 36,
+    half: 58,
+    full: 88,
+  };
+
   const stepDetent = (next: SheetDetent) => {
-    setSheetDetent(next);
+    const pct = DETENT_PCT[next];
+    setSheetHeightPct(pct);
+    setCommittedSheetPct(pct);
     triggerHaptic(10);
   };
 
   const handleGrabberPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    grabberStartYRef.current = e.clientY;
+    const vh = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 844;
+    const startPct = sheetHeightPct > 0 ? sheetHeightPct : 36;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
+    grabberDragRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startHeightPx: (startPct / 100) * vh,
+      lastY: e.clientY,
+      lastTime: performance.now(),
+      velocityY: 0,
+      moved: false,
+      livePct: startPct,
+    };
     grabberSwipedRef.current = false;
+    setIsDraggingSheet(true);
   };
 
-  const handleGrabberPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (grabberStartYRef.current === null) return;
-    const deltaY = e.clientY - grabberStartYRef.current;
-    grabberStartYRef.current = null;
-    if (Math.abs(deltaY) < 24) return;
-    grabberSwipedRef.current = true;
-    if (deltaY > 24) {
-      // Swipe down: full -> half -> peek -> closed
-      stepDetent(
-        sheetDetent === 'full' ? 'half' : sheetDetent === 'half' ? 'peek' : 'closed'
-      );
-    } else {
-      // Swipe up: peek -> half -> full
-      stepDetent(sheetDetent === 'peek' ? 'half' : 'full');
+  const handleGrabberPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = grabberDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const deltaY = e.clientY - drag.startY;
+    if (Math.abs(deltaY) > 4) {
+      drag.moved = true;
     }
+    if (!drag.moved) return;
+
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lastTime);
+    drag.velocityY = (e.clientY - drag.lastY) / dt;
+    drag.lastY = e.clientY;
+    drag.lastTime = now;
+
+    const vh = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 844;
+    const nextPx = drag.startHeightPx - deltaY;
+    const nextPct = Math.max(0, Math.min(92, (nextPx / vh) * 100));
+    drag.livePct = nextPct;
+    setSheetHeightPct(nextPct);
+  };
+
+  const finishGrabberDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = grabberDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    grabberDragRef.current = null;
+    setIsDraggingSheet(false);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      /* ignore */
+    }
+
+    if (!drag.moved) return;
+    grabberSwipedRef.current = true;
+
+    const deltaY = e.clientY - drag.startY;
+    const flickDown = drag.velocityY > 0.55 && deltaY > 36;
+    const flickUp = drag.velocityY < -0.65 && deltaY < -36;
+
+    if (flickDown || drag.livePct < 16) {
+      // Fermeture fluide complète
+      setSheetHeightPct(0);
+      setCommittedSheetPct(0);
+      triggerHaptic(12);
+      return;
+    }
+
+    if (flickUp && drag.livePct > 72) {
+      setSheetHeightPct(90);
+      setCommittedSheetPct(90);
+      triggerHaptic(8);
+      return;
+    }
+
+    // Hauteur libre 100 % modulaire : reste exactement là où l'utilisateur relâche (16 % .. 92 %)
+    const finalPct = Math.round(Math.max(16, Math.min(92, drag.livePct)));
+    setSheetHeightPct(finalPct);
+    setCommittedSheetPct(finalPct);
+    triggerHaptic(6);
   };
 
   const handleGrabberClick = () => {
@@ -522,7 +614,8 @@ export function CompasLivingWorkspace({
     }
     if (sheetDetent === 'peek') stepDetent('half');
     else if (sheetDetent === 'half') stepDetent('full');
-    else stepDetent('half');
+    else if (sheetDetent === 'full') stepDetent('closed');
+    else stepDetent('peek');
   };
 
   const handleShareTrip = async () => {
@@ -946,7 +1039,7 @@ export function CompasLivingWorkspace({
   };
 
   return (
-    <div className="cp6-workspace">
+    <div className="cp6-workspace" data-sheet-closed={sheetDetent === 'closed' ? 'true' : 'false'}>
       <style dangerouslySetInnerHTML={{ __html: DRAWER_V2_CSS }} />
       {/* Toast Liquid Glass flottant (zéro saut de layout, dismiss au tap) */}
       {statusToast && (
@@ -988,6 +1081,7 @@ export function CompasLivingWorkspace({
           decisionNodes={plan.brain?.decisionNodes ?? []}
           expanded={sheetDetent === 'closed'}
           sheetDetent={sheetDetent}
+          sheetHeightRatio={committedSheetPct / 100}
           activeTab={tab}
           activeDay={expandedDay}
           onSelectDay={(dayNum) => {
@@ -1111,18 +1205,27 @@ export function CompasLivingWorkspace({
         </div>
       </div>
 
-      {/* Drawer Principal Bible Design : vrai moteur partagé SlotShell + lkdv-club-carnet-drawer */}
+      {/* Drawer Principal Bible Design : vrai moteur partagé SlotShell + hauteur 100 % modulaire */}
       <section
         className="cp6-sheet-main lkdv-club-carnet-drawer lkdv-carnet-drawer"
         data-detent={sheetDetent}
+        data-dragging={isDraggingSheet ? 'true' : 'false'}
+        style={
+          {
+            '--cp6-sheet-h': `${Math.max(0, Math.min(92, sheetHeightPct)).toFixed(2)}dvh`,
+          } as React.CSSProperties
+        }
         aria-label={`Dossier voyage ${plan.title}`}
+        aria-hidden={sheetDetent === 'closed'}
       >
         <button
           type="button"
           className="lkdv-mgrab"
-          aria-label="Ajuster la hauteur du panneau"
+          aria-label="Glisser pour ajuster ou fermer le panneau"
           onPointerDown={handleGrabberPointerDown}
-          onPointerUp={handleGrabberPointerUp}
+          onPointerMove={handleGrabberPointerMove}
+          onPointerUp={finishGrabberDrag}
+          onPointerCancel={finishGrabberDrag}
           onClick={handleGrabberClick}
         >
           <span aria-hidden="true" />

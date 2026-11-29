@@ -31,11 +31,12 @@ export interface CameraCoord {
 export function computeDrawerCameraPadding(
   containerHeightPx: number,
   detent: CompasSheetDetent,
-  hasTopTooltip = false
+  hasTopTooltip = false,
+  sheetHeightRatio?: number
 ): PaddingOptions {
   const h = Math.max(260, containerHeightPx || 600);
-  // Ratio réel de hauteur occupée par le bottom sheet sur le conteneur carte
-  const coveredRatio =
+  // Ratio réel de hauteur occupée par le bottom sheet sur le conteneur carte (modulaire continu)
+  const fallbackRatio =
     detent === 'closed'
       ? 0.04
       : detent === 'peek'
@@ -43,9 +44,13 @@ export function computeDrawerCameraPadding(
         : detent === 'half'
           ? 0.56
           : 0.72;
+  const coveredRatio =
+    typeof sheetHeightRatio === 'number' && Number.isFinite(sheetHeightRatio)
+      ? Math.max(0.04, Math.min(0.86, sheetHeightRatio))
+      : fallbackRatio;
 
   const topBase = hasTopTooltip ? 236 : 68;
-  const rawBottom = Math.round(h * coveredRatio) + 22;
+  const rawBottom = Math.round(h * coveredRatio) + (coveredRatio <= 0.06 ? 12 : 20);
   // Garantie MapLibre : top + bottom ne doit jamais dépasser h - 110 px
   const maxBottom = Math.max(32, h - topBase - 110);
   const bottom = Math.min(rawBottom, maxBottom);
@@ -144,11 +149,12 @@ export class CompasCameraDirector {
   public playOverviewSweep(
     map: MapLibreMap,
     routeCoords: readonly [number, number][],
-    detent: CompasSheetDetent
+    detent: CompasSheetDetent,
+    sheetHeightRatio?: number
   ): CameraHudCue {
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
-    const padding = computeDrawerCameraPadding(h, detent, false);
+    const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
 
     if (routeCoords.length >= 2) {
       const bounds = new LngLatBounds();
@@ -184,11 +190,12 @@ export class CompasCameraDirector {
     map: MapLibreMap,
     stage: CameraCoord & { day: number; title: string },
     nextStage: CameraCoord | null,
-    detent: CompasSheetDetent
+    detent: CompasSheetDetent,
+    sheetHeightRatio?: number
   ): CameraHudCue {
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
-    const padding = computeDrawerCameraPadding(h, detent, false);
+    const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
     const bearing = nextStage ? computeDirectionalBearing(stage, nextStage) * 0.35 : -12;
     const zoom = detent === 'full' ? 12.2 : 13.1;
     const pitch = detent === 'full' ? 44 : 56;
@@ -219,11 +226,12 @@ export class CompasCameraDirector {
     map: MapLibreMap,
     from: CameraCoord,
     to: CameraCoord & { day: number; title: string },
-    detent: CompasSheetDetent
+    detent: CompasSheetDetent,
+    sheetHeightRatio?: number
   ): CameraHudCue {
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
-    const padding = computeDrawerCameraPadding(h, detent, false);
+    const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
     const bearing = computeDirectionalBearing(from, to) * 0.45;
     const zoom = detent === 'full' ? 12.1 : 12.9;
     const pitch = detent === 'full' ? 46 : 58;
@@ -254,12 +262,13 @@ export class CompasCameraDirector {
   public playMomentDive(
     map: MapLibreMap,
     moment: CameraCoord & { badge: string; title: string; impactLabel: string },
-    detent: CompasSheetDetent
+    detent: CompasSheetDetent,
+    sheetHeightRatio?: number
   ): CameraHudCue {
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
     // Prend en compte la hauteur du tooltip Liquid Glass en haut + le drawer en bas !
-    const padding = computeDrawerCameraPadding(h, detent, true);
+    const padding = computeDrawerCameraPadding(h, detent, true, sheetHeightRatio);
     const zoom = detent === 'full' ? 13.0 : 14.1;
     const pitch = detent === 'full' ? 48 : 62;
     const bearing = 18;
@@ -290,11 +299,12 @@ export class CompasCameraDirector {
   public playHubOrbit(
     map: MapLibreMap,
     hub: CameraCoord & { title: string },
-    detent: CompasSheetDetent
+    detent: CompasSheetDetent,
+    sheetHeightRatio?: number
   ): CameraHudCue {
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
-    const padding = computeDrawerCameraPadding(h, detent, false);
+    const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
     const zoom = detent === 'full' ? 11.4 : 12.2;
     const pitch = 46;
     const bearing = -14;
@@ -324,11 +334,12 @@ export class CompasCameraDirector {
   public playTacticalTopdown(
     map: MapLibreMap,
     routeCoords: readonly [number, number][],
-    detent: CompasSheetDetent
+    detent: CompasSheetDetent,
+    sheetHeightRatio?: number
   ): CameraHudCue {
     this.stopOrbit();
     const h = map.getContainer().clientHeight || 600;
-    const padding = computeDrawerCameraPadding(h, detent, false);
+    const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
 
     if (routeCoords.length >= 2) {
       const bounds = new LngLatBounds();

@@ -144,6 +144,7 @@ export function CompasMapView({
   decisionNodes = [],
   expanded,
   sheetDetent = 'peek',
+  sheetHeightRatio,
   activeTab = 'synthese',
   activeDay = null,
   onSelectDay,
@@ -155,6 +156,7 @@ export function CompasMapView({
   decisionNodes?: RouteDecisionNode[];
   expanded: boolean;
   sheetDetent?: CompasSheetDetent;
+  sheetHeightRatio?: number;
   activeTab?: 'synthese' | 'jours' | 'sac' | 'budget' | 'logistique' | 'securite';
   activeDay?: number | null;
   onSelectDay?: (day: number) => void;
@@ -744,7 +746,7 @@ export function CompasMapView({
         ctrl.setSelectedId(decId);
         ctrl.triggerSelectionJuice(decId);
       }
-      cue = director.playMomentDive(map, activeDecisionNode, sheetDetent);
+      cue = director.playMomentDive(map, activeDecisionNode, sheetDetent, sheetHeightRatio);
     } else if (activeDay != null) {
       if (ctrl) {
         const selId = `compas-day-${activeDay}`;
@@ -758,28 +760,28 @@ export function CompasMapView({
       const nextStage = targetIdx >= 0 && targetIdx + 1 < coords.length ? coords[targetIdx + 1] : null;
 
       if (target && prevStage) {
-        cue = director.playCorridorGlide(map, prevStage, target, sheetDetent);
+        cue = director.playCorridorGlide(map, prevStage, target, sheetDetent, sheetHeightRatio);
       } else if (target) {
-        cue = director.playStageFocus(map, target, nextStage, sheetDetent);
+        cue = director.playStageFocus(map, target, nextStage, sheetDetent, sheetHeightRatio);
       }
     } else if (activeTab === 'securite' && routeLineCoords.length >= 2) {
       ctrl?.setSelectedId(null);
-      cue = director.playTacticalTopdown(map, routeLineCoords, sheetDetent);
+      cue = director.playTacticalTopdown(map, routeLineCoords, sheetDetent, sheetHeightRatio);
     } else if ((activeTab === 'budget' || activeTab === 'logistique') && coords.length > 0) {
       ctrl?.setSelectedId(`compas-day-${coords[0].day}`);
-      cue = director.playHubOrbit(map, coords[0], sheetDetent);
+      cue = director.playHubOrbit(map, coords[0], sheetDetent, sheetHeightRatio);
     } else if (routeLineCoords.length >= 2) {
       ctrl?.setSelectedId(null);
-      cue = director.playOverviewSweep(map, routeLineCoords, sheetDetent);
+      cue = director.playOverviewSweep(map, routeLineCoords, sheetDetent, sheetHeightRatio);
     } else if (coords.length === 1) {
-      cue = director.playStageFocus(map, coords[0], null, sheetDetent);
+      cue = director.playStageFocus(map, coords[0], null, sheetDetent, sheetHeightRatio);
     }
 
     prevActiveDayRef.current = activeDay;
     if (cue) {
       setCameraCue(cue);
     }
-  }, [ready, activeDay, activeDecisionNode, activeTab, expanded, sheetDetent, routeSig, coords, routeLineCoords]);
+  }, [ready, activeDay, activeDecisionNode, activeTab, expanded, sheetDetent, sheetHeightRatio, routeSig, coords, routeLineCoords]);
 
   // Auto-fade discret de la pilule HUD cinématique après 2.4 s
   useEffect(() => {

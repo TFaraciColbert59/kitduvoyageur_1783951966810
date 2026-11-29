@@ -505,7 +505,15 @@
   touch-action: none;
   position: relative;
   z-index: 24;
-  height: 20px;
+  height: 28px;
+  cursor: ns-resize;
+  flex-shrink: 0;
+}
+
+.cp6-sheet-main[data-dragging='true'],
+.cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-dragging='true'] {
+  transition: none !important;
+  will-change: height, transform;
 }
 
 .cp6-sheet-main.lkdv-club-carnet-drawer > .lkdv-slot-shell {
@@ -1034,6 +1042,18 @@
     height: 100dvh;
     padding-bottom: 0;
     overflow: hidden;
+    transition: grid-template-columns 280ms var(--cp6-spring);
+  }
+
+  .cp6-workspace[data-sheet-closed='true'] {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  .cp6-workspace[data-sheet-closed='true'] .cp6-sheet-main,
+  .cp6-workspace[data-sheet-closed='true'] .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateX(-100%) !important;
   }
 
   .cp6-map-band,
@@ -3281,7 +3301,7 @@
   min-width: 56px;
 }
 
-/* Ancrage strict du drawer Compas en bas d'écran (bat club-drawers-v2.css position:relative; height:100%) */
+/* Ancrage strict du drawer Compas en bas d'écran avec hauteur 100 % modulaire (--cp6-sheet-h) */
 @media (max-width: 1023px) {
   .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer {
     position: fixed !important;
@@ -3294,24 +3314,21 @@
     margin: 0 !important;
     border-radius: 24px 24px 0 0 !important;
     z-index: 14 !important;
-    height: 35dvh !important;
-    max-height: 35dvh !important;
+    height: var(--cp6-sheet-h, 36dvh) !important;
+    max-height: 92dvh !important;
     min-height: 0 !important;
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
   }
 
-  .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='half'] {
-    height: 58dvh !important;
-    max-height: 58dvh !important;
-  }
-
-  .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='full'] {
-    height: 90dvh !important;
-    max-height: 90dvh !important;
+  .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-dragging='true'] {
+    transition: none !important;
   }
 
   .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='closed'] {
-    height: 35dvh !important;
-    max-height: 35dvh !important;
+    height: 0px !important;
+    max-height: 0px !important;
     transform: translateY(115%) !important;
     opacity: 0 !important;
     pointer-events: none !important;
