@@ -166,7 +166,7 @@ export function CompasMapView({
   expanded: boolean;
   sheetDetent?: CompasSheetDetent;
   sheetHeightRatio?: number;
-  activeTab?: 'synthese' | 'jours' | 'sac' | 'budget' | 'logistique' | 'securite';
+  activeTab?: 'synthese' | 'jours' | 'groupe' | 'sac' | 'budget' | 'logistique' | 'securite';
   activeDay?: number | null;
   activeDecisionId?: string | null;
   /** Instance MapLibreMap partagée d'Explorer v2 (zéro double WebGL quand fusionné dans Explorer). */

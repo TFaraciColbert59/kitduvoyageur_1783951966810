@@ -97,7 +97,7 @@ const KitProductSheetV2 = dynamic(
   { ssr: false }
 );
 
-type TabId = 'synthese' | 'jours' | 'sac' | 'budget' | 'logistique' | 'securite';
+type TabId = 'synthese' | 'jours' | 'groupe' | 'sac' | 'budget' | 'logistique' | 'securite';
 type SheetDetent = 'closed' | 'peek' | 'half' | 'full';
 type ResaLens = 'all' | 'hotel' | 'flight' | 'activity';
 
@@ -111,6 +111,7 @@ interface StatusToast {
 const TAB_ITEMS = [
   { id: 'synthese', label: 'Synthèse', icon: <Compass size={19} /> },
   { id: 'jours', label: 'Jours', icon: <CalendarDays size={19} /> },
+  { id: 'groupe', label: 'Groupe', icon: <Users size={19} /> },
   { id: 'sac', label: 'Sac', icon: <Backpack size={19} /> },
   { id: 'budget', label: 'Budget', icon: <Wallet size={19} /> },
   { id: 'logistique', label: 'Résas', icon: <Ticket size={19} /> },
@@ -292,6 +293,7 @@ export function CompasLivingWorkspace({
     sheetHeightPct?: number;
     checkedSafety?: Record<string, boolean>;
     bookedRefs?: Record<string, string>;
+    crewNames?: string[];
   }>(() => {
     if (typeof window === 'undefined') return {};
     try {
@@ -322,6 +324,8 @@ export function CompasLivingWorkspace({
   const [newExpenseLabel, setNewExpenseLabel] = useState('');
   const [newExpenseAmount, setNewExpenseAmount] = useState('');
   const [newSafetyNote, setNewSafetyNote] = useState('');
+  const [newCrewName, setNewCrewName] = useState('');
+  const [crewNames, setCrewNames] = useState<string[]>(savedUi.crewNames ?? ['Moi']);
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>(savedUi.checkedSafety ?? {});
   const [sheetHeightPct, setSheetHeightPct] = useState<number>(savedUi.sheetHeightPct ?? 36);
   const [committedSheetPct, setCommittedSheetPct] = useState<number>(savedUi.sheetHeightPct ?? 36);
@@ -369,12 +373,13 @@ export function CompasLivingWorkspace({
           sheetHeightPct: committedSheetPct,
           checkedSafety,
           bookedRefs,
+          crewNames,
         })
       );
     } catch {
       /* ignore */
     }
-  }, [uiStorageKey, tab, expandedDay, committedSheetPct, checkedSafety, bookedRefs]);
+  }, [uiStorageKey, tab, expandedDay, committedSheetPct, checkedSafety, bookedRefs, crewNames]);
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<StatusToast | null>(null);
 
@@ -1474,16 +1479,12 @@ export function CompasLivingWorkspace({
             ) : undefined
           }
         >
-        {/* VOLET 1 : SYNTHÈSE (HERO THÉMATIQUE + 4 KPI VISUELS + CHIPS DÉDUITES + BANDEAU ALERTES) */}
+        {/* VOLET 1 : SYNTHÈSE (ÉPURÉ SANS PHOTO + 1 LIGNE KPI + CHIPS DÉDUITES + BANDEAU ALERTES) */}
         {tab === 'synthese' && (
           <div className="cp6-list cp6-animate-in">
-            {/* Hero Strip compact avec photo destination + badge profil + contrôle groupe */}
+            {/* En-tête compact sans photo : titre + badge profil + contrôle groupe */}
             <div className="cp6-synth-hero">
-              <div className="cp6-synth-cover">
-                <img src={heroCover} alt={plan.destination} />
-                <div className="cp6-synth-cover-fade" aria-hidden="true" />
-              </div>
-              <div className="cp6-synth-hero-body">
+              <div className="cp6-synth-hero-body" style={{ paddingTop: 12 }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="cp6-synth-title-row">
                     <strong className="cp6-synth-title">{plan.title}</strong>
@@ -1754,380 +1755,262 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 2 : JOURS (TIMELINE CANONIQUE CARNETS/CLUBS : FRISE HORIZONTALE + RAIL VERTICAL RICHE & INTERCONNECTÉ) */}
+        {/* VOLET 2 : JOURS (FRISE HORIZONTALE CANONIQUE LKDV UNIQUEMENT + FICHE FOCALISÉE SI SÉLECTIONNÉE) */}
         {tab === 'jours' && (
           <div className="cp6-list cp6-animate-in">
-            {/* 1. Vraie frise chronologique horizontale canonique LKDV (identique /carnets/[id] & /clubs/[id]) */}
             <CarnetHorizontalTimeline
               groups={horizontalTimelineGroups}
               ariaLabel={`Frise chronologique ${plan.title}`}
             />
 
-            {/* 2. Timeline verticale canonique Carnets / Clubs avec rail continu & interconnexions LKDV */}
-            <div className="lkdv-carnet-timeline">
-              {plan.days.map((d) => {
-                const isOpen = expandedDay === d.day;
-                const dayWeather = weatherByDay.get(d.day);
-                const StayIcon =
-                  d.stayKind === 'bivouac' ? Tent : d.stayKind === 'refuge' ? Home : BedDouble;
-                const profilePath = buildMiniElevationPath(d.distanceKm, d.elevationGainM, d.day);
-                const dayState = plan.brain?.dayStates?.find((s) => s.dayIndex === d.day) ?? null;
-                const dayDecisions = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day);
-                const dayPois = (plan.mapPois ?? []).filter((p) => p.day === d.day).slice(0, 5);
-                const fmtMin = (m: number) => {
-                  const h = Math.floor(m / 60) % 24;
-                  const mm = Math.round(m % 60);
-                  return `${String(h).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
-                };
-
-                return (
-                  <article
-                    key={d.day}
-                    id={`cp6-timeline-day-${d.day}`}
-                    className="lkdv-carnet-timeline-row"
-                    style={{ cursor: 'default' }}
-                  >
-                    <div className="lkdv-carnet-timeline-rail" aria-hidden="true">
-                      <span
-                        className="lkdv-carnet-timeline-dot"
-                        style={
-                          isOpen
-                            ? { background: '#226148', transform: 'scale(1.25)', boxShadow: '0 0 0 4px rgba(34, 97, 72, 0.24)' }
-                            : undefined
-                        }
-                      />
+            {expandedDay != null && (() => {
+              const d = plan.days.find((day) => day.day === expandedDay);
+              if (!d) return null;
+              const dayState = plan.brain?.dayStates?.find((s) => s.dayIndex === d.day) ?? null;
+              const dayDecisions = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day);
+              const fmtMin = (m: number) => {
+                const h = Math.floor(m / 60) % 24;
+                const mm = Math.round(m % 60);
+                return `${String(h).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
+              };
+              return (
+                <div
+                  id={`cp6-timeline-day-${d.day}`}
+                  className="cp6-panel cp6-animate-in"
+                  style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                      <span className="cp6-day-pill">J{d.day}</span>
+                      <strong style={{ fontSize: 13.5, color: '#172920', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {d.title}
+                      </strong>
                     </div>
-
-                    <div
-                      className="lkdv-carnet-timeline-card"
-                      style={
-                        isOpen
-                          ? { boxShadow: 'inset 0 0 0 1.5px rgba(34, 97, 72, 0.34), 0 8px 22px rgba(23, 64, 44, 0.08)' }
-                          : undefined
-                      }
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExpandedDay(null);
+                        setFocusedDecisionId(null);
+                      }}
+                      aria-label="Fermer le détail du jour"
+                      style={{
+                        border: 0,
+                        background: 'rgba(23, 64, 44, 0.08)',
+                        color: '#17402C',
+                        width: 24,
+                        height: 24,
+                        borderRadius: 9999,
+                        fontSize: 14,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
                     >
-                      <button
-                        type="button"
-                        className="cp6-tl-head cp6-stage-head"
-                        style={{ padding: 0, background: 'none', border: 0, width: '100%' }}
-                        aria-expanded={isOpen}
-                        onClick={() => setExpandedDay(isOpen ? null : d.day)}
+                      ×
+                    </button>
+                  </div>
+
+                  {dayDecisions.map((dn) => {
+                    const isDecFocused = focusedDecisionId === dn.id;
+                    return (
+                      <div
+                        key={`card-${dn.id}`}
+                        id={`cp6-decision-card-${dn.id}`}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: 14,
+                          background: isDecFocused ? 'rgba(23, 64, 44, 0.08)' : 'rgba(23, 64, 44, 0.04)',
+                          border: isDecFocused ? '1.5px solid rgba(23, 64, 44, 0.36)' : '1px solid rgba(23, 64, 44, 0.1)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 6,
+                        }}
                       >
-                        <div className="cp6-stage-left">
-                          <div className="lkdv-carnet-timeline-meta">
-                            <span className="cp6-day-pill">J{d.day}</span>
-                            {d.date && (
-                              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--cp6-ink2)' }}>
-                                {d.date}
-                              </span>
-                            )}
-                            <span className="cp6-stage-ico" title={d.stayKind}>
-                              <StayIcon size={13} aria-hidden="true" />
-                            </span>
-                            {dayWeather && (
-                              <span className="cp6-stage-weather">
-                                <WeatherCodeIcon code={dayWeather.code} size={12} />
-                                {Math.round(dayWeather.minC)}°/{Math.round(dayWeather.maxC)}°
-                              </span>
-                            )}
-                          </div>
-                          <strong className="lkdv-carnet-timeline-quote" style={{ fontSize: 14, textAlign: 'left' }}>
-                            {d.title}
-                          </strong>
-                          <span className="cp6-stage-metrics">
-                            {[
-                              d.distanceKm != null ? `${d.distanceKm} km` : null,
-                              d.elevationGainM != null ? `D+ ${d.elevationGainM} m` : null,
-                              d.stayPriceEur ? `~${d.stayPriceEur} €` : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                          <strong style={{ fontSize: 12.5, color: '#172920' }}>{dn.title}</strong>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#226148', whiteSpace: 'nowrap' }}>
+                            {dn.impactLabel}
                           </span>
-                          {d.notes && !isOpen && (
-                            <span className="lkdv-carnet-timeline-author" style={{ textAlign: 'left' }}>
-                              {d.notes}
-                            </span>
-                          )}
                         </div>
-
-                        <div className="cp6-stage-right">
-                          <svg
-                            className="cp6-stage-elev"
-                            width="56"
-                            height="26"
-                            viewBox="0 0 56 26"
-                            aria-hidden="true"
+                        <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.4, color: '#394D43' }}>{dn.whyChosen}</p>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => applyDecisionAlternative(dn)}
+                            style={{
+                              flex: '1 1 auto',
+                              border: 0,
+                              borderRadius: 10,
+                              padding: '7px 10px',
+                              background: '#17402C',
+                              color: '#ffffff',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                            }}
                           >
-                            <path
-                              d={`${profilePath} L 54 25 L 2 25 Z`}
-                              fill="var(--cp6-subtle)"
-                              fillOpacity="0.65"
-                            />
-                            <path
-                              d={profilePath}
-                              fill="none"
-                              stroke="var(--cp6-action)"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                          {isOpen ? (
-                            <ChevronDown size={15} color="var(--cp6-ink2)" />
-                          ) : (
-                            <ChevronRight size={15} color="var(--cp6-ink2)" />
-                          )}
-                        </div>
-                      </button>
-
-                      {/* Pépites & décisions du tracé sur cette journée (cliquables pour cibler sur la carte) */}
-                      {dayDecisions.length > 0 && (
-                        <div className="cp6-highlight-pills" style={{ marginTop: 2 }}>
-                          {dayDecisions.map((dn) => {
-                            const isDecFocused = focusedDecisionId === dn.id;
-                            return (
-                              <button
-                                key={dn.id}
-                                type="button"
-                                className="cp6-chip"
-                                data-tone={dn.kind === 'plan_b' ? 'warn' : 'good'}
-                                title={dn.whyChosen}
-                                onClick={() => {
-                                  setExpandedDay(d.day);
-                                  setFocusedDecisionId((prev) => (prev === dn.id ? null : dn.id));
-                                }}
-                                style={{
-                                  border: isDecFocused ? '1.5px solid #17402C' : 0,
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                {dn.badge} · {dn.impactLabel}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {isOpen && (
-                        <div className="cp6-tl-body" style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 6 }}>
-                          {/* Fiches détaillées des moments/décisions Compas (affichées directement dans le drawer, zéro tooltip sur carte) */}
-                          {dayDecisions.map((dn) => {
-                            const isDecFocused = focusedDecisionId === dn.id;
-                            return (
-                              <div
-                                key={`card-${dn.id}`}
-                                id={`cp6-decision-card-${dn.id}`}
-                                style={{
-                                  padding: '10px 12px',
-                                  borderRadius: 14,
-                                  background: isDecFocused
-                                    ? 'rgba(23, 64, 44, 0.08)'
-                                    : 'rgba(23, 64, 44, 0.04)',
-                                  border: isDecFocused
-                                    ? '1.5px solid rgba(23, 64, 44, 0.36)'
-                                    : '1px solid rgba(23, 64, 44, 0.1)',
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  gap: 6,
-                                  transition: 'background 200ms ease, border-color 200ms ease',
-                                }}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                                  <strong style={{ fontSize: 12.5, color: '#172920' }}>{dn.title}</strong>
-                                  <span style={{ fontSize: 11, fontWeight: 700, color: '#226148', whiteSpace: 'nowrap' }}>
-                                    {dn.impactLabel}
-                                  </span>
-                                </div>
-                                <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.4, color: '#394D43' }}>
-                                  {dn.whyChosen}
-                                </p>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                  <button
-                                    type="button"
-                                    onClick={() => applyDecisionAlternative(dn)}
-                                    style={{
-                                      flex: '1 1 auto',
-                                      border: 0,
-                                      borderRadius: 10,
-                                      padding: '7px 10px',
-                                      background: '#17402C',
-                                      color: '#ffffff',
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      cursor: 'pointer',
-                                      textAlign: 'left',
-                                    }}
-                                  >
-                                    ↪ {dn.alternative.label}
-                                  </button>
-                                  {dn.externalUrl && (
-                                    <a
-                                      href={dn.externalUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      style={{
-                                        padding: '7px 10px',
-                                        borderRadius: 10,
-                                        background: 'rgba(23, 64, 44, 0.1)',
-                                        color: '#17402C',
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        textDecoration: 'none',
-                                        whiteSpace: 'nowrap',
-                                      }}
-                                    >
-                                      Ouvrir ↗
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                          {/* Programme & métriques couplées de la journée */}
-                          <div style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--cp6-ink)' }}>
-                            {d.notes || `Découverte et traversée vers ${d.title}.`}
-                          </div>
-                          {dayState && (
-                            <div className="cp6-highlight-pills">
-                              <span className="cp6-chip" data-tone="neutral">
-                                <Clock size={11} aria-hidden="true" />
-                                {fmtMin(dayState.startTimeMin)} → {fmtMin(dayState.arrivalTimeMin)} (~{Math.round((dayState.estimatedDurationMin / 60) * 10) / 10}h)
-                              </span>
-                              <span className="cp6-chip" data-tone="neutral">
-                                <Backpack size={11} aria-hidden="true" />
-                                Sac {dayState.packWeightKg} kg · Eau {dayState.hydrationLiters} L
-                              </span>
-                              <span className="cp6-chip" data-tone={dayState.fitScore >= 60 ? 'good' : 'warn'}>
-                                <ShieldCheck size={11} aria-hidden="true" />
-                                Fit {dayState.fitScore}/100
-                              </span>
-                            </div>
-                          )}
-                          {d.stayName && (
-                            <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
-                              <strong>Nuitée :</strong> {d.stayName}
-                              {d.stayPriceEur ? ` (~${d.stayPriceEur} €/pers)` : ''}
-                            </div>
-                          )}
-                          {dayState?.planB && (
-                            <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
-                              <strong>Plan B :</strong> {dayState.planB.label} ({dayState.planB.distanceKm} km · ~{dayState.planB.durationMin} min)
-                            </div>
-                          )}
-
-                          {/* Lieux & POIs réels géolocalisés sur cette étape */}
-                          {dayPois.length > 0 && (
-                            <div className="cp6-highlight-pills">
-                              {dayPois.map((poi) => (
-                                <span key={poi.id} className="cp6-chip" data-tone="good">
-                                  <Compass size={11} aria-hidden="true" />
-                                  {poi.name}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Barre d'interconnexion directe LKDV (Carte 3D · Réservations · Sac) */}
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 2 }}>
-                            <button
-                              type="button"
-                              className="cp6-btn-ghost"
-                              style={{ minHeight: 32, padding: '0 10px', fontSize: 11.5 }}
-                              onClick={() => stepDetent('peek')}
-                            >
-                              <Compass size={12} aria-hidden="true" />
-                              Centrer carte 3D
-                            </button>
-                            <button
-                              type="button"
-                              className="cp6-btn-ghost"
-                              style={{ minHeight: 32, padding: '0 10px', fontSize: 11.5 }}
-                              onClick={() => {
-                                setResaLens('all');
-                                setTab('logistique');
+                            ↪ {dn.alternative.label}
+                          </button>
+                          {dn.externalUrl && (
+                            <a
+                              href={dn.externalUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                padding: '7px 10px',
+                                borderRadius: 10,
+                                background: 'rgba(23, 64, 44, 0.1)',
+                                color: '#17402C',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                textDecoration: 'none',
+                                whiteSpace: 'nowrap',
                               }}
                             >
-                              <Ticket size={12} aria-hidden="true" />
-                              Réserver cette étape
-                            </button>
-                            <button
-                              type="button"
-                              className="cp6-btn-ghost"
-                              style={{ minHeight: 32, padding: '0 10px', fontSize: 11.5 }}
-                              onClick={() => setTab('sac')}
-                            >
-                              <Backpack size={12} aria-hidden="true" />
-                              Sac du jour
-                            </button>
-                          </div>
-
-                          {/* Édition fine repliable */}
-                          <details>
-                            <summary style={{ fontSize: 12, fontWeight: 600, color: 'var(--cp6-brand)', cursor: 'pointer' }}>
-                              Modifier cette étape
-                            </summary>
-                            <div className="cp6-field-grid" style={{ paddingTop: 8 }}>
-                              <div className="cp6-field">
-                                <label>Titre étape</label>
-                                <input
-                                  className="cp6-inline-input"
-                                  value={d.title}
-                                  onChange={(e) => updateDay(d.day, { title: e.target.value, to: e.target.value })}
-                                />
-                              </div>
-                              <div className="cp6-field">
-                                <label>Distance (km)</label>
-                                <input
-                                  type="number"
-                                  min={0}
-                                  className="cp6-inline-input"
-                                  value={d.distanceKm ?? 0}
-                                  onChange={(e) => updateDay(d.day, { distanceKm: Number(e.target.value) || 0 })}
-                                />
-                              </div>
-                              <div className="cp6-field">
-                                <label>Hébergement</label>
-                                <input
-                                  className="cp6-inline-input"
-                                  placeholder="Aucun (dernier jour)"
-                                  value={d.stayName ?? ''}
-                                  onChange={(e) => updateDay(d.day, { stayName: e.target.value || null })}
-                                />
-                              </div>
-                              <div className="cp6-field">
-                                <label>Prix nuit (€ / pers)</label>
-                                <input
-                                  type="number"
-                                  min={0}
-                                  className="cp6-inline-input"
-                                  value={d.stayPriceEur ?? 0}
-                                  onChange={(e) => updateDay(d.day, { stayPriceEur: Number(e.target.value) || 0 })}
-                                />
-                              </div>
-                            </div>
-                            {plan.days.length > 1 && (
-                              <button
-                                type="button"
-                                className="cp6-btn-ghost"
-                                style={{ marginTop: 8, minHeight: 34, fontSize: 12, color: 'var(--cp6-bad)' }}
-                                onClick={() => removeDay(d.day)}
-                              >
-                                <Trash2 size={13} />
-                                Supprimer ce jour
-                              </button>
-                            )}
-                          </details>
+                              Ouvrir ↗
+                            </a>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                      </div>
+                    );
+                  })}
 
-            <button type="button" className="cp6-btn-ghost" onClick={addDay}>
-              <Plus size={15} />
-              Ajouter une étape
-            </button>
+                  <div style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--cp6-ink)' }}>
+                    {d.notes || `Découverte et traversée vers ${d.title}.`}
+                  </div>
+
+                  {dayState && (
+                    <div className="cp6-highlight-pills">
+                      <span className="cp6-chip" data-tone="neutral">
+                        <Clock size={11} aria-hidden="true" />
+                        {fmtMin(dayState.startTimeMin)} → {fmtMin(dayState.arrivalTimeMin)}
+                      </span>
+                      <span className="cp6-chip" data-tone="neutral">
+                        <Backpack size={11} aria-hidden="true" />
+                        Sac {dayState.packWeightKg} kg
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* VOLET GROUPE (ÉQUIPAGE, RÉPARTITION BUDGET/SAC & INVITATION) */}
+        {tab === 'groupe' && (
+          <div className="cp6-list cp6-animate-in">
+            <div className="cp6-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div>
+                  <strong style={{ fontSize: 14, color: '#172920', display: 'block' }}>
+                    {plan.partySize <= 1 ? 'Voyage en solo' : `Équipage · ${plan.partySize} personnes`}
+                  </strong>
+                  <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                    {plan.budgetPerPersonEur} €/pers · {plan.totalBudgetEur} € total · Rythme {plan.pace}
+                  </span>
+                </div>
+                <div className="cp6-party-pill" aria-label={`Voyageurs (${plan.partySize})`}>
+                  <button
+                    type="button"
+                    className="cp6-party-btn"
+                    aria-label="Retirer un voyageur"
+                    onClick={() => updatePartySize(-1)}
+                  >
+                    <Minus size={13} />
+                  </button>
+                  <span className="cp6-party-val">
+                    <Users size={12} aria-hidden="true" />
+                    {plan.partySize}
+                  </span>
+                  <button
+                    type="button"
+                    className="cp6-party-btn"
+                    aria-label="Ajouter un voyageur"
+                    onClick={() => updatePartySize(1)}
+                  >
+                    <Plus size={13} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Liste des membres de l'équipage */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {crewNames.map((name, idx) => (
+                  <span
+                    key={`${name}-${idx}`}
+                    className="cp6-chip"
+                    data-tone="good"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    <Users size={11} aria-hidden="true" />
+                    {name}
+                    {idx > 0 && (
+                      <button
+                        type="button"
+                        aria-label={`Retirer ${name}`}
+                        onClick={() => {
+                          setCrewNames((prev) => prev.filter((_, i) => i !== idx));
+                          if (plan.partySize > 1) updatePartySize(-1);
+                        }}
+                        style={{
+                          border: 0,
+                          background: 'transparent',
+                          color: 'inherit',
+                          cursor: 'pointer',
+                          padding: 0,
+                          fontWeight: 700,
+                        }}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+
+              <form
+                className="cp6-add-bar"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const clean = newCrewName.trim();
+                  if (!clean) return;
+                  setCrewNames((prev) => [...prev, clean]);
+                  setNewCrewName('');
+                  if (crewNames.length >= plan.partySize) {
+                    updatePartySize(1);
+                  }
+                }}
+              >
+                <input
+                  type="text"
+                  value={newCrewName}
+                  onChange={(e) => setNewCrewName(e.target.value)}
+                  placeholder="Ajouter un compagnon…"
+                  aria-label="Ajouter un compagnon de voyage"
+                />
+                <button type="submit" aria-label="Ajouter au groupe">
+                  <Plus size={15} />
+                </button>
+              </form>
+
+              {/* Partage & offres réseau du cercle */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                  {plan.kit.reduce((s, k) => s + k.socialOffers.length, 0)} prêt(s) matériel disponible(s) dans ton cercle
+                </span>
+                <button
+                  type="button"
+                  className="cp6-btn-ghost"
+                  style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }}
+                  onClick={() => void handleShareTrip()}
+                >
+                  <Share2 size={13} aria-hidden="true" />
+                  Inviter / Partager
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
