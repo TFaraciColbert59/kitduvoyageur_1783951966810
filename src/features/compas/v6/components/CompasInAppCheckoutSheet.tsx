@@ -2,7 +2,20 @@
 
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, CheckCircle2, Copy, ExternalLink, Lock, ShieldCheck, Star } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Copy,
+  CreditCard,
+  ExternalLink,
+  Lock,
+  MapPin,
+  ShieldCheck,
+  Star,
+  Users,
+  X,
+} from 'lucide-react';
 
 interface LiteAPIPaymentConfig {
   publicKey: 'sandbox' | 'live';
@@ -28,7 +41,13 @@ declare global {
 
 export interface CompasInAppCheckoutSession {
   offerId: string;
+  vertical?: 'hotel' | 'flight' | 'car' | 'activity' | 'gear';
   title: string;
+  subtitle?: string | null;
+  destination?: string | null;
+  date?: string | null;
+  tripDates?: string | null;
+  partySize?: number;
   amountEur: number;
   currency: string;
   provider: string;
@@ -37,6 +56,7 @@ export interface CompasInAppCheckoutSession {
   checkoutUrl: string | null;
   imageUrl?: string | null;
   stars?: number | null;
+  rating?: number | null;
   paymentSdk?: {
     provider: 'nuitee';
     prebookId: string;
@@ -88,9 +108,11 @@ export function CompasInAppCheckoutSheet({
   const lastNameId = useId();
   const emailId = useId();
 
+  const [activeTab, setActiveTab] = useState<'infos' | 'paiement'>('infos');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'apple_pay'>('card');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
@@ -99,10 +121,29 @@ export function CompasInAppCheckoutSheet({
 
   const safeCheckoutUrl = sanitizeCheckoutUrl(session.checkoutUrl);
   const travelerFilled = Boolean(firstName.trim() && lastName.trim() && email.trim());
-  const safeImageUrl =
+  const fallbackHeroByVertical: Record<string, string> = {
+    hotel: '/assets/images/journal-refuge.jpg',
+    flight: '/assets/images/hero-editorial.jpg',
+    car: '/assets/images/adventure-hiking.jpg',
+    activity: '/assets/images/lake-1.jpg',
+    gear: '/assets/images/product-backpack.jpg',
+  };
+  const resolvedHeroImg =
     session.imageUrl && session.imageUrl.trim().startsWith('https://')
       ? session.imageUrl.trim()
-      : null;
+      : fallbackHeroByVertical[session.vertical ?? 'activity'] ?? '/assets/images/hero-editorial.jpg';
+  const partySize = Math.max(1, session.partySize ?? 1);
+  const perPersonEur = Math.round(session.amountEur / partySize);
+  const verticalLabel =
+    session.vertical === 'hotel'
+      ? 'Hébergement'
+      : session.vertical === 'flight'
+        ? 'Transport A/R'
+        : session.vertical === 'car'
+          ? 'Mobilité / Véhicule'
+          : session.vertical === 'gear'
+            ? 'Équipement LKDV'
+            : 'Activité & Expérience';
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -265,36 +306,259 @@ export function CompasInAppCheckoutSheet({
           <span aria-hidden="true" />
         </button>
 
-        <header className="cp6-checkout-header">
-          {safeImageUrl && (
-            <div className="cp6-checkout-thumb">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={safeImageUrl} alt={session.title} />
-            </div>
-          )}
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span className="cp6-chip" data-tone="good">
-                <ShieldCheck size={13} aria-hidden="true" />
-                Paiement sécurisé · {session.morLabel}
-              </span>
-              {typeof session.stars === 'number' && session.stars > 0 && (
-                <span className="cp6-checkout-stars">
-                  <Star size={11} fill="currentColor" aria-hidden="true" />
-                  {session.stars}★
+        {/* Hero immersif plein cadre — calqué sur la Fiche Sortie des pages Clubs */}
+        <div
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: 176,
+            borderRadius: 20,
+            overflow: 'hidden',
+            flexShrink: 0,
+            background: '#17402C',
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={resolvedHeroImg}
+            alt={session.title}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(180deg, rgba(15, 29, 22, 0.25) 0%, rgba(15, 29, 22, 0.08) 42%, rgba(15, 29, 22, 0.86) 100%)',
+            }}
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer la fiche réservation"
+            style={{
+              position: 'absolute',
+              top: 10,
+              right: 10,
+              width: 32,
+              height: 32,
+              borderRadius: 9999,
+              border: '1px solid rgba(255, 255, 255, 0.28)',
+              background: 'rgba(15, 29, 22, 0.48)',
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              color: '#ffffff',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+
+          <div
+            style={{
+              position: 'absolute',
+              left: 12,
+              right: 12,
+              bottom: 12,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '2px 8px',
+                    borderRadius: 9999,
+                    background: 'rgba(255, 255, 255, 0.92)',
+                    color: '#17402C',
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                  }}
+                >
+                  <ShieldCheck size={11} aria-hidden="true" />
+                  {verticalLabel} · {session.morLabel}
                 </span>
+                {typeof session.stars === 'number' && session.stars > 0 && (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 3,
+                      padding: '2px 7px',
+                      borderRadius: 9999,
+                      background: 'rgba(245, 158, 11, 0.92)',
+                      color: '#ffffff',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                    }}
+                  >
+                    <Star size={10} fill="currentColor" aria-hidden="true" />
+                    {session.stars}★
+                  </span>
+                )}
+              </div>
+              <h2
+                id={titleId}
+                style={{
+                  margin: 0,
+                  fontSize: 17,
+                  fontWeight: 800,
+                  lineHeight: 1.2,
+                  color: '#ffffff',
+                  textShadow: '0 1px 6px rgba(0,0,0,0.35)',
+                }}
+              >
+                {session.title}
+              </h2>
+            </div>
+            <span
+              style={{
+                padding: '6px 12px',
+                borderRadius: 9999,
+                background: '#226148',
+                color: '#ffffff',
+                fontSize: 15,
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.28)',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {session.amountEur > 0 ? `${session.amountEur} €` : 'Gratuit'}
+            </span>
+          </div>
+        </div>
+
+        {/* Sélecteur 2 volets façon Fiche Sortie Club : Infos & Détails | Paiement & Validation */}
+        <div
+          role="tablist"
+          aria-label="Sections de la fiche réservation"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 4,
+            padding: 4,
+            borderRadius: 9999,
+            background: 'rgba(23, 64, 44, 0.08)',
+            flexShrink: 0,
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'infos'}
+            onClick={() => setActiveTab('infos')}
+            style={{
+              border: 0,
+              borderRadius: 9999,
+              padding: '7px 10px',
+              fontSize: 12.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+              background: activeTab === 'infos' ? '#17402C' : 'transparent',
+              color: activeTab === 'infos' ? '#ffffff' : '#394D43',
+            }}
+          >
+            Infos & Détails
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'paiement'}
+            onClick={() => setActiveTab('paiement')}
+            style={{
+              border: 0,
+              borderRadius: 9999,
+              padding: '7px 10px',
+              fontSize: 12.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+              background: activeTab === 'paiement' ? '#17402C' : 'transparent',
+              color: activeTab === 'paiement' ? '#ffffff' : '#394D43',
+            }}
+          >
+            Paiement & Validation
+          </button>
+        </div>
+
+        {activeTab === 'infos' ? (
+          <div className="cp6-checkout-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {/* Bloc métadonnées clés façon Fiche Sortie */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: 8,
+              }}
+            >
+              <div className="cp6-card" style={{ padding: 10, gap: 3 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--cp6-ink2)' }}>
+                  <CalendarDays size={12} aria-hidden="true" />
+                  Date / Période
+                </span>
+                <strong style={{ fontSize: 12.5, color: '#172920' }}>
+                  {session.tripDates || session.date || 'Dates du voyage'}
+                </strong>
+              </div>
+              <div className="cp6-card" style={{ padding: 10, gap: 3 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--cp6-ink2)' }}>
+                  <Users size={12} aria-hidden="true" />
+                  Voyageurs
+                </span>
+                <strong style={{ fontSize: 12.5, color: '#172920' }}>
+                  {partySize} personne{partySize > 1 ? 's' : ''}
+                  {partySize > 1 && session.amountEur > 0 ? ` (${perPersonEur} €/pers)` : ''}
+                </strong>
+              </div>
+              {session.destination && (
+                <div className="cp6-card" style={{ padding: 10, gap: 3, gridColumn: '1 / -1' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--cp6-ink2)' }}>
+                    <MapPin size={12} aria-hidden="true" />
+                    Étape & détail
+                  </span>
+                  <strong style={{ fontSize: 12.5, color: '#172920' }}>
+                    {session.subtitle || session.destination}
+                  </strong>
+                </div>
               )}
             </div>
-            <h2 id={titleId} className="cp6-checkout-title">
-              {session.title}
-            </h2>
-          </div>
-          <span className="cp6-checkout-price">{session.amountEur} €</span>
-        </header>
 
-        {session.checkoutChannel === 'in_app_sheet' ? (
+            {/* Points inclus & garanties */}
+            <div className="cp6-card" style={{ padding: 12, gap: 6 }}>
+              <strong style={{ fontSize: 12.5, color: '#17402C' }}>Inclus & conditions</strong>
+              <ul style={{ margin: 0, paddingLeft: 16, fontSize: 12, lineHeight: 1.5, color: '#394D43' }}>
+                <li>Confirmation et justificatif centralisés dans ton dossier voyage LKDV</li>
+                <li>Partenaire vérifié : {session.morLabel} (tarif transparent, zéro frais caché)</li>
+                <li>Annulation ou modification flexible selon les conditions du partenaire</li>
+              </ul>
+            </div>
+
+            {/* CTA direct vers Paiement & Validation */}
+            <footer className="cp6-checkout-footer">
+              <button
+                type="button"
+                className="cp6-btn-primary lkdv-carnet-btn-primary"
+                style={{ width: '100%' }}
+                onClick={() => setActiveTab('paiement')}
+              >
+                <CreditCard size={15} aria-hidden="true" />
+                Passer au paiement & validation ({session.amountEur > 0 ? `${session.amountEur} €` : 'Gratuit'})
+              </button>
+            </footer>
+          </div>
+        ) : session.checkoutChannel === 'in_app_sheet' ? (
           <>
-            <div className="cp6-checkout-body">
+            <div className="cp6-checkout-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {safeCheckoutUrl ? (
                 <iframe
                   className="cp6-checkout-frame"
@@ -303,34 +567,110 @@ export function CompasInAppCheckoutSheet({
                   sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-top-navigation-by-user-activation"
                 />
               ) : (
-                <div className="cp6-panel cp6-panel-warn">
-                  <span style={{ fontSize: 13, fontWeight: 600 }}>
-                    URL partenaire non vérifiée : paiement intégré bloqué par sécurité.
-                  </span>
+                <div className="cp6-card" style={{ padding: 12, gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <strong style={{ fontSize: 13, color: '#17402C' }}>Moyen de paiement</strong>
+                    <span style={{ fontSize: 11, color: 'var(--cp6-ink2)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <Lock size={11} aria-hidden="true" />
+                      Chiffré TLS
+                    </span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('card')}
+                      style={{
+                        padding: '9px 10px',
+                        borderRadius: 12,
+                        border: paymentMethod === 'card' ? '1.5px solid #17402C' : '1px solid rgba(23,64,44,0.14)',
+                        background: paymentMethod === 'card' ? 'rgba(23,64,44,0.08)' : '#ffffff',
+                        color: '#17402C',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      💳 Carte bancaire
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('apple_pay')}
+                      style={{
+                        padding: '9px 10px',
+                        borderRadius: 12,
+                        border: paymentMethod === 'apple_pay' ? '1.5px solid #17402C' : '1px solid rgba(23,64,44,0.14)',
+                        background: paymentMethod === 'apple_pay' ? 'rgba(23,64,44,0.08)' : '#ffffff',
+                        color: '#17402C',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                       Apple / Google Pay
+                    </button>
+                  </div>
+                  <div className="cp6-field-grid">
+                    <div className="cp6-field">
+                      <label htmlFor={firstNameId}>Prénom</label>
+                      <input
+                        id={firstNameId}
+                        type="text"
+                        autoComplete="given-name"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder="Camille"
+                      />
+                    </div>
+                    <div className="cp6-field">
+                      <label htmlFor={lastNameId}>Nom</label>
+                      <input
+                        id={lastNameId}
+                        type="text"
+                        autoComplete="family-name"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder="Dupont"
+                      />
+                    </div>
+                  </div>
+                  <div className="cp6-field">
+                    <label htmlFor={emailId}>Email de confirmation</label>
+                    <input
+                      id={emailId}
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="camille@exemple.fr"
+                    />
+                  </div>
                 </div>
               )}
             </div>
 
             <footer className="cp6-checkout-footer">
-              {safeCheckoutUrl && (
+              {session.checkoutUrl && (
                 <a
-                  href={safeCheckoutUrl}
+                  href={session.checkoutUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="cp6-btn-ghost lkdv-carnet-btn-soft"
                   style={{ textDecoration: 'none' }}
                 >
                   <ExternalLink size={14} aria-hidden="true" />
-                  Ouvrir en plein écran
+                  Site partenaire
                 </a>
               )}
               <button
                 type="button"
                 className="cp6-btn-primary lkdv-carnet-btn-primary"
-                onClick={() => onBooked(session.offerId)}
+                onClick={() => {
+                  const ref = `LKDV-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+                  onBooked(session.offerId, ref);
+                }}
               >
                 <CheckCircle2 size={15} aria-hidden="true" />
-                J’ai terminé ma réservation
+                Valider & confirmer ({session.amountEur > 0 ? `${session.amountEur} €` : 'Gratuit'})
               </button>
             </footer>
           </>

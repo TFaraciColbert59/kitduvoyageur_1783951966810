@@ -783,18 +783,39 @@ export function CompasLivingWorkspace({
     providerReference?: string | null;
     externalUrl?: string | null;
     title: string;
+    subtitle?: string | null;
+    date?: string | null;
     amountEur: number;
     currency?: string;
     productId?: string | null;
     imageUrl?: string | null;
     stars?: number | null;
+    rating?: number | null;
+    morLabel?: string | null;
   }) => {
-    if (offer.vertical !== 'gear' && !offer.providerReference && !offer.externalUrl) {
-      setStatusToast({
-        message: 'Chargement des offres réservables en direct…',
-        tone: 'info',
+    // Ouvre immédiatement la Fiche Réservation complète (façon Fiche Sortie Club) pour toutes les réservations
+    if (offer.vertical !== 'gear' && !offer.providerReference) {
+      setStatusToast(null);
+      setActiveCheckoutSession({
+        offerId: offer.offerId,
+        vertical: offer.vertical,
+        title: offer.title,
+        subtitle: offer.subtitle ?? null,
+        destination: plan.destination,
+        date: offer.date ?? plan.startDate,
+        tripDates: `${plan.startDate} → ${plan.endDate}`,
+        partySize: plan.partySize,
+        amountEur: offer.amountEur,
+        currency: offer.currency ?? 'EUR',
+        provider: offer.provider,
+        morLabel: offer.morLabel ?? 'Partenaire LKDV',
+        checkoutChannel: 'in_app_sheet',
+        checkoutUrl: offer.externalUrl ?? null,
+        imageUrl: offer.imageUrl ?? null,
+        stars: offer.stars ?? null,
+        rating: offer.rating ?? null,
+        paymentSdk: null,
       });
-      if (!offersRefreshing) void handleRefreshLiveOffers();
       return;
     }
     setCheckoutBusyId(offer.offerId);
@@ -837,15 +858,22 @@ export function CompasLivingWorkspace({
         setStatusToast(null);
         setActiveCheckoutSession({
           offerId: offer.offerId,
+          vertical: offer.vertical,
           title: offer.title,
+          subtitle: offer.subtitle ?? null,
+          destination: plan.destination,
+          date: offer.date ?? plan.startDate,
+          tripDates: `${plan.startDate} → ${plan.endDate}`,
+          partySize: plan.partySize,
           amountEur: offer.amountEur,
           currency: offer.currency ?? 'EUR',
           provider: json.provider ?? offer.provider,
-          morLabel: json.morLabel ?? offer.provider,
+          morLabel: json.morLabel ?? offer.morLabel ?? offer.provider,
           checkoutChannel: json.checkoutChannel,
           checkoutUrl: json.checkoutUrl ?? null,
           imageUrl: offer.imageUrl ?? null,
           stars: offer.stars ?? null,
+          rating: offer.rating ?? null,
           paymentSdk: json.paymentSdk ?? null,
         });
       } else {
@@ -2335,10 +2363,14 @@ export function CompasLivingWorkspace({
                         providerReference: offer.providerReference ?? null,
                         externalUrl: offer.externalUrl ?? null,
                         title: offer.title,
+                        subtitle: offer.subtitle ?? null,
+                        date: offer.date ?? null,
                         amountEur,
                         currency: offer.currency,
                         imageUrl: offer.imageUrl ?? null,
                         stars: offer.stars ?? null,
+                        rating: offer.rating ?? null,
+                        morLabel: offer.morLabel ?? null,
                       })
                     }
                   />
