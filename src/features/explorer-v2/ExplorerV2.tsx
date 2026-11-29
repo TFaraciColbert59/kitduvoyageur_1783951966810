@@ -7166,7 +7166,7 @@ function ExplorerV2Inner({
             overlayView={overlayView}
             floatingLeftAction={floatingLeftAction}
             bottomRightFilter={bottomRightFilter}
-            forceHideBottomBar={Boolean(pendingStart) || isCompasMode}
+            forceHideBottomBar={Boolean(pendingStart) || isCompasMode || isPlanMode}
             hidden={Boolean(pendingStart) || isPlanMode || isCompasMode}
             hudContrast={state.hudContrast ?? 'standard'}
           />

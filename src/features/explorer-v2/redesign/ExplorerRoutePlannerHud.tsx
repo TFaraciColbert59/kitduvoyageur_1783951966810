@@ -1,39 +1,39 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import {
-  ArrowDown,
-  ArrowLeftRight,
-  ArrowUp,
+  Activity,
+  Backpack,
   Bike,
   Bookmark,
   Compass,
-  Download,
-  Eye,
-  EyeOff,
+  Filter,
   Footprints,
+  ListChecks,
+  ListTree,
   Loader2,
   MapPin,
   Mountain,
   Play,
   Plus,
   Redo2,
-  RefreshCw,
   Route,
   Save,
-  Search,
+  Share2,
+  Shield,
   SlidersHorizontal,
   Sparkles,
-  Trash2,
   Undo2,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
+import { CapsuleTabs, type CapsuleTabItem } from '@/components/ui/CapsuleTabs';
 import {
   ebikeSupportedForSport,
   ROUTE_SPORTS,
-  SURFACE_PREFERENCES,
   type RouteRoutingOptions,
   type RouteSport,
   type SurfacePreference,
@@ -65,7 +65,6 @@ import {
   type RouteSection,
   type RouteShapeMode,
   type WaypointInsertMode,
-  type WaypointSemanticKind,
 } from '@/features/adventure-prep/routeRevision';
 import type { RouteLeg } from '@/features/adventure-prep/engine/routing';
 import {
@@ -74,37 +73,48 @@ import {
   saveRouteToLibrary,
   type SavedRouteItem,
 } from '@/features/routes/library/routeLibrary';
+import { createClient } from '@/lib/supabase/client';
+import '@/styles/explorer-planner-v2.css';
 import { useExplorerStore } from '../state/store';
 import { haptic } from '../state/haptics';
 import type { MapPin as ExplorerMapPin } from '../map/MapStage';
+import { parseGpxXml } from './routing/gpxExport';
+import {
+  computeElevationStats,
+  computeRoutePhysioMetrics,
+  findPoisAlongRoute,
+  routeGeometrySignature,
+  sampleRouteCoordinates,
+  type ElevationProfileStats,
+  type RouteNearbyPoi,
+} from './planner/plannerGeometry';
+import {
+  PlannerTraceTab,
+  SPORT_META,
+  type GeocodeSuggestion,
+} from './planner/PlannerTraceTab';
+import { PlannerLoopTab, type LoopAnchorMode } from './planner/PlannerLoopTab';
+import { PlannerProfileTab } from './planner/PlannerProfileTab';
+import { PlannerGearTab } from './planner/PlannerGearTab';
+import {
+  defaultPermissionsForRole,
+  MEMBER_COLORS,
+  PlannerGroupTab,
+  type PlannerClubContext,
+  type PlannerClubPermissions,
+  type PlannerFollowerCandidate,
+  type PlannerGroupMember,
+} from './planner/PlannerGroupTab';
+import { PlannerLibraryTab } from './planner/PlannerLibraryTab';
+import type { PlannerSocialAction } from './planner/PlannerSocialBridge';
+
+const PlannerSocialBridge = dynamic(
+  () => import('./planner/PlannerSocialBridge').then((m) => ({ default: m.PlannerSocialBridge })),
+  { ssr: false },
+);
 
 type PlannerDetent = 'peek' | 'mid' | 'full';
-
-const SPORT_META: Record<RouteSport, { label: string; short: string }> = {
-  marche: { label: 'Rando / Marche', short: 'Rando' },
-  route: { label: 'Vélo route', short: 'Route' },
-  gravel: { label: 'Gravel', short: 'Gravel' },
-  vtt: { label: 'VTT', short: 'VTT' },
-  enduro: { label: 'Enduro', short: 'Enduro' },
-};
-
-const SURFACE_LABELS: Record<SurfacePreference, string> = {
-  balanced: 'Équilibré',
-  prefer_paved: 'Asphalte',
-  prefer_unpaved: 'Chemins',
-  prefer_trails: 'Sentiers',
-};
-
-const WAYPOINT_TYPES: Array<{ id: WaypointSemanticKind; label: string }> = [
-  { id: 'waypoint', label: 'Passage' },
-  { id: 'water', label: 'Point d’eau' },
-  { id: 'refuge', label: 'Refuge' },
-  { id: 'bivouac', label: 'Bivouac' },
-  { id: 'viewpoint', label: 'Point de vue' },
-  { id: 'summit', label: 'Sommet' },
-  { id: 'access', label: 'Accès / Gare' },
-  { id: 'danger', label: 'Vigilance' },
-];
+type PlannerTabId = 'trace' | 'loop' | 'profile' | 'gear' | 'group' | 'library';
 
 interface EditorSnapshot {
   sport: RouteSport;
@@ -112,12 +122,6 @@ interface EditorSnapshot {
   sections: RouteSection[];
   options: RouteRoutingOptions;
   shapeMode: RouteShapeMode;
-}
-
-interface GeocodeSuggestion {
-  label: string;
-  lat: number;
-  lon: number;
 }
 
 export interface ExplorerRoutePlannerHudProps {
@@ -134,6 +138,46 @@ export interface ExplorerRoutePlannerHudProps {
   /** Called to fly camera to a newly selected/generated point. */
   onFocusCoords?: (coords: [number, number], zoom?: number) => void;
 }
+
+const PLANNER_TABS: ReadonlyArray<{ id: PlannerTabId; label: string; icon: React.ReactNode }> = [
+  { id: 'trace', label: 'Tracer', icon: <Route size={18} aria-hidden="true" /> },
+  { id: 'loop', label: 'Boucle', icon: <Sparkles size={18} aria-hidden="true" /> },
+  { id: 'profile', label: 'Profil', icon: <Mountain size={18} aria-hidden="true" /> },
+  { id: 'gear', label: 'Matériel', icon: <Backpack size={18} aria-hidden="true" /> },
+  { id: 'group', label: 'Groupe', icon: <Users size={18} aria-hidden="true" /> },
+  { id: 'library', label: 'Parcours', icon: <Bookmark size={18} aria-hidden="true" /> },
+];
+
+const SUB_LENSES: Record<
+  PlannerTabId,
+  ReadonlyArray<{ id: string; label: string; icon: React.ReactNode }>
+> = {
+  trace: [
+    { id: 'quick', label: 'Vue rapide', icon: <MapPin size={17} aria-hidden="true" /> },
+    { id: 'details', label: 'Étapes & tronçons détaillés', icon: <ListTree size={17} aria-hidden="true" /> },
+  ],
+  loop: [
+    { id: 'compass', label: 'Compas & distance', icon: <Compass size={17} aria-hidden="true" /> },
+    { id: 'options', label: 'Paramètres de boucle', icon: <SlidersHorizontal size={17} aria-hidden="true" /> },
+  ],
+  profile: [
+    { id: 'relief', label: 'Relief interactif', icon: <Mountain size={17} aria-hidden="true" /> },
+    { id: 'metrics', label: 'Métriques réelles', icon: <Activity size={17} aria-hidden="true" /> },
+    { id: 'routing', label: 'Routage & allure', icon: <SlidersHorizontal size={17} aria-hidden="true" /> },
+  ],
+  gear: [
+    { id: 'kit', label: 'Mon sac & charge', icon: <Backpack size={17} aria-hidden="true" /> },
+    { id: 'inventory', label: 'Inventaire & poids', icon: <ListChecks size={17} aria-hidden="true" /> },
+  ],
+  group: [
+    { id: 'members', label: 'Membres & temps réel', icon: <Users size={17} aria-hidden="true" /> },
+    { id: 'club', label: 'Sortie & rôles Club', icon: <Shield size={17} aria-hidden="true" /> },
+  ],
+  library: [
+    { id: 'saved', label: 'Mes parcours', icon: <Bookmark size={17} aria-hidden="true" /> },
+    { id: 'share', label: 'Partager & exporter', icon: <Share2 size={17} aria-hidden="true" /> },
+  ],
+};
 
 function nextPlannerDetent(current: PlannerDetent): PlannerDetent {
   if (current === 'peek') return 'mid';
@@ -169,15 +213,14 @@ function formatDuration(minutes: number | null): string {
 }
 
 /**
- * Apple Liquid Glass Route Planner HUD fused directly into Explorer.
- * Toggled by the top-right Pencil button (`mode === 'PLAN'`) over the exact same
- * 3D MapLibre canvas — swaps the Explore HUD cleanly into a 3-detent route studio.
+ * Studio Itinéraire v2 — Apple Liquid Glass (Bible Design LKDV).
+ * 6 volets CapsuleTabs en haut (Tracer · Boucle · Profil · Matériel · Groupe · Parcours) +
+ * sous-volets icônes + bouton Filtres (Activité & Repères proches) ancrés en bas à droite.
  */
 export function ExplorerRoutePlannerHud({
   nearbyPois = [],
   mapCenter,
   userCoords = null,
-  onClose,
   onLaunchGuidance,
   onFocusCoords,
 }: ExplorerRoutePlannerHudProps) {
@@ -188,7 +231,31 @@ export function ExplorerRoutePlannerHud({
   const storeLineHidden = useExplorerStore((s) => s.plannerLineHidden ?? false);
   const storeRoutingOptions = useExplorerStore((s) => s.plannerRoutingOptions);
 
-  const [detent, setDetent] = useState<PlannerDetent>('peek');
+  // Masque strictement la barre de navigation du bas tant que l'éditeur d'itinéraire est actif
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.classList.add('lkdv-dialog-open');
+    return () => {
+      document.body.classList.remove('lkdv-dialog-open');
+    };
+  }, []);
+
+  const [detent, setDetent] = useState<PlannerDetent>(() =>
+    storeLibraryId === '__open__' ? 'mid' : 'peek',
+  );
+  const [activeTab, setActiveTab] = useState<PlannerTabId>(() =>
+    storeLibraryId === '__open__' ? 'library' : 'trace',
+  );
+  const [subLensByTab, setSubLensByTab] = useState<Record<PlannerTabId, number>>({
+    trace: 0,
+    loop: 0,
+    profile: 0,
+    gear: 0,
+    group: 0,
+    library: 0,
+  });
+  const [filterOpen, setFilterOpen] = useState(false);
+
   const [title, setTitle] = useState<string>(() => storeTitle.trim() || 'Nouvel itinéraire');
   const [libraryId, setLibraryId] = useState<string | null>(() =>
     storeLibraryId === '__open__' ? null : storeLibraryId,
@@ -214,34 +281,159 @@ export function ExplorerRoutePlannerHud({
   );
   const [history, setHistory] = useState<EditorSnapshot[]>([]);
   const [redoStack, setRedoStack] = useState<EditorSnapshot[]>([]);
-  const [editingMetaIndex, setEditingMetaIndex] = useState<number | null>(null);
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeResults, setPlaceResults] = useState<GeocodeSuggestion[]>([]);
   const [searchingPlace, setSearchingPlace] = useState(false);
   const [routingBusy, setRoutingBusy] = useState(false);
   const [routingError, setRoutingError] = useState<string | null>(null);
   const [libraryItems, setLibraryItems] = useState<SavedRouteItem[]>(() => loadSavedRoutes());
-  const [activeSubPanel, setActiveSubPanel] = useState<'none' | 'library' | 'loop' | 'prefs'>(() =>
-    storeLibraryId === '__open__' ? 'library' : 'none',
-  );
   const [loopKm, setLoopKm] = useState<number>(10);
   const [loopBearing, setLoopBearing] = useState<number>(45);
+  const [loopAnchor, setLoopAnchor] = useState<LoopAnchorMode>('auto');
   const [loopBusy, setLoopBusy] = useState(false);
+  const [elevationStats, setElevationStats] = useState<ElevationProfileStats | null>(null);
+  const [elevationLoading, setElevationLoading] = useState(false);
+  const [socialAction, setSocialAction] = useState<PlannerSocialAction | null>(null);
 
-  // Sync mobile bottom nav visibility: visible in peek/mid, hidden in full
+  // Matériel (sac & poids réels)
+  const [activeKitId, setActiveKitId] = useState<string | null>(null);
+  const [packWeightKg, setPackWeightKg] = useState<number>(6.0);
+
+  // Groupe collaboratif temps réel & contexte Club
+  const [groupMembers, setGroupMembers] = useState<PlannerGroupMember[]>([]);
+  const [selectedClub, setSelectedClub] = useState<PlannerClubContext | null>(null);
+  const [clubPermissions, setClubPermissions] = useState<PlannerClubPermissions>(() =>
+    defaultPermissionsForRole(null),
+  );
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const [recentEdits, setRecentEdits] = useState<
+    Array<{ id: string; actorName: string; color: string; summary: string; at: string }>
+  >([]);
+  const [lastEditorByPointId, setLastEditorByPointId] = useState<
+    Record<string, { name: string; color: string }>
+  >({});
+
+  const collabChannelRef = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null);
+  const eleCacheRef = useRef<Map<string, ElevationProfileStats>>(new Map());
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Sync mobile bottom nav visibility (visible in peek, hidden in mid & full)
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    if (detent === 'full') {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const hideBar = detent !== 'peek';
+    if (hideBar) {
+      document.documentElement.dataset.explorerSheetOpen = 'true';
       document.documentElement.setAttribute('data-explorer-hide-bottom-bar', '1');
+      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: true } }));
     } else {
+      delete document.documentElement.dataset.explorerSheetOpen;
       document.documentElement.removeAttribute('data-explorer-hide-bottom-bar');
+      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
     }
     return () => {
+      delete document.documentElement.dataset.explorerSheetOpen;
       document.documentElement.removeAttribute('data-explorer-hide-bottom-bar');
+      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
     };
   }, [detent]);
 
-  // Grabber pointer drag state (same smooth spring gesture as ExplorerGpsDrawer)
+  // Reset scroll to top & close filter popover on tab/sub-lens switch
+  useEffect(() => {
+    if (bodyScrollRef.current) bodyScrollRef.current.scrollTop = 0;
+    setFilterOpen(false);
+  }, [activeTab, subLensByTab]);
+
+  // Supabase Realtime Broadcast + Presence channel when group members are invited
+  useEffect(() => {
+    if (groupMembers.length === 0 || !clubPermissions.allowRealtimeEdit) {
+      setRealtimeConnected(false);
+      return;
+    }
+    const supabase = createClient();
+    const channelName = `lkdv:planner-collab:${libraryId ?? 'draft'}`;
+    const channel = supabase.channel(channelName, {
+      config: { broadcast: { self: false }, presence: { key: 'host' } },
+    });
+
+    channel
+      .on('broadcast', { event: 'route_patch' }, ({ payload }) => {
+        const data = payload as {
+          actorName?: string;
+          color?: string;
+          summary?: string;
+          points?: RouteRevisionPoint[];
+          changedPointId?: string;
+        };
+        if (Array.isArray(data.points)) {
+          setPoints(data.points);
+        }
+        if (data.actorName) {
+          const color = data.color || MEMBER_COLORS[0];
+          const nowLabel = new Date().toLocaleTimeString('fr-FR', {
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+          setRecentEdits((prev) => [
+            {
+              id: `${Date.now()}-${Math.random()}`,
+              actorName: data.actorName!,
+              color,
+              summary: data.summary || 'Tracé mis à jour',
+              at: nowLabel,
+            },
+            ...prev.slice(0, 7),
+          ]);
+          if (data.changedPointId) {
+            setLastEditorByPointId((prev) => ({
+              ...prev,
+              [data.changedPointId!]: { name: data.actorName!, color },
+            }));
+          }
+          useExplorerStore.getState().showToast({
+            title: `${data.actorName} a modifié l’itinéraire`,
+            sub: data.summary,
+            tone: 'good',
+          });
+        }
+      })
+      .on('presence', { event: 'sync' }, () => {
+        const presenceState = channel.presenceState();
+        const onlineIds = new Set(Object.keys(presenceState));
+        setGroupMembers((prev) =>
+          prev.map((m) => ({ ...m, online: onlineIds.has(m.id) })),
+        );
+      })
+      .subscribe((status) => {
+        setRealtimeConnected(status === 'SUBSCRIBED');
+      });
+
+    collabChannelRef.current = channel;
+    return () => {
+      collabChannelRef.current = null;
+      setRealtimeConnected(false);
+      void supabase.removeChannel(channel);
+    };
+  }, [clubPermissions.allowRealtimeEdit, groupMembers.length, libraryId]);
+
+  const broadcastCollabEdit = useCallback(
+    (nextPoints: RouteRevisionPoint[], summary: string, changedPointId?: string) => {
+      if (!collabChannelRef.current || !clubPermissions.allowRealtimeEdit) return;
+      void collabChannelRef.current.send({
+        type: 'broadcast',
+        event: 'route_patch',
+        payload: {
+          actorName: 'Vous',
+          color: MEMBER_COLORS[0],
+          summary,
+          points: nextPoints,
+          changedPointId,
+        },
+      });
+    },
+    [clubPermissions.allowRealtimeEdit],
+  );
+
+  // Grabber pointer drag state
   const dragRef = useRef<{
     pointerId: number;
     startY: number;
@@ -275,8 +467,7 @@ export function ExplorerRoutePlannerHud({
     drag.lastT = now;
     const totalDelta = e.clientY - drag.startY;
     if (Math.abs(totalDelta) > 6) drag.moved = true;
-    const clamped = Math.max(-90, Math.min(90, totalDelta * 0.45));
-    setDragOffsetY(clamped);
+    setDragOffsetY(Math.max(-90, Math.min(90, totalDelta * 0.45)));
   }, []);
 
   const handleGrabberPointerUp = useCallback(
@@ -369,11 +560,10 @@ export function ExplorerRoutePlannerHud({
           if (!res.ok || !payload?.legs?.length) {
             setRoutingError(
               payload?.reason === 'off_network'
-                ? 'Zone hors sentier — activez le tracé manuel sur ce tronçon.'
+                ? 'Zone hors sentier — passez ce tronçon en mode manuel dans les détails.'
                 : 'Calcul indisponible sur ce tronçon (ligne directe affichée).',
             );
-            const fallbackGeom = lineStringFromPoints(nextPoints);
-            setGeometry(fallbackGeom);
+            setGeometry(lineStringFromPoints(nextPoints));
             return;
           }
           lastProvider = payload.provider ?? null;
@@ -421,7 +611,7 @@ export function ExplorerRoutePlannerHud({
     [sections],
   );
 
-  // Sync live draft back to ExplorerStore so MapStage renders line + numbered markers immediately
+  // Sync live draft back to ExplorerStore so MapStage renders line + numbered markers
   useEffect(() => {
     const geom =
       geometry ??
@@ -458,6 +648,86 @@ export function ExplorerRoutePlannerHud({
     useExplorerStore.getState().patch({ plannerDraft: draft, plannerTitle: title });
   }, [points, sections, geometry, sport, distanceKm, durationMin, provider, title, libraryId]);
 
+  const activeCoords = useMemo<[number, number][]>(() => {
+    if (geometry?.coordinates?.length && geometry.coordinates.length >= 2) {
+      return geometry.coordinates;
+    }
+    if (points.length >= 2) {
+      return points.map((p) => [p.lon, p.lat]);
+    }
+    return [];
+  }, [geometry, points]);
+
+  useEffect(() => {
+    if (activeCoords.length < 2) {
+      setElevationStats(null);
+      setElevationLoading(false);
+      return;
+    }
+    const sig = routeGeometrySignature(activeCoords);
+    const cached = eleCacheRef.current.get(sig);
+    if (cached) {
+      setElevationStats(cached);
+      setElevationLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setElevationLoading(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const samples = sampleRouteCoordinates(activeCoords, 48);
+        if (samples.length < 2) {
+          setElevationLoading(false);
+          return;
+        }
+        const query = samples.map((s) => `${s.lon.toFixed(5)},${s.lat.toFixed(5)}`).join(';');
+        const res = await fetch(`/api/elevation?points=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          setElevationLoading(false);
+          return;
+        }
+        const payload = (await res.json()) as { status?: string; elevations?: number[] };
+        if (payload.status === 'ok' && Array.isArray(payload.elevations)) {
+          const stats = computeElevationStats(samples, payload.elevations);
+          if (stats) {
+            eleCacheRef.current.set(sig, stats);
+            setElevationStats(stats);
+          }
+        }
+      } catch {
+        /* aborted or offline */
+      } finally {
+        setElevationLoading(false);
+      }
+    }, 380);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [activeCoords]);
+
+  const poisAlongRoute = useMemo<RouteNearbyPoi[]>(
+    () => findPoisAlongRoute(activeCoords, nearbyPois, 350, 8),
+    [activeCoords, nearbyPois],
+  );
+
+  const physioMetrics = useMemo(() => {
+    const dist = distanceKm ?? elevationStats?.totalDistKm ?? 0;
+    if (dist <= 0) return null;
+    return computeRoutePhysioMetrics({
+      distanceKm: dist,
+      gainM: elevationStats?.gainM ?? 0,
+      sport,
+      speedKmH,
+      packWeightKg,
+      ebike: Boolean(options.ebike),
+    });
+  }, [distanceKm, elevationStats, options.ebike, packWeightKg, speedKmH, sport]);
+
   const addWaypoint = useCallback(
     (lat: number, lon: number, meta?: Partial<RouteRevisionPoint>) => {
       if (points.length >= 12) {
@@ -474,18 +744,21 @@ export function ExplorerRoutePlannerHud({
           ? insertRoutePointOptimal(points, lat, lon, meta)
           : appendRoutePoint(points, lat, lon, meta);
       setPoints(nextPoints);
+      const added = nextPoints[nextPoints.length - 1];
+      broadcastCollabEdit(nextPoints, `Étape ajoutée (${meta?.name || nextPoints.length})`, added?.id);
       if (nextPoints.length >= 2) {
         void computeRoute(nextPoints, sport, options, []);
       }
     },
-    [computeRoute, insertMode, options, points, pushHistory, sport],
+    [broadcastCollabEdit, computeRoute, insertMode, options, points, pushHistory, sport],
   );
 
-  // Direct tap-on-map listener wired to MapStage onMapClick
   useEffect(() => {
     const handler = (ev: Event) => {
       const detail = (ev as CustomEvent<{ lat?: number; lon?: number }>).detail;
       if (detail && Number.isFinite(detail.lat) && Number.isFinite(detail.lon)) {
+        haptic('pin');
+        setDetent((cur) => (cur !== 'peek' ? 'peek' : cur));
         addWaypoint(detail.lat!, detail.lon!);
       }
     };
@@ -522,11 +795,19 @@ export function ExplorerRoutePlannerHud({
 
   const handleGenerateLoop = useCallback(async () => {
     haptic('activity-start');
-    const anchor = points[0]
-      ? { lat: points[0].lat, lon: points[0].lon }
-      : userCoords
-        ? { lat: userCoords[1], lon: userCoords[0] }
-        : { lat: mapCenter[1], lon: mapCenter[0] };
+    const anchor =
+      loopAnchor === 'start' && points[0]
+        ? { lat: points[0].lat, lon: points[0].lon }
+        : loopAnchor === 'gps' && userCoords
+          ? { lat: userCoords[1], lon: userCoords[0] }
+          : loopAnchor === 'map'
+            ? { lat: mapCenter[1], lon: mapCenter[0] }
+            : points[0]
+              ? { lat: points[0].lat, lon: points[0].lon }
+              : userCoords
+                ? { lat: userCoords[1], lon: userCoords[0] }
+                : { lat: mapCenter[1], lon: mapCenter[0] };
+
     setLoopBusy(true);
     setRoutingError(null);
     try {
@@ -566,6 +847,7 @@ export function ExplorerRoutePlannerHud({
       setDurationMin(json.durationMin ?? null);
       setProvider(json.provider ?? null);
       setSections([]);
+      broadcastCollabEdit(nextPoints, `Boucle ${loopKm} km générée`);
       onFocusCoords?.([anchor.lon, anchor.lat], 12.5);
       useExplorerStore.getState().showToast({
         title: `Boucle ${json.actualDistanceKm ? json.actualDistanceKm.toFixed(1) : loopKm} km générée`,
@@ -577,7 +859,7 @@ export function ExplorerRoutePlannerHud({
     } finally {
       setLoopBusy(false);
     }
-  }, [loopBearing, loopKm, mapCenter, onFocusCoords, options, points, pushHistory, sport, userCoords]);
+  }, [broadcastCollabEdit, loopAnchor, loopBearing, loopKm, mapCenter, onFocusCoords, options, points, pushHistory, sport, userCoords]);
 
   const handleUndo = useCallback(() => {
     const prev = history[history.length - 1];
@@ -628,15 +910,17 @@ export function ExplorerRoutePlannerHud({
     setGeometry(null);
     setDistanceKm(null);
     setDurationMin(null);
+    setElevationStats(null);
     setRoutingError(null);
-  }, [points.length, pushHistory]);
+    broadcastCollabEdit([], 'Tracé effacé');
+  }, [broadcastCollabEdit, points.length, pushHistory]);
 
-  const etaForSpeed = useMemo(
-    () => estimateDurationMinutesForSpeed(distanceKm, speedKmH, 0, sport, Boolean(options.ebike)),
-    [distanceKm, options.ebike, speedKmH, sport],
+  const displayedDurationMin = physioMetrics?.naismithMin ?? durationMin;
+
+  const loopEstimatedMin = useMemo(
+    () => estimateDurationMinutesForSpeed(loopKm, speedKmH, 0, sport, Boolean(options.ebike)),
+    [loopKm, options.ebike, speedKmH, sport],
   );
-
-  const displayedDurationMin = etaForSpeed ?? durationMin;
 
   const buildCurrentDraft = useCallback((): RouteDraft => {
     return createRouteDraft({
@@ -655,7 +939,7 @@ export function ExplorerRoutePlannerHud({
   const handleSaveCurrent = useCallback(() => {
     if (points.length < 2) {
       useExplorerStore.getState().showToast({
-        title: 'Ajoutez au moins 2 points',
+        title: 'Ajoutez au moins 2 étapes',
         sub: 'Touchez la carte pour poser un départ et une arrivée.',
         tone: 'warn',
       });
@@ -698,12 +982,72 @@ export function ExplorerRoutePlannerHud({
     useExplorerStore.getState().showToast({ title: 'Fichier GPX téléchargé', tone: 'good' });
   }, [geometry, points, title]);
 
+  const handleImportGpxFile = useCallback(
+    async (file: File) => {
+      try {
+        const xmlText = await file.text();
+        const parsed = parseGpxXml(xmlText);
+        if (parsed.coordinates.length < 2) {
+          useExplorerStore.getState().showToast({
+            title: 'Fichier GPX invalide',
+            sub: 'Aucune trace exploitable trouvée.',
+            tone: 'warn',
+          });
+          return;
+        }
+        pushHistory();
+        const sampled = sampleRouteCoordinates(parsed.coordinates, 10);
+        const importedPoints = normalizeRoutePoints(
+          sampled.map((s, idx) => ({
+            lat: s.lat,
+            lon: s.lon,
+            name:
+              idx === 0
+                ? 'Départ GPX'
+                : idx === sampled.length - 1
+                  ? 'Arrivée GPX'
+                  : `Point ${idx + 1}`,
+          })),
+        );
+        const importedGeom: RouteGeometry = {
+          type: 'LineString',
+          coordinates: parsed.coordinates,
+        };
+        const totalKm = sampled[sampled.length - 1]?.distKm ?? null;
+        setTitle(parsed.name || file.name.replace(/\.gpx$/i, ''));
+        setPoints(importedPoints);
+        setGeometry(importedGeom);
+        setSections([]);
+        setDistanceKm(totalKm != null ? Number(totalKm.toFixed(2)) : null);
+        setDurationMin(null);
+        setProvider('gpx');
+        setActiveTab('profile');
+        setSubLensByTab((prev) => ({ ...prev, profile: 0 }));
+        const first = parsed.coordinates[0];
+        if (first) onFocusCoords?.([first[0], first[1]], 12.5);
+        useExplorerStore.getState().showToast({
+          title: `GPX « ${parsed.name || file.name} » importé`,
+          tone: 'good',
+        });
+      } catch {
+        useExplorerStore.getState().showToast({ title: 'Lecture GPX impossible', tone: 'warn' });
+      }
+    },
+    [onFocusCoords, pushHistory],
+  );
+
   const handleLaunch = useCallback(() => {
     if (points.length < 2) return;
     haptic('activity-start');
-    const draft = buildCurrentDraft();
-    onLaunchGuidance(draft, title.trim() || 'Mon itinéraire');
-  }, [buildCurrentDraft, onLaunchGuidance, points.length, title]);
+    if (groupMembers.length > 0 && clubPermissions.syncToSortieMembers) {
+      useExplorerStore.getState().showToast({
+        title: `Départ en groupe (${groupMembers.length + 1} membres)`,
+        sub: selectedClub ? `Club : ${selectedClub.name}` : 'Membres inclus dans la sortie',
+        tone: 'good',
+      });
+    }
+    onLaunchGuidance(buildCurrentDraft(), title.trim() || 'Mon itinéraire');
+  }, [buildCurrentDraft, clubPermissions.syncToSortieMembers, groupMembers.length, onLaunchGuidance, points.length, selectedClub, title]);
 
   const handleLoadLibraryItem = useCallback(
     (item: SavedRouteItem) => {
@@ -721,7 +1065,6 @@ export function ExplorerRoutePlannerHud({
       setOptions(item.routingOptions ?? {});
       setShapeMode(item.shapeMode ?? 'one_way');
       setSpeedKmH(item.speedKmH ?? defaultSpeedKmHForSport(item.draft.sport, false));
-      setActiveSubPanel('none');
       const firstPt = item.draft.points[0];
       if (firstPt) onFocusCoords?.([firstPt.lon, firstPt.lat], 12.5);
       useExplorerStore.getState().showToast({ title: `Parcours « ${item.name} » chargé`, tone: 'good' });
@@ -729,771 +1072,679 @@ export function ExplorerRoutePlannerHud({
     [onFocusCoords, pushHistory],
   );
 
+  const routeShareSummary = useMemo(() => {
+    const parts = [
+      SPORT_META[sport].label,
+      distanceKm != null ? `${distanceKm.toFixed(1)} km` : null,
+      elevationStats ? `+${elevationStats.gainM} m D+` : null,
+      displayedDurationMin ? formatDuration(displayedDurationMin) : null,
+      groupMembers.length > 0 ? `${groupMembers.length + 1} participants` : null,
+    ].filter(Boolean);
+    return parts.join(' · ');
+  }, [displayedDurationMin, distanceKm, elevationStats, groupMembers.length, sport]);
+
+  const openSocialBridge = useCallback(
+    (kind: 'post' | 'sortie' | 'share') => {
+      if (points.length < 2) return;
+      haptic('tab');
+      const startPt = points[0];
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const permalink = `${origin}/explorer?lat=${startPt.lat.toFixed(4)}&lng=${startPt.lon.toFixed(4)}`;
+
+      if (kind === 'share') {
+        setSocialAction({
+          kind: 'share',
+          entityId: libraryId ?? 'explorer-planner',
+          title: title.trim() || 'Mon itinéraire LKDV',
+          subtitle: routeShareSummary,
+          permalink,
+        });
+        return;
+      }
+
+      const prefill: Record<string, unknown> = {
+        title: title.trim() || 'Mon itinéraire',
+        caption: `${title.trim() || 'Itinéraire'} — ${routeShareSummary}`,
+        description: `Itinéraire préparé dans le Studio Explorer : ${routeShareSummary}.`,
+        locationName: startPt.name || undefined,
+        lat: startPt.lat,
+        lng: startPt.lon,
+        distanceKm: distanceKm ?? undefined,
+        elevationGainM: elevationStats?.gainM ?? undefined,
+        packWeightKg,
+        kitId: activeKitId ?? undefined,
+        clubId: selectedClub?.id ?? undefined,
+        invitedMemberIds: clubPermissions.syncToSortieMembers
+          ? groupMembers.map((m) => m.id)
+          : undefined,
+      };
+      setSocialAction({ kind, prefill });
+    },
+    [
+      activeKitId,
+      clubPermissions.syncToSortieMembers,
+      distanceKm,
+      elevationStats?.gainM,
+      groupMembers,
+      libraryId,
+      packWeightKg,
+      points,
+      routeShareSummary,
+      selectedClub?.id,
+      title,
+    ],
+  );
+
+  const handleSelectSport = useCallback(
+    (s: RouteSport) => {
+      haptic('tab');
+      pushHistory();
+      const nextOpts: RouteRoutingOptions = {
+        ...options,
+        ebike: ebikeSupportedForSport(s) ? options.ebike : false,
+      };
+      setSport(s);
+      setOptions(nextOpts);
+      setSpeedKmH(defaultSpeedKmHForSport(s, Boolean(nextOpts.ebike)));
+      if (points.length >= 2) void computeRoute(points, s, nextOpts, sections);
+    },
+    [computeRoute, options, points, pushHistory, sections],
+  );
+
+  const handleToggleEbike = useCallback(() => {
+    haptic('tab');
+    pushHistory();
+    const nextOpts = { ...options, ebike: !options.ebike };
+    setOptions(nextOpts);
+    setSpeedKmH(defaultSpeedKmHForSport(sport, Boolean(nextOpts.ebike)));
+    if (points.length >= 2) void computeRoute(points, sport, nextOpts, sections);
+  }, [computeRoute, options, points, pushHistory, sections, sport]);
+
+  const capsuleItems = useMemo<CapsuleTabItem[]>(
+    () =>
+      PLANNER_TABS.map((t) => ({
+        id: t.id,
+        label: t.label,
+        icon: t.icon,
+        badge:
+          t.id === 'library' && libraryItems.length > 0
+            ? libraryItems.length
+            : t.id === 'group' && groupMembers.length > 0
+              ? groupMembers.length
+              : undefined,
+      })),
+    [groupMembers.length, libraryItems.length],
+  );
+
+  const activeTabIndex = PLANNER_TABS.findIndex((t) => t.id === activeTab);
+  const currentSubLenses = SUB_LENSES[activeTab];
+  const activeSubIndex = subLensByTab[activeTab] ?? 0;
   const canLaunch = points.length >= 2 && !routingBusy;
 
   return (
-    <motion.section
-      className="xp20-planner-hud"
-      data-testid="xp20-planner-hud"
-      data-detent={detent}
-      aria-label="Créateur d’itinéraire sur la carte"
-      initial={{ y: 96, opacity: 0 }}
-      animate={{ y: dragOffsetY, opacity: 1 }}
-      exit={{ y: 120, opacity: 0 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.9 }}
-    >
-      {/* Grabber Notch (drag or tap to cycle peek → mid → full) */}
-      <div
-        className="xp20-planner-grab"
-        role="button"
-        tabIndex={0}
-        aria-label={
-          detent === 'peek'
-            ? 'Déployer le studio itinéraire'
-            : detent === 'mid'
-              ? 'Ouvrir en plein écran'
-              : 'Réduire sur la carte'
-        }
-        onPointerDown={handleGrabberPointerDown}
-        onPointerMove={handleGrabberPointerMove}
-        onPointerUp={handleGrabberPointerUp}
-        onPointerCancel={handleGrabberPointerUp}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setDetent((cur) => nextPlannerDetent(cur));
-          }
-        }}
+    <>
+      <motion.section
+        className="xp20-planner-hud"
+        data-testid="xp20-planner-hud"
+        data-detent={detent}
+        aria-label="Studio itinéraire sur la carte"
+        initial={{ y: 96, opacity: 0 }}
+        animate={{ y: dragOffsetY, opacity: 1 }}
+        exit={{ y: 120, opacity: 0 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.9 }}
       >
-        <span aria-hidden="true" />
-      </div>
-
-      {/* Always-visible Compact Cockpit Header (peek / mid / full) */}
-      <div className="xp20-planner-head">
-        <div className="xp20-planner-kpis">
-          <div className="xp20-planner-kpi">
-            <span className="xp20-planner-kpi-val">
-              {routingBusy ? (
-                <Loader2 size={14} className="xp20-route-spin" aria-hidden="true" />
-              ) : distanceKm != null ? (
-                `${distanceKm.toFixed(1)} km`
-              ) : (
-                '0,0 km'
-              )}
-            </span>
-            <span className="xp20-planner-kpi-lbl">Distance</span>
-          </div>
-          <span className="xp20-planner-kpi-sep" aria-hidden="true" />
-          <div className="xp20-planner-kpi">
-            <span className="xp20-planner-kpi-val">{formatDuration(displayedDurationMin)}</span>
-            <span className="xp20-planner-kpi-lbl">Durée</span>
-          </div>
-          <span className="xp20-planner-kpi-sep" aria-hidden="true" />
-          <div className="xp20-planner-kpi">
-            <span className="xp20-planner-kpi-val">{points.length}</span>
-            <span className="xp20-planner-kpi-lbl">{points.length > 1 ? 'Étapes' : 'Étape'}</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="xp20-planner-launch-btn xp20-tactile"
-          data-testid="xp20-planner-launch-btn"
-          disabled={!canLaunch}
-          onClick={handleLaunch}
-          aria-label="Lancer le guidage sur cet itinéraire"
-        >
-          <Play size={14} fill="currentColor" aria-hidden="true" />
-          <span>Lancer</span>
-        </button>
-      </div>
-
-      {/* Quick Action Bar — always reachable with 1 thumb */}
-      <div className="xp20-planner-quickbar" role="toolbar" aria-label="Outils de tracé rapides">
-        <button
-          type="button"
-          className={`xp20-planner-chip xp20-tactile${storeMapPick ? ' is-active' : ''}`}
-          aria-pressed={storeMapPick}
-          onClick={() => {
-            haptic('tab');
-            useExplorerStore.getState().patch({ plannerMapPick: !storeMapPick });
+        {/* Encoche tactile centrale */}
+        <div
+          className="xp20-planner-grab"
+          role="button"
+          tabIndex={0}
+          aria-label={
+            detent === 'peek'
+              ? 'Déployer le studio itinéraire'
+              : detent === 'mid'
+                ? 'Ouvrir en plein écran'
+                : 'Réduire sur la carte'
+          }
+          onPointerDown={handleGrabberPointerDown}
+          onPointerMove={handleGrabberPointerMove}
+          onPointerUp={handleGrabberPointerUp}
+          onPointerCancel={handleGrabberPointerUp}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setDetent((cur) => nextPlannerDetent(cur));
+            }
           }}
         >
-          <MapPin size={13} aria-hidden="true" />
-          <span>{storeMapPick ? 'Toucher carte : ON' : 'Toucher carte'}</span>
-        </button>
-
-        <button
-          type="button"
-          className="xp20-planner-icon-btn xp20-tactile"
-          disabled={history.length === 0}
-          onClick={handleUndo}
-          aria-label="Annuler le dernier point"
-          title="Annuler"
-        >
-          <Undo2 size={15} aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          className="xp20-planner-icon-btn xp20-tactile"
-          disabled={redoStack.length === 0}
-          onClick={handleRedo}
-          aria-label="Rétablir"
-          title="Rétablir"
-        >
-          <Redo2 size={15} aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          className={`xp20-planner-chip xp20-tactile${loopBusy ? ' is-active' : ''}`}
-          disabled={loopBusy}
-          onClick={() => void handleGenerateLoop()}
-          title="Générer une boucle automatique autour de la carte"
-        >
-          {loopBusy ? (
-            <Loader2 size={13} className="xp20-route-spin" aria-hidden="true" />
-          ) : (
-            <Sparkles size={13} aria-hidden="true" />
-          )}
-          <span>Boucle</span>
-        </button>
-
-        <button
-          type="button"
-          className="xp20-planner-icon-btn xp20-tactile"
-          disabled={points.length < 2}
-          onClick={handleSaveCurrent}
-          aria-label="Enregistrer cet itinéraire"
-          title="Enregistrer"
-        >
-          <Save size={15} aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          className="xp20-planner-icon-btn xp20-tactile"
-          disabled={points.length === 0}
-          onClick={handleClear}
-          aria-label="Effacer le tracé"
-          title="Effacer"
-        >
-          <Trash2 size={15} aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          className="xp20-planner-icon-btn xp20-tactile"
-          onClick={() => {
-            haptic('tab');
-            setDetent((cur) => (cur === 'peek' ? 'mid' : cur === 'mid' ? 'full' : 'peek'));
-          }}
-          aria-label={detent === 'peek' ? 'Plus d’options' : 'Ajuster la hauteur'}
-          title="Options & étapes"
-        >
-          <SlidersHorizontal size={15} aria-hidden="true" />
-        </button>
-      </div>
-
-      {routingError ? (
-        <div className="xp20-planner-alert" role="alert">
-          {routingError}
+          <span aria-hidden="true" />
         </div>
-      ) : null}
 
-      {/* Scrollable Body (revealed in mid & full detents) */}
-      {detent !== 'peek' ? (
-        <div className="xp20-planner-body">
-          {/* Title + Quick Actions (Library / GPX / Hide Line) */}
-          <div className="xp20-planner-title-row">
-            <input
-              type="text"
-              className="xp20-planner-title-input"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Nom de votre itinéraire"
-              aria-label="Nom de l’itinéraire"
-            />
-            <button
-              type="button"
-              className={`xp20-planner-icon-btn xp20-tactile${activeSubPanel === 'library' ? ' is-active' : ''}`}
-              onClick={() =>
-                setActiveSubPanel((p) => (p === 'library' ? 'none' : 'library'))
-              }
-              aria-label={`Mes parcours enregistrés (${libraryItems.length})`}
-              title="Mes parcours"
-            >
-              <Bookmark size={15} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="xp20-planner-icon-btn xp20-tactile"
-              disabled={points.length < 2}
-              onClick={handleExportGpx}
-              aria-label="Exporter en GPX"
-              title="Exporter GPX"
-            >
-              <Download size={15} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={`xp20-planner-icon-btn xp20-tactile${storeLineHidden ? ' is-active' : ''}`}
-              onClick={() =>
-                useExplorerStore.getState().patch({ plannerLineHidden: !storeLineHidden })
-              }
-              aria-label={storeLineHidden ? 'Afficher le tracé' : 'Masquer temporairement la ligne'}
-              title={storeLineHidden ? 'Afficher la ligne' : 'Masquer la ligne'}
-            >
-              {storeLineHidden ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
-            </button>
-          </div>
-
-          {/* Saved Routes Library Panel */}
-          {activeSubPanel === 'library' ? (
-            <div className="xp20-planner-card">
-              <div className="xp20-planner-card-head">
-                <strong>Mes parcours ({libraryItems.length})</strong>
-                <button
-                  type="button"
-                  className="xp20-planner-mini-close"
-                  onClick={() => setActiveSubPanel('none')}
-                  aria-label="Fermer Mes parcours"
-                >
-                  <X size={13} aria-hidden="true" />
-                </button>
-              </div>
-              {libraryItems.length === 0 ? (
-                <p className="xp20-planner-empty">
-                  Aucun parcours enregistré. Tracez 2 points puis appuyez sur Enregistrer.
-                </p>
-              ) : (
-                <div className="xp20-planner-lib-list">
-                  {libraryItems.map((item) => (
-                    <div key={item.id} className="xp20-planner-lib-row">
-                      <button
-                        type="button"
-                        className="xp20-planner-lib-open"
-                        onClick={() => handleLoadLibraryItem(item)}
-                      >
-                        <span className="xp20-planner-lib-name">{item.name}</span>
-                        <span className="xp20-planner-lib-meta">
-                          {SPORT_META[item.draft.sport]?.short ?? item.draft.sport}
-                          {item.draft.distanceKm != null
-                            ? ` · ${item.draft.distanceKm.toFixed(1)} km`
-                            : ''}
-                          {' · '}
-                          {item.draft.points.length} pts
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="xp20-planner-icon-btn"
-                        aria-label={`Supprimer ${item.name}`}
-                        onClick={() => {
-                          setLibraryItems(deleteSavedRoute(item.id));
-                          if (libraryId === item.id) setLibraryId(null);
-                        }}
-                      >
-                        <Trash2 size={13} aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+        {/* Cockpit KPI épinglé */}
+        <div className="xp20-rp-cockpit">
+          <div className="xp20-rp-kpis">
+            <div className="xp20-rp-kpi">
+              <span className="xp20-rp-kpi-val">
+                {routingBusy ? (
+                  <Loader2 size={14} className="xp20-route-spin" aria-hidden="true" />
+                ) : distanceKm != null ? (
+                  `${distanceKm.toFixed(1)} km`
+                ) : (
+                  '0,0 km'
+                )}
+              </span>
+              <span className="xp20-rp-kpi-lbl">Distance</span>
             </div>
-          ) : null}
+            <span className="xp20-rp-kpi-sep" aria-hidden="true" />
+            <div className="xp20-rp-kpi">
+              <span className="xp20-rp-kpi-val">
+                {elevationStats ? `+${elevationStats.gainM} m` : '—'}
+              </span>
+              <span className="xp20-rp-kpi-lbl">D+</span>
+            </div>
+            <span className="xp20-rp-kpi-sep" aria-hidden="true" />
+            <div className="xp20-rp-kpi">
+              <span className="xp20-rp-kpi-val">{formatDuration(displayedDurationMin)}</span>
+              <span className="xp20-rp-kpi-lbl">Durée</span>
+            </div>
+          </div>
 
-          {/* Sport Pills + E-Bike */}
-          <div className="xp20-planner-section">
-            <span className="xp20-planner-eyebrow">Activité de routage</span>
-            <div className="xp20-planner-scroll-row" role="radiogroup" aria-label="Activité">
-              {ROUTE_SPORTS.map((s) => {
-                const active = sport === s;
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`xp20-planner-chip xp20-tactile${active ? ' is-active' : ''}`}
-                    onClick={() => {
-                      haptic('tab');
-                      pushHistory();
-                      const nextOpts: RouteRoutingOptions = {
-                        ...options,
-                        ebike: ebikeSupportedForSport(s) ? options.ebike : false,
-                      };
-                      setSport(s);
-                      setOptions(nextOpts);
-                      setSpeedKmH(defaultSpeedKmHForSport(s, Boolean(nextOpts.ebike)));
-                      if (points.length >= 2) void computeRoute(points, s, nextOpts, sections);
-                    }}
-                  >
-                    {s === 'marche' ? (
-                      <Footprints size={13} aria-hidden="true" />
-                    ) : s === 'enduro' ? (
-                      <Mountain size={13} aria-hidden="true" />
-                    ) : (
-                      <Bike size={13} aria-hidden="true" />
-                    )}
-                    <span>{SPORT_META[s].short}</span>
-                  </button>
-                );
-              })}
+          <button
+            type="button"
+            className="xp20-rp-launch-btn xp20-tactile"
+            data-testid="xp20-planner-launch-btn"
+            disabled={!canLaunch}
+            onClick={handleLaunch}
+            aria-label="Lancer le guidage sur cet itinéraire"
+          >
+            <Play size={13} fill="currentColor" aria-hidden="true" />
+            <span>{groupMembers.length > 0 ? `Lancer (${groupMembers.length + 1})` : 'Lancer'}</span>
+          </button>
+        </div>
 
-              {ebikeSupportedForSport(sport) ? (
-                <button
-                  type="button"
-                  className={`xp20-planner-chip xp20-tactile${options.ebike ? ' is-active' : ''}`}
-                  aria-pressed={Boolean(options.ebike)}
-                  onClick={() => {
+        {/* Mode PEEK : mini-barre ultra-fine */}
+        {detent === 'peek' ? (
+          <div className="xp20-rp-peek-bar" role="toolbar" aria-label="Outils de tracé rapides">
+            <button
+              type="button"
+              className={`xp20-rp-pill${storeMapPick ? ' is-active' : ''}`}
+              aria-pressed={storeMapPick}
+              onClick={() => {
+                haptic('tab');
+                useExplorerStore.getState().patch({ plannerMapPick: !storeMapPick });
+              }}
+            >
+              <MapPin size={13} aria-hidden="true" />
+              <span>{storeMapPick ? 'Toucher carte : ON' : 'Toucher carte'}</span>
+            </button>
+
+            <div className="xp20-rp-peek-icons">
+              <button
+                type="button"
+                className="xp20-rp-ico-btn"
+                disabled={history.length === 0}
+                onClick={handleUndo}
+                aria-label="Annuler le dernier point"
+                title="Annuler"
+              >
+                <Undo2 size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="xp20-rp-ico-btn"
+                disabled={redoStack.length === 0}
+                onClick={handleRedo}
+                aria-label="Rétablir"
+                title="Rétablir"
+              >
+                <Redo2 size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="xp20-rp-ico-btn"
+                disabled={points.length < 2}
+                onClick={handleSaveCurrent}
+                aria-label="Enregistrer cet itinéraire"
+                title="Enregistrer"
+              >
+                <Save size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Mode MID / FULL : CapsuleTabs 6 volets en HAUT */}
+            <div className="xp20-rp-topnav">
+              <CapsuleTabs
+                items={capsuleItems}
+                value={activeTab}
+                activeIndex={activeTabIndex >= 0 ? activeTabIndex : 0}
+                onChange={(id) => {
+                  if (
+                    id === 'trace' ||
+                    id === 'loop' ||
+                    id === 'profile' ||
+                    id === 'gear' ||
+                    id === 'group' ||
+                    id === 'library'
+                  ) {
                     haptic('tab');
-                    pushHistory();
-                    const nextOpts = { ...options, ebike: !options.ebike };
-                    setOptions(nextOpts);
-                    setSpeedKmH(defaultSpeedKmHForSport(sport, Boolean(nextOpts.ebike)));
-                    if (points.length >= 2) void computeRoute(points, sport, nextOpts, sections);
-                  }}
-                >
-                  <Zap size={13} aria-hidden="true" />
-                  <span>VAE</span>
-                </button>
-              ) : null}
+                    setActiveTab(id);
+                  }
+                }}
+                onIndexChange={(idx) => {
+                  const next = PLANNER_TABS[idx];
+                  if (next) {
+                    haptic('tab');
+                    setActiveTab(next.id);
+                  }
+                }}
+                ariaLabel="Volets du Studio itinéraire"
+                className="xp20-rp-capsule lkdv-slot-selector lkdv-capsule"
+              />
             </div>
-          </div>
 
-          {/* Shape Mode Pills (Aller simple / Boucle / Aller-retour / Inverser) */}
-          <div className="xp20-planner-section">
-            <span className="xp20-planner-eyebrow">Forme du parcours</span>
-            <div className="xp20-planner-scroll-row">
-              {(
-                [
-                  ['one_way', 'Aller simple'],
-                  ['loop', 'Fermer boucle'],
-                  ['out_and_back', 'Aller-retour'],
-                ] as const
-              ).map(([modeId, label]) => (
-                <button
-                  key={modeId}
-                  type="button"
-                  className={`xp20-planner-chip xp20-tactile${shapeMode === modeId ? ' is-active' : ''}`}
-                  aria-pressed={shapeMode === modeId}
-                  onClick={() => {
+            {routingError ? (
+              <div className="xp20-rp-alert" role="alert">
+                {routingError}
+              </div>
+            ) : null}
+
+            {/* Contenu scrollable du volet actif */}
+            <div ref={bodyScrollRef} className="xp20-rp-stage">
+              {activeTab === 'trace' ? (
+                <PlannerTraceTab
+                  subLens={activeSubIndex === 1 ? 'details' : 'quick'}
+                  title={title}
+                  onTitleChange={setTitle}
+                  sport={sport}
+                  ebikeEnabled={Boolean(options.ebike)}
+                  shapeMode={shapeMode}
+                  onSelectShapeMode={(modeId) => {
                     haptic('tab');
                     pushHistory();
                     setShapeMode(modeId);
                     const nextPoints = applyRouteShapeMode(points, modeId);
                     setPoints(nextPoints);
+                    broadcastCollabEdit(nextPoints, `Forme : ${modeId}`);
                     if (nextPoints.length >= 2) void computeRoute(nextPoints, sport, options, []);
                   }}
-                >
-                  <Route size={12} aria-hidden="true" />
-                  <span>{label}</span>
-                </button>
-              ))}
+                  onReverse={() => {
+                    haptic('tab');
+                    pushHistory();
+                    const rev = reverseRouteState(points, sections);
+                    setPoints(rev.points);
+                    setSections(rev.sections);
+                    broadcastCollabEdit(rev.points, 'Sens inversé');
+                    void computeRoute(rev.points, sport, options, rev.sections);
+                  }}
+                  insertMode={insertMode}
+                  onToggleInsertMode={() => {
+                    haptic('tab');
+                    setInsertMode((m) => (m === 'append' ? 'optimal' : 'append'));
+                  }}
+                  points={points}
+                  sections={sections}
+                  placeQuery={placeQuery}
+                  onPlaceQueryChange={setPlaceQuery}
+                  placeResults={placeResults}
+                  searchingPlace={searchingPlace}
+                  onSearchPlace={() => void handleSearchPlace()}
+                  onPickPlaceResult={(res) => {
+                    haptic('pin');
+                    addWaypoint(res.lat, res.lon, { name: res.label });
+                    onFocusCoords?.([res.lon, res.lat], 13);
+                    setPlaceResults([]);
+                    setPlaceQuery('');
+                  }}
+                  onFocusPoint={(coords) => onFocusCoords?.(coords, 14)}
+                  onReorderPoint={(fromIdx, toIdx) => {
+                    haptic('tab');
+                    pushHistory();
+                    const next = reorderRoutePoint(points, fromIdx, toIdx);
+                    setPoints(next);
+                    broadcastCollabEdit(next, 'Ordre des étapes ajusté');
+                    void computeRoute(next, sport, options, []);
+                  }}
+                  onRemovePoint={(idx) => {
+                    haptic('tab');
+                    pushHistory();
+                    const nextPoints = removeRoutePoint(points, idx);
+                    const nextSections = removePointFromSections(sections, idx);
+                    setPoints(nextPoints);
+                    setSections(nextSections);
+                    broadcastCollabEdit(nextPoints, `Étape ${idx + 1} supprimée`);
+                    void computeRoute(nextPoints, sport, options, nextSections);
+                  }}
+                  onUpdatePointMeta={(idx, patch) => {
+                    setPoints((prev) => updateRoutePointMeta(prev, idx, patch));
+                  }}
+                  onToggleManualSection={(fromIdx) => {
+                    haptic('tab');
+                    pushHistory();
+                    const nextSections = sections.slice();
+                    const existingIdx = nextSections.findIndex((s) => s.fromIndex === fromIdx);
+                    const isManual = existingIdx >= 0 && nextSections[existingIdx].mode === 'manual';
+                    if (isManual) {
+                      nextSections.splice(existingIdx, 1);
+                    } else {
+                      const manual = manualRouteSection(fromIdx, points[fromIdx], points[fromIdx + 1]);
+                      if (existingIdx >= 0) nextSections[existingIdx] = manual;
+                      else nextSections.push(manual);
+                    }
+                    setSections(nextSections);
+                    void computeRoute(points, sport, options, nextSections);
+                  }}
+                  onRecalculate={() => void computeRoute(points, sport, options, sections)}
+                  onClearAll={handleClear}
+                  onOpenLoopTab={() => {
+                    haptic('tab');
+                    setActiveTab('loop');
+                  }}
+                  lastEditorByPointId={lastEditorByPointId}
+                />
+              ) : null}
 
-              <button
-                type="button"
-                className="xp20-planner-chip xp20-tactile"
-                disabled={points.length < 2}
-                onClick={() => {
-                  haptic('tab');
-                  pushHistory();
-                  const rev = reverseRouteState(points, sections);
-                  setPoints(rev.points);
-                  setSections(rev.sections);
-                  void computeRoute(rev.points, sport, options, rev.sections);
-                }}
-              >
-                <ArrowLeftRight size={12} aria-hidden="true" />
-                <span>Inverser</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Search a place to add as waypoint + Nearby POIs */}
-          <div className="xp20-planner-section">
-            <span className="xp20-planner-eyebrow">Ajouter une étape</span>
-            <div className="xp20-planner-search-row">
-              <Search size={14} className="xp20-planner-search-ico" aria-hidden="true" />
-              <input
-                type="search"
-                value={placeQuery}
-                onChange={(e) => setPlaceQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    void handleSearchPlace();
-                  }
-                }}
-                placeholder="Col, village, gare, sommet…"
-                aria-label="Rechercher un lieu à ajouter à l’itinéraire"
-              />
-              <button
-                type="button"
-                className="xp20-planner-search-go xp20-tactile"
-                disabled={searchingPlace || placeQuery.trim().length < 2}
-                onClick={() => void handleSearchPlace()}
-              >
-                {searchingPlace ? '…' : 'Ajouter'}
-              </button>
-            </div>
-
-            {placeResults.length > 0 ? (
-              <div className="xp20-planner-results">
-                {placeResults.map((res, idx) => (
-                  <button
-                    key={`${res.lat}-${res.lon}-${idx}`}
-                    type="button"
-                    className="xp20-planner-result-item"
-                    onClick={() => {
-                      haptic('pin');
-                      addWaypoint(res.lat, res.lon, { name: res.label });
-                      onFocusCoords?.([res.lon, res.lat], 13);
-                      setPlaceResults([]);
-                      setPlaceQuery('');
-                    }}
-                  >
-                    <Plus size={13} aria-hidden="true" />
-                    <span>{res.label}</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-            {nearbyPois.length > 0 ? (
-              <div className="xp20-planner-scroll-row" aria-label="Repères proches à insérer">
-                {nearbyPois.slice(0, 6).map((poi) => (
-                  <button
-                    key={`planner-poi-${poi.id}`}
-                    type="button"
-                    className="xp20-planner-chip xp20-tactile"
-                    onClick={() => {
-                      haptic('pin');
-                      addWaypoint(poi.lat, poi.lon, {
-                        name: poi.name,
-                        semanticKind:
-                          poi.kind === 'water' ||
-                          poi.kind === 'refuge' ||
-                          poi.kind === 'bivouac' ||
-                          poi.kind === 'summit' ||
-                          poi.kind === 'viewpoint' ||
-                          poi.kind === 'access'
-                            ? poi.kind
-                            : 'waypoint',
-                        poiId: String(poi.id),
-                      });
-                    }}
-                  >
-                    <Plus size={11} aria-hidden="true" />
-                    <span>{poi.name}</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-
-          {/* Custom Loop Builder Card */}
-          <div className="xp20-planner-card">
-            <div className="xp20-planner-card-head">
-              <span className="xp20-planner-card-title">
-                <Sparkles size={13} aria-hidden="true" />
-                Générateur de boucle
-              </span>
-              <span className="xp20-planner-card-val">{loopKm} km</span>
-            </div>
-            <div className="xp20-planner-loop-controls">
-              <input
-                type="range"
-                min={2}
-                max={100}
-                step={1}
-                value={loopKm}
-                onChange={(e) => setLoopKm(Number(e.target.value))}
-                aria-label="Distance cible de la boucle en kilomètres"
-                className="xp20-planner-range"
-              />
-              <div className="xp20-planner-loop-row">
-                <div className="xp20-planner-bearing-pills" role="radiogroup" aria-label="Direction">
-                  {(
-                    [
-                      [0, 'N'],
-                      [90, 'E'],
-                      [180, 'S'],
-                      [270, 'O'],
-                    ] as const
-                  ).map(([deg, label]) => (
-                    <button
-                      key={deg}
-                      type="button"
-                      role="radio"
-                      aria-checked={loopBearing === deg}
-                      className={`xp20-planner-bearing-btn${loopBearing === deg ? ' is-active' : ''}`}
-                      onClick={() => setLoopBearing(deg)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="xp20-planner-loop-go xp20-tactile"
-                  disabled={loopBusy}
-                  onClick={() => void handleGenerateLoop()}
-                >
-                  <Compass size={13} aria-hidden="true" />
-                  <span>{loopBusy ? 'Calcul…' : 'Générer'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Routing Options & Pace Estimator */}
-          <div className="xp20-planner-card">
-            <div className="xp20-planner-card-head">
-              <span className="xp20-planner-card-title">Revêtement &amp; allure</span>
-              <span className="xp20-planner-card-val">{speedKmH.toFixed(1)} km/h</span>
-            </div>
-            <div className="xp20-planner-scroll-row">
-              {SURFACE_PREFERENCES.map((pref) => (
-                <button
-                  key={pref}
-                  type="button"
-                  className={`xp20-planner-chip${(options.surfacePref ?? 'balanced') === pref ? ' is-active' : ''}`}
-                  onClick={() => {
+              {activeTab === 'loop' ? (
+                <PlannerLoopTab
+                  subLens={activeSubIndex === 1 ? 'options' : 'compass'}
+                  sport={sport}
+                  loopKm={loopKm}
+                  onLoopKmChange={setLoopKm}
+                  loopBearing={loopBearing}
+                  onLoopBearingChange={setLoopBearing}
+                  loopBusy={loopBusy}
+                  estimatedDurationLabel={formatDuration(loopEstimatedMin)}
+                  anchorMode={loopAnchor}
+                  onAnchorModeChange={setLoopAnchor}
+                  hasUserCoords={Boolean(userCoords)}
+                  hasStartPoint={points.length > 0}
+                  options={options}
+                  onSurfaceChange={(pref: SurfacePreference) => {
                     pushHistory();
                     const nextOpts = { ...options, surfacePref: pref };
                     setOptions(nextOpts);
                     if (points.length >= 2) void computeRoute(points, sport, nextOpts, sections);
                   }}
-                >
-                  {SURFACE_LABELS[pref]}
-                </button>
-              ))}
-            </div>
-            <div className="xp20-planner-toggles">
-              <label className="xp20-planner-toggle">
-                <input
-                  type="checkbox"
-                  checked={Boolean(options.avoidSteps)}
-                  onChange={(e) => {
-                    pushHistory();
-                    const nextOpts = { ...options, avoidSteps: e.target.checked };
-                    setOptions(nextOpts);
-                    if (points.length >= 2) void computeRoute(points, sport, nextOpts, sections);
-                  }}
+                  onToggleEbike={handleToggleEbike}
+                  onGenerateLoop={() => void handleGenerateLoop()}
                 />
-                <span>Éviter escaliers</span>
-              </label>
-              <label className="xp20-planner-toggle">
-                <input
-                  type="checkbox"
-                  checked={Boolean(options.avoidFerries)}
-                  onChange={(e) => {
-                    pushHistory();
-                    const nextOpts = { ...options, avoidFerries: e.target.checked };
-                    setOptions(nextOpts);
-                    if (points.length >= 2) void computeRoute(points, sport, nextOpts, sections);
-                  }}
-                />
-                <span>Éviter ferries</span>
-              </label>
-              <button
-                type="button"
-                className="xp20-planner-chip"
-                onClick={() =>
-                  setInsertMode((m) => (m === 'append' ? 'optimal' : 'append'))
-                }
-              >
-                {insertMode === 'append' ? 'Insertion : fin' : 'Insertion : auto'}
-              </button>
-            </div>
-            <input
-              type="range"
-              min={2}
-              max={35}
-              step={0.5}
-              value={speedKmH}
-              onChange={(e) => setSpeedKmH(Number(e.target.value))}
-              aria-label="Ajuster la vitesse estimée"
-              className="xp20-planner-range"
-            />
-          </div>
+              ) : null}
 
-          {/* Waypoints List */}
-          <div className="xp20-planner-section">
-            <div className="xp20-planner-card-head">
-              <span className="xp20-planner-eyebrow">Étapes ({points.length}/12)</span>
-              {points.length >= 2 ? (
-                <button
-                  type="button"
-                  className="xp20-planner-mini-link"
-                  onClick={() => void computeRoute(points, sport, options, sections)}
-                >
-                  <RefreshCw size={11} aria-hidden="true" />
-                  Recalculer
-                </button>
+              {activeTab === 'profile' ? (
+                <PlannerProfileTab
+                  subLens={
+                    activeSubIndex === 1 ? 'metrics' : activeSubIndex === 2 ? 'routing' : 'relief'
+                  }
+                  sport={sport}
+                  hasRoute={points.length >= 2}
+                  elevationStats={elevationStats}
+                  physioMetrics={physioMetrics}
+                  packWeightKg={packWeightKg}
+                  elevationLoading={elevationLoading}
+                  poisAlongRoute={poisAlongRoute}
+                  onInsertRoutePoi={(poi) => {
+                    haptic('pin');
+                    addWaypoint(poi.lat, poi.lon, { name: poi.name, poiId: poi.id });
+                    onFocusCoords?.([poi.lon, poi.lat], 13.5);
+                  }}
+                  onFocusCoords={onFocusCoords}
+                  options={options}
+                  onSurfaceChange={(pref) => {
+                    pushHistory();
+                    const nextOpts = { ...options, surfacePref: pref };
+                    setOptions(nextOpts);
+                    if (points.length >= 2) void computeRoute(points, sport, nextOpts, sections);
+                  }}
+                  onToggleAvoidSteps={() => {
+                    haptic('tab');
+                    pushHistory();
+                    const nextOpts = { ...options, avoidSteps: !options.avoidSteps };
+                    setOptions(nextOpts);
+                    if (points.length >= 2) void computeRoute(points, sport, nextOpts, sections);
+                  }}
+                  onToggleAvoidFerries={() => {
+                    haptic('tab');
+                    pushHistory();
+                    const nextOpts = { ...options, avoidFerries: !options.avoidFerries };
+                    setOptions(nextOpts);
+                    if (points.length >= 2) void computeRoute(points, sport, nextOpts, sections);
+                  }}
+                  onToggleEbike={handleToggleEbike}
+                  speedKmH={speedKmH}
+                  onSpeedChange={setSpeedKmH}
+                  provider={provider}
+                />
+              ) : null}
+
+              {activeTab === 'gear' ? (
+                <PlannerGearTab
+                  subLens={activeSubIndex === 1 ? 'inventory' : 'kit'}
+                  activeKitId={activeKitId}
+                  packWeightKg={packWeightKg}
+                  physioMetrics={physioMetrics}
+                  onSelectKit={(kitId, weightKg) => {
+                    setActiveKitId(kitId);
+                    setPackWeightKg(weightKg);
+                  }}
+                  onPackWeightChange={setPackWeightKg}
+                />
+              ) : null}
+
+              {activeTab === 'group' ? (
+                <PlannerGroupTab
+                  subLens={activeSubIndex === 1 ? 'club' : 'members'}
+                  members={groupMembers}
+                  onInviteMember={(candidate: PlannerFollowerCandidate) => {
+                    setGroupMembers((prev) => {
+                      if (prev.some((m) => m.id === candidate.id)) return prev;
+                      const color = MEMBER_COLORS[prev.length % MEMBER_COLORS.length];
+                      return [
+                        ...prev,
+                        {
+                          ...candidate,
+                          color,
+                          online: false,
+                          canEdit: clubPermissions.allowRealtimeEdit,
+                        },
+                      ];
+                    });
+                    useExplorerStore.getState().showToast({
+                      title: `${candidate.name} ajouté au groupe`,
+                      sub: 'Édition temps réel distincte activée.',
+                      tone: 'good',
+                    });
+                  }}
+                  onRemoveMember={(id) => {
+                    haptic('tab');
+                    setGroupMembers((prev) => prev.filter((m) => m.id !== id));
+                  }}
+                  onToggleMemberEdit={(id) => {
+                    haptic('tab');
+                    setGroupMembers((prev) =>
+                      prev.map((m) => (m.id === id ? { ...m, canEdit: !m.canEdit } : m)),
+                    );
+                  }}
+                  realtimeConnected={realtimeConnected}
+                  recentEdits={recentEdits}
+                  selectedClub={selectedClub}
+                  onSelectClub={(club) => {
+                    setSelectedClub(club);
+                    setClubPermissions(defaultPermissionsForRole(club?.role ?? null));
+                  }}
+                  clubPermissions={clubPermissions}
+                  onChangeClubPermissions={setClubPermissions}
+                />
+              ) : null}
+
+              {activeTab === 'library' ? (
+                <PlannerLibraryTab
+                  subLens={activeSubIndex === 1 ? 'share' : 'saved'}
+                  libraryItems={libraryItems}
+                  activeLibraryId={libraryId}
+                  hasValidRoute={points.length >= 2}
+                  lineHidden={storeLineHidden}
+                  onLoadItem={handleLoadLibraryItem}
+                  onDeleteItem={(id) => {
+                    haptic('tab');
+                    setLibraryItems(deleteSavedRoute(id));
+                    if (libraryId === id) setLibraryId(null);
+                  }}
+                  onSaveCurrent={handleSaveCurrent}
+                  onExportGpx={handleExportGpx}
+                  onImportGpxFile={(file) => void handleImportGpxFile(file)}
+                  onToggleLineHidden={() => {
+                    haptic('tab');
+                    useExplorerStore.getState().patch({ plannerLineHidden: !storeLineHidden });
+                  }}
+                  onOpenPublishPost={() => openSocialBridge('post')}
+                  onOpenPlanSortie={() => openSocialBridge('sortie')}
+                  onOpenShareDiscussion={() => openSocialBridge('share')}
+                />
               ) : null}
             </div>
 
-            {points.length === 0 ? (
-              <p className="xp20-planner-empty">
-                Touchez directement la carte 3D ci-dessus pour poser votre départ, ou lancez une boucle automatique.
-              </p>
-            ) : (
-              <div className="xp20-planner-pts">
-                {points.map((pt, idx) => {
-                  const isFirst = idx === 0;
-                  const isLast = idx === points.length - 1 && points.length > 1;
-                  const isManualNext = sections.some(
-                    (s) => s.fromIndex === idx && s.mode === 'manual',
-                  );
-                  return (
-                    <div key={pt.id} className="xp20-planner-pt">
-                      <div className="xp20-planner-pt-row">
-                        <span
-                          className={`xp20-planner-pt-badge${isFirst ? ' is-start' : isLast ? ' is-end' : ''}`}
-                        >
-                          {idx + 1}
-                        </span>
-                        <button
-                          type="button"
-                          className="xp20-planner-pt-label"
-                          onClick={() =>
-                            setEditingMetaIndex(editingMetaIndex === idx ? null : idx)
-                          }
-                        >
-                          <strong>
-                            {pt.name ||
-                              (isFirst ? 'Départ' : isLast ? 'Arrivée' : `Étape ${idx + 1}`)}
-                          </strong>
-                          <span>
-                            {pt.lat.toFixed(4)}, {pt.lon.toFixed(4)}
-                          </span>
-                        </button>
-                        <div className="xp20-planner-pt-actions">
-                          <button
-                            type="button"
-                            className="xp20-planner-mini-btn"
-                            disabled={idx === 0}
-                            aria-label={`Monter l’étape ${idx + 1}`}
-                            onClick={() => {
-                              pushHistory();
-                              const next = reorderRoutePoint(points, idx, idx - 1);
-                              setPoints(next);
-                              void computeRoute(next, sport, options, []);
-                            }}
-                          >
-                            <ArrowUp size={12} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className="xp20-planner-mini-btn"
-                            disabled={idx === points.length - 1}
-                            aria-label={`Descendre l’étape ${idx + 1}`}
-                            onClick={() => {
-                              pushHistory();
-                              const next = reorderRoutePoint(points, idx, idx + 1);
-                              setPoints(next);
-                              void computeRoute(next, sport, options, []);
-                            }}
-                          >
-                            <ArrowDown size={12} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className="xp20-planner-mini-btn"
-                            aria-label={`Supprimer l’étape ${idx + 1}`}
-                            onClick={() => {
-                              pushHistory();
-                              const nextPoints = removeRoutePoint(points, idx);
-                              const nextSections = removePointFromSections(sections, idx);
-                              setPoints(nextPoints);
-                              setSections(nextSections);
-                              void computeRoute(nextPoints, sport, options, nextSections);
-                            }}
-                          >
-                            <X size={12} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
+            {/* Popover Filtres (Activité de routage + Repères proches) ancré au-dessus du bas-droite */}
+            {filterOpen ? (
+              <div
+                className="xp20-rp-filter-popover"
+                role="dialog"
+                aria-label="Filtres activité et repères proches"
+              >
+                <div className="xp20-rp-card-head">
+                  <span className="xp20-rp-eyebrow">Activité de routage</span>
+                  <button
+                    type="button"
+                    className="xp20-rp-mini-ico"
+                    onClick={() => setFilterOpen(false)}
+                    aria-label="Fermer les filtres"
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="xp20-rp-chip-row" role="radiogroup" aria-label="Activité de routage">
+                  {ROUTE_SPORTS.map((s) => {
+                    const active = sport === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className={`xp20-rp-pill is-sm${active ? ' is-active' : ''}`}
+                        onClick={() => handleSelectSport(s)}
+                      >
+                        {s === 'marche' ? (
+                          <Footprints size={13} aria-hidden="true" />
+                        ) : s === 'enduro' ? (
+                          <Mountain size={13} aria-hidden="true" />
+                        ) : (
+                          <Bike size={13} aria-hidden="true" />
+                        )}
+                        <span>{SPORT_META[s].short}</span>
+                      </button>
+                    );
+                  })}
+                  {ebikeSupportedForSport(sport) ? (
+                    <button
+                      type="button"
+                      className={`xp20-rp-pill is-sm${options.ebike ? ' is-active' : ''}`}
+                      aria-pressed={Boolean(options.ebike)}
+                      onClick={handleToggleEbike}
+                    >
+                      <Zap size={13} aria-hidden="true" />
+                      <span>VAE</span>
+                    </button>
+                  ) : null}
+                </div>
 
-                      {editingMetaIndex === idx ? (
-                        <div className="xp20-planner-pt-edit">
-                          <input
-                            type="text"
-                            value={pt.name ?? ''}
-                            onChange={(e) =>
-                              setPoints((prev) =>
-                                updateRoutePointMeta(prev, idx, { name: e.target.value }),
-                              )
-                            }
-                            placeholder="Nom de l’étape"
-                          />
-                          <select
-                            value={pt.semanticKind ?? 'waypoint'}
-                            onChange={(e) =>
-                              setPoints((prev) =>
-                                updateRoutePointMeta(prev, idx, {
-                                  semanticKind: e.target.value as WaypointSemanticKind,
-                                }),
-                              )
-                            }
-                          >
-                            {WAYPOINT_TYPES.map((t) => (
-                              <option key={t.id} value={t.id}>
-                                {t.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      ) : null}
-
-                      {idx < points.length - 1 ? (
+                {nearbyPois.length > 0 ? (
+                  <>
+                    <span className="xp20-rp-eyebrow">Repères proches à insérer</span>
+                    <div className="xp20-rp-chip-row" aria-label="Repères proches à insérer">
+                      {nearbyPois.slice(0, 8).map((poi) => (
                         <button
+                          key={`rp-flt-poi-${poi.id}`}
                           type="button"
-                          className={`xp20-planner-manual-btn${isManualNext ? ' is-manual' : ''}`}
-                          aria-pressed={isManualNext}
+                          className="xp20-rp-pill is-sm is-soft"
                           onClick={() => {
-                            pushHistory();
-                            const nextSections = sections.slice();
-                            const existingIdx = nextSections.findIndex((s) => s.fromIndex === idx);
-                            if (isManualNext) {
-                              if (existingIdx >= 0) nextSections.splice(existingIdx, 1);
-                            } else {
-                              const manual = manualRouteSection(idx, points[idx], points[idx + 1]);
-                              if (existingIdx >= 0) nextSections[existingIdx] = manual;
-                              else nextSections.push(manual);
-                            }
-                            setSections(nextSections);
-                            void computeRoute(points, sport, options, nextSections);
+                            haptic('pin');
+                            addWaypoint(poi.lat, poi.lon, {
+                              name: poi.name,
+                              semanticKind:
+                                poi.kind === 'water' ||
+                                poi.kind === 'refuge' ||
+                                poi.kind === 'bivouac' ||
+                                poi.kind === 'summit' ||
+                                poi.kind === 'viewpoint' ||
+                                poi.kind === 'access'
+                                  ? poi.kind
+                                  : 'waypoint',
+                              poiId: String(poi.id),
+                            });
+                            setFilterOpen(false);
                           }}
                         >
-                          {isManualNext ? 'Tronçon manuel (ligne directe)' : 'Passer ce tronçon en manuel'}
+                          <Plus size={11} aria-hidden="true" />
+                          <span>{poi.name}</span>
                         </button>
-                      ) : null}
+                      ))}
                     </div>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* Sous-volets icônes pures + Bouton Filtre ancrés en BAS À DROITE (SlotShell grammar) */}
+            <div className="xp20-rp-sublenses-wrap">
+              <div
+                className="xp20-rp-sublenses"
+                role="tablist"
+                aria-label="Sous-volets du Studio"
+              >
+                {currentSubLenses.map((lens, idx) => {
+                  const selected = activeSubIndex === idx;
+                  return (
+                    <button
+                      key={lens.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-label={lens.label}
+                      title={lens.label}
+                      className={`xp20-rp-sublens-btn${selected ? ' is-active' : ''}`}
+                      onClick={() => {
+                        haptic('tab');
+                        setSubLensByTab((prev) => ({ ...prev, [activeTab]: idx }));
+                      }}
+                    >
+                      {lens.icon}
+                    </button>
                   );
                 })}
               </div>
-            )}
-          </div>
 
-          {/* Bottom Quit Row inside Full/Mid */}
-          <div className="xp20-planner-foot">
-            <button
-              type="button"
-              className="xp20-planner-quit-btn xp20-tactile"
-              onClick={onClose}
-            >
-              <X size={14} aria-hidden="true" />
-              <span>Quitter l’éditeur</span>
-            </button>
-          </div>
-        </div>
+              <button
+                type="button"
+                className={`xp20-rp-filter-btn${filterOpen ? ' is-active' : ''}`}
+                aria-expanded={filterOpen}
+                aria-label="Filtres activité et repères proches"
+                title="Activité & repères proches"
+                onClick={() => {
+                  haptic('tab');
+                  setFilterOpen((v) => !v);
+                }}
+              >
+                <Filter size={17} aria-hidden="true" />
+              </button>
+            </div>
+          </>
+        )}
+      </motion.section>
+
+      {socialAction ? (
+        <PlannerSocialBridge action={socialAction} onClose={() => setSocialAction(null)} />
       ) : null}
-    </motion.section>
+    </>
   );
 }
 
