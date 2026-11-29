@@ -1339,107 +1339,184 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 2 : JOURS (CARTES ÉTAPES VISUELLES + MINI SVG RELIEF + BADGE MÉTÉO) */}
+        {/* VOLET 2 : JOURS (TIMELINE CANONIQUE CARNETS/CLUBS : FRISE HORIZONTALE + RAIL VERTICAL RICHE & INTERCONNECTÉ) */}
         {tab === 'jours' && (
           <div className="cp6-list cp6-animate-in">
-            <div className="cp6-timeline">
+            {/* 1. Frise chronologique horizontale rapide (identique Carnets / Clubs) */}
+            <div className="lkdv-carnet-htimeline" role="tablist" aria-label="Frise des étapes du voyage">
+              <div className="lkdv-carnet-htimeline-track">
+                {plan.days.map((d) => {
+                  const isActive = expandedDay === d.day;
+                  const dayDecisionsCount = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day).length;
+                  return (
+                    <button
+                      key={`hday-${d.day}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className="lkdv-carnet-hday-sep"
+                      style={{ background: 'none', border: 0, cursor: 'pointer', minWidth: 68 }}
+                      onClick={() => {
+                        setExpandedDay(isActive ? null : d.day);
+                        const el = document.getElementById(`cp6-timeline-day-${d.day}`);
+                        el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                      }}
+                    >
+                      <span
+                        className="lkdv-carnet-hday-pill"
+                        style={
+                          isActive
+                            ? { background: '#226148', boxShadow: '0 0 0 3px rgba(34, 97, 72, 0.25)' }
+                            : { background: 'rgba(27, 67, 50, 0.78)' }
+                        }
+                      >
+                        J{d.day}
+                      </span>
+                      <span className="lkdv-carnet-hday-meta" style={{ maxWidth: 82, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {d.title.split('—')[0].trim().slice(0, 12)}
+                        {dayDecisionsCount > 0 ? ` · ${dayDecisionsCount}` : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Timeline verticale canonique Carnets / Clubs avec rail continu & interconnexions LKDV */}
+            <div className="lkdv-carnet-timeline">
               {plan.days.map((d) => {
                 const isOpen = expandedDay === d.day;
                 const dayWeather = weatherByDay.get(d.day);
                 const StayIcon =
                   d.stayKind === 'bivouac' ? Tent : d.stayKind === 'refuge' ? Home : BedDouble;
                 const profilePath = buildMiniElevationPath(d.distanceKm, d.elevationGainM, d.day);
+                const dayState = plan.brain?.dayStates?.find((s) => s.dayIndex === d.day) ?? null;
+                const dayDecisions = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day);
+                const dayPois = (plan.mapPois ?? []).filter((p) => p.day === d.day).slice(0, 5);
+                const fmtMin = (m: number) => {
+                  const h = Math.floor(m / 60) % 24;
+                  const mm = Math.round(m % 60);
+                  return `${String(h).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
+                };
 
                 return (
-                  <article key={d.day} className="cp6-tl-item">
-                    <span className="cp6-tl-dot" aria-hidden="true" />
-                    <button
-                      type="button"
-                      className="cp6-tl-head cp6-stage-head"
-                      aria-expanded={isOpen}
-                      onClick={() => setExpandedDay(isOpen ? null : d.day)}
+                  <article
+                    key={d.day}
+                    id={`cp6-timeline-day-${d.day}`}
+                    className="lkdv-carnet-timeline-row"
+                    style={{ cursor: 'default' }}
+                  >
+                    <div className="lkdv-carnet-timeline-rail" aria-hidden="true">
+                      <span
+                        className="lkdv-carnet-timeline-dot"
+                        style={
+                          isOpen
+                            ? { background: '#226148', transform: 'scale(1.25)', boxShadow: '0 0 0 4px rgba(34, 97, 72, 0.24)' }
+                            : undefined
+                        }
+                      />
+                    </div>
+
+                    <div
+                      className="lkdv-carnet-timeline-card"
+                      style={
+                        isOpen
+                          ? { boxShadow: 'inset 0 0 0 1.5px rgba(34, 97, 72, 0.34), 0 8px 22px rgba(23, 64, 44, 0.08)' }
+                          : undefined
+                      }
                     >
-                      <div className="cp6-stage-left">
-                        <div className="cp6-stage-badges">
-                          <span className="cp6-day-pill">J{d.day}</span>
-                          <span className="cp6-stage-ico" title={d.stayKind}>
-                            <StayIcon size={13} aria-hidden="true" />
+                      <button
+                        type="button"
+                        className="cp6-tl-head cp6-stage-head"
+                        style={{ padding: 0, background: 'none', border: 0, width: '100%' }}
+                        aria-expanded={isOpen}
+                        onClick={() => setExpandedDay(isOpen ? null : d.day)}
+                      >
+                        <div className="cp6-stage-left">
+                          <div className="lkdv-carnet-timeline-meta">
+                            <span className="cp6-day-pill">J{d.day}</span>
+                            {d.date && (
+                              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--cp6-ink2)' }}>
+                                {d.date}
+                              </span>
+                            )}
+                            <span className="cp6-stage-ico" title={d.stayKind}>
+                              <StayIcon size={13} aria-hidden="true" />
+                            </span>
+                            {dayWeather && (
+                              <span className="cp6-stage-weather">
+                                <WeatherCodeIcon code={dayWeather.code} size={12} />
+                                {Math.round(dayWeather.minC)}°/{Math.round(dayWeather.maxC)}°
+                              </span>
+                            )}
+                          </div>
+                          <strong className="lkdv-carnet-timeline-quote" style={{ fontSize: 14, textAlign: 'left' }}>
+                            {d.title}
+                          </strong>
+                          <span className="cp6-stage-metrics">
+                            {[
+                              d.distanceKm != null ? `${d.distanceKm} km` : null,
+                              d.elevationGainM != null ? `D+ ${d.elevationGainM} m` : null,
+                              d.stayPriceEur ? `~${d.stayPriceEur} €` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
                           </span>
-                          {dayWeather && (
-                            <span className="cp6-stage-weather">
-                              <WeatherCodeIcon code={dayWeather.code} size={12} />
-                              {Math.round(dayWeather.minC)}°/{Math.round(dayWeather.maxC)}°
+                          {d.notes && !isOpen && (
+                            <span className="lkdv-carnet-timeline-author" style={{ textAlign: 'left' }}>
+                              {d.notes}
                             </span>
                           )}
                         </div>
-                        <strong className="cp6-stage-title">{d.title}</strong>
-                        <span className="cp6-stage-metrics">
-                          {[
-                            d.distanceKm != null ? `${d.distanceKm} km` : null,
-                            d.elevationGainM != null ? `D+ ${d.elevationGainM} m` : null,
-                            d.stayPriceEur ? `~${d.stayPriceEur} €` : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                        {d.notes && (
-                          <span
-                            style={{
-                              fontSize: 11.5,
-                              color: 'var(--cp6-ink2)',
-                              display: '-webkit-box',
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: 'vertical',
-                              overflow: 'hidden',
-                              textAlign: 'left',
-                            }}
+
+                        <div className="cp6-stage-right">
+                          <svg
+                            className="cp6-stage-elev"
+                            width="56"
+                            height="26"
+                            viewBox="0 0 56 26"
+                            aria-hidden="true"
                           >
-                            {d.notes}
-                          </span>
-                        )}
-                      </div>
+                            <path
+                              d={`${profilePath} L 54 25 L 2 25 Z`}
+                              fill="var(--cp6-subtle)"
+                              fillOpacity="0.65"
+                            />
+                            <path
+                              d={profilePath}
+                              fill="none"
+                              stroke="var(--cp6-action)"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                          {isOpen ? (
+                            <ChevronDown size={15} color="var(--cp6-ink2)" />
+                          ) : (
+                            <ChevronRight size={15} color="var(--cp6-ink2)" />
+                          )}
+                        </div>
+                      </button>
 
-                      <div className="cp6-stage-right">
-                        <svg
-                          className="cp6-stage-elev"
-                          width="56"
-                          height="26"
-                          viewBox="0 0 56 26"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d={`${profilePath} L 54 25 L 2 25 Z`}
-                            fill="var(--cp6-subtle)"
-                            fillOpacity="0.65"
-                          />
-                          <path
-                            d={profilePath}
-                            fill="none"
-                            stroke="var(--cp6-action)"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        {isOpen ? (
-                          <ChevronDown size={15} color="var(--cp6-ink2)" />
-                        ) : (
-                          <ChevronRight size={15} color="var(--cp6-ink2)" />
-                        )}
-                      </div>
-                    </button>
+                      {/* Pépites & décisions du tracé sur cette journée (toujours visibles) */}
+                      {dayDecisions.length > 0 && (
+                        <div className="cp6-highlight-pills" style={{ marginTop: 2 }}>
+                          {dayDecisions.map((dn) => (
+                            <span
+                              key={dn.id}
+                              className="cp6-chip"
+                              data-tone={dn.kind === 'plan_b' ? 'warn' : 'good'}
+                              title={dn.whyChosen}
+                            >
+                              {dn.badge} · {dn.impactLabel}
+                            </span>
+                          ))}
+                        </div>
+                      )}
 
-                    {isOpen && (() => {
-                      const dayState = plan.brain?.dayStates?.find((s) => s.dayIndex === d.day) ?? null;
-                      const dayPois = (plan.mapPois ?? []).filter((p) => p.day === d.day).slice(0, 5);
-                      const fmtMin = (m: number) => {
-                        const h = Math.floor(m / 60) % 24;
-                        const mm = Math.round(m % 60);
-                        return `${String(h).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
-                      };
-                      return (
-                      <div className="cp6-tl-body" style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 8 }}>
-                        {/* Programme & description concrète de la journée */}
-                        <div className="cp6-card" style={{ padding: 10, gap: 6 }}>
+                      {isOpen && (
+                        <div className="cp6-tl-body" style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 6 }}>
+                          {/* Programme & métriques couplées de la journée */}
                           <div style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--cp6-ink)' }}>
                             {d.notes || `Découverte et traversée vers ${d.title}.`}
                           </div>
@@ -1447,7 +1524,7 @@ export function CompasLivingWorkspace({
                             <div className="cp6-highlight-pills">
                               <span className="cp6-chip" data-tone="neutral">
                                 <Clock size={11} aria-hidden="true" />
-                                {fmtMin(dayState.startTimeMin)} → {fmtMin(dayState.arrivalTimeMin)} (~{Math.round(dayState.estimatedDurationMin / 60 * 10) / 10}h)
+                                {fmtMin(dayState.startTimeMin)} → {fmtMin(dayState.arrivalTimeMin)} (~{Math.round((dayState.estimatedDurationMin / 60) * 10) / 10}h)
                               </span>
                               <span className="cp6-chip" data-tone="neutral">
                                 <Backpack size={11} aria-hidden="true" />
@@ -1470,79 +1547,112 @@ export function CompasLivingWorkspace({
                               <strong>Plan B :</strong> {dayState.planB.label} ({dayState.planB.distanceKm} km · ~{dayState.planB.durationMin} min)
                             </div>
                           )}
-                        </div>
 
-                        {/* Lieux & POIs réels géolocalisés sur cette étape */}
-                        {dayPois.length > 0 && (
-                          <div className="cp6-highlight-pills">
-                            {dayPois.map((poi) => (
-                              <span key={poi.id} className="cp6-chip" data-tone="good">
-                                <Compass size={11} aria-hidden="true" />
-                                {poi.name}
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                          {/* Lieux & POIs réels géolocalisés sur cette étape */}
+                          {dayPois.length > 0 && (
+                            <div className="cp6-highlight-pills">
+                              {dayPois.map((poi) => (
+                                <span key={poi.id} className="cp6-chip" data-tone="good">
+                                  <Compass size={11} aria-hidden="true" />
+                                  {poi.name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
 
-                        {/* Édition fine repliable */}
-                        <details>
-                          <summary style={{ fontSize: 12, fontWeight: 600, color: 'var(--cp6-brand)', cursor: 'pointer' }}>
-                            Modifier cette étape
-                          </summary>
-                          <div className="cp6-field-grid" style={{ paddingTop: 8 }}>
-                            <div className="cp6-field">
-                              <label>Titre étape</label>
-                              <input
-                                className="cp6-inline-input"
-                                value={d.title}
-                                onChange={(e) => updateDay(d.day, { title: e.target.value, to: e.target.value })}
-                              />
-                            </div>
-                            <div className="cp6-field">
-                              <label>Distance (km)</label>
-                              <input
-                                type="number"
-                                min={0}
-                                className="cp6-inline-input"
-                                value={d.distanceKm ?? 0}
-                                onChange={(e) => updateDay(d.day, { distanceKm: Number(e.target.value) || 0 })}
-                              />
-                            </div>
-                            <div className="cp6-field">
-                              <label>Hébergement</label>
-                              <input
-                                className="cp6-inline-input"
-                                placeholder="Aucun (dernier jour)"
-                                value={d.stayName ?? ''}
-                                onChange={(e) => updateDay(d.day, { stayName: e.target.value || null })}
-                              />
-                            </div>
-                            <div className="cp6-field">
-                              <label>Prix nuit (€ / pers)</label>
-                              <input
-                                type="number"
-                                min={0}
-                                className="cp6-inline-input"
-                                value={d.stayPriceEur ?? 0}
-                                onChange={(e) => updateDay(d.day, { stayPriceEur: Number(e.target.value) || 0 })}
-                              />
-                            </div>
-                          </div>
-                          {plan.days.length > 1 && (
+                          {/* Barre d'interconnexion directe LKDV (Carte 3D · Réservations · Sac) */}
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 2 }}>
                             <button
                               type="button"
                               className="cp6-btn-ghost"
-                              style={{ marginTop: 8, minHeight: 34, fontSize: 12, color: 'var(--cp6-bad)' }}
-                              onClick={() => removeDay(d.day)}
+                              style={{ minHeight: 32, padding: '0 10px', fontSize: 11.5 }}
+                              onClick={() => stepDetent('peek')}
                             >
-                              <Trash2 size={13} />
-                              Supprimer ce jour
+                              <Compass size={12} aria-hidden="true" />
+                              Centrer carte 3D
                             </button>
-                          )}
-                        </details>
-                      </div>
-                      );
-                    })()}
+                            <button
+                              type="button"
+                              className="cp6-btn-ghost"
+                              style={{ minHeight: 32, padding: '0 10px', fontSize: 11.5 }}
+                              onClick={() => {
+                                setResaLens('all');
+                                setTab('logistique');
+                              }}
+                            >
+                              <Ticket size={12} aria-hidden="true" />
+                              Réserver cette étape
+                            </button>
+                            <button
+                              type="button"
+                              className="cp6-btn-ghost"
+                              style={{ minHeight: 32, padding: '0 10px', fontSize: 11.5 }}
+                              onClick={() => setTab('sac')}
+                            >
+                              <Backpack size={12} aria-hidden="true" />
+                              Sac du jour
+                            </button>
+                          </div>
+
+                          {/* Édition fine repliable */}
+                          <details>
+                            <summary style={{ fontSize: 12, fontWeight: 600, color: 'var(--cp6-brand)', cursor: 'pointer' }}>
+                              Modifier cette étape
+                            </summary>
+                            <div className="cp6-field-grid" style={{ paddingTop: 8 }}>
+                              <div className="cp6-field">
+                                <label>Titre étape</label>
+                                <input
+                                  className="cp6-inline-input"
+                                  value={d.title}
+                                  onChange={(e) => updateDay(d.day, { title: e.target.value, to: e.target.value })}
+                                />
+                              </div>
+                              <div className="cp6-field">
+                                <label>Distance (km)</label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  className="cp6-inline-input"
+                                  value={d.distanceKm ?? 0}
+                                  onChange={(e) => updateDay(d.day, { distanceKm: Number(e.target.value) || 0 })}
+                                />
+                              </div>
+                              <div className="cp6-field">
+                                <label>Hébergement</label>
+                                <input
+                                  className="cp6-inline-input"
+                                  placeholder="Aucun (dernier jour)"
+                                  value={d.stayName ?? ''}
+                                  onChange={(e) => updateDay(d.day, { stayName: e.target.value || null })}
+                                />
+                              </div>
+                              <div className="cp6-field">
+                                <label>Prix nuit (€ / pers)</label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  className="cp6-inline-input"
+                                  value={d.stayPriceEur ?? 0}
+                                  onChange={(e) => updateDay(d.day, { stayPriceEur: Number(e.target.value) || 0 })}
+                                />
+                              </div>
+                            </div>
+                            {plan.days.length > 1 && (
+                              <button
+                                type="button"
+                                className="cp6-btn-ghost"
+                                style={{ marginTop: 8, minHeight: 34, fontSize: 12, color: 'var(--cp6-bad)' }}
+                                onClick={() => removeDay(d.day)}
+                              >
+                                <Trash2 size={13} />
+                                Supprimer ce jour
+                              </button>
+                            )}
+                          </details>
+                        </div>
+                      )}
+                    </div>
                   </article>
                 );
               })}
