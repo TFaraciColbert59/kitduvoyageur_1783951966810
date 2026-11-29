@@ -490,27 +490,30 @@ export async function POST(req: NextRequest) {
 
         // En parallèle : altitude réelle DEM, taux FX live, alertes officielles, vrai routage géométrique (si étapes terrestres) & vrais POIs/hébergements OSM
         const localCur = currencyOfCountry(countryCode);
-        const routeMode =
-          intent.activity === 'cycling'
-            ? 'bike'
-            : ['roadtrip', 'vanlife'].includes(intent.activity)
-              ? 'car'
-              : 'foot';
         const stagePoints = days
           .filter((d) => d.lat != null && d.lon != null)
           .map((d) => ({ lat: d.lat as number, lon: d.lon as number }));
 
-        // Ne lancer le routage sol (OSRM/BRouter) que si le circuit est réalistement routable au sol
+        // Calcul de la plus longue étape entre 2 points pour choisir le vrai profil réseau (pieton / velo / voiture)
         const maxLegKm = stagePoints.reduce((max, pt, i) => {
           if (i === 0) return max;
           const prev = stagePoints[i - 1];
           return Math.max(max, straightLineKm(prev.lat, prev.lon, pt.lat, pt.lon));
         }, 0);
+
+        const routeMode: 'pieton' | 'velo' | 'voiture' =
+          intent.activity === 'cycling'
+            ? 'velo'
+            : ['roadtrip', 'vanlife', 'citytrip', 'cultural', 'beach', 'mixed'].includes(intent.activity) ||
+                maxLegKm > 35
+              ? 'voiture'
+              : 'pieton';
+
         const groundRoutable =
           stagePoints.length >= 2 &&
-          ((routeMode === 'foot' && maxLegKm <= 95) ||
-            (routeMode === 'bike' && maxLegKm <= 220) ||
-            (routeMode === 'car' && maxLegKm <= 650));
+          ((routeMode === 'pieton' && maxLegKm <= 95) ||
+            (routeMode === 'velo' && maxLegKm <= 250) ||
+            (routeMode === 'voiture' && maxLegKm <= 950));
 
         const [demMaxAlt, fxRes, alertsRes, routedRes, poisPerDay] = await Promise.all([
           pointsMaxAltitudeM(stagePoints).catch(() => null),
@@ -523,9 +526,12 @@ export async function POST(req: NextRequest) {
           }).catch(() => null),
           groundRoutable
             ? routeAttempt(
-                stagePoints.map((p) => ({ lat: p.lat, lng: p.lon })),
+                stagePoints,
                 routeMode,
-                AbortSignal.timeout(6_000)
+                AbortSignal.timeout(10_000),
+                undefined,
+                undefined,
+                { snap: true }
               ).catch(() => null)
             : Promise.resolve(null),
           Promise.all(
