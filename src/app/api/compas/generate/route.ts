@@ -543,7 +543,7 @@ export async function POST(req: NextRequest) {
           ),
         ]);
 
-        // Construire la vraie géométrie routée si disponible, sinon courbe géodésique lissée (circuits multi-régions / vols internes)
+        // Construire la vraie géométrie routée (appel global, sinon routage tronçon par tronçon pour suivre les vraies routes/chemins)
         let routeGeojson: { type: 'LineString'; coordinates: [number, number][] } | null = null;
         if (routedRes?.legs && routedRes.legs.length > 0) {
           const allCoords: [number, number][] = [];
@@ -556,6 +556,37 @@ export async function POST(req: NextRequest) {
           }
           if (allCoords.length >= 2) {
             routeGeojson = { type: 'LineString', coordinates: allCoords };
+          }
+        }
+        if (!routeGeojson && stagePoints.length >= 2 && stagePoints.length <= 16) {
+          // Fallback tronçon par tronçon en parallèle : si 1 segment traverse la mer ou échoue, tous les autres suivent quand même la vraie route/sentier !
+          const legResults = await Promise.all(
+            stagePoints.slice(0, -1).map(async (fromPt, idx) => {
+              const toPt = stagePoints[idx + 1];
+              const legKm = straightLineKm(fromPt.lat, fromPt.lon, toPt.lat, toPt.lon);
+              if (legKm < 0.2 || legKm > 900) return [[fromPt.lon, fromPt.lat], [toPt.lon, toPt.lat]] as [number, number][];
+              const legMode: 'pieton' | 'velo' | 'voiture' = legKm > 35 ? 'voiture' : routeMode;
+              const attempt = await routeAttempt(
+                [fromPt, toPt],
+                legMode,
+                AbortSignal.timeout(5_000),
+                undefined,
+                undefined,
+                { snap: true }
+              ).catch(() => null);
+              const geom = attempt?.legs?.[0]?.geometry;
+              if (Array.isArray(geom) && geom.length >= 2) {
+                return geom.map((pt) => [pt[0], pt[1]] as [number, number]);
+              }
+              return buildSmoothTransferPolyline([
+                [fromPt.lon, fromPt.lat],
+                [toPt.lon, toPt.lat],
+              ]);
+            })
+          );
+          const mergedCoords = legResults.flat();
+          if (mergedCoords.length >= 2) {
+            routeGeojson = { type: 'LineString', coordinates: mergedCoords };
           }
         }
         if (!routeGeojson && stagePoints.length >= 2) {

@@ -249,8 +249,31 @@ export function CompasMapView({
         sourceCategory: 'pin',
       });
     }
+    for (const node of decisionNodes) {
+      const kind: Floating3DEntityKind =
+        node.kind === 'scenic_detour'
+          ? 'viewpoint'
+          : node.kind === 'grocery_resupply'
+            ? 'village'
+            : node.kind === 'club_outing'
+              ? 'saved_place'
+              : node.kind === 'water_point'
+                ? 'water'
+                : node.kind === 'plan_b'
+                  ? 'shelter'
+                  : 'summit';
+      items.push({
+        id: `compas-dec-${node.id}`,
+        kind,
+        lng: node.lon,
+        lat: node.lat,
+        label: node.title,
+        selected: activeDecisionId === node.id,
+        sourceCategory: 'pin',
+      });
+    }
     return items;
-  }, [coords, mapPois, activeDay]);
+  }, [coords, mapPois, decisionNodes, activeDay, activeDecisionId]);
 
   const initialCenter = useMemo<[number, number]>(
     () => (coords.length > 0 ? [coords[0].lon, coords[0].lat] : [2.35, 48.85]),
@@ -654,12 +677,52 @@ export function CompasMapView({
     ctrl.setItems(floating3DItems);
   }, [floating3DItems, show3D, ready]);
 
-  // ── 5. Cadrage initial & synchronisation animée Drawer → Carte 3D ──
+  // ── 5. Caméra 100 % guidée en mode édition (verrouillage balade libre + transitions cinématiques) ──
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
 
+    // En mode édition (!expanded), on verrouille la navigation libre : uniquement des mouvements de caméra guidés
+    try {
+      if (!expanded) {
+        map.dragPan.disable();
+        map.scrollZoom.disable();
+        map.dragRotate.disable();
+        map.doubleClickZoom.disable();
+        map.touchZoomRotate.disable();
+        map.boxZoom.disable();
+        map.keyboard.disable();
+      } else {
+        map.dragPan.enable();
+        map.scrollZoom.enable();
+        map.dragRotate.enable();
+        map.doubleClickZoom.enable();
+        map.touchZoomRotate.enable();
+        map.boxZoom.enable();
+        map.keyboard.enable();
+      }
+    } catch {
+      /* ignore */
+    }
+
     const ctrl = threeCtrlRef.current;
+    if (activeDecisionNode) {
+      if (ctrl) {
+        const decId = `compas-dec-${activeDecisionNode.id}`;
+        ctrl.setSelectedId(decId);
+        ctrl.triggerSelectionJuice(decId);
+      }
+      map.flyTo({
+        center: [activeDecisionNode.lon, activeDecisionNode.lat],
+        zoom: 13.4,
+        pitch: 58,
+        duration: 720,
+        easing: easeCinematicOut,
+        essential: true,
+      });
+      return;
+    }
+
     if (ctrl) {
       const selId = activeDay != null ? `compas-day-${activeDay}` : null;
       ctrl.setSelectedId(selId);
@@ -700,7 +763,7 @@ export function CompasMapView({
         essential: true,
       });
     }
-  }, [ready, activeDay, expanded, routeSig, coords, routeLineCoords]);
+  }, [ready, activeDay, activeDecisionNode, expanded, routeSig, coords, routeLineCoords]);
 
   // ── 6. Redimensionnement fluide quand la carte s'agrandit / se réduit ──
   useEffect(() => {
@@ -817,7 +880,12 @@ export function CompasMapView({
               onClick={(e) => {
                 e.stopPropagation();
                 vfxCtrlRef.current?.spawnTapRipple(x, y, '#226148');
-                setActiveDecisionId((prev) => (prev === node.id ? null : node.id));
+                threeCtrlRef.current?.triggerSelectionJuice(`compas-dec-${node.id}`);
+                const nextActive = activeDecisionId === node.id ? null : node.id;
+                setActiveDecisionId(nextActive);
+                if (nextActive) {
+                  onSelectDayRef.current?.(node.day);
+                }
               }}
               aria-label={`${visual.label} · ${node.title}`}
               title={`${node.badge} — ${node.title}`}
