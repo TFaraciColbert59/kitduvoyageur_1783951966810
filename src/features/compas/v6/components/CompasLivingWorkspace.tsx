@@ -61,6 +61,12 @@ import {
   WifiOff,
   Wind,
 } from 'lucide-react';
+import {
+  CarnetHorizontalTimeline,
+  type HorizontalTimelineDayGroup,
+  type HorizontalTimelineEvent,
+  type HorizontalTimelineKind,
+} from '@/components/carnet/v2/CarnetHorizontalTimeline';
 import { DRAWER_V2_CSS, SlotShell, type SlotLens } from '@/components/compte/drawer/SlotShell';
 import { CapsuleTabs } from '@/components/ui/CapsuleTabs';
 import { resolveGearProductImage } from '@/components/clubs/drawer/ClubGearProductCard';
@@ -369,6 +375,104 @@ export function CompasLivingWorkspace({
   );
 
   const heroCover = useMemo(() => resolveDestinationCover(plan), [plan]);
+
+  // Frise chronologique horizontale canonique LKDV (`CarnetHorizontalTimeline`, identique /carnets/[id] & /clubs/[id])
+  const horizontalTimelineGroups = useMemo<HorizontalTimelineDayGroup[]>(() => {
+    const fmtMin = (m: number) => {
+      const h = Math.floor(m / 60) % 24;
+      const mm = Math.round(m % 60);
+      return `${String(h).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
+    };
+    const weatherMap = new Map<number, { minC: number; maxC: number; code: number }>();
+    for (const w of plan.weather ?? []) {
+      weatherMap.set(w.day, w);
+    }
+
+    return plan.days.map((d) => {
+      const dayState = plan.brain?.dayStates?.find((s) => s.dayIndex === d.day) ?? null;
+      const dayWeather = weatherMap.get(d.day);
+      const dayDecisions = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day);
+
+      const startLabel = dayState ? fmtMin(dayState.startTimeMin) : '08h30';
+      const midLabel = dayState
+        ? fmtMin(Math.round((dayState.startTimeMin + dayState.arrivalTimeMin) / 2))
+        : '13h00';
+      const endLabel = dayState ? fmtMin(dayState.arrivalTimeMin) : '17h30';
+
+      const focusDay = () => {
+        setExpandedDay(d.day);
+        const el = document.getElementById(`cp6-timeline-day-${d.day}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      };
+
+      const events: HorizontalTimelineEvent[] = [
+        {
+          id: `cp6-h-stage-${d.day}`,
+          day: d.day,
+          kind: 'perf',
+          badge: `Étape J${d.day}`,
+          timeLabel: startLabel,
+          title: d.title,
+          subtitle: [
+            d.distanceKm != null ? `${d.distanceKm} km` : null,
+            d.elevationGainM != null ? `D+ ${d.elevationGainM} m` : null,
+            d.notes ? d.notes.slice(0, 48) : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          onClick: focusDay,
+        },
+      ];
+
+      dayDecisions.forEach((dn, idx) => {
+        const kind: HorizontalTimelineKind =
+          dn.kind === 'plan_b'
+            ? 'inc'
+            : dn.kind === 'scenic_detour'
+              ? 'moment'
+              : dn.kind === 'club_outing'
+                ? 'rencontre'
+                : dn.kind === 'grocery_resupply'
+                  ? 'spend'
+                  : 'pokedex';
+        events.push({
+          id: `cp6-h-dec-${d.day}-${dn.id}`,
+          day: d.day,
+          kind,
+          badge: dn.badge,
+          timeLabel: idx === 0 ? midLabel : `${14 + idx}h00`,
+          title: dn.title,
+          subtitle: dn.impactLabel,
+          incidentType: dn.kind === 'plan_b' ? 'meteo' : null,
+          onClick: focusDay,
+        });
+      });
+
+      if (d.stayName) {
+        events.push({
+          id: `cp6-h-night-${d.day}`,
+          day: d.day,
+          kind: 'night',
+          badge: d.stayKind === 'bivouac' ? 'Bivouac' : d.stayKind === 'refuge' ? 'Refuge' : 'Nuitée',
+          timeLabel: endLabel,
+          title: d.stayName,
+          subtitle: d.stayPriceEur ? `~${d.stayPriceEur} €/pers` : 'Étape du soir',
+          onClick: focusDay,
+        });
+      }
+
+      return {
+        day: d.day,
+        groupLabel: `Jour ${d.day}`,
+        meta: dayWeather
+          ? `${Math.round(dayWeather.minC)}°/${Math.round(dayWeather.maxC)}°`
+          : d.distanceKm != null
+            ? `${d.distanceKm} km`
+            : undefined,
+        events,
+      };
+    });
+  }, [plan.days, plan.brain?.dayStates, plan.brain?.decisionNodes, plan.weather]);
 
   // Bloc Kit canonique LKDV (`KitCard` + sous-volets produits + fiche produit `KitProductSheetV2`)
   const compasKitEntry = useMemo<KitEntry>(() => {
@@ -1555,45 +1659,11 @@ export function CompasLivingWorkspace({
         {/* VOLET 2 : JOURS (TIMELINE CANONIQUE CARNETS/CLUBS : FRISE HORIZONTALE + RAIL VERTICAL RICHE & INTERCONNECTÉ) */}
         {tab === 'jours' && (
           <div className="cp6-list cp6-animate-in">
-            {/* 1. Frise chronologique horizontale rapide (identique Carnets / Clubs) */}
-            <div className="lkdv-carnet-htimeline" role="tablist" aria-label="Frise des étapes du voyage">
-              <div className="lkdv-carnet-htimeline-track">
-                {plan.days.map((d) => {
-                  const isActive = expandedDay === d.day;
-                  const dayDecisionsCount = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day).length;
-                  return (
-                    <button
-                      key={`hday-${d.day}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      className="lkdv-carnet-hday-sep"
-                      style={{ background: 'none', border: 0, cursor: 'pointer', minWidth: 68 }}
-                      onClick={() => {
-                        setExpandedDay(isActive ? null : d.day);
-                        const el = document.getElementById(`cp6-timeline-day-${d.day}`);
-                        el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                      }}
-                    >
-                      <span
-                        className="lkdv-carnet-hday-pill"
-                        style={
-                          isActive
-                            ? { background: '#226148', boxShadow: '0 0 0 3px rgba(34, 97, 72, 0.25)' }
-                            : { background: 'rgba(27, 67, 50, 0.78)' }
-                        }
-                      >
-                        J{d.day}
-                      </span>
-                      <span className="lkdv-carnet-hday-meta" style={{ maxWidth: 82, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {d.title.split('—')[0].trim().slice(0, 12)}
-                        {dayDecisionsCount > 0 ? ` · ${dayDecisionsCount}` : ''}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            {/* 1. Vraie frise chronologique horizontale canonique LKDV (identique /carnets/[id] & /clubs/[id]) */}
+            <CarnetHorizontalTimeline
+              groups={horizontalTimelineGroups}
+              ariaLabel={`Frise chronologique ${plan.title}`}
+            />
 
             {/* 2. Timeline verticale canonique Carnets / Clubs avec rail continu & interconnexions LKDV */}
             <div className="lkdv-carnet-timeline">
