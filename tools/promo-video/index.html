@@ -2,54 +2,57 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
-<title>LKDV Promo 9:16</title>
+<title>LKDV Film 9:16</title>
 <style>
 @font-face { font-family: IS; src: url(fonts/instrumentserif-italic.woff2) format('woff2'); font-style: italic; }
-@font-face { font-family: IS; src: url(fonts/instrumentserif.woff2) format('woff2'); font-style: normal; }
 @font-face { font-family: Inter; src: url(fonts/inter.woff2) format('woff2'); font-weight: 100 900; }
 @font-face { font-family: Mono; src: url(fonts/plexmono-500.woff2) format('woff2'); font-weight: 500; }
 @font-face { font-family: Mono; src: url(fonts/plexmono-600.woff2) format('woff2'); font-weight: 600; }
-:root {
-  --cream: #FBFAF6; --ink: #172B24; --forest: #17402C; --green: #226148;
-  --mint: #DCE8DF; --sage: #9DB8A6; --gold: #E8B65A;
-}
-html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--cream); }
-#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--cream); font-family: Inter, sans-serif; color: var(--ink); }
-.layer { position: absolute; inset: 0; overflow: hidden; }
-.abs { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; }
-.serif { font-family: IS, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; }
-.mono { font-family: Mono, monospace; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; }
-.crop { background-repeat: no-repeat; border-radius: 34px; box-shadow: 0 34px 80px rgba(23, 43, 36, 0.28), 0 0 0 2px rgba(255, 255, 255, 0.75); }
-.round { border-radius: 50%; box-shadow: 0 18px 40px rgba(23, 43, 36, 0.3), 0 0 0 6px var(--cream); }
-.glass { background: rgba(251, 250, 246, 0.9); border: 2px solid #fff; border-radius: 999px; box-shadow: 0 24px 60px rgba(23, 43, 36, 0.22), inset 0 2px 0 #fff; display: flex; align-items: center; justify-content: center; gap: 18px; box-sizing: border-box; }
-.glass-dark { background: rgba(251, 250, 246, 0.1); border: 2px solid rgba(251, 250, 246, 0.35); color: var(--cream); border-radius: 999px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
-.phone { background: linear-gradient(145deg, #24453A, #172B24 45%, #1d3a30); border-radius: 98px; box-shadow: 0 70px 140px rgba(23, 43, 36, 0.38), 0 0 0 3px #3a5f51, inset 0 0 0 2px #2f5446; }
-.screen { position: absolute; left: 20px; top: 20px; width: 700px; height: 1517px; border-radius: 78px; overflow: hidden; background: var(--cream); }
-.screen img { position: absolute; left: 0; top: 0; width: 700px; height: 1517px; }
-.island { position: absolute; left: 275px; top: 18px; width: 150px; height: 44px; border-radius: 22px; background: #172B24; }
-.clip { overflow: hidden; }
-.clip > .in { display: block; will-change: transform; }
-.num { font-family: Inter; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-svg { overflow: visible; }
-#grain { position: absolute; left: -60px; top: -60px; width: 1200px; height: 2040px; opacity: 0.07; mix-blend-mode: multiply; pointer-events: none; image-rendering: pixelated; }
+:root { --cream:#FBFAF6; --ink:#172B24; --forest:#17402C; --green:#226148; --mint:#DCE8DF; --sage:#9DB8A6; --gold:#E8B65A; }
+html, body { margin:0; width:1080px; height:1920px; overflow:hidden; background:var(--cream); }
+#stage { position:relative; width:1080px; height:1920px; overflow:hidden; background:var(--cream); font-family:Inter, sans-serif; color:var(--ink); }
+.layer { position:absolute; inset:0; overflow:hidden; }
+.wrap { position:absolute; inset:0; perspective:1700px; perspective-origin:540px 900px; overflow:hidden; }
+.root { position:absolute; inset:0; transform-style:preserve-3d; transform-origin:540px 960px; }
+.grp { position:absolute; left:0; top:0; transform-style:preserve-3d; transform-origin:50% 50%; }
+.abs { position:absolute; left:0; top:0; transform-origin:50% 50%; }
+.serif { font-family:IS, serif; font-style:italic; font-weight:400; line-height:1; white-space:nowrap; letter-spacing:-0.01em; }
+.mono { font-family:Mono, monospace; font-weight:600; letter-spacing:0.18em; text-transform:uppercase; white-space:nowrap; }
+.card { background-repeat:no-repeat; box-shadow:0 38px 90px rgba(23,43,36,0.26), 0 0 0 2px rgba(255,255,255,0.85); }
+.fade { box-shadow:none; -webkit-mask-image:linear-gradient(to bottom,#000 74%,transparent); mask-image:linear-gradient(to bottom,#000 74%,transparent); }
+.round { border-radius:50%; box-shadow:0 16px 36px rgba(23,43,36,0.3), 0 0 0 6px var(--cream); background-repeat:no-repeat; }
+.glass { background:rgba(251,250,246,0.93); border:2px solid #fff; border-radius:999px; box-shadow:0 22px 56px rgba(23,43,36,0.22), inset 0 2px 0 #fff; display:flex; align-items:center; justify-content:center; gap:16px; box-sizing:border-box; white-space:nowrap; }
+.dark { background:rgba(23,64,44,0.94); border:2px solid rgba(157,184,166,0.5); color:var(--cream); }
+.phone { background:linear-gradient(145deg,#24453A,#172B24 45%,#1d3a30); border-radius:98px; box-shadow:0 70px 140px rgba(23,43,36,0.36), 0 0 0 3px #3a5f51, inset 0 0 0 2px #2f5446; }
+.screen { position:absolute; left:20px; top:20px; width:700px; height:1517px; border-radius:78px; overflow:hidden; background:var(--cream); }
+.screen img { position:absolute; left:0; top:0; width:700px; height:1517px; }
+.island { position:absolute; left:275px; top:18px; width:150px; height:44px; border-radius:22px; background:#172B24; }
+.num { font-family:Inter; font-weight:800; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; }
+.cap { position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; text-align:center; }
+.capbox { background:rgba(251,250,246,0.9); border-radius:40px; padding:26px 46px 30px; box-shadow:0 20px 60px rgba(23,43,36,0.16); border:2px solid #fff; }
+.clip { overflow:hidden; }
+svg { overflow:visible; }
+#grain { position:absolute; left:-60px; top:-60px; width:1200px; height:2040px; opacity:0.06; mix-blend-mode:multiply; pointer-events:none; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
 <div id="stage"></div>
 <script>
 'use strict';
-/* =====================================================================
- *  LKDV — Pub motion design 20 s · 9:16 · 60 fps
- *  100 % code. Tout est fonction pure du temps t → renderFrame(t).
- *  Les instants d'événements viennent de timeline.json (window.TIMELINE),
- *  la même source qui pilote la bande-son (audio.py) : chaque tick tombe
- *  exactement sur son événement visuel.
- * ===================================================================== */
-const TL = window.TIMELINE;
-const CUE = Object.fromEntries(TL.cues.map((c) => [c.id, c.t]));
-const C = (id) => { if (!(id in CUE)) throw new Error('cue ' + id); return CUE[id]; };
+/* =========================================================================
+ *  LKDV — Film motion design v2 · 9:16 · 60 fps · ~86 s · 110 BPM
+ *  100 % code. Toutes les images viennent de l'app réelle (compte démo), les
+ *  découpes viennent des rectangles DOM exacts (crops.json). renderFrame(t)
+ *  est une fonction pure du temps ; chaque événement visuel déclare son cue
+ *  sonore (window.CUES) → audio.py les synthétise à l'échantillon près.
+ * ========================================================================= */
+const FPS = 60, BPM = 110, B = 60 / BPM, BAR = 4 * B;
+const CROPS = window.CROPS || {};
+const SEQ = window.SEQ || {};
+const SRC_W = 1290, SRC_H = 2796, PK = 700 / SRC_W, BK = 1080 / SRC_W;
 
-/* ---------- maths & easings ---------- */
+/* ---------- maths ---------- */
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const pr = (t, a, d) => cl((t - a) / d);
 const lerp = (a, b, x) => a + (b - a) * x;
@@ -58,581 +61,984 @@ const iExpo = (x) => (x <= 0 ? 0 : Math.pow(2, 10 * x - 10));
 const oCub = (x) => 1 - Math.pow(1 - x, 3);
 const iCub = (x) => x * x * x;
 const ioCub = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-const oBack = (x, c1 = 1.9) => 1 + (c1 + 1) * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
-const spring = (x) => (x >= 1 ? 1 : x <= 0 ? 0 : 1 - Math.exp(-6.5 * x) * Math.cos(13 * x));
-const shake = (t, t0, amp, f = 85) => (t < t0 ? 0 : amp * Math.exp(-(t - t0) * 13) * Math.sin((t - t0) * f));
+const ioSin = (x) => -(Math.cos(Math.PI * x) - 1) / 2;
+const oBack = (x, c = 1.7) => 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2);
+const spring = (x) => (x >= 1 ? 1 : x <= 0 ? 0 : 1 - Math.exp(-6.2 * x) * Math.cos(12 * x));
+const shake = (t, t0, amp, f = 80) => (t < t0 ? 0 : amp * Math.exp(-(t - t0) * 12) * Math.sin((t - t0) * f));
+const bump = (t, t0, d = 0.25, a = 0.1) => (t < t0 || t > t0 + d ? 1 : 1 + a * Math.sin(Math.PI * (t - t0) / d));
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const fmt = (n, dec = 0) => n.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/ | /g, ' ');
 
-/* ---------- DOM helpers ---------- */
+/* ---------- cues sonores ---------- */
+const CUES = [];
+function cue(t, sfx, o = {}) { CUES.push({ t: +t.toFixed(4), sfx, ...o }); return t; }
+
+/* ---------- DOM ---------- */
 const stage = document.getElementById('stage');
-const SRC_W = 1290, SRC_H = 2796; // captures réelles iPhone 430×932 @3x
-const shot = (n) => `shots/${n}.png`;
-function layer(z) { const e = document.createElement('div'); e.className = 'layer'; e.style.zIndex = z; stage.appendChild(e); return e; }
-function el(parent, cls, w, h, html = '', css = {}) {
-  const e = document.createElement('div');
-  e.className = 'abs ' + cls; e._w = w; e._h = h;
-  if (w != null) e.style.width = w + 'px';
-  if (h != null) e.style.height = h + 'px';
-  Object.assign(e.style, css); e.innerHTML = html; parent.appendChild(e); return e;
+const defs = document.getElementById('defs');
+let PENDING = [];
+function div(parent, cls = '', css = {}, html = '') {
+  const e = document.createElement('div'); e.className = cls; Object.assign(e.style, css);
+  if (html) e.innerHTML = html; parent.appendChild(e); return e;
 }
-/** Transforme un élément ancré par son centre (x, y). */
-function T(e, o) {
-  if (!o || o.o === 0 || o.hide) { e.style.display = 'none'; return; }
-  e.style.display = '';
-  const x = o.x - e._w / 2, y = o.y - e._h / 2;
-  let tf = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
-  if (o.p) tf += ` perspective(${o.p}px)`;
-  if (o.rx) tf += ` rotateX(${o.rx}deg)`;
-  if (o.ry) tf += ` rotateY(${o.ry}deg)`;
-  if (o.r) tf += ` rotate(${o.r}deg)`;
-  tf += ` scale(${o.sx ?? o.s ?? 1},${o.sy ?? o.s ?? 1})`;
+function box(parent, cls, w, h, css = {}, html = '') {
+  const e = div(parent, 'abs ' + cls, css, html); e._w = w; e._h = h;
+  if (w != null) e.style.width = w + 'px'; if (h != null) e.style.height = h + 'px'; return e;
+}
+/** Pose 3D d'un élément ancré à son centre. */
+function X(e, o) {
+  if (!o || o.hide || (o.o !== undefined && o.o <= 0.003)) { if (e._vis !== false) { e.style.display = 'none'; e._vis = false; } return; }
+  if (e._vis !== true) { e.style.display = ''; e._vis = true; }
+  const w = e._w ?? e.offsetWidth, h = e._h ?? e.offsetHeight;
+  let tf = `translate3d(${(o.x - w / 2).toFixed(2)}px,${(o.y - h / 2).toFixed(2)}px,${(o.z || 0).toFixed(1)}px)`;
+  if (o.rx) tf += ` rotateX(${o.rx.toFixed(2)}deg)`;
+  if (o.ry) tf += ` rotateY(${o.ry.toFixed(2)}deg)`;
+  if (o.r) tf += ` rotateZ(${o.r.toFixed(2)}deg)`;
+  const sx = o.sx ?? o.s ?? 1, sy = o.sy ?? o.s ?? 1;
+  if (sx !== 1 || sy !== 1) tf += ` scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
   e.style.transform = tf;
-  e.style.opacity = o.o ?? 1;
-  const f = o.blur > 0.1 ? `blur(${o.blur.toFixed(1)}px)` : '';
+  e.style.opacity = (o.o ?? 1).toFixed(3);
+  const f = o.blur > 0.15 ? `blur(${o.blur.toFixed(1)}px)` : '';
   if (e._f !== f) { e.style.filter = f || 'none'; e._f = f; }
 }
-/** Découpe d'une vraie capture de l'app (coordonnées source @3x) affichée en largeur w. */
-function crop(parent, name, sx, sy, sw, sh, w, cls = 'crop') {
-  const s = w / sw, h = sh * s;
-  const e = el(parent, cls, w, h);
-  e.style.backgroundImage = `url(${shot(name)})`;
-  e.style.backgroundSize = `${SRC_W * s}px ${SRC_H * s}px`;
-  e.style.backgroundPosition = `${-sx * s}px ${-sy * s}px`;
-  e._s = s; return e;
+const shot = (n) => `shots/${n}.png`;
+/** Découpe exacte d'un composant réel (crops.json), affichée en largeur w. */
+function cut(parent, name, w, extra = '') {
+  const c = CROPS[name]; if (!c) throw new Error('crop ' + name);
+  const s = w / c.w, h = c.h * s;
+  const e = box(parent, (c.cut ? 'fade ' : 'card ') + extra, w, h);
+  Object.assign(e.style, { backgroundImage: `url(${shot(c.shot)})`, backgroundSize: `${SRC_W * s}px ${SRC_H * s}px`, backgroundPosition: `${-c.x * s}px ${-c.y * s}px`, borderRadius: (c.r * s).toFixed(1) + 'px' });
+  e._c = c; e._s = s; return e;
 }
+/** Disque découpé autour d'un point source (avatars, vignettes de jours). */
+function disc(parent, shotName, cx, cy, rSrc, w) {
+  const s = w / (2 * rSrc), e = box(parent, 'round', w, w);
+  Object.assign(e.style, { backgroundImage: `url(${shot(shotName)})`, backgroundSize: `${SRC_W * s}px ${SRC_H * s}px`, backgroundPosition: `${-(cx - rSrc) * s}px ${-(cy - rSrc) * s}px` });
+  return e;
+}
+/** Capture plein cadre (largeur 1080). */
+function bleed(parent, name) {
+  const e = box(parent, '', 1080, 1080 * SRC_H / SRC_W);
+  const img = document.createElement('img'); img.src = shot(name); Object.assign(img.style, { width: '100%', height: '100%', display: 'block' });
+  e.appendChild(img); return e;
+}
+/** Flipbook : séquence réelle (survol carte, rotation du sac) avec fondu inter-images. */
+function flipbook(parent, name, n, w = 1080, h = 2340) {
+  const e = box(parent, '', w, h, { overflow: 'hidden' });
+  const a = document.createElement('img'), b = document.createElement('img');
+  for (const i of [a, b]) { Object.assign(i.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' }); e.appendChild(i); }
+  const src = (i) => `seq/${name}_${String(cl(i, 0, n - 1)).padStart(2, '0')}.jpg`;
+  const set = (img, s) => { if (img._src !== s) { img._src = s; img.src = s; PENDING.push(img.decode().catch(() => {})); } };
+  // fondu court : image nette 75 % du temps, mélange seulement sur le dernier quart (pas de texte dédoublé)
+  e.setFrame = (f) => { f = cl(f, 0, n - 1); const i = Math.floor(f); set(a, src(i)); set(b, src(Math.min(n - 1, i + 1))); b.style.opacity = ioSin(cl((f - i - 0.75) / 0.25)).toFixed(3); };
+  return e;
+}
+/** Téléphone : écran 700×1517 (même ratio que les captures), fondu entre deux écrans. */
 function phone(parent, name) {
-  const wrap = el(parent, 'phone', 740, 1557);
-  const scr = el(wrap, '', 700, 1517); scr.className = 'screen';
-  const img = document.createElement('img'); img.src = shot(name); scr.appendChild(img);
-  const isl = document.createElement('div'); isl.className = 'island'; scr.appendChild(isl);
-  return { wrap, img, scroll: 0 };
+  const wrap = box(parent, 'phone', 740, 1557);
+  const scr = div(wrap, 'screen');
+  const a = document.createElement('img'); a.src = shot(name); scr.appendChild(a);
+  const b = document.createElement('img'); b.style.opacity = '0'; scr.appendChild(b);
+  div(scr, 'island');
+  const glare = div(scr, '', { position: 'absolute', inset: '0', background: 'linear-gradient(115deg,transparent 40%,rgba(255,255,255,0.35) 50%,transparent 60%)', backgroundSize: '300% 100%', backgroundPosition: '120% 0', pointerEvents: 'none' });
+  const ph = { wrap, a, b, glare, cx: 540, cy: 960, s: 1 };
+  ph.at = (o) => { ph.cx = o.x; ph.cy = o.y; ph.s = o.s ?? 1; X(wrap, o); };
+  ph.swap = (name2, k) => { if (b._n !== name2) { b._n = name2; b.src = shot(name2); } b.style.opacity = cl(k).toFixed(3); };
+  ph.shine = (k) => { glare.style.backgroundPosition = `${lerp(120, -20, k)}% 0`; };
+  /** point source (px @3x) → scène (sans rotation) */
+  ph.pt = (sx, sy) => [ph.cx + (sx * PK - 350) * ph.s, ph.cy + (sy * PK - 758.5) * ph.s];
+  return ph;
 }
-function setScroll(ph, y) { ph.scroll = y; ph.img.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`; }
-/** Position sur la scène d'un point source (sx, sy) de la capture d'un téléphone. */
-function scrPt(cx, cy, s, scroll, sx, sy) { const k = 700 / SRC_W; return [cx + (sx * k - 350) * s, cy + (sy * k - 758.5 + scroll) * s]; }
-/** Ligne de titre révélée par masque. */
-function mkLine(parent, text, size, color = 'var(--ink)', cls = 'serif') {
-  const wrap = el(parent, 'clip', null, null);
-  wrap.style.height = size * 1.18 + 'px';
-  wrap.innerHTML = `<span class="in ${cls}" style="font-size:${size}px;color:${color};padding:0 0.08em">${text}</span>`;
-  wrap._in = wrap.firstChild; wrap._size = size;
-  return wrap;
-}
-function lineAt(wrap, cx, cy, p, o = 1, extra = '') {
-  if (p <= 0 || o <= 0) { wrap.style.display = 'none'; return; }
-  wrap.style.display = '';
-  if (!wrap._w) { wrap._w = wrap.offsetWidth || wrap._in.offsetWidth; }
-  const w = wrap._in.offsetWidth; wrap._w = w; wrap.style.width = w + 'px';
-  wrap.style.transform = `translate3d(${cx - w / 2}px,${cy - wrap._size * 0.59}px,0)`;
-  wrap.style.opacity = o;
-  wrap._in.style.transform = `translate3d(0,${((1 - p) * 110).toFixed(2)}%,0) ${extra}`;
+/** Pose d'une découpe qui « décolle » de l'écran du téléphone vers une cible. */
+function lift(ph, el, k, tx, ty, extra = {}) {
+  const c = el._c, [sx, sy] = ph.pt(c.x + c.w / 2, c.y + c.h / 2);
+  const s0 = (c.w * PK * ph.s) / el._w;
+  return { x: lerp(sx, tx, k), y: lerp(sy, ty, k), s: lerp(s0, extra.s ?? 1, k), z: (extra.z ?? 120) * k, r: (extra.r ?? 0) * k, rx: (extra.rx ?? 0) * k, ry: (extra.ry ?? 0) * k };
 }
 
-const ICON = {
-  heart: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="${c}" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
-  check: (c, w = 3) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
-  mountain: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>`,
-  users: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-  route: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>`,
-  book: (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+/* ---------- icônes Lucide (tracés) ---------- */
+const IC = {
+  compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+  map: '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
+  backpack: '<path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10h8"/><path d="M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  briefcase: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  mountain: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  watch: '<circle cx="12" cy="12" r="6"/><path d="M12 10v2l1 1"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05"/>',
+  radio: '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>',
+  wifioff: '<path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/>',
+  bike: '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>',
+  snow: '<path d="M2 12h20"/><path d="M12 2v20"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  foot: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
 };
+const icon = (n, c = 'currentColor', sw = 2.2) => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
+/** Pastille verre : icône + texte (ou nombre). */
+function chip(parent, ic, html, w, h = 104, dark = false, fs = 38) {
+  const e = box(parent, 'glass' + (dark ? ' dark' : ''), w, h, { fontSize: fs + 'px', fontWeight: '700', color: dark ? 'var(--cream)' : 'var(--forest)' },
+    (ic ? `<span style="width:${h * 0.44}px;height:${h * 0.44}px;display:inline-block;flex:none">${icon(ic, dark ? '#E8B65A' : '#226148')}</span>` : '') + `<span class="chiptxt">${html}</span>`);
+  e._txt = e.querySelector('.chiptxt'); return e;
+}
+/** Anneau qui se remplit (micro-animation). */
+function ring(parent, d, sw, col = '#E8B65A') {
+  const e = box(parent, '', d, d, {}, `<svg viewBox="0 0 100 100" width="100%" height="100%" style="transform:rotate(-90deg)"><circle cx="50" cy="50" r="${50 - sw}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg>`);
+  e._c = e.querySelector('circle'); e.fill = (k) => e._c.setAttribute('stroke-dashoffset', (1 - cl(k)).toFixed(4)); return e;
+}
+/** Callout : point pulsé + trait qui se dessine + étiquette. */
+function callout(parent, text, ic) {
+  const g = box(parent, '', 1080, 1920, { pointerEvents: 'none' });
+  g.innerHTML = `<svg width="1080" height="1920" style="position:absolute;left:0;top:0"><line x1="0" y1="0" x2="0" y2="0" stroke="#17402C" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/></svg>`;
+  g._line = g.querySelector('line');
+  g._dot = box(g, '', 30, 30, { background: 'var(--gold)', border: '6px solid var(--forest)', borderRadius: '50%', boxSizing: 'border-box' });
+  g._ring = box(g, '', 30, 30, { border: '4px solid var(--gold)', borderRadius: '50%', boxSizing: 'border-box' });
+  g._lab = chip(g, ic, text, null, 84, true, 32); g._lab.style.padding = '0 32px';
+  g.show = (t, t0, tx, ty, lx, ly, t1 = 1e9) => {
+    const k = pr(t, t0, 0.45), out = pr(t, t1, 0.25);
+    if (t < t0 || out >= 1) return X(g, null);
+    X(g, { x: 540, y: 960, o: 1 - out });
+    X(g._dot, { x: tx, y: ty, s: spring(pr(t, t0, 0.4)) });
+    const rp = ((t - t0) % 1.1) / 1.1; X(g._ring, { x: tx, y: ty, s: 1 + rp * 2.4, o: (1 - rp) * k });
+    const lk = oCub(pr(t, t0 + 0.08, 0.35));
+    g._line.setAttribute('x1', tx); g._line.setAttribute('y1', ty); g._line.setAttribute('x2', lx); g._line.setAttribute('y2', ly);
+    g._line.setAttribute('stroke-dashoffset', (1 - lk).toFixed(3));
+    X(g._lab, { x: lx, y: ly, s: oBack(pr(t, t0 + 0.3, 0.4)), o: pr(t, t0 + 0.3, 0.08) });
+  };
+  return g;
+}
+/** Doigt + onde de tap. */
+const FX = {};
+function tapAt(t, t0, x, y, from = [x + 180, y + 420]) {
+  const mv = ioCub(pr(t, t0 - 0.45, 0.42));
+  if (t > t0 - 0.5 && t < t0 + 0.4) {
+    const press = t >= t0 ? 1 - 0.22 * Math.sin(Math.PI * pr(t, t0, 0.16)) : 1;
+    X(FX.touch, { x: lerp(from[0], x, mv), y: lerp(from[1], y, mv), s: press, o: pr(t, t0 - 0.5, 0.1) * (1 - pr(t, t0 + 0.22, 0.15)) });
+  }
+  if (t >= t0 && t < t0 + 0.5) { const r = pr(t, t0, 0.5); X(FX.ripple, { x, y, s: 1 + oCub(r) * 3, o: 1 - r }); }
+}
 
-/* ---------- topographie procédurale (SVG) ---------- */
-function topoSVG(seed, peaks, color, sw, levels) {
-  const R = rng(seed);
-  let d = '';
+/* ---------- topographie procédurale ---------- */
+function topoSVG(seed, peaks, color, sw, levels, w = 1080, h = 1920) {
+  const R = rng(seed); let d = '';
   for (const [px, py, scale] of peaks) {
-    const harm = Array.from({ length: 5 }, (_, i) => [0.12 / (i + 1) + R() * 0.05, R() * Math.PI * 2]);
+    const harm = Array.from({ length: 5 }, (_, i) => [0.12 / (i + 1) + R() * 0.05, R() * 6.283]);
     for (let k = 1; k <= levels; k++) {
-      const base = (40 + k * 62) * scale;
-      let path = '';
-      for (let i = 0; i <= 180; i++) {
-        const a = (i / 180) * Math.PI * 2;
-        let r = base;
+      const base = (40 + k * 62) * scale; let p = '';
+      for (let i = 0; i <= 160; i++) {
+        const a = (i / 160) * 6.2832; let r = base;
         harm.forEach(([amp, ph], j) => { r += base * amp * Math.sin((j + 2) * a + ph + k * 0.18); });
-        const x = px + Math.cos(a) * r, y = py + Math.sin(a) * r * 1.08;
-        path += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+        p += (i ? 'L' : 'M') + (px + Math.cos(a) * r).toFixed(1) + ' ' + (py + Math.sin(a) * r * 1.08).toFixed(1);
       }
-      d += `<path d="${path}Z" pathLength="1" data-k="${k}"/>`;
+      d += `<path d="${p}Z" pathLength="1"/>`;
     }
   }
-  return `<svg width="1080" height="1920" viewBox="0 0 1080 1920" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round">${d}</svg>`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round">${d}</svg>`;
 }
-function drawTopo(layerEl, p, stagger = 0.5) {
-  const paths = layerEl._paths || (layerEl._paths = [...layerEl.querySelectorAll('path')]);
-  const n = paths.length;
-  paths.forEach((path, i) => {
-    const local = cl((p * (1 + stagger) - (i / n) * stagger));
-    path.style.strokeDasharray = '1 1';
-    path.style.strokeDashoffset = (1 - oCub(local)).toFixed(4);
-  });
+function drawTopo(el, p, stagger = 0.5) {
+  const ps = el._ps || (el._ps = [...el.querySelectorAll('path')]);
+  ps.forEach((path, i) => { const k = cl(p * (1 + stagger) - (i / ps.length) * stagger); path.setAttribute('stroke-dasharray', '1 1'); path.setAttribute('stroke-dashoffset', (1 - oCub(k)).toFixed(4)); });
 }
 
-/* =====================================================================
- *  SCÈNE GRAPH
- * ===================================================================== */
-const L = {
-  bg: layer(0), topoA: layer(1), hook: layer(10), com: layer(20), map: layer(30), club: layer(40),
-  sortie: layer(50), carnet: layer(60), mont: layer(70), end: layer(80), hud: layer(90), fx: layer(100),
-};
-const WIN = { hook: [0, 1.95], com: [1.3, 3.75], map: [3.3, 6.2], club: [5.8, 8.75], sortie: [8.3, 11.2], carnet: [10.8, 14.1], mont: [13.98, 16.56], end: [16.45, 20.1] };
-
-/* ---- fond vivant ---- */
-const bgBlobs = el(L.bg, '', 1080, 1920, '', {
-  background: 'radial-gradient(60% 40% at 20% 15%, rgba(34,97,72,0.13), transparent 70%), radial-gradient(55% 35% at 85% 70%, rgba(157,184,166,0.28), transparent 70%), radial-gradient(70% 45% at 50% 105%, rgba(34,97,72,0.12), transparent 70%)',
-});
-const topoA = el(L.topoA, '', 1080, 1920, topoSVG(7, [[780, 520, 1.15], [180, 1500, 0.9]], '#226148', 2.2, 13));
-
-/* ---- HOOK ---- */
-const hookLabel = el(L.hook, 'mono', 1080, 40, 'LE KIT DU VOYAGEUR', { fontSize: '26px', color: 'var(--green)', textAlign: 'center', lineHeight: '40px' });
-const hookWords = ['Prépare.', 'Explore.', 'Partage.'].map((w) => el(L.hook, 'serif', 1080, 260, w, { fontSize: '230px', textAlign: 'center', lineHeight: '260px', color: 'var(--ink)' }));
-const hookBar = el(L.hook, '', 420, 14, '', { background: 'var(--green)', borderRadius: '7px', transformOrigin: '0 50%' });
-const hookDots = [0, 1, 2].map(() => el(L.hook, '', 22, 22, '', { background: 'var(--green)', borderRadius: '50%' }));
-
-/* ---- COMMUNAUTÉ ---- */
-const comPhone = phone(L.com, 'communaute');
-const comChip = el(L.com, 'glass mono', 520, 84, `<span style="width:36px;height:36px;display:inline-block">${ICON.users('#226148')}</span>Stories · Posts`, { fontSize: '26px', color: 'var(--forest)' });
-const AV = [[137, 305], [395, 305], [632, 305], [876, 305], [1117, 305]];
-const comAvatars = AV.map(([x, y]) => crop(L.com, 'communaute', x - 96, y - 96, 192, 192, 150, 'round'));
-const AV_T = [[105, 640, -8], [975, 780, 7], [100, 1000, 5], [980, 1190, -6], [110, 1390, 8]];
-const touch = el(L.fx, '', 96, 96, '', { borderRadius: '50%', background: 'rgba(251,250,246,0.55)', border: '4px solid #fff', boxShadow: '0 12px 30px rgba(23,43,36,0.35)' });
-const ripple = el(L.fx, '', 96, 96, '', { borderRadius: '50%', border: '5px solid #fff' });
-const comHeart = el(L.com, 'glass', 230, 110, `<span style="width:52px;height:52px;display:inline-block">${ICON.heart('#226148')}</span><span class="num" style="font-size:52px;color:var(--forest)">+1</span>`);
-
-/* ---- CARTE ---- */
-const mapBg = crop(L.map, 'club_map', 120, 1800, 900, 720, 2400, '');
-mapBg.style.borderRadius = '0';
-const mapVeil = el(L.map, '', 1080, 1920, '', { background: 'linear-gradient(180deg, rgba(251,250,246,0.92) 0%, rgba(251,250,246,0.55) 45%, rgba(251,250,246,0.85) 100%)' });
-const mapCard = crop(L.map, 'club_map', 0, 1780, 1290, 760, 1000);
-const ROUTE = [[150, 640], [255, 560], [330, 470], [420, 400], [494, 318], [590, 245], [700, 200], [840, 230], [1010, 280]];
-(function buildRoute() {
-  const s = 1000 / 1290;
-  let d = ''; ROUTE.forEach(([x, y], i) => { d += (i ? ' L' : 'M') + (x * s).toFixed(1) + ' ' + (y * s).toFixed(1); });
-  mapCard.innerHTML = `<svg class="abs" width="1000" height="589" viewBox="0 0 1000 589" style="left:0;top:0">
-    <path id="rtGlow" d="${d}" pathLength="1" stroke="rgba(251,250,246,0.95)" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <path id="rtCore" d="${d}" pathLength="1" stroke="#226148" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>`;
-})();
-const PINS = [ROUTE[0], ROUTE[2], ROUTE[4], ROUTE[8]].map(([x, y], i) => {
-  const s = 1000 / 1290;
-  const pin = el(mapCard, '', 54, 54, '', { background: i === 2 ? 'var(--forest)' : 'var(--green)', border: '6px solid var(--cream)', borderRadius: '50%', boxShadow: '0 8px 20px rgba(23,43,36,0.4)', boxSizing: 'border-box' });
-  pin._x = x * s; pin._y = y * s; return pin;
-});
-const pinLabel = el(mapCard, 'glass mono', 330, 62, 'Mont Blanc', { fontSize: '24px', color: 'var(--forest)' });
-const mapT1 = mkLine(L.map, 'La montagne', 128);
-const mapT2 = mkLine(L.map, 'en 3D.', 128, 'var(--green)');
-const altChip = el(L.map, 'glass', 600, 150, `<span style="width:62px;height:62px;display:inline-block">${ICON.mountain('#226148')}</span><span class="num" id="altNum" style="font-size:84px;color:var(--forest)">0 m</span>`);
-const fpsChip = el(L.map, 'glass mono', 520, 76, 'MapLibre 3D · 60 FPS', { fontSize: '24px', color: 'var(--green)' });
-
-/* ---- CLUBS ---- */
-const clubPhone = phone(L.club, 'cordee');
-const clubT = mkLine(L.club, 'Ta cordée.', 150);
-const STATS = [
-  { v: 708.8, dec: 1, unit: 'km', label: 'KM CLUB', src: [450, 250], cue: 'club.k1', y: 610 },
-  { v: 500, dec: 0, unit: '', label: 'MEMBRES', src: [800, 250], cue: 'club.k2', y: 820 },
-  { v: 18, dec: 0, unit: '', label: 'SORTIES', src: [1120, 250], cue: 'club.k3', y: 1030 },
+/* =========================================================================
+ *  CHAPITRES (bornes en temps musicaux)
+ * ========================================================================= */
+const CH = [
+  { id: 'intro', b: 0, n: 12 },
+  { id: 'explorer', b: 12, n: 28, no: '01', title: 'Explorer', desc: 'La carte 3D du monde outdoor', ic: 'compass' },
+  { id: 'compas', b: 40, n: 12, no: '02', title: 'Compas', desc: 'De l’envie au plan, en une phrase', ic: 'sparkles' },
+  { id: 'hub', b: 52, n: 16, no: '03', title: 'Hub', desc: 'Le cockpit de ton aventure', ic: 'map' },
+  { id: 'kit', b: 68, n: 12, no: '04', title: 'Kit Studio', desc: 'Ton matériel, au gramme près', ic: 'backpack' },
+  { id: 'com', b: 80, n: 12, no: '05', title: 'Communauté', desc: 'Partage tes aventures', ic: 'camera' },
+  { id: 'club', b: 92, n: 12, no: '06', title: 'Clubs & Sorties', desc: 'Pars à plusieurs', ic: 'users' },
+  { id: 'carnet', b: 104, n: 8, no: '07', title: 'Carnets', desc: 'Raconte chaque journée', ic: 'book' },
+  { id: 'msg', b: 112, n: 6, no: '08', title: 'Messages', desc: 'Ta cordée, en direct', ic: 'message' },
+  { id: 'profil', b: 118, n: 12, no: '09', title: 'Profil & Sécurité', desc: 'Tes sorties, tes proches, tes capteurs', ic: 'user' },
+  { id: 'pro', b: 130, n: 6, no: '10', title: 'Espace Pro', desc: 'Guides, agences, boutiques', ic: 'briefcase' },
+  { id: 'values', b: 136, n: 8 },
+  { id: 'end', b: 144, n: 12 },
 ];
-STATS.forEach((st) => {
-  st.e = el(L.club, 'glass', 430, 180, `<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span class="num" style="font-size:86px;line-height:1;color:var(--forest)"><span data-n>0</span>${st.unit ? `<span style="font-size:44px;margin-left:10px;color:var(--green)">${st.unit}</span>` : ''}</span><span class="mono" style="font-size:22px;color:var(--green)">${st.label}</span></div>`);
-  st.e.style.borderRadius = '56px';
-  st.n = st.e.querySelector('[data-n]');
-});
-const clubPost = crop(L.club, 'cordee', 40, 770, 1210, 980, 800);
-const clubLike = el(L.club, 'glass', 210, 100, `<span style="width:46px;height:46px;display:inline-block">${ICON.heart('#226148')}</span><span class="num" style="font-size:46px;color:var(--forest)">23</span>`);
+CH.forEach((c) => { c.T = c.b * B; c.E = (c.b + c.n) * B; });
+const DURATION = 86;
+const C = Object.fromEntries(CH.map((c) => [c.id, c]));
 
-/* ---- SORTIES ---- */
-const sortieT1 = mkLine(L.sortie, 'Une sortie ?', 150);
-const sortieT2 = mkLine(L.sortie, 'Inscrit.', 150, 'var(--green)');
-const sortieDate = crop(L.sortie, 'sortie', 40, 190, 1210, 350, 980);
-const sortieCard = crop(L.sortie, 'sortie', 40, 610, 1210, 300, 980);
-const sortieProg = crop(L.sortie, 'sortie', 40, 980, 1210, 320, 980);
-const CARD_Y = 975;
-const BTN = { x: 36, y: 113, w: 497, h: 110 }; // zone du vrai bouton « S'inscrire » dans sortieCard (px affichés)
-const sortieBtn = el(sortieCard, '', BTN.w, BTN.h, `<span style="display:flex;align-items:center;gap:14px;font:700 34px Inter;color:var(--cream)"><span style="width:38px;height:38px;display:inline-block">${ICON.check('#FBFAF6', 3.4)}</span>Inscrit</span>`, { background: 'var(--btn, #1F4B37)', borderRadius: '999px', display: 'flex', alignItems: 'center', justifyContent: 'center' });
-const sortieCount = el(L.sortie, 'glass', 470, 150, `<div style="display:flex;flex-direction:column;gap:12px;width:360px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="num" style="font-size:64px;color:var(--forest)"><span id="insN">10</span><span style="color:var(--sage)"> / 14</span></span><span class="mono" style="font-size:20px;color:var(--green)">INSCRITS</span></div><div style="height:14px;border-radius:7px;background:var(--mint);overflow:hidden"><div id="insBar" style="height:100%;width:71%;background:var(--green);border-radius:7px"></div></div></div>`);
-sortieCount.style.borderRadius = '48px';
-const CONF = (() => { const R = rng(42); return Array.from({ length: 26 }, () => ({ a: -Math.PI / 2 + (R() - 0.5) * 2.6, v: 500 + R() * 900, s: 12 + R() * 18, c: ['#226148', '#17402C', '#9DB8A6', '#E8B65A', '#FBFAF6'][Math.floor(R() * 5)], r: R() * 360, sq: R() > 0.5 })); })();
-const confEls = CONF.map((c) => el(L.sortie, '', c.s, c.sq ? c.s : c.s * 0.5, '', { background: c.c, borderRadius: c.sq ? '50%' : '3px', boxShadow: c.c === '#FBFAF6' ? '0 0 0 2px #9DB8A6' : 'none' }));
-
-/* ---- CARNETS ---- */
-const carnetPhone = phone(L.carnet, 'tmb');
-const carT1 = mkLine(L.carnet, 'Chaque jour', 112);
-const carT2 = mkLine(L.carnet, 'devient un carnet.', 112, 'var(--green)');
-const DAYS = [[148, 765], [324, 765], [500, 765], [676, 765], [856, 765]];
-const dayEls = DAYS.map(([x, y]) => crop(L.carnet, 'tmb', x - 70, y - 70, 140, 140, 150, 'round'));
-const dayLbls = DAYS.map((_, i) => el(L.carnet, 'glass mono', 104, 54, 'J' + (i + 1), { fontSize: '22px', color: 'var(--forest)' }));
-const dayCards = [
-  crop(L.carnet, 'islande', 40, 1030, 1210, 430, 720),
-  crop(L.carnet, 'ferrata', 40, 1030, 1210, 430, 720),
-  crop(L.carnet, 'tmb', 40, 1030, 1210, 430, 720),
-];
-const DC_T = [[430, 780, -5, -1], [650, 1010, 4, 1], [450, 1240, -3, -1]];
-const carChip = el(L.carnet, 'glass', 560, 104, `<span style="width:46px;height:46px;display:inline-block">${ICON.book('#226148')}</span><span style="font:700 38px Inter;color:var(--forest)">5 jours · 26 moments</span>`);
-
-/* ---- MONTAGE ---- */
-const montBg = el(L.mont, '', 1080, 1920, '', { background: 'var(--cream)' });
-const montTopo = el(L.mont, '', 1080, 1920, topoSVG(99, [[540, 960, 1.4]], '#9DB8A6', 2, 14), { opacity: '0.35' });
-const CUTS = [
-  { img: ['communaute', 30, 530, 1230, 1220], word: 'Stories' },
-  { img: ['cordee', 40, 770, 1210, 980], word: 'Clubs' },
-  { img: ['club_map', 0, 1780, 1290, 760], word: 'Carte 3D' },
-  { img: ['communaute', 30, 1770, 1230, 780], word: 'Bivouac' },
-  { img: ['islande', 40, 1030, 1210, 430], word: 'Carnets' },
-  { img: ['sortie', 40, 190, 1210, 700], word: 'Sorties' },
-  { word: 'Offline.', sub: 'PENSÉ POUR LA MONTAGNE' },
-  { word: '0 €', sub: 'OPEN-DATA · OPEN-SOURCE', big: true },
-];
-CUTS.forEach((c, i) => {
-  c.e = c.img ? crop(L.mont, c.img[0], c.img[1], c.img[2], c.img[3], c.img[4], 940) : null;
-  const size = c.big ? 420 : c.img ? 168 : 200;
-  c.w = el(L.mont, 'serif', 1080, size * 1.15, c.word, { fontSize: size + 'px', textAlign: 'center', lineHeight: size * 1.15 + 'px' });
-  if (c.sub) c.s = el(L.mont, 'mono', 1080, 40, c.sub, { fontSize: '28px', textAlign: 'center', lineHeight: '40px' });
-});
-const montPills = el(L.mont, 'mono', 1080, 40, 'iOS · ANDROID · WEB', { fontSize: '30px', textAlign: 'center', color: 'rgba(251,250,246,0.7)', lineHeight: '40px' });
-const iris = el(L.mont, '', 2400, 2400, '', { borderRadius: '50%', boxShadow: '0 0 0 3000px #17402C' });
-
-/* ---- END ---- */
-const endBg = el(L.end, '', 1080, 1920, '', { background: 'radial-gradient(75% 50% at 50% 40%, #2a7255 0%, #226148 25%, #17402C 60%, #172B24 100%)' });
-const endTopo = el(L.end, '', 1080, 1920, topoSVG(1234, [[540, 760, 1.35], [980, 1750, 0.8]], '#9DB8A6', 2, 14), { opacity: '0.3' });
-const shock = el(L.end, '', 200, 200, '', { borderRadius: '50%', border: '6px solid rgba(251,250,246,0.9)', boxSizing: 'border-box' });
-const shock2 = el(L.end, '', 200, 200, '', { borderRadius: '50%', border: '3px solid rgba(232,182,90,0.8)', boxSizing: 'border-box' });
-const logo = el(L.end, '', 500, 500, `<img src="logo.png" style="width:100%;height:100%;display:block;clip-path:circle(49.2% at 50% 50%)"><div id="shine" style="position:absolute;inset:0;clip-path:circle(49.2% at 50% 50%);background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,0.55) 50%,transparent 65%);background-size:300% 100%;background-position:100% 0"></div>`, { borderRadius: '50%', boxShadow: '0 50px 120px rgba(10,25,19,0.55), 0 0 0 4px rgba(232,182,90,0.55)' });
-const endWords = el(L.end, '', 1080, 170, ['Le', 'Kit', 'du', 'Voyageur'].map((w) => `<span class="clip" style="display:inline-block;height:160px;vertical-align:top"><span class="in serif" style="font-size:132px;line-height:160px;color:var(--cream);padding:0 0.11em">${w}</span></span>`).join(''), { textAlign: 'center', whiteSpace: 'nowrap' });
-const endWordIns = [...endWords.querySelectorAll('.in')];
-const endTag = el(L.end, 'mono', 1080, 44, 'Prépare · Explore · Partage', { fontSize: '30px', textAlign: 'center', color: 'var(--gold)', lineHeight: '44px' });
-const endPills = ['iOS', 'Android', 'Web'].map((p) => el(L.end, 'glass-dark mono', 230, 80, p, { fontSize: '26px' }));
-const endHint = el(L.end, 'mono', 1080, 34, 'Super-app outdoor · 100 % hors-ligne', { fontSize: '22px', textAlign: 'center', color: 'rgba(251,250,246,0.6)', lineHeight: '34px' });
-
-/* ---- HUD ---- */
-const hudLogo = el(L.hud, '', 68, 68, `<img src="logo.png" style="width:100%;height:100%;clip-path:circle(49% at 50% 50%)">`, { borderRadius: '50%', boxShadow: '0 6px 16px rgba(23,43,36,0.3)' });
-const hudName = el(L.hud, 'mono', 200, 36, 'LKDV', { fontSize: '26px', color: 'var(--forest)', lineHeight: '36px' });
-const hudIdx = el(L.hud, 'mono', 200, 36, '', { fontSize: '26px', color: 'var(--green)', lineHeight: '36px', textAlign: 'right' });
-
-/* ---- FX ---- */
-const flash = el(L.fx, '', 1080, 1920, '', { background: 'var(--cream)' });
+/* ---------- calques globaux ---------- */
+const L = {};
+L.bg = div(stage, 'layer', { zIndex: 0 });
+const bgBlob = box(L.bg, '', 1300, 2200, { background: 'radial-gradient(45% 30% at 25% 20%, rgba(34,97,72,0.14), transparent 70%), radial-gradient(45% 30% at 80% 70%, rgba(157,184,166,0.32), transparent 70%), radial-gradient(60% 35% at 50% 100%, rgba(34,97,72,0.12), transparent 70%)' });
+const bgTopo = box(L.bg, '', 1080, 1920, { opacity: '0.075' }, topoSVG(77, [[860, 380, 1.25], [140, 1560, 1.05]], '#226148', 1.6, 9));
+for (const c of CH) {
+  c.wrap = div(stage, 'wrap', { zIndex: 10 });
+  c.root = div(c.wrap, 'root');
+  // flou de mouvement directionnel (filtre SVG anisotrope) piloté par la vitesse caméra
+  defs.insertAdjacentHTML('beforeend', `<filter id="mb_${c.id}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0 0"/></filter>`);
+  c.mb = defs.lastElementChild.firstElementChild;
+}
+L.cap = div(stage, 'layer', { zIndex: 60 });
+L.hud = div(stage, 'layer', { zIndex: 70 });
+L.slate = div(stage, 'layer', { zIndex: 80 });
+L.fx = div(stage, 'layer', { zIndex: 90 });
+FX.touch = box(L.fx, '', 100, 100, { borderRadius: '50%', background: 'rgba(251,250,246,0.55)', border: '4px solid #fff', boxShadow: '0 12px 30px rgba(23,43,36,0.35)', boxSizing: 'border-box' });
+FX.ripple = box(L.fx, '', 100, 100, { borderRadius: '50%', border: '5px solid #fff', boxSizing: 'border-box' });
+FX.flash = box(L.fx, '', 1080, 1920, { background: 'var(--cream)' });
 const grainC = document.createElement('canvas'); grainC.id = 'grain'; grainC.width = 600; grainC.height = 1020; L.fx.appendChild(grainC);
-(() => { const g = grainC.getContext('2d'); const im = g.createImageData(600, 1020); const R = rng(5); for (let i = 0; i < im.data.length; i += 4) { const v = 90 + R() * 165; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); })();
+(() => { const g = grainC.getContext('2d'), im = g.createImageData(600, 1020), R = rng(5); for (let i = 0; i < im.data.length; i += 4) { const v = 90 + R() * 165; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); })();
 
-/* =====================================================================
- *  RENDER
- * ===================================================================== */
-function vis(t, k) { const [a, b] = WIN[k]; const on = t >= a && t < b; L[k].style.display = on ? '' : 'none'; return on; }
-let IMPACT_FLASH = 0;
-const kick = (t) => (t >= 1.5 && t < 16 ? Math.exp(-((t - 1.5) % 0.5) * 11) : 0);
-
-function renderFrame(t) {
-  const fi = Math.round(t * 60);
-  /* fond */
-  T(bgBlobs, { x: 540 + Math.sin(t * 0.7) * 40, y: 960 + Math.cos(t * 0.5) * 50, s: 1.1 });
-  /* topo : se dessine pendant le hook puis s'efface */
-  const topoO = t < 1.9 ? 0.32 : 0.32 * (1 - pr(t, 1.9, 0.6));
-  if (topoO > 0) { L.topoA.style.display = ''; drawTopo(topoA, oCub(pr(t, 0, 1.45))); T(topoA, { x: 540, y: 960 - t * 18, s: 1 + t * 0.02, o: topoO }); } else L.topoA.style.display = 'none';
-
-  /* pulsation sur le kick (vie globale) */
-  const pulse = 1 + kick(t) * 0.006;
-  for (const k of ['com', 'map', 'club', 'sortie', 'carnet']) L[k].style.transform = `scale(${pulse})`;
-
-  T(touch, null); T(ripple, null); IMPACT_FLASH = 0;
-  hook(t); com(t); map(t); club(t); sortie(t); carnet(t); mont(t); end(t); hud(t);
-
-  /* flash de raccord sur chaque whoosh + grain */
-  let fl = IMPACT_FLASH;
-  for (const id of ['map.whoosh', 'club.whoosh', 'sortie.whoosh', 'carnet.whoosh']) { const c = C(id) + 0.12; if (t >= c && t < c + 0.18) fl = Math.max(fl, 0.55 * (1 - pr(t, c, 0.18))); }
-  T(flash, { x: 540, y: 960, o: fl, hide: fl <= 0.01 });
-  grainC.style.transform = `translate(${((fi * 37) % 60) - 30}px,${((fi * 53) % 60) - 30}px)`;
+/* ---------- légendes explicites (titre + phrase) ---------- */
+const CAPS = [];
+function caption(t, title, sub, until, opts = {}) {
+  const e = box(L.cap, 'cap', 1080, null);
+  e.innerHTML = `<div class="capbox"><div class="clip" style="height:${opts.size ?? 92}px"><div class="in serif" style="font-size:${opts.size ?? 88}px;color:var(--ink)">${title}</div></div>${sub ? `<div class="clip" style="margin-top:12px;height:46px"><div class="in" style="font:500 33px/46px Inter;color:rgba(23,43,36,0.74);white-space:nowrap">${sub}</div></div>` : ''}</div>`;
+  e._ins = [...e.querySelectorAll('.in')]; e._box = e.firstChild;
+  CAPS.push({ e, t, until, y: opts.y ?? 236 });
+  cue(t, 'tick', { pitch: 1.25, gain: 0.7 });
 }
-
-function hook(t) {
-  if (!vis(t, 'hook')) return;
-  T(hookLabel, { x: 540, y: 470, o: pr(t, 0.15, 0.25) * (1 - pr(t, 1.4, 0.15)), sx: 1 });
-  hookLabel.style.letterSpacing = (0.6 - 0.42 * oExpo(pr(t, 0.15, 0.6))) + 'em';
-  const W = [C('hook.w1'), C('hook.w2'), C('hook.w3')];
-  const sh = shake(t, W[0], 9) + shake(t, W[1], 9) + shake(t, W[2], 11);
-  hookWords.forEach((w, i) => {
-    const t0 = W[i], next = W[i + 1];
-    if (t < t0) return T(w, null);
-    const a = oExpo(pr(t, t0, 0.32));
-    let y = 900 + sh, s = lerp(1.45, 1, a), o = pr(t, t0, 0.05), blur = (1 - a) * 18;
-    if (next !== undefined && t >= next - 0.02) { const e = iCub(pr(t, next - 0.02, 0.12)); y -= e * 260; o *= 1 - e; }
-    if (i === 2) { const m = ioCub(pr(t, 1.42, 0.36)); y = lerp(y, 236, m); s *= lerp(1, 150 / 230, m); }
-    T(w, { x: 540 + (i === 2 ? 0 : sh * 0.4), y, s, o, blur, hide: o <= 0.01 });
-  });
-  // barre de soulignement + points de progression
-  const wi = t >= W[2] ? 2 : t >= W[1] ? 1 : 0;
-  const bp = oExpo(pr(t, W[wi] + 0.05, 0.28));
-  const barO = 1 - pr(t, 1.38, 0.12);
-  hookBar.style.transform = `translate3d(${330}px,${1050 + sh}px,0) scaleX(${bp})`;
-  hookBar.style.opacity = barO; hookBar.style.display = barO > 0 ? '' : 'none';
-  hookDots.forEach((d, i) => {
-    const on = t >= W[i];
-    T(d, { x: 500 + i * 40, y: 1130, s: on ? lerp(1.8, 1, oExpo(pr(t, W[i], 0.25))) : 0.6, o: (on ? 1 : 0.25) * barO });
-    d.style.background = on ? 'var(--green)' : 'var(--sage)';
-  });
-}
-
-function com(t) {
-  if (!vis(t, 'com')) return;
-  const tin = C('com.whoosh'), tout = C('map.whoosh');
-  const a = oBack(pr(t, tin, 0.42), 1.4);
-  const ex = iExpo(pr(t, tout, 0.3));
-  const cx = 540, cy = lerp(2900, 1185, a) - 40 * ex;
-  const s = lerp(0.92, 1, a) * lerp(1, 2.6, ex);
-  const scroll = 0;
-  setScroll(comPhone, scroll);
-  T(comPhone.wrap, { x: cx, y: cy + shake(t, C('com.land'), 7), s, r: lerp(-9, 0, oExpo(pr(t, tin, 0.5))), o: 1 - pr(t, tout + 0.12, 0.15), blur: ex * 14 });
-  // chip
-  const cp = spring(pr(t, C('com.chip'), 0.5));
-  T(comChip, { x: 540, y: 372, s: cp, o: pr(t, C('com.chip'), 0.05) * (1 - ex), hide: t < C('com.chip') });
-  // stories qui jaillissent de l'écran
-  comAvatars.forEach((e, i) => {
-    const t0 = C('com.s' + (i + 1));
-    if (t < t0) return T(e, null);
-    const [sx, sy] = scrPt(cx, cy, s, scroll, AV[i][0], AV[i][1]);
-    const k = oBack(pr(t, t0, 0.42), 2.2);
-    const [tx, ty, tr] = AV_T[i];
-    const fl = Math.sin((t - t0) * 2.4 + i) * 8;
-    const ox = pr(t, tout - 0.05, 0.2);
-    T(e, { x: lerp(sx, tx, k) + (tx < 540 ? -1 : 1) * oCub(ox) * 300, y: lerp(sy, ty, k) + fl * k, s: lerp(108 / 150, 1, k) * (1 - ox), r: tr * k, o: 1 - ox });
-  });
-  // doigt + like
-  const tp = C('com.tap');
-  const [hx, hy] = scrPt(cx, cy, s, scroll, 849, 1652);
-  const mv = ioCub(pr(t, tp - 0.32, 0.3));
-  const press = t >= tp ? 1 - 0.22 * Math.sin(Math.PI * pr(t, tp, 0.16)) : 1;
-  const tO = pr(t, tp - 0.34, 0.08) * (1 - pr(t, tp + 0.22, 0.15));
-  if (t > tp - 0.35 && t < tp + 0.4) T(touch, { x: lerp(860, hx, mv), y: lerp(1560, hy, mv), s: press, o: tO });
-  if (t >= tp && t < tp + 0.45) { const r = pr(t, tp, 0.45); T(ripple, { x: hx, y: hy, s: 1 + oCub(r) * 2.6, o: 1 - r }); }
-  const lk = C('com.like');
-  if (t >= lk) { const k = spring(pr(t, lk, 0.5)); const up = pr(t, lk + 0.2, 0.4); T(comHeart, { x: hx - 40, y: hy - 150 - oCub(up) * 70, s: k, o: 1 - pr(t, tout - 0.05, 0.12), r: -4 * k }); } else T(comHeart, null);
-}
-
-function map(t) {
-  if (!vis(t, 'map')) return;
-  const tin = C('map.whoosh'), tout = C('club.whoosh');
-  const fin = pr(t, tin + 0.05, 0.25);
-  const ex = iExpo(pr(t, tout, 0.3));
-  T(mapBg, { x: 540 + Math.sin(t) * 20, y: 960, s: lerp(1.4, 1.15, oCub(pr(t, tin, 2.5))), o: fin * (1 - ex), blur: 22 });
-  T(mapVeil, { x: 540, y: 960, o: fin * (1 - ex) });
-  const a = oExpo(pr(t, tin + 0.04, 0.55));
-  T(mapCard, { x: 540 - ex * 900, y: lerp(1500, 1080, a), p: 1500, rx: lerp(55, 22, a) - pr(t, 4.2, 1.6) * 6, ry: ex * -50, r: lerp(-8, -1.5, a), s: lerp(0.7, 1.02, a), o: pr(t, tin + 0.04, 0.12) });
-  mapCard.style.borderRadius = '40px';
-  // tracé
-  const rp = oCub(pr(t, C('map.route'), 1.0));
-  const glow = document.getElementById('rtGlow'), core = document.getElementById('rtCore');
-  for (const pth of [glow, core]) { pth.style.strokeDasharray = '1 1'; pth.style.strokeDashoffset = (1 - rp).toFixed(4); }
-  PINS.forEach((pin, i) => {
-    const t0 = C('map.p' + (i + 1));
-    if (t < t0) return T(pin, null);
-    const k = spring(pr(t, t0, 0.45));
-    T(pin, { x: pin._x, y: pin._y - 4, s: k * (i === 2 ? 1.35 : 1) });
-  });
-  if (t >= C('map.p3')) { const k = oBack(pr(t, C('map.p3') + 0.06, 0.35)); T(pinLabel, { x: PINS[2]._x + 30, y: PINS[2]._y - 78, s: k, o: pr(t, C('map.p3') + 0.06, 0.06) }); } else T(pinLabel, null);
-  // titres
-  const tt = C('map.title');
-  lineAt(mapT1, 540 - ex * 400, 250, oExpo(pr(t, tt, 0.4)), 1 - ex);
-  lineAt(mapT2, 540 + ex * 400, 390, oExpo(pr(t, tt + 0.1, 0.4)), 1 - ex);
-  // altitude
-  const ta = C('map.alt');
-  if (t >= ta - 0.12) {
-    const k = oBack(pr(t, ta - 0.12, 0.3));
-    const n = Math.round(4807 * oCub(pr(t, ta, 0.42)));
-    document.getElementById('altNum').textContent = fmt(n) + ' m';
-    const bump = t >= C('map.altdone') ? 1 + 0.12 * Math.sin(Math.PI * pr(t, C('map.altdone'), 0.2)) : 1;
-    T(altChip, { x: 540, y: 1560 + ex * 500, s: k * bump, o: 1 - ex });
-  } else T(altChip, null);
-  if (t >= C('map.fps')) T(fpsChip, { x: 540, y: 1700 + ex * 500, s: spring(pr(t, C('map.fps'), 0.45)), o: 1 - ex }); else T(fpsChip, null);
-}
-
-function club(t) {
-  if (!vis(t, 'club')) return;
-  const tin = C('club.whoosh'), tout = C('sortie.whoosh');
-  const a = oExpo(pr(t, tin, 0.5));
-  const ex = iExpo(pr(t, tout, 0.3));
-  const cx = lerp(1500, 400, a), cy = 1180 - ex * 1600, s = 0.94;
-  setScroll(clubPhone, 0);
-  T(clubPhone.wrap, { x: cx, y: cy, s, p: 1800, ry: lerp(40, 14, a) + pr(t, 6.5, 2) * 4, r: lerp(10, -2, a) });
-  lineAt(clubT, 540, 236 - ex * 300, oExpo(pr(t, C('club.title'), 0.4)));
-  STATS.forEach((st, i) => {
-    const t0 = C(st.cue);
-    if (t < t0) return T(st.e, null);
-    const [sx, sy] = scrPt(cx, cy, s, 0, st.src[0], st.src[1]);
-    const k = oBack(pr(t, t0, 0.45), 1.7);
-    const c = oCub(pr(t, t0 + 0.02, i === 0 ? 0.3 : 0.24));
-    st.n.textContent = fmt(st.v * c, c < 1 ? (st.dec ? 1 : 0) : st.dec);
-    T(st.e, { x: lerp(sx, 790, k) + Math.sin((t - t0) * 2 + i) * 6, y: lerp(sy, st.y, k) - ex * 1600, s: lerp(0.3, 1, k), r: lerp(-10, (i - 1) * 2.5, k), o: pr(t, t0, 0.06) });
-  });
-  const tp = C('club.post');
-  if (t >= tp) {
-    const [sx, sy] = scrPt(cx, cy, s, 0, 645, 1260);
-    const k = oBack(pr(t, tp, 0.5), 1.3);
-    T(clubPost, { x: lerp(sx, 560, k), y: lerp(sy, 1440, k) - ex * 1700, s: lerp(0.4, 1, k), r: lerp(4, -3, k), p: 1400, ry: lerp(30, 0, k) });
-  } else T(clubPost, null);
-  const tl = C('club.like');
-  if (t >= tl) T(clubLike, { x: 870, y: 1170 - ex * 1700 - oCub(pr(t, tl, 0.4)) * 30, s: spring(pr(t, tl, 0.5)), r: 6 }); else T(clubLike, null);
-}
-
-function sortie(t) {
-  if (!vis(t, 'sortie')) return;
-  const tout = C('carnet.whoosh');
-  const ex = iExpo(pr(t, tout, 0.3));
-  const td = C('sortie.date');
-  const sh = shake(t, td, 10);
-  if (t >= td - 0.12) { const a = oExpo(pr(t, td - 0.12, 0.14)); T(sortieDate, { x: 540 + ex * -1200, y: lerp(-300, 620, a) + sh, s: lerp(1.2, 1, oExpo(pr(t, td, 0.3))), r: ex * -10 }); } else T(sortieDate, null);
-  lineAt(sortieT1, 540 + ex * -1200, 222, oExpo(pr(t, C('sortie.title'), 0.4)));
-  const tc = C('sortie.card');
-  const ca = oBack(pr(t, tc, 0.45), 1.3);
-  T(sortieCard, { x: 540 + ex * 1200, y: lerp(2200, CARD_Y, ca), r: ex * 10, hide: t < tc });
-  const cb = oBack(pr(t, tc + 0.08, 0.45), 1.3);
-  T(sortieProg, { x: 540 + ex * -1200, y: lerp(2400, 1300, cb), hide: t < tc + 0.08 });
-  // bouton : la vraie capture, puis l'état « Inscrit » après le tap
-  const tok = C('sortie.ok');
-  const bo = pr(t, tok - 0.04, 0.08);
-  sortieBtn.style.transform = `translate3d(${BTN.x}px,${BTN.y}px,0) scale(${t >= tok ? 1 + 0.08 * Math.sin(Math.PI * pr(t, tok, 0.25)) : 1})`;
-  sortieBtn.style.opacity = bo; sortieBtn.style.display = bo > 0 ? 'flex' : 'none';
-  // doigt
-  const tp = C('sortie.tap');
-  const bx = 540 - 490 + BTN.x + BTN.w / 2, by = CARD_Y - sortieCard._h / 2 + BTN.y + BTN.h / 2;
-  if (t > tp - 0.6 && t < tp + 0.5) {
-    const mv = ioCub(pr(t, tp - 0.55, 0.5));
-    const press = t >= tp ? 1 - 0.25 * Math.sin(Math.PI * pr(t, tp, 0.16)) : 1;
-    T(touch, { x: lerp(900, bx + 40, mv), y: lerp(1750, by + 10, mv), s: press, o: pr(t, tp - 0.6, 0.1) * (1 - pr(t, tp + 0.3, 0.15)) });
-    if (t >= tp) { const r = pr(t, tp, 0.45); T(ripple, { x: bx + 40, y: by + 10, s: 1 + oCub(r) * 3, o: 1 - r }); }
+function renderCaps(t) {
+  for (const c of CAPS) {
+    if (t < c.t - 0.01 || t > c.until + 0.3) { X(c.e, null); continue; }
+    const out = iCub(pr(t, c.until - 0.05, 0.3));
+    if (!c._h) { c.e.style.display = ''; c._h = c.e.offsetHeight; c.e._h = c._h; }
+    X(c.e, { x: 540, y: c.y - out * 60, o: 1 - out });
+    c.e._ins.forEach((el, i) => { const k = oExpo(pr(t, c.t + i * 0.09, 0.5)); el.style.transform = `translate3d(0,${((1 - k) * 105).toFixed(1)}%,0)`; });
+    c.e._box.style.transform = `scale(${lerp(0.94, 1, oExpo(pr(t, c.t, 0.5))).toFixed(4)})`;
   }
-  // compteur d'inscrits
-  const tn = C('sortie.count');
-  if (t >= tc + 0.25) {
-    const k = oBack(pr(t, tc + 0.25, 0.4));
-    const flip = t >= tn;
-    document.getElementById('insN').textContent = flip ? '11' : '10';
-    document.getElementById('insBar').style.width = (lerp(10, 11, oExpo(pr(t, tn, 0.4))) / 14 * 100).toFixed(1) + '%';
-    const bump = flip ? 1 + 0.1 * Math.sin(Math.PI * pr(t, tn, 0.2)) : 1;
-    T(sortieCount, { x: 760 + ex * 1200, y: 1610, s: k * bump, r: 3 });
-  } else T(sortieCount, null);
-  lineAt(sortieT2, 540 + ex * 1200, 360, oExpo(pr(t, tok, 0.4)));
-  // confettis
-  CONF.forEach((c, i) => {
-    const dt = t - tok;
-    if (dt < 0 || dt > 1.0) return T(confEls[i], null);
-    const x = bx + Math.cos(c.a) * c.v * dt, y = by + Math.sin(c.a) * c.v * dt + 1400 * dt * dt;
-    T(confEls[i], { x, y, r: c.r + dt * 540, o: 1 - pr(dt, 0.6, 0.4), s: 1 });
-  });
 }
 
-function carnet(t) {
-  if (!vis(t, 'carnet')) return;
-  const tin = C('carnet.whoosh');
-  const a = oBack(pr(t, tin, 0.3), 1.2);
-  const ex = pr(t, 13.95, 0.12);
-  const cx = 540, cy = lerp(2800, 1060, a) + shake(t, C('carnet.land'), 7), s = 0.86;
-  setScroll(carnetPhone, 0);
-  const dim = pr(t, C('carnet.c1'), 0.4);
-  T(carnetPhone.wrap, { x: cx, y: cy, s: s * (1 - 0.06 * dim) * (1 - ex * 0.3), r: lerp(12, 0, a), o: 1 - ex });
-  carnetPhone.wrap.style.filter = dim > 0 ? `saturate(${1 - dim * 0.4}) brightness(${1 - dim * 0.08})` : 'none';
-  lineAt(carT1, 540, 190, oExpo(pr(t, C('carnet.title'), 0.4)), 1 - ex);
-  lineAt(carT2, 540, 318, oExpo(pr(t, C('carnet.title') + 0.1, 0.4)), 1 - ex);
-  DAYS.forEach(([x, y], i) => {
-    const t0 = C('carnet.d' + (i + 1));
-    if (t < t0) { T(dayEls[i], null); T(dayLbls[i], null); return; }
-    const [sx, sy] = scrPt(cx, cy, s, 0, x, y);
-    const k = oBack(pr(t, t0, 0.42), 2);
-    const tx = 200 + i * 170, ty = 1540 + (i % 2 ? 26 : 0);
-    T(dayEls[i], { x: lerp(sx, tx, k), y: lerp(sy, ty, k) + Math.sin(t * 3 + i) * 5 * k, s: lerp(0.46, 1, k) * (1 - ex), r: (i - 2) * 3 * k, o: 1 - ex });
-    T(dayLbls[i], { x: tx, y: ty + 108, s: spring(pr(t, t0 + 0.08, 0.4)) * (1 - ex), o: 1 - ex });
-  });
-  dayCards.forEach((e, i) => {
-    const t0 = C('carnet.c' + (i + 1));
-    if (t < t0) return T(e, null);
-    const [tx, ty, tr, side] = DC_T[i];
-    const k = oExpo(pr(t, t0, 0.4));
-    T(e, { x: lerp(540 + side * 1100, tx, k), y: ty, r: lerp(side * 18, tr, k), s: 1 - ex * 0.4, o: 1 - ex });
-  });
-  const tm = C('carnet.moments');
-  if (t >= tm) T(carChip, { x: 540, y: 520, s: spring(pr(t, tm, 0.5)) * (1 - ex), o: 1 - ex }); else T(carChip, null);
+/* ---------- slates de chapitre (whip pan) ---------- */
+for (const c of CH.filter((c) => c.no)) {
+  const s = box(L.slate, '', 1300, 1920, { background: 'linear-gradient(160deg,#226148,#17402C 55%,#172B24)', overflow: 'hidden' });
+  s.innerHTML = `<div style="position:absolute;inset:0;opacity:.22">${topoSVG(c.b * 13 + 7, [[860, 500, 1.1], [300, 1500, 0.9]], '#9DB8A6', 2, 12, 1300, 1920)}</div>`;
+  const inner = box(s, '', 1080, 1920, { left: '110px' });
+  const no = box(inner, 'mono', 1080, 60, { fontSize: '44px', color: 'var(--gold)', textAlign: 'center' }, c.no);
+  const ic = box(inner, '', 170, 170, { borderRadius: '50%', border: '4px solid rgba(232,182,90,0.9)', padding: '36px', boxSizing: 'border-box', background: 'rgba(251,250,246,0.06)' }, icon(c.ic, '#FBFAF6', 1.8));
+  const ti = box(inner, 'serif', 1080, 190, { fontSize: c.title.length > 11 ? '150px' : '190px', color: 'var(--cream)', textAlign: 'center', lineHeight: '190px' }, c.title);
+  const de = box(inner, '', 1080, 50, { font: '500 36px Inter', color: 'rgba(251,250,246,0.78)', textAlign: 'center' }, c.desc);
+  c.slate = { s, no, ic, ti, de };
+  cue(c.T - 0.06, 'whip'); cue(c.T + 0.22, 'slam', { pitch: 1.1, gain: 0.75 }); cue(c.T + 0.62, 'whoosh', { pitch: 1.4, gain: 0.5 });
 }
-
-function mont(t) {
-  if (!vis(t, 'mont')) return;
-  const starts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => C('mt.' + i));
-  let idx = 0; starts.forEach((s, i) => { if (t >= s) idx = i; });
-  const lt = t - starts[idx];
-  const dark = idx % 2 === 1 || idx >= 6;
-  montBg.style.background = dark ? 'var(--forest)' : 'var(--cream)';
-  T(montBg, { x: 540, y: 960 });
-  montTopo.querySelector('svg').setAttribute('stroke', dark ? '#226148' : '#9DB8A6');
-  drawTopo(montTopo, pr(t, 14, 2.4), 0.2);
-  T(montTopo, { x: 540, y: 960, s: 1 + (t - 14) * 0.06, r: (t - 14) * 4, o: 0.45 });
-  CUTS.forEach((c, i) => {
-    const on = i === idx && t < 16.0 + (i === 7 ? 0.5 : 0);
-    const k = oExpo(cl(lt / 0.2));
-    if (c.e) T(c.e, on ? { x: 540, y: 1080, s: lerp(1.18, 1, k) + lt * 0.08, r: (i % 2 ? 1.5 : -1.5) * (1 - k) } : null);
-    const col = dark ? 'var(--cream)' : 'var(--ink)';
-    c.w.style.color = i === 7 ? 'var(--gold)' : col;
-    if (c.img) T(c.w, on ? { x: 540, y: 330, s: lerp(1.3, 1, k), o: k } : null);
-    else T(c.w, on ? { x: 540, y: i === 7 ? 900 : 920, s: lerp(1.4, 1, k) * (i === 7 ? 1 + pr(t, 16, 0.5) * 0.35 : 1), o: k * (i === 7 ? 1 - pr(t, 16.3, 0.18) : 1) } : null);
-    if (c.s) { c.s.style.color = 'rgba(251,250,246,0.82)'; T(c.s, on ? { x: 540, y: i === 7 ? 1180 : 1080, o: pr(lt, 0.06, 0.1) * (i === 7 ? 1 - pr(t, 16.3, 0.18) : 1) } : null); }
-  });
-  if (t >= C('mt.7') + 0.12) T(montPills, { x: 540, y: 1300, o: pr(t, C('mt.7') + 0.12, 0.1) * (1 - pr(t, 16.3, 0.18)) }); else T(montPills, null);
-  // iris : le cercle se referme sur le centre juste avant l'impact du logo
-  if (t >= 16.2) { const k = iCub(pr(t, 16.2, 0.3)); T(iris, { x: 540, y: 960, s: lerp(1, 0, k) }); } else T(iris, null);
+function renderSlates(t) {
+  for (const c of CH.filter((c) => c.no)) {
+    const T = c.T, { s, no, ic, ti, de } = c.slate;
+    if (t < T - 0.12 || t > T + 1.0) { X(s, null); continue; }
+    const kin = oExpo(pr(t, T - 0.12, 0.34)), kout = iExpo(pr(t, T + 0.62, 0.32));
+    const x = lerp(1400, 540, kin) - kout * 1500;
+    const v = (1 - kin) * 1 + kout;
+    X(s, { x, y: 960, sx: 1 + v * 0.08 });
+    s.style.filter = v > 0.05 ? `url(#mb_slate)` : 'none';
+    slateBlur.setAttribute('stdDeviation', `${(v * 60).toFixed(1)} 0`);
+    const kk = (d) => oExpo(pr(t, T + d, 0.4));
+    X(no, { x: 540, y: 640, o: kk(0.1), s: lerp(1.6, 1, kk(0.1)) });
+    X(ic, { x: 540, y: 790, s: spring(pr(t, T + 0.05, 0.5)), r: lerp(-40, 0, kk(0.05)) });
+    X(ti, { x: 540 + shake(t, T + 0.22, 8), y: 1010, s: lerp(1.25, 1, kk(0.2)), o: kk(0.18), blur: (1 - kk(0.18)) * 14 });
+    X(de, { x: 540, y: 1150, o: kk(0.3), sy: 1 });
+  }
 }
+defs.insertAdjacentHTML('beforeend', '<filter id="mb_slate" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0 0"/></filter>');
+const slateBlur = defs.lastElementChild.firstElementChild;
 
-function end(t) {
-  if (!vis(t, 'end')) return;
-  const ti = C('end.impact');
-  T(endBg, { x: 540, y: 960, s: 1 + (t - ti) * 0.02 });
-  drawTopo(endTopo, oCub(pr(t, ti, 2.6)), 0.6);
-  T(endTopo, { x: 540, y: 960 + (t - ti) * -12, o: 0.3 });
-  const sw = pr(t, ti, 0.7);
-  T(shock, { x: 540, y: 760, s: 1 + oCub(sw) * 9, o: (1 - sw) * (sw > 0 ? 1 : 0) });
-  const sw2 = pr(t, ti + 0.08, 0.9);
-  T(shock2, { x: 540, y: 760, s: 1 + oCub(sw2) * 11, o: (1 - sw2) * 0.9 });
-  const k = spring(pr(t, ti, 0.75));
-  const fl = Math.sin(t * 1.6) * 6 * pr(t, ti + 0.8, 0.5);
-  T(logo, { x: 540, y: 760 + fl + shake(t, ti, 14), s: lerp(2.3, 1, k), r: lerp(-30, 0, oExpo(pr(t, ti, 0.6))), blur: (1 - oExpo(pr(t, ti, 0.35))) * 26, o: pr(t, ti, 0.04) });
-  const shine = document.getElementById('shine');
-  shine.style.backgroundPosition = `${lerp(100, -50, ioCub(pr(t, C('end.shine'), 0.7)))}% 0`;
-  T(endWords, { x: 540, y: 1140 });
-  endWordIns.forEach((w, i) => { const p = oExpo(pr(t, C('end.w' + (i + 1)), 0.4)); w.style.transform = `translate3d(0,${((1 - p) * 105).toFixed(1)}%,0)`; });
-  const tg = C('end.tag');
-  T(endTag, { x: 540, y: 1268, o: pr(t, tg, 0.15) });
-  endTag.style.letterSpacing = lerp(0.7, 0.26, oExpo(pr(t, tg, 0.6))) + 'em';
-  endPills.forEach((p, i) => { const t0 = C('end.p' + (i + 1)); T(p, t >= t0 ? { x: 290 + i * 250, y: 1440, s: spring(pr(t, t0, 0.5)) } : null); });
-  T(endHint, { x: 540, y: 1760, o: pr(t, 19.0, 0.4) * 0.9 });
-  // flash d'impact
-  if (t >= ti && t < ti + 0.3) IMPACT_FLASH = 0.7 * (1 - oCub(pr(t, ti, 0.22)));
-}
-
-function hud(t) {
-  const on = t >= 1.6 && t < 13.95;
+/* ---------- HUD : chapitre + barre de progression ---------- */
+const hudLogo = box(L.hud, '', 64, 64, {}, `<img src="logo.png" style="width:100%;height:100%;clip-path:circle(49% at 50% 50%)">`);
+const hudName = box(L.hud, 'mono', 600, 36, { fontSize: '24px', color: 'var(--forest)', lineHeight: '36px' });
+const hudBar = box(L.hud, '', 1000, 6, { background: 'rgba(23,64,44,0.12)', borderRadius: '3px', overflow: 'hidden' }, '<div style="height:100%;width:100%;background:linear-gradient(90deg,#226148,#E8B65A);transform-origin:0 50%"></div>');
+const hudFill = hudBar.firstChild;
+const hudTicks = CH.filter((c) => c.no).map((c) => box(hudBar, '', 3, 6, { background: 'rgba(251,250,246,0.9)', left: ((c.T - C.explorer.T) / (C.values.T - C.explorer.T) * 1000).toFixed(1) + 'px' }));
+function renderHud(t) {
+  const on = t >= C.explorer.T + 0.7 && t < C.values.T;
   if (!on) { L.hud.style.display = 'none'; return; }
   L.hud.style.display = '';
-  const o = pr(t, 1.6, 0.25) * (1 - pr(t, 13.8, 0.15));
-  T(hudLogo, { x: 92, y: 96, o, s: spring(pr(t, 1.6, 0.5)) });
-  T(hudName, { x: 236, y: 96, o });
-  const scenes = TL.scenes.filter((s) => !['hook', 'montage', 'end'].includes(s.id));
-  let i = 0; scenes.forEach((s, j) => { if (t >= s.from - 0.12) i = j; });
-  hudIdx.textContent = `0${i + 1} / 0${scenes.length}`;
-  T(hudIdx, { x: 890, y: 96, o });
+  const o = pr(t, C.explorer.T + 0.7, 0.3) * (1 - pr(t, C.values.T - 0.2, 0.2));
+  let cur = CH[1]; for (const c of CH) if (c.no && t >= c.T) cur = c;
+  hudName.textContent = `${cur.no} · ${cur.title}`;
+  X(hudLogo, { x: 82, y: 92, o }); X(hudName, { x: 434, y: 92, o });
+  X(hudBar, { x: 540, y: 1868, o: o * 0.9 });
+  hudFill.style.transform = `scaleX(${pr(t, C.explorer.T, C.values.T - C.explorer.T).toFixed(4)})`;
 }
 
-/* ---- prêt : fonts + images ---- */
+/* =========================================================================
+ *  0 · INTRO — Prépare. Explore. Partage. → logo → mur d'écrans → plongée
+ * ========================================================================= */
+(() => {
+  const c = C.intro, R = c.root, T = c.T, at = (b) => T + b * B;
+  const topo = box(R, '', 1080, 1920, { opacity: '0.2' }, topoSVG(7, [[760, 560, 1.15], [200, 1450, 0.95]], '#226148', 2, 10));
+  const W = ['Prépare.', 'Explore.', 'Partage.'].map((w) => box(R, 'serif', 1080, 240, { fontSize: '210px', textAlign: 'center', lineHeight: '240px', color: 'var(--ink)' }, w));
+  const WT = [at(0.5), at(2), at(3.5)];
+  WT.forEach((x, i) => cue(x, 'slam', { pitch: [1, 1.12, 1.26][i] }));
+  cue(T, 'swell', { dur: at(5) - T });
+  const logo = box(R, '', 400, 400, { borderRadius: '50%', boxShadow: '0 40px 100px rgba(23,43,36,0.4), 0 0 0 4px rgba(232,182,90,0.6)' }, `<img src="logo.png" style="width:100%;height:100%;display:block;clip-path:circle(49.2% at 50% 50%)">`);
+  const shockR = box(R, '', 200, 200, { borderRadius: '50%', border: '6px solid var(--green)', boxSizing: 'border-box' });
+  const title = box(R, '', 1080, 150, { textAlign: 'center', whiteSpace: 'nowrap' }, ['Le', 'Kit', 'du', 'Voyageur'].map((w) => `<span class="clip" style="display:inline-block;height:146px;vertical-align:top"><span class="in serif" style="display:block;font-size:124px;line-height:146px;padding:0 .1em">${w}</span></span>`).join(''));
+  const tws = [...title.querySelectorAll('.in')];
+  const sub = box(R, 'mono', 1080, 44, { fontSize: '30px', color: 'var(--green)', textAlign: 'center', lineHeight: '44px' }, 'La super-app outdoor');
+  cue(at(5), 'impact', { gain: 0.65 }); [6, 6.25, 6.5, 6.75].forEach((b, i) => cue(at(b), 'tick', { pitch: 1 + i * 0.12 })); cue(at(7.25), 'pop', { pitch: 1.4 });
+  // mur 3D de l'app entière
+  const WALL = ['hub', 'com', 'club', 'carnet', 'compas', 'ks', 'reels', 'msg', 'xp_randolive', 'sortie', 'hub_check', 'xp_nuit', 'compte', 'compas_kit', 'pro', 'hub_export', 'xp_japon', 'carnet_islande', 'com_create', 'live'];
+  const wall = box(R, 'grp', 1660, 2720);
+  const tiles = WALL.map((n, i) => { const e = box(wall, 'card', 300, 650, { backgroundImage: `url(${shot(n)})`, backgroundSize: '100% 100%', borderRadius: '34px' }); e._i = i; return e; });
+  [0, 3, 6, 9, 12, 15].forEach((k, i) => cue(at(8.6) + k * 0.05, 'tick', { pitch: 0.9 + i * 0.1, gain: 0.5 }));
+  cue(at(10.4), 'riser', { dur: at(12) - at(10.4) });
+  c.render = (t) => {
+    drawTopo(topo, oCub(pr(t, T, 2.4)));
+    X(topo, { x: 540, y: 960 - (t - T) * 14, s: 1 + (t - T) * 0.015, o: 1 - pr(t, at(8), B * 2) });
+    const sh = WT.reduce((a, x) => a + shake(t, x, 9), 0);
+    W.forEach((w, i) => {
+      const t0 = WT[i], nx = WT[i + 1] ?? at(5);
+      if (t < t0) return X(w, null);
+      const a = oExpo(pr(t, t0, 0.35)); let y = 900 + sh, o = pr(t, t0, 0.05), s = lerp(1.45, 1, a);
+      if (t >= nx - 0.03) { const e = iCub(pr(t, nx - 0.03, 0.16)); y -= e * 280; o *= 1 - e; }
+      X(w, { x: 540, y, s, o, blur: (1 - a) * 16 });
+    });
+    const lk = spring(pr(t, at(5), 0.8));
+    const up = ioCub(pr(t, at(8), B * 2.2));
+    X(logo, { x: 540, y: lerp(800, 430, up) + shake(t, at(5), 12), z: lerp(0, -200, up) + 600 * iExpo(pr(t, at(10.4), at(11.6) - at(10.4))), s: lerp(2.4, 1, lk) * lerp(1, 0.6, up), r: lerp(-30, 0, oExpo(pr(t, at(5), 0.6))), o: pr(t, at(5), 0.05) * (1 - pr(t, at(11), 0.4)), blur: (1 - oExpo(pr(t, at(5), 0.3))) * 24 });
+    const sw = pr(t, at(5), 0.7); X(shockR, { x: 540, y: 800, s: 1 + oCub(sw) * 8, o: (1 - sw) * (t >= at(5) ? 1 : 0) });
+    X(title, { x: 540, y: lerp(1100, 760, up), o: 1 - pr(t, at(8.0), B * 0.5), z: lerp(0, -200, up), s: lerp(1, 0.78, up) });
+    tws.forEach((w, i) => { const k = oExpo(pr(t, at(6 + i * 0.25), 0.45)); w.style.transform = `translate3d(0,${((1 - k) * 105).toFixed(1)}%,0)`; });
+    X(sub, { x: 540, y: lerp(1210, 850, up), o: pr(t, at(7.25), 0.2) * (1 - pr(t, at(8.0), B * 0.5)), z: lerp(0, -200, up) });
+    sub.style.letterSpacing = lerp(0.7, 0.24, oExpo(pr(t, at(7.25), 0.7))) + 'em';
+    // mur : les écrans basculent un à un, puis la caméra plonge
+    const wk = pr(t, at(8.6), at(12) - at(8.6));
+    const dive = iExpo(pr(t, at(10.6), at(12) - at(10.6)));
+    X(wall, { x: 540, y: lerp(1650, 1250, oCub(wk)) - 500 * dive, z: lerp(-1000, -380, oCub(wk)) + 1500 * dive, rx: lerp(64, 50, wk) - 28 * dive, r: lerp(-16, -8, wk), o: pr(t, at(8.5), 0.3) });
+    tiles.forEach((e, i) => {
+      const col = i % 5, row = Math.floor(i / 5), t0 = at(8.6) + i * 0.05;
+      const k = oBack(pr(t, t0, 0.5), 1.3);
+      X(e, { x: 150 + col * 340, y: 325 + row * 690, z: lerp(-500, 0, k) + Math.sin(t * 2 + i) * 14, ry: lerp(-80, 0, k), o: pr(t, t0, 0.1) });
+    });
+  };
+  c.cam = (t) => ({ s: 1 + (t - T) * 0.008 });
+})();
+
+/* =========================================================================
+ *  01 · EXPLORER
+ * ========================================================================= */
+(() => {
+  const c = C.explorer, R = c.root, T = c.T, at = (b) => T + b * B;
+  // A — survol réel du moteur de carte : globe → Alpes → Mont-Blanc 3D
+  const nFly = SEQ.xp_fly || 1, fly = flipbook(R, 'xp_fly', nFly);
+  const alt = chip(R, 'globe', '', 560, 100, true, 34);
+  caption(at(2), 'Explore le monde en 3D', 'Du globe au sentier, en un seul geste.', at(9));
+  cue(at(1.1), 'fly', { dur: at(7.4) - at(1.1) });
+  const coA = callout(R, 'Relief 3D réel', 'layers'), coB = callout(R, 'Mont Blanc · 4 807 m', 'mountain');
+  const FLY_END = Math.min(nFly - 1, 33); // plus belle image : massif en relief, sommets nommés
+  cue(at(7.4), 'pop', { pitch: 1.2 }); cue(at(8.0), 'pop', { pitch: 1.4 });
+  // B — orbite autour du massif
+  const nOrb = SEQ.xp_orbit || 0, orb = nOrb ? flipbook(R, 'xp_orbit', nOrb) : bleed(R, 'xp_sommet');
+  const rose = box(R, '', 150, 150, { borderRadius: '50%', background: 'rgba(251,250,246,0.92)', border: '2px solid #fff', boxShadow: '0 18px 40px rgba(23,43,36,0.25)', padding: '30px', boxSizing: 'border-box' }, icon('compass', '#226148', 1.8));
+  caption(at(9.25), 'Chaque sommet, chaque sentier', 'Relief, refuges, points d’eau et dangers, partout.', at(15));
+  cue(at(9), 'whoosh', { pitch: 0.8 });
+  // B2 — repères 3D réels : sommets & refuges
+  const phS = phone(R, 'xp_sommet'), phF = phone(R, 'xp_refuge');
+  const coS = callout(R, 'Sommets en 3D', 'mountain'), coF = callout(R, 'Refuges', 'compass');
+  cue(at(12.2), 'whoosh', { pitch: 1.1 }); cue(at(13.1), 'pop', { pitch: 1.2 }); cue(at(13.7), 'pop', { pitch: 1.45 });
+  // C — mur des activités (vrais HUD de suivi)
+  const ACT = [['xp_randolive', 'Rando', 'foot'], ['xp_velo', 'Vélo', 'bike'], ['xp_ski', 'Ski', 'snow'], ['xp_escalade', 'Alpinisme', 'mountain'], ['xp_trail', 'Trail', 'zap'], ['xp_nuit', 'Nuit', 'moon']];
+  const actG = box(R, 'grp', 1100, 1420);
+  const acts = ACT.map(([n, label, ic], i) => { const ph = phone(actG, n); const ch = chip(actG, ic, label, 300, 84, true, 32); cue(at(15.25) + i * B * 0.5, 'pop', { pitch: 0.95 + i * 0.09 }); return { ph, ch }; });
+  caption(at(15.25), 'Une carte par activité', 'Rando, vélo, ski, alpinisme, trail — de jour comme de nuit.', at(21));
+  cue(at(15), 'whip', { gain: 0.7 });
+  // D — 49 activités + couverture mondiale
+  const phL = phone(R, 'xp_activites'), phR = phone(R, 'xp_japon');
+  caption(at(21.25), '49 activités, partout sur Terre', 'Des Alpes à Tokyo, la même carte vivante.', at(24.5));
+  cue(at(21), 'whoosh'); cue(at(22.6), 'tap');
+  const coD = callout(R, 'Tokyo · Japon', 'globe');
+  cue(at(23.2), 'pop', { pitch: 1.3 });
+  // E — tracer / hors-ligne / SOS
+  const phP = phone(R, SEQ.has_xp_plan ? 'xp_plan' : 'xp_offline');
+  const cE = [chip(R, 'route', 'Itinéraire en direct', 520, 96), chip(R, 'wifioff', 'Cartes hors-ligne', 500, 96), chip(R, 'shield', 'SOS en un appui', 470, 96, true)];
+  caption(at(24.75), 'Pars l’esprit libre', 'Trace ton itinéraire, télécharge ta zone, garde le SOS.', at(28.2));
+  [25.5, 26.25, 27].forEach((b, i) => cue(at(b), 'pop', { pitch: 1 + i * 0.15 }));
+  cue(at(24.5), 'whoosh', { pitch: 1.2 });
+
+  c.render = (t) => {
+    // A
+    const fa = pr(t, at(1.1), at(7.2) - at(1.1));
+    const flyS = lerp(1.02, 1.1, ioSin(fa)) + 0.04 * ioSin(pr(t, at(7.2), at(9.4) - at(7.2)));
+    const fp = (x, y) => [540 + (x - 540) * flyS, 1110 + (y - 1110) * flyS]; // point de l'image finale → écran
+    if (t < at(9.6)) {
+      fly.setFrame(fa * FLY_END);
+      X(fly, { x: 540, y: 1110, s: flyS, r: lerp(2.5, 0, oCub(fa)), o: pr(t, T + 0.1, 0.15) * (1 - pr(t, at(9), 0.4)) });
+    } else X(fly, null);
+    // altitude caméra (micro-animation dérivée du zoom de la capture)
+    const fq = (fa * FLY_END) / 43, zt = fq < 0.5 ? 4 * fq ** 3 : 1 - Math.pow(-2 * fq + 2, 3) / 2, zoom = lerp(1.5, 12.4, zt);
+    const altKm = 22000 / Math.pow(2, zoom - 1.5);
+    alt._txt.innerHTML = `Altitude <span class="num" style="margin-left:10px">${altKm >= 10 ? fmt(Math.round(altKm)) : fmt(altKm, 1)} km</span>`;
+    X(alt, t > at(1.4) && t < at(9.2) ? { x: 540, y: 1700, s: oBack(pr(t, at(1.4), 0.4)), o: 1 - pr(t, at(8.8), 0.3) } : null);
+    { const [ax, ay] = fp(620, 1200), [bx, by] = fp(175, 553); coA.show(t, at(7.4), ax, ay, 760, 1460, at(9)); coB.show(t, at(8.0), bx, by, 470, 760, at(9)); }
+    // B
+    if (t > at(8.8) && t < at(12.8)) {
+      const k = pr(t, at(9), at(12.4) - at(9)), e = iExpo(pr(t, at(12.1), 0.45));
+      if (orb.setFrame) orb.setFrame(k * (nOrb - 1));
+      X(orb, { x: 540, y: 1110, s: lerp(1.16, 1.04, ioSin(k)) + e * 0.3, r: lerp(-1.5, 1.5, k), z: -e * 300, o: pr(t, at(8.8), 0.35) * (1 - e) });
+      X(rose, { x: 940, y: 1640, s: spring(pr(t, at(9.5), 0.5)), r: -k * 112, o: 1 - e });
+    } else { X(orb, null); X(rose, null); }
+    if (t > at(12) && t < at(15.4)) {
+      const k1 = oExpo(pr(t, at(12.2), 0.6)), k2 = oExpo(pr(t, at(12.5), 0.6)), e = iExpo(pr(t, at(14.8), 0.4));
+      phS.at({ x: lerp(-400, 330, k1) - e * 900, y: 1120, s: 0.64, ry: 18, r: -2, z: 40 });
+      phF.at({ x: lerp(1480, 760, k2) + e * 900, y: 1180, s: 0.6, ry: -18, r: 2, z: -40 });
+      const [sx, sy] = phS.pt(258 * 3, 241 * 3), [fx, fy] = phF.pt(160 * 3, 272 * 3);
+      coS.show(t, at(13.1), sx, sy, 300, 560, at(14.7)); coF.show(t, at(13.7), fx, fy, fx + 20, fy + 560, at(14.7));
+    } else { X(phS.wrap, null); X(phF.wrap, null); coS.show(t, 1e9); coF.show(t, 1e9); }
+    // C — caméra qui traverse le mur
+    if (t > at(14.8) && t < at(21.4)) {
+      const k = pr(t, at(15), at(21) - at(15));
+      X(actG, { x: lerp(680, 400, ioSin(k)), y: 1150, z: lerp(-300, -60, k), rx: 14, ry: lerp(-22, 10, ioSin(k)), r: -3, o: pr(t, at(14.8), 0.25) * (1 - pr(t, at(21), 0.35)) });
+      acts.forEach(({ ph, ch }, i) => {
+        const col = i % 3, row = Math.floor(i / 3), t0 = at(15.25) + i * B * 0.5, kk = oBack(pr(t, t0, 0.55), 1.2);
+        ph.at({ x: 170 + col * 380, y: 330 + row * 760, s: 0.47, z: lerp(-400, 0, kk), ry: lerp(70, 0, kk), o: pr(t, t0, 0.1) });
+        X(ch, { x: 170 + col * 380, y: 330 + row * 760 + 330, z: 80, s: spring(pr(t, t0 + 0.15, 0.5)) });
+      });
+    } else X(actG, null);
+    // D
+    if (t > at(20.8) && t < at(24.9)) {
+      const k = oExpo(pr(t, at(21), 0.6)), ex = iExpo(pr(t, at(24.4), 0.4));
+      phL.at({ x: lerp(-300, 330, k) - ex * 900, y: 1130, s: 0.66, ry: 16, r: -2, z: 40 });
+      phR.at({ x: lerp(1380, 770, oExpo(pr(t, at(21.4), 0.6))) + ex * 900, y: 1050, s: 0.6, ry: -18, r: 2, z: -60 });
+      const [lx, ly] = phL.pt(349 * 3, 524 * 3); tapAt(t, at(22.6), lx, ly);
+      const [jx, jy] = phR.pt(890, 900); coD.show(t, at(23.2), jx, jy, jx - 40, jy - 330, at(24.4));
+    } else { X(phL.wrap, null); X(phR.wrap, null); coD.show(t, 1e9); }
+    // E
+    if (t > at(24.3)) {
+      const k = oExpo(pr(t, at(24.5), 0.6));
+      phP.at({ x: 540, y: lerp(2600, 1170, k), s: 0.78, rx: lerp(30, 6, k), z: 0 });
+      cE.forEach((e, i) => { const t0 = at(25.5 + i * 0.75); X(e, t >= t0 ? { x: i % 2 ? 760 : 330, y: 760 + i * 330, z: 160, s: oBack(pr(t, t0, 0.45)), r: i % 2 ? 3 : -3 } : null); });
+    } else { X(phP.wrap, null); cE.forEach((e) => X(e, null)); }
+  };
+  c.cam = (t) => {
+    const k = pr(t, T, c.E - T);
+    return { x: 0, y: 0, rx: t > at(24.3) ? lerp(8, 0, oExpo(pr(t, at(24.5), 0.8))) : 0, ry: 0, s: 1 + 0.02 * Math.sin(k * 6) };
+  };
+})();
+
+/* =========================================================================
+ *  02 · COMPAS — une phrase → un plan complet
+ * ========================================================================= */
+(() => {
+  const c = C.compas, R = c.root, T = c.T, at = (b) => T + b * B;
+  const ph = phone(R, 'compas_new');
+  const inp0 = cut(R, 'compas_input0', 960), inp = cut(R, 'compas_input', 960);
+  const s = 960 / CROPS.compas_input.w * 3; // px affichés par px CSS
+  const mask = box(inp, '', 10, 30 * s, { background: 'var(--maskc, #fff)', borderRadius: '6px' });
+  const caret = box(inp, '', 4, 30 * s, { background: 'var(--ink)' });
+  const TXT = 'Le Vercors, 3 jours à 4';
+  const tType0 = at(2.75), tType1 = at(5.1);
+  for (let i = 0; i < TXT.length; i++) if (TXT[i] !== ' ') cue(lerp(tType0, tType1, i / TXT.length), 'key', { pitch: 0.9 + ((i * 7) % 5) * 0.06 });
+  cue(at(5.6), 'tap');
+  caption(at(1.5), 'Dis où tu veux aller', 'Une phrase suffit. Le Compas prépare tout le reste.', at(6));
+  const plan = cut(R, 'compas_plan', 820);
+  const pc = [chip(R, 'foot', '3 jours', 330, 100), chip(R, 'route', '27,7 km', 330, 100), chip(R, null, '<span class="num">618 €</span>&nbsp;/ pers.', 360, 100, true)];
+  caption(at(6.1), 'Ton aventure est prête', 'Étapes, budget, carte : tout est calculé.', at(8.9));
+  cue(at(6), 'whoosh'); [6.75, 7.25, 7.75].forEach((b, i) => cue(at(b), 'pop', { pitch: 1 + i * 0.13 }));
+  const sac = cut(R, 'compas_sac', 960), met = cut(R, 'compas_meteo', 500), sec = cut(R, 'compas_secours', 420);
+  const sacRing = ring(R, 0, 9);
+  caption(at(9), 'Le bon sac pour la bonne météo', 'Février, 0 °C, sentiers verglacés → crampons conseillés.', at(12.3));
+  cue(at(8.9), 'whoosh', { pitch: 1.2 }); cue(at(9.4), 'ring', { dur: 0.8 }); cue(at(10.4), 'pop'); cue(at(10.9), 'pop', { pitch: 1.2 });
+  c.render = (t) => {
+    const k = oExpo(pr(t, T + 0.5, 0.7));
+    ph.at({ x: 540, y: lerp(2400, 1150, k), s: 0.8, rx: lerp(25, 0, k), o: 1 - pr(t, at(2.4), 0.4), z: -100 * pr(t, at(2), 0.6) });
+    // le champ décolle de l'écran
+    if (t < at(6.3)) {
+      const lk = ioCub(pr(t, at(1.9), 0.7)), ex = iExpo(pr(t, at(5.9), 0.4));
+      const pose = lift(ph, inp0, lk, 540, 820, { z: 200 });
+      pose.y -= ex * 900; pose.o = 1 - ex;
+      X(inp0, t > at(1.8) && t < tType0 ? pose : null);
+      X(inp, t >= tType0 ? pose : null);
+      // frappe : on masque le texte au-delà du curseur
+      const n = Math.floor(TXT.length * pr(t, tType0, tType1 - tType0) + 1e-6);
+      const x0 = 32 * s, x1 = 203 * s, cx = lerp(x0, x1, n / TXT.length);
+      mask.style.transform = `translate(${cx + 2}px, ${(75 * s).toFixed(1)}px)`; mask.style.width = Math.max(0, 336 * s - cx) + 'px';
+      mask.style.display = n >= TXT.length ? 'none' : '';
+      caret.style.transform = `translate(${cx}px, ${(76 * s).toFixed(1)}px)`;
+      caret.style.opacity = t < tType1 + 0.6 && (Math.floor(t * 3.2) % 2 === 0 || t < tType1) ? 1 : 0;
+      tapAt(t, at(5.6), pose.x + (370 - 207) * s * pose.s, pose.y + (89 - 140) * s * pose.s);
+    } else { X(inp0, null); X(inp, null); }
+    // plan
+    if (t > at(5.9) && t < at(9.3)) {
+      const kp = oExpo(pr(t, at(6), 0.7)), ex = iExpo(pr(t, at(8.8), 0.4));
+      X(plan, { x: 450 - ex * 900, y: 1130, ry: lerp(70, -8, kp), z: lerp(-500, 0, kp), r: -1.5, o: pr(t, at(6), 0.1) });
+      pc.forEach((e, i) => { const t0 = at(6.75 + i * 0.5); X(e, t >= t0 ? { x: 820 + ex * 900, y: 700 + i * 170, z: 220, s: oBack(pr(t, t0, 0.45)) * bump(t, t0 + 0.4, 0.2, 0.06), r: 2 } : null); });
+    } else { X(plan, null); pc.forEach((e) => X(e, null)); }
+    // sac & météo
+    if (t > at(8.8)) {
+      const ks = oExpo(pr(t, at(9), 0.6));
+      const ps = { x: 540, y: lerp(2200, 760, ks), z: 60, rx: lerp(-30, 0, ks) };
+      X(sac, ps);
+      const rs = 960 / CROPS.compas_sac.w * 3; sacRing._w = sacRing._h = 92 * rs;
+      sacRing.style.width = sacRing.style.height = 92 * rs + 'px';
+      X(sacRing, { x: ps.x + (63 - 195) * rs, y: ps.y + (80 - 87.5) * rs, z: 61, o: pr(t, at(9.3), 0.1) });
+      sacRing.fill(oCub(pr(t, at(9.4), 0.8)));
+      X(met, t > at(10.4) ? { x: 300, y: 1290, z: 140, r: -3, s: oBack(pr(t, at(10.4), 0.5)) } : null);
+      X(sec, t > at(10.9) ? { x: 790, y: 1350, z: 180, r: 3, s: oBack(pr(t, at(10.9), 0.5)) } : null);
+    } else { X(sac, null); X(sacRing, null); X(met, null); X(sec, null); }
+  };
+  c.cam = (t) => ({ ry: lerp(-6, 6, pr(t, T, c.E - T)), rx: 3, s: 1 });
+  c.ready = () => { mask.style.setProperty('--maskc', SAMPLE.input || '#ffffff'); };
+})();
+
+/* =========================================================================
+ *  03 · HUB — le cockpit explose en tuiles, puis checklist / export / sécurité
+ * ========================================================================= */
+(() => {
+  const c = C.hub, R = c.root, T = c.T, at = (b) => T + b * B;
+  const ph = phone(R, 'hub');
+  const TL = [['hub_meteo', 290, 560, 540, -5], ['hub_etapes', 800, 720, 540, 4], ['hub_sac', 240, 1180, 420, 5], ['hub_budget', 850, 1260, 420, -4], ['hub_carte', 320, 1590, 560, -3], ['hub_paperasse', 820, 1660, 420, 3]];
+  const tiles = TL.map(([n, x, y, w, r], i) => { const e = cut(R, n, w); e._t = [x, y, r]; cue(at(2.5 + i * 0.5), 'pop', { pitch: 0.95 + i * 0.08 }); return e; });
+  caption(at(1.5), 'Ton cockpit d’aventure', 'Météo, étapes, sac, budget, papiers : tout au même endroit.', at(6.9));
+  // checklist
+  const chk = cut(R, 'check_head', 980), chkRing = ring(R, 0, 9);
+  const cards = ['check_1', 'check_2', 'check_3'].map((n) => cut(R, n, 300));
+  const tick2 = box(R, '', 90, 90, { borderRadius: '50%', background: 'var(--green)', padding: '20px', boxSizing: 'border-box', boxShadow: '0 10px 24px rgba(23,64,44,0.35)' }, icon('check', '#FBFAF6', 3.2));
+  caption(at(7), 'Rien d’oublié', 'Checklist jour par jour, rappels avant le départ.', at(10.3));
+  cue(at(6.9), 'whip', { gain: 0.6 }); cue(at(7.3), 'ring', { dur: 0.9 }); [8, 8.4, 8.8].forEach((b, i) => cue(at(b), 'tick', { pitch: 1 + i * 0.1 })); cue(at(9.4), 'check');
+  // export
+  const exp = cut(R, 'export_head', 980), ex1 = cut(R, 'export_itin', 330), ex2 = cut(R, 'export_equip', 330);
+  const dl = box(R, '', 120, 120, { borderRadius: '50%', background: 'var(--gold)', padding: '28px', boxSizing: 'border-box', boxShadow: '0 14px 30px rgba(23,43,36,0.3)' }, icon('download', '#17402C', 2.6));
+  caption(at(10.4), 'Ta feuille de route, prête', 'Export GPX & PDF, partage en un tap.', at(13.3));
+  cue(at(10.3), 'whoosh'); cue(at(11.6), 'tap'); cue(at(11.8), 'chime', { gain: 0.6 }); [10.9, 11.2].forEach((b) => cue(at(b), 'tick'));
+  // sécurité
+  const sec = cut(R, 'secu_head', 980), s112 = cut(R, 'secu_112', 360), s114 = cut(R, 'secu_114', 360), cp1 = cut(R, 'secu_cp1', 320);
+  const pulses = [0, 1].map(() => box(R, '', 360, 284, { borderRadius: '70px', border: '5px solid var(--gold)', boxSizing: 'border-box' }));
+  caption(at(13.4), 'La sécurité intégrée', 'Points de contrôle et numéros d’urgence à portée de main.', at(16.3));
+  cue(at(13.3), 'whoosh', { pitch: 0.9 }); cue(at(14), 'pop'); cue(at(14.4), 'pop', { pitch: 1.2 }); cue(at(14.8), 'pop', { pitch: 1.4 });
+  c.render = (t) => {
+    const k = oExpo(pr(t, T + 0.5, 0.8)), ex = iExpo(pr(t, at(6.6), 0.4));
+    ph.at({ x: 540, y: lerp(2500, 1120, k), s: 0.82, rx: lerp(30, 0, k), z: lerp(0, -380, ioCub(pr(t, at(2.3), 1.5))) - ex * 600, o: 1 - ex });
+    ph.shine(pr(t, at(1.2), 0.8));
+    tiles.forEach((e, i) => {
+      const t0 = at(2.5 + i * 0.5); if (t < t0 || t > at(7)) return X(e, null);
+      const [x, y, r] = e._t, kk = oBack(pr(t, t0, 0.6), 1.2), fl = Math.sin((t - t0) * 2.2 + i) * 7;
+      const p = lift(ph, e, kk, x, y + fl, { z: 140 + i * 25, r });
+      p.z += ex * 500; p.o = 1 - ex; X(e, p);
+    });
+    // checklist
+    if (t > at(6.8) && t < at(10.6)) {
+      const kc = oExpo(pr(t, at(7), 0.6)), ec = iExpo(pr(t, at(10.1), 0.4));
+      const p = { x: 540, y: lerp(-300, 720, kc) - ec * 1400, z: 80, rx: lerp(-40, 0, kc) };
+      X(chk, p);
+      const rs = 980 / CROPS.check_head.w * 3; chkRing._w = chkRing._h = 88 * rs; chkRing.style.width = chkRing.style.height = 88 * rs + 'px';
+      X(chkRing, { x: p.x + (36 - 215) * rs, y: p.y + (84 - 97.5) * rs, z: 81, o: 1 - ec });
+      chkRing.fill(0.56 * oCub(pr(t, at(7.3), 0.9)));
+      cards.forEach((e, i) => { const t0 = at(8 + i * 0.4); X(e, t >= t0 ? { x: 200 + i * 340, y: 1260 - ec * 1400, z: 120, r: (i - 1) * 3, s: oBack(pr(t, t0, 0.45)) } : null); });
+      X(tick2, t >= at(9.4) ? { x: 540 + 110, y: 1260 - 70 - ec * 1400, z: 160, s: spring(pr(t, at(9.4), 0.5)) } : null);
+    } else { X(chk, null); X(chkRing, null); cards.forEach((e) => X(e, null)); X(tick2, null); }
+    // export
+    if (t > at(10.2) && t < at(13.6)) {
+      const ke = oExpo(pr(t, at(10.4), 0.6)), ee = iExpo(pr(t, at(13.1), 0.4));
+      const p = { x: lerp(1600, 540, ke) - ee * 1500, y: 760, z: 60, ry: lerp(-50, 0, ke) };
+      X(exp, p);
+      X(ex1, t > at(10.9) ? { x: 340 - ee * 1500, y: 1250, z: 140, r: -3, s: oBack(pr(t, at(10.9), 0.45)) } : null);
+      X(ex2, t > at(11.2) ? { x: 740 - ee * 1500, y: 1290, z: 160, r: 3, s: oBack(pr(t, at(11.2), 0.45)) } : null);
+      const es = 980 / CROPS.export_head.w * 3, gx = p.x + (112 - 215) * es, gy = p.y + (167 - 129) * es;
+      tapAt(t, at(11.6), gx, gy);
+      const dk = pr(t, at(11.8), 0.7);
+      X(dl, t > at(11.8) ? { x: gx, y: gy - 160 - oCub(dk) * 60, z: 200, s: spring(pr(t, at(11.8), 0.4)), o: 1 - pr(t, at(12.8), 0.3) } : null);
+    } else { X(exp, null); X(ex1, null); X(ex2, null); X(dl, null); }
+    // sécurité
+    if (t > at(13.2)) {
+      const ks = oExpo(pr(t, at(13.4), 0.6));
+      X(sec, { x: 540, y: lerp(2300, 720, ks), z: 60, rx: lerp(40, 0, ks) });
+      X(cp1, t > at(14) ? { x: 540, y: 1150, z: 120, s: oBack(pr(t, at(14), 0.45)) } : null);
+      [[s112, 300, 1500, at(14.4)], [s114, 780, 1500, at(14.8)]].forEach(([e, x, y, t0], i) => {
+        const wig = t > t0 ? Math.sin((t - t0) * 30) * 2 * Math.exp(-(t - t0) * 2) : 0;
+        X(e, t > t0 ? { x, y, z: 140, s: oBack(pr(t, t0, 0.45)), r: wig } : null);
+        const pp = ((t - t0) % 0.9) / 0.9; X(pulses[i], t > t0 + 0.3 ? { x, y, z: 139, s: 1 + pp * 0.25, o: (1 - pp) * 0.9 } : null);
+      });
+    } else { [sec, s112, s114, cp1, ...pulses].forEach((e) => X(e, null)); }
+  };
+  c.cam = (t) => { const k = pr(t, T, at(7) - T); return { rx: lerp(14, 4, ioSin(k)), ry: lerp(-18, 8, ioSin(k)), s: lerp(1, 1.04, k) }; };
+})();
+
+/* =========================================================================
+ *  04 · KIT STUDIO — sac 3D réel qui tourne, objets, bilan, inventaire, alertes
+ * ========================================================================= */
+(() => {
+  const c = C.kit, R = c.root, T = c.T, at = (b) => T + b * B;
+  const nKs = SEQ.ks || 1, ks = flipbook(R, 'ks', nKs);
+  const it1 = cut(R, 'ks_item1', 300), it2 = cut(R, 'ks_item2', 300);
+  const kg = chip(R, 'backpack', '', 470, 110, true, 40);
+  caption(at(1.5), 'Ton sac en 3D', 'Fais-le tourner, places-y chaque objet, pèse chaque gramme.', at(7));
+  cue(at(1.2), 'spin', { dur: at(6.6) - at(1.2) }); cue(at(3.2), 'pop'); cue(at(3.7), 'pop', { pitch: 1.2 }); cue(at(4.6), 'counter', { dur: 0.5, n: 10 });
+  const bil = cut(R, 'ks_bilan', 960), inv = cut(R, 'inv_head', 960);
+  caption(at(7.1), 'Chaque gramme compte', 'Poids porté, inventaire complet, objets prêtés.', at(9.6));
+  cue(at(7), 'whip', { gain: 0.6 }); cue(at(7.8), 'pop');
+  const sc = cut(R, 'alert_score', 960), ss = cut(R, 'alert_season', 960), phk = phone(R, 'hub_kit');
+  const ai = chip(R, 'sparkles', 'Kit assemblé par l’IA', 560, 100, true, 34);
+  caption(at(9.7), 'Un matériel toujours prêt', 'Score de fiabilité, alertes d’entretien, kits par l’IA.', at(12.3));
+  cue(at(9.6), 'whoosh'); cue(at(10.2), 'pop'); cue(at(10.5), 'tick', { pitch: 1.5 }); cue(at(10.7), 'whoosh', { pitch: 1.2, gain: 0.5 }); cue(at(11.2), 'chime', { gain: 0.5 });
+  c.render = (t) => {
+    const kf = pr(t, at(1.2), at(6.6) - at(1.2));
+    if (t < at(7.4)) {
+      ks.setFrame(ioSin(kf) * (nKs - 1));
+      const e = iExpo(pr(t, at(6.8), 0.5));
+      X(ks, { x: 540, y: 1170 - 40, s: lerp(1.12, 1.02, oCub(pr(t, T + 0.5, 1.6))), o: 1 - e, z: -e * 400 });
+      [[it1, at(3.2), 230, 1210, -6], [it2, at(3.7), 850, 1140, 6]].forEach(([el, t0, x, y, r]) => X(el, t > t0 ? { x, y: y + Math.sin(t * 2.4 + x) * 10 - e * 400, z: 200, r, s: oBack(pr(t, t0, 0.5)), o: 1 - e } : null));
+      const n = 1.2 * oCub(pr(t, at(4.6), 0.5));
+      kg._txt.innerHTML = `<span class="num">${fmt(n, 1)} kg</span>&nbsp;sur le dos`;
+      X(kg, t > at(4.5) ? { x: 540, y: 1520, z: 220, s: oBack(pr(t, at(4.5), 0.45)), o: 1 - e } : null);
+    } else { X(ks, null); X(it1, null); X(it2, null); X(kg, null); }
+    if (t > at(6.9) && t < at(9.9)) {
+      const kb = oExpo(pr(t, at(7.1), 0.6)), eb = iExpo(pr(t, at(9.4), 0.4));
+      X(bil, { x: lerp(-700, 540, kb) + eb * 1600, y: 760, z: 80, ry: lerp(50, 0, kb), r: -1 });
+      X(inv, t > at(7.8) ? { x: lerp(1700, 540, oExpo(pr(t, at(7.8), 0.6))) + eb * 1600, y: 1260, z: 140, r: 1.5 } : null);
+    } else { X(bil, null); X(inv, null); }
+    if (t > at(9.5)) {
+      const ka = oExpo(pr(t, at(9.7), 0.6));
+      X(sc, { x: 540, y: lerp(-200, 560, ka), z: 120, s: bump(t, at(10.5), 0.25, 0.06) });
+      X(ss, t > at(10.2) ? { x: 540, y: 760, z: 100, s: oBack(pr(t, at(10.2), 0.45)) } : null);
+      phk.at({ x: 540, y: lerp(2700, 1430, oExpo(pr(t, at(10.7), 0.7))), s: 0.62, rx: lerp(30, 8, oExpo(pr(t, at(10.7), 0.7))), z: 0 });
+      X(ai, t > at(11.2) ? { x: 540, y: 1000, z: 300, s: oBack(pr(t, at(11.2), 0.45)) } : null);
+    } else { X(sc, null); X(ss, null); X(phk.wrap, null); X(ai, null); }
+  };
+  c.cam = (t) => { const k = pr(t, T, c.E - T); return { ry: lerp(8, -8, k), rx: 4, s: 1 }; };
+})();
+
+/* =========================================================================
+ *  05 · COMMUNAUTÉ — stories qui jaillissent, story ouverte, reels, création
+ * ========================================================================= */
+(() => {
+  const c = C.com, R = c.root, T = c.T, at = (b) => T + b * B;
+  const ph = phone(R, 'com');
+  const AV = [129, 211, 293, 375].map((x) => [x * 3, 104 * 3]);
+  const avs = AV.map(([x, y]) => disc(R, 'com', x, y, 88, 170));
+  const AVT = [[130, 640, -8], [950, 760, 7], [120, 1180, 6], [960, 1330, -6]];
+  AV.forEach((_, i) => cue(at(2.4 + i * 0.5), 'pop', { pitch: 1 + i * 0.12 }));
+  caption(at(1.5), 'Partage tes aventures', 'Fil, stories et réactions de toute la communauté.', at(5.1));
+  cue(at(4.1), 'tap');
+  const reel = bleed(R, 'reels');
+  const hearts = Array.from({ length: 9 }, (_, i) => box(R, '', 70, 70, {}, icon('heart', i % 3 ? '#E8B65A' : '#FBFAF6', 2.4)));
+  caption(at(5.25), 'Les plus beaux spots, en Reels', 'Plein écran, en vertical, comme tu les vis.', at(8.1));
+  cue(at(5), 'whip', { gain: 0.7 }); cue(at(6.5), 'heart'); cue(at(6.8), 'heart', { pitch: 1.2 }); cue(at(7.1), 'heart', { pitch: 1.4 });
+  const cr = cut(R, 'com_create', 860);
+  const opts = ['Post', 'Story', 'Carnet', 'Sortie', 'Kit', 'Club'].map((w, i) => chip(R, ['camera', 'sparkles', 'book', 'route', 'backpack', 'users'][i], w, 250, 84, i % 2 === 1, 30));
+  caption(at(8.25), 'Publie en un geste', 'Post, story, carnet, sortie, kit ou club : tout se crée ici.', at(12.3));
+  cue(at(8.1), 'whoosh', { pitch: 1.1 }); cue(at(9.5), 'tap'); [9.9, 10.15, 10.4, 10.65, 10.9, 11.15].forEach((b, i) => cue(at(b), 'tick', { pitch: 0.95 + i * 0.1 }));
+  c.render = (t) => {
+    const k = oExpo(pr(t, T + 0.5, 0.8)), ex = iExpo(pr(t, at(4.8), 0.4));
+    ph.at({ x: 540, y: lerp(2500, 1140, k) - ex * 300, s: 0.84, rx: lerp(25, 0, k), z: -ex * 900, o: 1 - ex });
+    ph.swap('com_story', pr(t, at(4.15), 0.18));
+    avs.forEach((e, i) => {
+      const t0 = at(2.4 + i * 0.5); if (t < t0 || t > at(5)) return X(e, null);
+      const [sx, sy] = ph.pt(AV[i][0], AV[i][1]), kk = oBack(pr(t, t0, 0.5), 2);
+      const [tx, ty, tr] = AVT[i];
+      X(e, { x: lerp(sx, tx, kk), y: lerp(sy, ty, kk) + Math.sin(t * 2.5 + i) * 8 * kk - ex * 300, z: 180 * kk, s: lerp(0.62 * 0.84, 1, kk), r: tr * kk, o: 1 - ex });
+    });
+    const [tx, ty] = ph.pt(129 * 3, 104 * 3); tapAt(t, at(4.1), tx, ty);
+    if (t > at(4.8) && t < at(8.4)) {
+      const kr = oExpo(pr(t, at(5), 0.5)), er = iExpo(pr(t, at(7.9), 0.4));
+      X(reel, { x: lerp(1700, 540, kr) - er * 1700, y: 1170 - 60, s: lerp(1.0, 1.1, pr(t, at(5), at(8) - at(5))), r: lerp(4, 0, kr) });
+      hearts.forEach((h, i) => { const t0 = at(6.5) + i * 0.09; const hk = pr(t, t0, 1.1); X(h, t > t0 && hk < 1 ? { x: 990 + Math.sin(i * 2.1 + hk * 5) * 50 - er * 1700, y: 1690 - oCub(hk) * 720, s: 0.6 + (i % 3) * 0.25, o: 1 - hk, z: 50 } : null); });
+    } else { X(reel, null); hearts.forEach((h) => X(h, null)); }
+    if (t > at(8)) {
+      const kc = oExpo(pr(t, at(8.25), 0.7));
+      const p = { x: 540, y: lerp(2600, 1180, kc), z: 40, rx: lerp(35, 6, kc) };
+      X(cr, p);
+      const cs = 860 / CROPS.com_create.w * 3; tapAt(t, at(9.5), p.x + (203 - 203) * cs, p.y + (144 - 333) * cs);
+      opts.forEach((e, i) => { const t0 = at(9.9 + i * 0.25); X(e, t >= t0 ? { x: [210, 870, 200, 880, 220, 860][i], y: 560 + Math.floor(i / 2) * 520 + (i % 2) * 130, z: 260, s: oBack(pr(t, t0, 0.45)), r: i % 2 ? 4 : -4 } : null); });
+    } else { X(cr, null); opts.forEach((e) => X(e, null)); }
+  };
+  c.cam = (t) => { const k = pr(t, T, c.E - T); return { ry: Math.sin(k * 3.1) * 7, rx: 3, s: 1 }; };
+})();
+
+/* =========================================================================
+ *  06 · CLUBS & SORTIES — compteurs, carte du club, inscription en un tap
+ * ========================================================================= */
+(() => {
+  const c = C.club, R = c.root, T = c.T, at = (b) => T + b * B;
+  const ph = phone(R, 'club');
+  const head = cut(R, 'club_head', 960), map = cut(R, 'club_map', 1000);
+  const ST = [[708.8, 1, 'km parcourus', 'route'], [500, 0, 'membres', 'users'], [18, 0, 'sorties', 'mountain']];
+  const stc = ST.map(([v, d, l, ic]) => chip(R, ic, '', 340, 140, false, 30));
+  caption(at(1.5), 'Rejoins un club', 'Cordée des Alpes : 500 membres, 18 sorties.', at(6.1));
+  cue(at(2.2), 'whoosh', { pitch: 1.3, gain: 0.5 }); [3, 3.5, 4].forEach((b, i) => { cue(at(b), 'pop', { pitch: 1 + i * 0.12 }); cue(at(b) + 0.02, 'counter', { dur: 0.35, n: 7 }); }); cue(at(4.6), 'whoosh', { pitch: 0.9, gain: 0.6 });
+  const so1 = cut(R, 'club_sortie1', 900), sh = cut(R, 'sortie_head', 960), sp = cut(R, 'sortie_place', 960), pg = cut(R, 'sortie_prog', 960);
+  const sps = 960 / CROPS.sortie_place.w * 3;
+  const btn = box(sp, '', 211 * sps, 43 * sps, { background: 'var(--btn,#1F4B37)', borderRadius: '999px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px', font: '700 36px Inter', color: 'var(--cream)' }, `<span style="width:40px;height:40px;display:inline-block">${icon('check', '#FBFAF6', 3.4)}</span>Inscrit`);
+  const ins = chip(R, 'users', '', 420, 120, true, 40);
+  const CONF = (() => { const Rr = rng(42); return Array.from({ length: 30 }, () => ({ a: -Math.PI / 2 + (Rr() - 0.5) * 2.6, v: 600 + Rr() * 900, s: 12 + Rr() * 18, c: ['#226148', '#17402C', '#9DB8A6', '#E8B65A', '#FBFAF6'][Math.floor(Rr() * 5)], r: Rr() * 360, sq: Rr() > 0.5 })); })();
+  const confs = CONF.map((q) => box(R, '', q.s, q.sq ? q.s : q.s * 0.5, { background: q.c, borderRadius: q.sq ? '50%' : '3px' }));
+  caption(at(6.25), 'Inscris-toi aux sorties', 'Programme, rendez-vous, places : un tap, c’est réservé.', at(12.3));
+  cue(at(6.1), 'whip', { gain: 0.6 }); cue(at(6.6), 'tick'); cue(at(7.1), 'slam', { pitch: 1.5, gain: 0.55 }); cue(at(7.5), 'tick', { pitch: 1.2 }); cue(at(8.6), 'tap'); cue(at(8.8), 'chime'); cue(at(9.0), 'pop', { pitch: 1.5 });
+  c.render = (t) => {
+    const k = oExpo(pr(t, T + 0.5, 0.8)), ex = iExpo(pr(t, at(5.8), 0.4));
+    ph.at({ x: lerp(1400, 460, k) - ex * 1200, y: 1150, s: 0.82, ry: 16, r: -1.5, z: -150 });
+    if (t < at(6.3)) {
+      const kh = ioCub(pr(t, at(2.2), 0.7));
+      X(head, t > at(2.1) ? { ...lift(ph, head, kh, 560, 640, { z: 220, r: 0 }), o: 1 - ex } : null);
+      ST.forEach(([v, d], i) => {
+        const t0 = at(3 + i * 0.5); if (t < t0) return X(stc[i], null);
+        const n = v * oCub(pr(t, t0 + 0.02, 0.35));
+        stc[i]._txt.innerHTML = `<div style="display:flex;flex-direction:column;align-items:flex-start;line-height:1"><span class="num" style="font-size:54px">${fmt(n, pr(t, t0, 0.37) < 1 && d ? 1 : d)}</span><span class="mono" style="font-size:20px;color:var(--green);margin-top:6px">${ST[i][2]}</span></div>`;
+        X(stc[i], { x: 205 + i * 335, y: 940, z: 160, s: oBack(pr(t, t0, 0.45)) * 0.9, o: 1 - ex });
+      });
+      X(map, t > at(4.6) ? { x: 540, y: lerp(2300, 1420, oExpo(pr(t, at(4.6), 0.7))), z: 120, rx: lerp(40, 10, oExpo(pr(t, at(4.6), 0.7))), o: 1 - ex } : null);
+    } else { X(head, null); stc.forEach((e) => X(e, null)); X(map, null); }
+    if (t > at(6)) {
+      const k1 = oExpo(pr(t, at(6.6), 0.55)), k2 = oExpo(pr(t, at(7.1), 0.35)), k3 = oBack(pr(t, at(7.5), 0.5), 1.2);
+      X(so1, t > at(6.5) ? { x: lerp(1600, 560, k1), y: 520, z: 60, r: -2 } : null);
+      X(sh, t > at(7) ? { x: 540 + shake(t, at(7.1), 10), y: lerp(-300, 840, k2), z: 120 } : null);
+      const pp = { x: 540, y: lerp(2300, 1110, k3), z: 160 };
+      X(sp, t > at(7.4) ? pp : null);
+      X(pg, t > at(7.8) ? { x: 540, y: lerp(2400, 1410, oExpo(pr(t, at(7.8), 0.5))), z: 100 } : null);
+      const bx = pp.x + (118 - 199) * sps, by = pp.y + (70 - 52.5) * sps;
+      tapAt(t, at(8.6), bx, by);
+      const bo = pr(t, at(8.72), 0.08);
+      btn.style.opacity = bo; btn.style.display = bo > 0 ? 'flex' : 'none';
+      btn.style.transform = `translate(${12 * sps}px, ${49 * sps}px) scale(${bump(t, at(8.8), 0.25, 0.08)})`;
+      const flip = t >= at(9.0);
+      ins._txt.innerHTML = `<span class="num">${flip ? 11 : 10}</span>&nbsp;/ 14 inscrits`;
+      X(ins, t > at(8.2) ? { x: 760, y: 1660, z: 220, s: oBack(pr(t, at(8.2), 0.45)) * bump(t, at(9), 0.22, 0.1), r: 3 } : null);
+      CONF.forEach((q, i) => { const dt = t - at(8.8); X(confs[i], dt > 0 && dt < 1.1 ? { x: bx + Math.cos(q.a) * q.v * dt, y: by + Math.sin(q.a) * q.v * dt + 1400 * dt * dt, z: 240, r: q.r + dt * 540, o: 1 - pr(dt, 0.7, 0.4) } : null); });
+    } else { [so1, sh, sp, pg, ins, ...confs].forEach((e) => X(e, null)); }
+  };
+  c.cam = (t) => { const k = pr(t, T, c.E - T); return { ry: lerp(-8, 8, ioSin(k)), rx: 4, s: 1 }; };
+  c.ready = () => btn.style.setProperty('--btn', SAMPLE.btn || '#1F4B37');
+})();
+
+/* =========================================================================
+ *  07 · CARNETS
+ * ========================================================================= */
+(() => {
+  const c = C.carnet, R = c.root, T = c.T, at = (b) => T + b * B;
+  const back = cut(R, 'islande_head', 700), head = cut(R, 'carnet_head', 760);
+  const j1 = cut(R, 'carnet_j1', 860), j2 = cut(R, 'islande_j1', 860);
+  const ch = [chip(R, 'mountain', '<span class="num">+1 420 m</span>&nbsp;D+', 360, 100, true), chip(R, 'camera', '26 moments', 340, 100)];
+  caption(at(1.4), 'Raconte chaque journée', 'Carnets de voyage : jours, photos, dénivelé, carte.', at(8.3));
+  cue(at(1.0), 'whoosh'); cue(at(2.6), 'pop'); cue(at(3.2), 'pop', { pitch: 1.2 }); cue(at(4.4), 'counter', { dur: 0.4, n: 8 }); cue(at(5), 'pop', { pitch: 1.4 });
+  c.render = (t) => {
+    const k = oExpo(pr(t, at(1), 0.8)), kb = oExpo(pr(t, at(1.3), 0.8));
+    X(back, { x: lerp(1500, 700, kb), y: 960, z: -260, r: 7, ry: -14 });
+    X(head, { x: lerp(-500, 470, k), y: 1010, z: 0, r: -3, ry: 10 });
+    X(j1, t > at(2.6) ? { x: 520, y: lerp(2300, 1470, oBack(pr(t, at(2.6), 0.55), 1.2)), z: 160, r: -2 } : null);
+    X(j2, t > at(3.2) ? { x: 600, y: lerp(2400, 1690, oBack(pr(t, at(3.2), 0.55), 1.2)), z: 220, r: 2 } : null);
+    ch.forEach((e, i) => { const t0 = at(4.4 + i * 0.6); X(e, t > t0 ? { x: i ? 820 : 270, y: i ? 520 : 600, z: 300, s: oBack(pr(t, t0, 0.45)), r: i ? 4 : -4 } : null); });
+  };
+  c.cam = (t) => { const k = pr(t, T, c.E - T); return { rx: 6, ry: lerp(-10, 6, k), s: lerp(1.03, 1, k) }; };
+})();
+
+/* =========================================================================
+ *  08 · MESSAGES
+ * ========================================================================= */
+(() => {
+  const c = C.msg, R = c.root, T = c.T, at = (b) => T + b * B;
+  const list = cut(R, 'msg_list', 900);
+  const typing = box(R, 'glass', 230, 96, { gap: '14px' }, [0, 1, 2].map(() => '<span style="width:20px;height:20px;border-radius:50%;background:var(--green);display:inline-block"></span>').join(''));
+  const dots = [...typing.children];
+  const badge = box(R, '', 80, 80, { borderRadius: '50%', background: 'var(--gold)', color: 'var(--forest)', font: '800 40px Inter', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 24px rgba(23,43,36,0.3)' }, '3');
+  caption(at(1.3), 'Ta cordée, en direct', 'Discussions privées, groupes et clubs.', at(6.3));
+  [1.4, 1.7, 2.0, 2.3, 2.6].forEach((b, i) => cue(at(b), 'tick', { pitch: 1 + i * 0.08, gain: 0.6 })); cue(at(3.3), 'notif'); cue(at(3.9), 'pop', { pitch: 1.5 });
+  c.render = (t) => {
+    const k = oExpo(pr(t, at(1.1), 0.7));
+    X(list, { x: 540, y: lerp(2300, 1110, k), z: 40, rx: lerp(30, 4, k) });
+    const rev = cl((t - at(1.3)) / (at(2.9) - at(1.3)));
+    list.style.clipPath = `inset(0 0 ${((1 - oCub(rev)) * 100).toFixed(1)}% 0 round ${list.style.borderRadius})`;
+    X(typing, t > at(3.3) ? { x: 790, y: 520, z: 200, s: oBack(pr(t, at(3.3), 0.4)) } : null);
+    dots.forEach((d, i) => { d.style.transform = `translateY(${(-10 * Math.max(0, Math.sin((t * 7) - i * 0.9))).toFixed(1)}px)`; });
+    X(badge, t > at(3.9) ? { x: 960, y: 640, z: 260, s: spring(pr(t, at(3.9), 0.45)) } : null);
+  };
+  c.cam = (t) => ({ ry: lerp(6, -6, pr(t, T, c.E - T)), rx: 3 });
+})();
+
+/* =========================================================================
+ *  09 · PROFIL, SUIVI EN DIRECT, MONTRES & CAPTEURS
+ * ========================================================================= */
+(() => {
+  const c = C.profil, R = c.root, T = c.T, at = (b) => T + b * B;
+  const head = cut(R, 'compte_head', 900), map = cut(R, 'compte_map', 1000);
+  const pc = [chip(R, 'foot', '', 330, 110, true, 40), chip(R, 'route', '', 360, 110, false, 40)];
+  caption(at(1.4), 'Ton profil d’aventurier', 'Toutes tes sorties, réunies sur ta carte.', at(5));
+  cue(at(1.0), 'whoosh'); cue(at(2.4), 'pop'); cue(at(2.4), 'counter', { dur: 0.45, n: 9 }); cue(at(2.9), 'pop', { pitch: 1.2 });
+  const lb = cut(R, 'live_beacon', 960), ls = cut(R, 'live_share', 960);
+  const pings = [0, 1, 2].map(() => box(R, '', 120, 120, { borderRadius: '50%', border: '5px solid var(--gold)', boxSizing: 'border-box' }));
+  caption(at(5.1), 'Tes proches te suivent', 'Un lien de suivi en direct, révocable à tout moment.', at(8.5));
+  cue(at(5), 'whip', { gain: 0.6 }); cue(at(5.7), 'ping'); cue(at(6.9), 'ping', { pitch: 1.2 });
+  const H = [['montres_head', 'watch'], ['sensors_head', 'radio'], ['connect_head', 'link']].map(([n, ic]) => ({ e: cut(R, n, 900), b: box(R, '', 96, 96, { borderRadius: '50%', background: 'var(--forest)', padding: '22px', boxSizing: 'border-box', boxShadow: '0 12px 28px rgba(23,43,36,0.3)' }, icon(ic, '#E8B65A', 2)) }));
+  caption(at(8.6), 'Montres, capteurs, GPS', 'Apple Watch, Garmin, capteurs BLE : tout se connecte.', at(12.3));
+  cue(at(8.5), 'whoosh', { pitch: 1.2 }); [9.1, 9.6, 10.1].forEach((b, i) => cue(at(b), 'pop', { pitch: 1 + i * 0.15 }));
+  c.render = (t) => {
+    if (t < at(5.4)) {
+      const k = oExpo(pr(t, at(1), 0.7)), e = iExpo(pr(t, at(4.9), 0.4));
+      X(head, { x: 540 - e * 1500, y: lerp(-400, 640, k), z: 80, rx: lerp(-30, 0, k) });
+      X(map, { x: 540 + e * 1500, y: lerp(2400, 1230, oExpo(pr(t, at(1.4), 0.7))), z: 40, rx: lerp(40, 8, oExpo(pr(t, at(1.4), 0.7))) });
+      const n1 = Math.round(61 * oCub(pr(t, at(2.4), 0.45))), n2 = 339.1 * oCub(pr(t, at(2.9), 0.45));
+      pc[0]._txt.innerHTML = `<span class="num">${n1}</span>&nbsp;sorties`; pc[1]._txt.innerHTML = `<span class="num">${fmt(n2, 1)}</span>&nbsp;km`;
+      X(pc[0], t > at(2.4) ? { x: 290 - e * 1500, y: 1640, z: 220, s: oBack(pr(t, at(2.4), 0.45)), r: -3 } : null);
+      X(pc[1], t > at(2.9) ? { x: 780 + e * 1500, y: 1660, z: 240, s: oBack(pr(t, at(2.9), 0.45)), r: 3 } : null);
+    } else { [head, map, ...pc].forEach((e) => X(e, null)); }
+    if (t > at(4.9) && t < at(8.9)) {
+      const k = oExpo(pr(t, at(5.1), 0.6)), e = iExpo(pr(t, at(8.4), 0.4));
+      const p = { x: 540, y: lerp(-500, 720, k) - e * 1500, z: 80 };
+      X(lb, p);
+      X(ls, { x: 540, y: lerp(2500, 1330, oExpo(pr(t, at(5.6), 0.6))) + e * 1500, z: 140, r: 1 });
+      const bs = 960 / CROPS.live_beacon.w * 3, px = p.x, py = p.y + (222 - 151.5) * bs;
+      pings.forEach((q, i) => { const pp = ((t - at(5.7) + i * 0.4) % 1.2) / 1.2; X(q, t > at(5.7) ? { x: px, y: py, z: 81, s: 0.6 + pp * 2.2, o: (1 - pp) * (1 - e) } : null); });
+    } else { [lb, ls, ...pings].forEach((e) => X(e, null)); }
+    if (t > at(8.4)) H.forEach(({ e, b }, i) => {
+      const t0 = at(9.1 + i * 0.5), kk = oExpo(pr(t, t0, 0.6));
+      X(e, t > t0 ? { x: lerp(i % 2 ? 1700 : -700, 540, kk), y: 640 + i * 420, z: 60 + i * 30, r: i % 2 ? 1.5 : -1.5 } : null);
+      X(b, t > t0 + 0.2 ? { x: lerp(i % 2 ? 1700 : -700, 540, kk) + 390, y: 640 + i * 420 - e._h / 2 + 10, z: 200, s: spring(pr(t, t0 + 0.2, 0.45)) } : null);
+    }); else H.forEach(({ e, b }) => { X(e, null); X(b, null); });
+  };
+  c.cam = (t) => { const k = pr(t, T, c.E - T); return { rx: 5, ry: Math.sin(k * 4) * 6, s: 1 }; };
+})();
+
+/* =========================================================================
+ *  10 · ESPACE PRO
+ * ========================================================================= */
+(() => {
+  const c = C.pro, R = c.root, T = c.T, at = (b) => T + b * B;
+  const p1 = cut(R, 'pro_1', 760), p2 = cut(R, 'pro_2', 760);
+  caption(at(1.3), 'L’Espace Pro', 'Des offres pour guides, agences et boutiques outdoor.', at(6.3));
+  cue(at(1.6), 'pop'); cue(at(2.3), 'pop', { pitch: 1.25 });
+  c.render = (t) => {
+    const k1 = oExpo(pr(t, at(1.6), 0.6)), k2 = oExpo(pr(t, at(2.3), 0.6));
+    X(p1, { x: lerp(-500, 420, k1), y: 800, z: 60, ry: lerp(60, 14, k1), r: -3 });
+    X(p2, { x: lerp(1600, 660, k2), y: 1300, z: 140, ry: lerp(-60, -14, k2), r: 3 });
+  };
+  c.cam = (t) => ({ ry: lerp(-6, 6, pr(t, T, c.E - T)), rx: 4 });
+})();
+
+/* =========================================================================
+ *  VALEURS — mur d'écrans + affirmations
+ * ========================================================================= */
+(() => {
+  const c = C.values, R = c.root, T = c.T, at = (b) => T + b * B;
+  const bgc = box(R, '', 1080, 1920, { background: 'var(--forest)' });
+  const WALL = ['xp_nuit', 'hub', 'ks', 'reels', 'club', 'carnet', 'compas', 'com', 'xp_randolive', 'msg', 'hub_secu', 'compte', 'sortie', 'xp_japon', 'compas_kit', 'live', 'hub_check', 'carnet_islande', 'pro', 'xp_velo', 'com_create', 'hub_export', 'xp_ski', 'hub_journal'];
+  const wall = box(R, 'grp', 2040, 2800);
+  const tiles = WALL.map((n) => box(wall, 'card', 300, 650, { backgroundImage: `url(${shot(n)})`, backgroundSize: '100% 100%', borderRadius: '34px', opacity: '0.55' }));
+  const veil = box(R, '', 1080, 1920, { background: 'radial-gradient(60% 40% at 50% 50%, rgba(23,64,44,0.55), rgba(23,43,36,0.9))' });
+  const V = [['Hors-ligne.', 'Cartes et suivi, même sans réseau.'], ['Open-data.', 'Des données ouvertes et vérifiables.'], ['Liquid Glass.', 'Une interface claire, pensée pour le terrain.'], ['iOS · Android · Web', 'Une seule app, partout.']];
+  const words = V.map(([w, s], i) => ({ w: box(R, 'serif', 1080, 230, { fontSize: i === 3 ? '128px' : '200px', color: i === 3 ? 'var(--gold)' : 'var(--cream)', textAlign: 'center', lineHeight: '230px' }, w), s: box(R, 'mono', 1080, 44, { fontSize: '28px', color: 'rgba(251,250,246,0.8)', textAlign: 'center', lineHeight: '44px' }, s) }));
+  V.forEach((_, i) => cue(at(i * 2), 'cut', { pitch: 1 + i * 0.12 })); V.forEach((_, i) => cue(at(i * 2) + 0.02, 'slam', { pitch: 1 + i * 0.12, gain: 0.6 }));
+  cue(at(6.6), 'riser', { dur: at(8) - at(6.6) });
+  c.render = (t) => {
+    X(bgc, { x: 540, y: 960 });
+    const k = pr(t, T, c.E - T);
+    X(wall, { x: lerp(700, 380, k), y: lerp(760, 560, k), z: lerp(-600, -250, k), rx: 40, r: -16 });
+    tiles.forEach((e, i) => X(e, { x: 150 + (i % 6) * 348, y: 325 + Math.floor(i / 6) * 700, z: Math.sin(t * 1.5 + i) * 30 }));
+    X(veil, { x: 540, y: 960 });
+    words.forEach(({ w, s }, i) => {
+      const t0 = at(i * 2), t1 = at(i * 2 + 2);
+      if (t < t0 || t >= t1) { X(w, null); X(s, null); return; }
+      const kk = oExpo(pr(t, t0, 0.3)), oo = i === 3 ? 1 - pr(t, at(7.6), 0.3) : 1;
+      X(w, { x: 540 + shake(t, t0, 10), y: 900, s: lerp(1.4, 1, kk) + (t - t0) * 0.03, o: pr(t, t0, 0.05) * oo, blur: (1 - kk) * 16 });
+      X(s, { x: 540, y: 1090, o: pr(t, t0 + 0.15, 0.15) * oo });
+    });
+  };
+  c.cam = (t) => ({ s: 1 + pr(t, T, c.E - T) * 0.06, r: 0 });
+})();
+
+/* =========================================================================
+ *  FIN — impact logo, titre, promesse, plateformes
+ * ========================================================================= */
+(() => {
+  const c = C.end, R = c.root, T = c.T, at = (b) => T + b * B;
+  const bgc = box(R, '', 1080, 1920, { background: 'radial-gradient(75% 50% at 50% 40%, #2a7255 0%, #226148 25%, #17402C 60%, #172B24 100%)' });
+  const topo = box(R, '', 1080, 1920, { opacity: '0.28' }, topoSVG(1234, [[540, 740, 1.35], [980, 1750, 0.8]], '#9DB8A6', 2, 14));
+  const shock = [0, 1].map((i) => box(R, '', 200, 200, { borderRadius: '50%', border: i ? '3px solid rgba(232,182,90,0.8)' : '6px solid rgba(251,250,246,0.9)', boxSizing: 'border-box' }));
+  const logo = box(R, '', 480, 480, { borderRadius: '50%', boxShadow: '0 50px 120px rgba(10,25,19,0.55), 0 0 0 4px rgba(232,182,90,0.55)' }, `<img src="logo.png" style="width:100%;height:100%;display:block;clip-path:circle(49.2% at 50% 50%)"><div class="shine" style="position:absolute;inset:0;clip-path:circle(49.2% at 50% 50%);background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,0.55) 50%,transparent 65%);background-size:300% 100%;background-position:100% 0"></div>`);
+  const shine = logo.querySelector('.shine');
+  const title = box(R, '', 1080, 170, { textAlign: 'center', whiteSpace: 'nowrap' }, ['Le', 'Kit', 'du', 'Voyageur'].map((w) => `<span class="clip" style="display:inline-block;height:160px;vertical-align:top"><span class="in serif" style="display:block;font-size:132px;line-height:160px;color:var(--cream);padding:0 .11em">${w}</span></span>`).join(''));
+  const tws = [...title.querySelectorAll('.in')];
+  const tag = box(R, 'mono', 1080, 44, { fontSize: '30px', textAlign: 'center', color: 'var(--gold)', lineHeight: '44px' }, 'Prépare · Explore · Partage');
+  const pills = ['iOS', 'Android', 'Web'].map((p) => box(R, 'glass dark mono', 230, 80, { fontSize: '26px' }, p));
+  const cta = box(R, 'serif', 1080, 80, { fontSize: '62px', color: 'var(--cream)', textAlign: 'center', lineHeight: '80px' }, 'Ta prochaine aventure commence ici.');
+  const iris = box(R, '', 2400, 2400, { borderRadius: '50%', boxShadow: '0 0 0 3000px #17402C' });
+  cue(T, 'impact'); [1, 1.25, 1.5, 1.75].forEach((b, i) => cue(at(b), 'tick', { pitch: 1 + i * 0.12 })); cue(at(2.6), 'tick', { pitch: 1.68 });
+  [3.5, 3.75, 4].forEach((b, i) => cue(at(b), 'pop', { pitch: 1 + i * 0.25 })); cue(at(5.2), 'chime', { gain: 0.7 }); cue(at(7), 'shimmer');
+  c.render = (t) => {
+    X(bgc, { x: 540, y: 960, s: 1 + (t - T) * 0.01 });
+    drawTopo(topo, oCub(pr(t, T, 3)), 0.6); X(topo, { x: 540, y: 960 - (t - T) * 10 });
+    shock.forEach((e, i) => { const sw = pr(t, T + i * 0.08, 0.8); X(e, { x: 540, y: 720, s: 1 + oCub(sw) * (9 + i * 2), o: (1 - sw) * (t >= T ? 1 : 0) }); });
+    const k = spring(pr(t, T, 0.8)), fl = Math.sin(t * 1.6) * 6 * pr(t, T + 0.9, 0.5);
+    X(logo, { x: 540, y: 720 + fl + shake(t, T, 14), s: lerp(2.3, 1, k), r: lerp(-30, 0, oExpo(pr(t, T, 0.6))), blur: (1 - oExpo(pr(t, T, 0.35))) * 26, o: pr(t, T, 0.04) });
+    shine.style.backgroundPosition = `${lerp(100, -50, ioCub(pr(t, at(7), 0.8)))}% 0`;
+    X(title, { x: 540, y: 1110 });
+    tws.forEach((w, i) => { const kk = oExpo(pr(t, at(1 + i * 0.25), 0.45)); w.style.transform = `translate3d(0,${((1 - kk) * 105).toFixed(1)}%,0)`; });
+    X(tag, { x: 540, y: 1240, o: pr(t, at(2.6), 0.15) }); tag.style.letterSpacing = lerp(0.7, 0.26, oExpo(pr(t, at(2.6), 0.7))) + 'em';
+    pills.forEach((p, i) => X(p, t > at(3.5 + i * 0.25) ? { x: 290 + i * 250, y: 1410, s: spring(pr(t, at(3.5 + i * 0.25), 0.5)) } : null));
+    X(cta, { x: 540, y: 1620, o: pr(t, at(5.2), 0.4), s: lerp(0.94, 1, oExpo(pr(t, at(5.2), 0.6))) });
+    // l'iris s'ouvre sur l'impact (raccord depuis le mur des valeurs)
+    X(iris, t < T + 0.5 ? { x: 540, y: 720, s: lerp(0.02, 1, oExpo(pr(t, T, 0.5))) } : null);
+  };
+  c.cam = () => ({});
+})();
+
+/* =========================================================================
+ *  RENDU
+ * ========================================================================= */
+const SAMPLE = {};
+let prevCam = {};
+function camTf(cm) {
+  return `translate3d(${(cm.x || 0).toFixed(2)}px,${(cm.y || 0).toFixed(2)}px,${(cm.z || 0).toFixed(1)}px) rotateX(${(cm.rx || 0).toFixed(3)}deg) rotateY(${(cm.ry || 0).toFixed(3)}deg) rotateZ(${(cm.r || 0).toFixed(3)}deg) scale(${(cm.s ?? 1).toFixed(4)})`;
+}
+/** Caméra du chapitre + impulsion « punch-in » à chaque nouveau plan (légende). */
+function kickCam(c, t) {
+  const cm = Object.assign({ x: 0, y: 0, z: 0, rx: 0, ry: 0, r: 0, s: 1 }, c.cam ? c.cam(t) : {});
+  (c.kicks || (c.kicks = CAPS.filter((k) => k.t >= c.T && k.t < c.E).map((k) => k.t))).forEach((t0, i) => {
+    if (t < t0 - 0.25 || t > t0 + 1.6) return;
+    const sgn = i % 2 ? -1 : 1;
+    const pre = t < t0 ? iCub(pr(t, t0 - 0.25, 0.25)) : 0;        // élan avant la coupe
+    const k = t >= t0 ? Math.exp(-(t - t0) * 3.4) : pre;           // amorti après
+    cm.s *= 1 + 0.075 * k; cm.r += 2.6 * k * sgn; cm.ry += 11 * k * sgn; cm.x += 40 * k * sgn;
+  });
+  return cm;
+}
+function renderFrame(t) {
+  PENDING = [];
+  const fi = Math.round(t * FPS);
+  X(bgBlob, { x: 540 + Math.sin(t * 0.45) * 60, y: 960 + Math.cos(t * 0.33) * 70, s: 1.05 });
+  X(bgTopo, { x: 540, y: 960 + Math.sin(t * 0.2) * 30, o: 1 });
+  X(FX.touch, null); X(FX.ripple, null);
+  for (const c of CH) {
+    const on = t >= c.T - 0.15 && t < c.E + 0.15 + (c.id === 'end' ? 10 : 0);
+    if (!on) { if (c._on !== false) { c.wrap.style.display = 'none'; c._on = false; } continue; }
+    if (c._on !== true) { c.wrap.style.display = ''; c._on = true; }
+    const cm = kickCam(c, t);
+    c.root.style.transform = camTf(cm);
+    // flou de mouvement : vitesse de rotation caméra entre deux images
+    const pc = kickCam(c, t - 1 / FPS);
+    const v = Math.abs(cm.ry - pc.ry) * FPS * 0.22 + Math.abs(cm.x - pc.x) * FPS * 0.012;
+    const bx = cl(v, 0, 30);
+    c.mb.setAttribute('stdDeviation', `${bx.toFixed(2)} 0`);
+    const f = bx > 0.4 ? `url(#mb_${c.id})` : 'none';
+    if (c._f !== f) { c.wrap.style.filter = f; c._f = f; }
+    c.render(t);
+  }
+  renderCaps(t); renderSlates(t); renderHud(t);
+  X(FX.flash, null);
+  grainC.style.transform = `translate(${((fi * 37) % 60) - 30}px,${((fi * 53) % 60) - 30}px)`;
+  return Promise.all(PENDING);
+}
+
 window.renderFrame = renderFrame;
+window.CUES = CUES;
+window.DURATION = DURATION;
+window.BPM = BPM;
 window.ready = (async () => {
   await document.fonts.ready;
-  await Promise.all(['Inter', 'IS', 'Mono'].map((f) => document.fonts.load(`600 40px ${f}`)));
-  await document.fonts.load('italic 40px IS');
-  const urls = new Set(['logo.png', ...['communaute', 'club_map', 'cordee', 'sortie', 'tmb', 'islande', 'ferrata'].map(shot)]);
-  await Promise.all([...urls].map((u) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; i.src = u; })));
+  await Promise.all(['600 40px Inter', '600 40px Mono', 'italic 40px IS'].map((f) => document.fonts.load(f)));
   await Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => (i.onload = i.onerror = r)))));
-  // couleur du vrai bouton « S'inscrire » échantillonnée dans la capture
-  try {
-    const img = new Image(); img.src = shot('sortie'); await img.decode();
-    const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d');
-    g.drawImage(img, 300, 830, 1, 1, 0, 0, 1, 1); const [r, gg, b] = g.getImageData(0, 0, 1, 1).data;
-    sortieBtn.style.setProperty('--btn', `rgb(${r},${gg},${b})`);
-  } catch (e) { /* garde la couleur par défaut */ }
-  renderFrame(0);
+  const names = new Set(Object.values(CROPS).map((c) => c.shot));
+  await Promise.all([...names].map((n) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; i.src = shot(n); })));
+  // échantillonne deux couleurs réelles de l'UI (fond du champ de saisie, bouton « S'inscrire »)
+  const sample = async (n, x, y) => { const img = new Image(); img.src = shot(n); await img.decode(); const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d'); g.drawImage(img, x, y, 1, 1, 0, 0, 1, 1); const [r, gg, b] = g.getImageData(0, 0, 1, 1).data; return `rgb(${r},${gg},${b})`; };
+  try { SAMPLE.input = await sample('compas_typed', (8 + 300) * 3, (234 + 90) * 3); SAMPLE.btn = await sample('sortie', 60 * 3, 276 * 3); } catch (e) {}
+  for (const c of CH) c.ready && c.ready();
+  drawTopo(bgTopo, 1);
+  await renderFrame(0);
   return true;
 })();
 </script>

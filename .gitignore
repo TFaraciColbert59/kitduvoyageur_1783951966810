@@ -96,7 +96,7 @@ geo_data/
 pays-data/
 *cache*
 !src/app/api/route/cache/
-!src/features/explorer-osm/services/cacheService.ts
+!src/lib/geo/cacheService.ts
 !src/features/heatmaps/cacheAndRevocation.ts
 !tests/features/explorer-osm/cacheAndBreaker.spec.ts
 

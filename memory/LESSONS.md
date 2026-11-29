@@ -23,3 +23,8 @@
 ## Tests & Fixtures Protégées
 - **[TEST-01]** 5 fichiers dans `docs/` sont lus par des tests actifs et ne doivent jamais être supprimés : `docs/design-system/maquettes/compte-ios27-v8.html`, `docs/progression/2.0/{economie.md,rules-registry.json}`, `docs/kit-studio/reference/kit-studio.html`, `docs/audit/communaute-v2-2026-11-08/integration/fixtures.mjs`, `docs/coverage/*`.
 - **[ROUTE-01]** `/carnets` (hub) redirige en `308` vers `/communaute` ; ne pas ré-ajouter `/carnets` dans `APP_ROUTES` de `src/middleware.ts` sinon les visiteurs non connectés sont interceptés vers `/connexion` avant la redirection `308`.
+
+## Captures & Vidéo (pipeline `tools/promo-video/`)
+- **[CAP-01]** Capturer l'Explorer uniquement sur build **prod** (`next build && next start`) : en `next dev`, la compilation à la volée des routes API recharge `/explorer` en boucle → la carte 3D ne monte jamais. Les scènes `?scene=<nom>` (41, actives en local) exposent `window.__xpMap` → caméra pilotable (`jumpTo`) pour des survols réels.
+- **[CAP-02]** Kit Studio : l'orbite du sac ne répond qu'aux gestes **tactiles** (CDP `Input.dispatchTouchEvent`), pas à la souris. Rendu WebGL logiciel lent (≈30 s/image à DSF 2) → séquences en série, jamais en parallèle.
+- **[GIT-01]** La règle `*cache*` du `.gitignore` avale tout fichier dont le nom contient « cache » (ex. `src/lib/geo/cacheService.ts` jamais commité → build `origin` cassé) : whitelister explicitement (`!chemin`) chaque fichier source concerné.
