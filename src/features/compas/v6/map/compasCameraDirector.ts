@@ -261,14 +261,14 @@ export class CompasCameraDirector {
       // Calcul exact en 2D (pitch 0) via cameraForBounds pour éviter le bug MapLibre
       // qui dézoome excessivement quand fitBounds combine pitch 3D + grand padding bas.
       const tightPadding: PaddingOptions = {
-        top: Math.max(52, (padding.top ?? 68) - 10),
-        bottom: Math.max(24, (padding.bottom ?? 180) - 10),
-        left: 26,
-        right: 26,
+        top: Math.max(46, (padding.top ?? 68) - 14),
+        bottom: Math.max(20, (padding.bottom ?? 180) - 14),
+        left: 20,
+        right: 20,
       };
       const cam = map.cameraForBounds(bounds, {
         padding: tightPadding,
-        maxZoom: 14.2,
+        maxZoom: 14.5,
       });
 
       const sw = bounds.getSouthWest();
@@ -278,12 +278,12 @@ export class CompasCameraDirector {
       const dLonKm = Math.abs(ne.lng - sw.lng) * 111.32 * Math.max(0.2, Math.cos(midLat));
       const spanKm = Math.hypot(dLatKm, dLonKm);
 
-      // Zoom global calibré à la taille réelle du voyage (ni trop loin, ni coupé)
+      // Zoom global légèrement plus rapproché, calibré à la taille réelle du voyage
       const fallbackZoom =
-        spanKm < 8 ? 13.0 : spanKm < 25 ? 11.6 : spanKm < 60 ? 10.4 : spanKm < 200 ? 8.8 : 6.6;
+        spanKm < 8 ? 13.4 : spanKm < 25 ? 12.0 : spanKm < 60 ? 10.8 : spanKm < 200 ? 9.2 : 7.0;
       const baseGlobalZoom =
         typeof cam?.zoom === 'number' && Number.isFinite(cam.zoom)
-          ? Math.max(4.4, Math.min(14.0, cam.zoom + 0.35))
+          ? Math.max(4.6, Math.min(14.4, cam.zoom + 0.72))
           : fallbackZoom;
 
       const targetZoom =

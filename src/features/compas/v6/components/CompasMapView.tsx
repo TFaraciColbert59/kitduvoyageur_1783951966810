@@ -15,7 +15,6 @@ import {
 } from '@/components/map/engine/createMapStyle';
 import { applyExplorerSilkyPhysics } from '@/features/explorer-v2/map/camera';
 import {
-  COMPAS_ZOOM_TIER_META,
   COMPAS_ZOOM_TIER_ORDER,
   CompasCameraDirector,
   type CameraHudCue,
@@ -182,7 +181,7 @@ export function CompasMapView({
   const [ready, setReady] = useState(false);
   const [baseStyle, setBaseStyle] = useState<BaseStyleMode>('relief');
   const [show3D, setShow3D] = useState(true);
-  const [zoomTier, setZoomTier] = useState<CompasZoomTier>('close');
+  const [zoomTier, setZoomTier] = useState<CompasZoomTier>('far');
   const [cameraCue, setCameraCue] = useState<CameraHudCue | null>(null);
   const wheelAccumRef = useRef(0);
   const wheelCooldownUntilRef = useRef(0);
@@ -752,6 +751,13 @@ export function CompasMapView({
     ctrl.setEnabled(show3D);
     ctrl.setItems(floating3DItems);
   }, [floating3DItems, show3D, ready]);
+
+  // Quand on clique sur un jour ou un moment 3D depuis la Vue globale, passe en Rapproché pour zoomer dessus
+  useEffect(() => {
+    if (activeDay != null || activeDecisionId != null) {
+      setZoomTier((curr) => (curr === 'far' ? 'close' : curr));
+    }
+  }, [activeDay, activeDecisionId]);
 
   // ── 5. Chorégraphie cinématique CompasCameraDirector adaptée à chaque taille de drawer & onglet ──
   useEffect(() => {
@@ -1410,69 +1416,6 @@ export function CompasMapView({
               </a>
             )}
           </div>
-        </div>
-      )}
-
-      {/* Sélecteur cinématique 3 niveaux de dézoom (réglable au scroll ou au clic) */}
-      {!(expanded && sheetDetent === 'closed') && (
-        <div
-          role="group"
-          aria-label="Niveaux de dézoom caméra"
-          className="cp6-glass-capsule"
-          style={{
-            position: 'absolute',
-            right: 12,
-            top: 112,
-            zIndex: 14,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 4,
-            padding: '6px 5px',
-            borderRadius: 9999,
-          }}
-        >
-          {COMPAS_ZOOM_TIER_ORDER.map((tier) => {
-            const active = zoomTier === tier;
-            const meta = COMPAS_ZOOM_TIER_META[tier];
-            return (
-              <button
-                key={tier}
-                type="button"
-                onClick={() => setZoomTier(tier)}
-                aria-label={meta.label}
-                aria-pressed={active}
-                title={`${meta.label} (ou scroller sur la carte)`}
-                style={{
-                  border: 0,
-                  width: 24,
-                  height: 24,
-                  borderRadius: 9999,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  background: active ? '#17402C' : 'transparent',
-                  color: active ? '#ffffff' : '#17402C',
-                  transition: 'background 220ms ease, transform 220ms ease',
-                  transform: active ? 'scale(1.06)' : 'scale(1)',
-                  padding: 0,
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: tier === 'very_close' ? 9 : tier === 'close' ? 7 : 5,
-                    height: tier === 'very_close' ? 9 : tier === 'close' ? 7 : 5,
-                    borderRadius: 9999,
-                    background: active ? '#ffffff' : 'rgba(23, 64, 44, 0.45)',
-                    boxShadow: active ? '0 0 0 2px rgba(255,255,255,0.28)' : 'none',
-                    transition: 'background 200ms ease',
-                  }}
-                />
-              </button>
-            );
-          })}
         </div>
       )}
 
