@@ -68,10 +68,7 @@ import type {
   FusionGearResolutionStatus,
   FusionKitItem,
 } from '../types';
-import {
-  CompasBookingTicket,
-  CompasBookingTicketSkeleton,
-} from './CompasBookingTicket';
+import { CompasBookingTicket } from './CompasBookingTicket';
 import {
   CompasInAppCheckoutSheet,
   type CompasInAppCheckoutSession,
@@ -1950,9 +1947,23 @@ export function CompasLivingWorkspace({
             </div>
 
             {offersRefreshing && (
-              <div className="cp6-list" role="status" aria-label="Chargement des offres en direct">
-                <CompasBookingTicketSkeleton />
-                <CompasBookingTicketSkeleton />
+              <div
+                role="status"
+                aria-label="Actualisation des offres en direct"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '8px 12px',
+                  borderRadius: 12,
+                  background: 'rgba(34, 97, 72, 0.08)',
+                  color: 'var(--cp6-brand)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                }}
+              >
+                <Sparkles size={13} aria-hidden="true" />
+                <span>Recherche des tarifs partenaires en direct…</span>
               </div>
             )}
 

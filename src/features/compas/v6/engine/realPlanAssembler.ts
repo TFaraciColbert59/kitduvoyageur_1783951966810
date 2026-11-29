@@ -305,7 +305,11 @@ export function assembleRealWorldEconomicsAndSafety(input: {
     budgetAlert = `Budget cible dépassé de ${over} € (cible : ${intent.budgetEur} €, estimé : ${totalBudgetEur} €). Astuce : privilégie le bivouac, le prêt de matériel chez tes abonnés ou une durée plus courte.`;
   }
 
-  // Offres réservables directement dans LKDV
+  // Offres réservables directement dans l'onglet Réservations (tout ce qui est à réserver au même endroit)
+  const originIataTag = originGeo.airportIata ? ` (${originGeo.airportIata})` : '';
+  const destIataTag = destGeo.airportIata ? ` (${destGeo.airportIata})` : '';
+  const firstStageCity = days[0]?.stayName ?? days[0]?.title ?? intent.destination;
+
   const bookings: CompasV6BookingOffer[] = [
     {
       id: `offer-transport-${intent.startDate}`,
@@ -313,10 +317,10 @@ export function assembleRealWorldEconomicsAndSafety(input: {
       provider: 'routestack',
       title:
         transportMode === 'flight'
-          ? `Vol A/R ${intent.origin} ⇄ ${intent.destination}`
+          ? `Vol A/R ${intent.origin}${originIataTag} ⇄ ${firstStageCity}${destIataTag}`
           : transportMode === 'train'
-            ? `Train A/R ${intent.origin} ⇄ ${intent.destination}`
-            : `Location / trajet ${intent.origin} → ${intent.destination}`,
+            ? `Train A/R ${intent.origin} ⇄ ${firstStageCity}`
+            : `Trajet / mobilité ${intent.origin} → ${firstStageCity}`,
       subtitle: `${intent.startDate} → ${intent.endDate} · ${intent.partySize} pers.`,
       amountEur: Math.max(1, transportTotal),
       currency: 'EUR',
@@ -325,27 +329,63 @@ export function assembleRealWorldEconomicsAndSafety(input: {
     },
   ];
 
+  // Hébergements répartis par étape/ville clé (jamais 13 nuits bloquées dans 1 seule ville sur un circuit multi-étapes)
   if (nightsCount > 0 && stayKind !== 'bivouac' && lodgingTotal > 0) {
-    bookings.push({
-      id: `offer-stay-${intent.startDate}`,
-      vertical: 'hotel',
-      provider: 'lkdv-stays',
-      title: `${nightsCount} nuit${nightsCount > 1 ? 's' : ''} — ${days[0]?.stayName ?? intent.destination}`,
-      subtitle: `${intent.startDate} → ${intent.endDate} · Annulation flexible`,
-      amountEur: lodgingTotal,
-      currency: 'EUR',
-      date: intent.startDate,
-      bookableInApp: true,
+    const stayHubs: Array<{ place: string; startDate: string; endDate: string; nights: number }> = [];
+    if (nightsCount >= 5 && days.length >= 4) {
+      const hubCount = nightsCount >= 10 ? 3 : 2;
+      const basePerHub = Math.floor(nightsCount / hubCount);
+      let cursor = 0;
+      for (let h = 0; h < hubCount; h++) {
+        const hNights = h === hubCount - 1 ? nightsCount - cursor : basePerHub;
+        const startIdx = Math.min(days.length - 1, cursor);
+        const endIdx = Math.min(days.length - 1, cursor + hNights);
+        const hubPlace = days[startIdx]?.stayName ?? days[startIdx]?.title ?? intent.destination;
+        stayHubs.push({
+          place: hubPlace,
+          startDate: days[startIdx]?.date ?? intent.startDate,
+          endDate: days[endIdx]?.date ?? intent.endDate,
+          nights: hNights,
+        });
+        cursor += hNights;
+      }
+    } else {
+      stayHubs.push({
+        place: firstStageCity,
+        startDate: intent.startDate,
+        endDate: intent.endDate,
+        nights: nightsCount,
+      });
+    }
+
+    stayHubs.forEach((hub, idx) => {
+      const hubAmount = Math.max(20, Math.round((lodgingTotal * hub.nights) / nightsCount));
+      bookings.push({
+        id: `offer-stay-${hub.startDate}-${idx}`,
+        vertical: 'hotel',
+        provider: 'lkdv-stays',
+        title: `${hub.nights} nuit${hub.nights > 1 ? 's' : ''} — ${hub.place}`,
+        subtitle: `${hub.startDate} → ${hub.endDate} · ${stayKind === 'refuge' ? 'Refuge / gîte' : 'Annulation flexible'}`,
+        amountEur: hubAmount,
+        currency: 'EUR',
+        date: hub.startDate,
+        bookableInApp: true,
+      });
     });
   }
 
   if (carRentalTotal > 0) {
+    const isVan = intent.activity === 'vanlife';
     bookings.push({
       id: `offer-car-${intent.startDate}`,
       vertical: 'car',
       provider: 'routestack',
-      title: `Location véhicule (${intent.durationDays} j) — ${intent.destination}`,
-      subtitle: 'Kilométrage illimité · prise à l’arrivée',
+      title: isVan
+        ? `Location van aménagé (${intent.durationDays} j) — ${firstStageCity}`
+        : `Location véhicule (${intent.durationDays} j) — ${firstStageCity}`,
+      subtitle: isVan
+        ? 'Van équipé couchage & cuisine · kilométrage illimité'
+        : 'Kilométrage illimité · prise à l’arrivée',
       amountEur: carRentalTotal,
       currency: 'EUR',
       date: intent.startDate,

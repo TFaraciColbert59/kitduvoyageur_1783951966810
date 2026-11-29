@@ -777,6 +777,34 @@ export async function POST(req: NextRequest) {
           }).catch(() => []),
         ]);
 
+        // Centraliser TOUTES les activités réservables & sorties Club LKDV dans l'onglet Réservations
+        const activityBookings = decisionNodes
+          .filter((n) => n.kind === 'activity_gem' || n.kind === 'club_outing')
+          .map((n) => {
+            const dayObj = days.find((d) => d.day === n.day);
+            const isClub = n.kind === 'club_outing';
+            const estPrice = isClub
+              ? 0
+              : fusion.inferredProfile === 'aventurier'
+                ? 55 * Math.max(1, intent.partySize)
+                : 28 * Math.max(1, intent.partySize);
+            return {
+              id: `offer-${n.id}`,
+              vertical: 'activity' as const,
+              provider: isClub ? 'lkdv-club' : 'lkdv-activities',
+              title: n.title,
+              subtitle: `J${n.day} (${dayObj?.date ?? intent.startDate}) · ${n.badge}`,
+              amountEur: estPrice,
+              currency: 'EUR',
+              date: dayObj?.date ?? intent.startDate,
+              bookableInApp: !n.externalUrl,
+              externalUrl: n.externalUrl ?? null,
+            };
+          });
+        if (activityBookings.length > 0) {
+          econ.bookings.push(...activityBookings);
+        }
+
         const brainMeta: CompasBrainPlanMetadata = {
           solverVersion: verifiedPlan.solverVersion,
           lifecycleState: verifiedPlan.lifecycleState,
