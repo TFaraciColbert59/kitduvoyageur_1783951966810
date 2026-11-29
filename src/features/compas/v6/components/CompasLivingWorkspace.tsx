@@ -1345,6 +1345,21 @@ export function CompasLivingWorkspace({
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
+                        {d.notes && (
+                          <span
+                            style={{
+                              fontSize: 11.5,
+                              color: 'var(--cp6-ink2)',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                              textAlign: 'left',
+                            }}
+                          >
+                            {d.notes}
+                          </span>
+                        )}
                       </div>
 
                       <div className="cp6-stage-right">
@@ -1376,60 +1391,121 @@ export function CompasLivingWorkspace({
                       </div>
                     </button>
 
-                    {isOpen && (
-                      <div className="cp6-tl-body">
-                        <div className="cp6-field-grid" style={{ paddingTop: 8 }}>
-                          <div className="cp6-field">
-                            <label>Titre étape</label>
-                            <input
-                              className="cp6-inline-input"
-                              value={d.title}
-                              onChange={(e) => updateDay(d.day, { title: e.target.value, to: e.target.value })}
-                            />
+                    {isOpen && (() => {
+                      const dayState = plan.brain?.dayStates?.find((s) => s.dayIndex === d.day) ?? null;
+                      const dayPois = (plan.mapPois ?? []).filter((p) => p.day === d.day).slice(0, 5);
+                      const fmtMin = (m: number) => {
+                        const h = Math.floor(m / 60) % 24;
+                        const mm = Math.round(m % 60);
+                        return `${String(h).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
+                      };
+                      return (
+                      <div className="cp6-tl-body" style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 8 }}>
+                        {/* Programme & description concrète de la journée */}
+                        <div className="cp6-card" style={{ padding: 10, gap: 6 }}>
+                          <div style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--cp6-ink)' }}>
+                            {d.notes || `Découverte et traversée vers ${d.title}.`}
                           </div>
-                          <div className="cp6-field">
-                            <label>Distance (km)</label>
-                            <input
-                              type="number"
-                              min={0}
-                              className="cp6-inline-input"
-                              value={d.distanceKm ?? 0}
-                              onChange={(e) => updateDay(d.day, { distanceKm: Number(e.target.value) || 0 })}
-                            />
-                          </div>
-                          <div className="cp6-field">
-                            <label>Hébergement</label>
-                            <input
-                              className="cp6-inline-input"
-                              placeholder="Aucun (dernier jour)"
-                              value={d.stayName ?? ''}
-                              onChange={(e) => updateDay(d.day, { stayName: e.target.value || null })}
-                            />
-                          </div>
-                          <div className="cp6-field">
-                            <label>Prix nuit (€ / pers)</label>
-                            <input
-                              type="number"
-                              min={0}
-                              className="cp6-inline-input"
-                              value={d.stayPriceEur ?? 0}
-                              onChange={(e) => updateDay(d.day, { stayPriceEur: Number(e.target.value) || 0 })}
-                            />
-                          </div>
+                          {dayState && (
+                            <div className="cp6-highlight-pills">
+                              <span className="cp6-chip" data-tone="neutral">
+                                <Clock size={11} aria-hidden="true" />
+                                {fmtMin(dayState.startTimeMin)} → {fmtMin(dayState.arrivalTimeMin)} (~{Math.round(dayState.estimatedDurationMin / 60 * 10) / 10}h)
+                              </span>
+                              <span className="cp6-chip" data-tone="neutral">
+                                <Backpack size={11} aria-hidden="true" />
+                                Sac {dayState.packWeightKg} kg · Eau {dayState.hydrationLiters} L
+                              </span>
+                              <span className="cp6-chip" data-tone={dayState.fitScore >= 60 ? 'good' : 'warn'}>
+                                <ShieldCheck size={11} aria-hidden="true" />
+                                Fit {dayState.fitScore}/100
+                              </span>
+                            </div>
+                          )}
+                          {d.stayName && (
+                            <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                              <strong>Nuitée :</strong> {d.stayName}
+                              {d.stayPriceEur ? ` (~${d.stayPriceEur} €/pers)` : ''}
+                            </div>
+                          )}
+                          {dayState?.planB && (
+                            <div style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
+                              <strong>Plan B :</strong> {dayState.planB.label} ({dayState.planB.distanceKm} km · ~{dayState.planB.durationMin} min)
+                            </div>
+                          )}
                         </div>
-                        {plan.days.length > 1 && (
-                          <button
-                            type="button"
-                            className="cp6-btn-ghost"
-                            style={{ alignSelf: 'flex-end', minHeight: 34, fontSize: 12, color: 'var(--cp6-bad)' }}
-                            onClick={() => removeDay(d.day)}
-                          >
-                            <Trash2 size={13} />
-                            Supprimer ce jour
-                          </button>
+
+                        {/* Lieux & POIs réels géolocalisés sur cette étape */}
+                        {dayPois.length > 0 && (
+                          <div className="cp6-highlight-pills">
+                            {dayPois.map((poi) => (
+                              <span key={poi.id} className="cp6-chip" data-tone="good">
+                                <Compass size={11} aria-hidden="true" />
+                                {poi.name}
+                              </span>
+                            ))}
+                          </div>
                         )}
+
+                        {/* Édition fine repliable */}
+                        <details>
+                          <summary style={{ fontSize: 12, fontWeight: 600, color: 'var(--cp6-brand)', cursor: 'pointer' }}>
+                            Modifier cette étape
+                          </summary>
+                          <div className="cp6-field-grid" style={{ paddingTop: 8 }}>
+                            <div className="cp6-field">
+                              <label>Titre étape</label>
+                              <input
+                                className="cp6-inline-input"
+                                value={d.title}
+                                onChange={(e) => updateDay(d.day, { title: e.target.value, to: e.target.value })}
+                              />
+                            </div>
+                            <div className="cp6-field">
+                              <label>Distance (km)</label>
+                              <input
+                                type="number"
+                                min={0}
+                                className="cp6-inline-input"
+                                value={d.distanceKm ?? 0}
+                                onChange={(e) => updateDay(d.day, { distanceKm: Number(e.target.value) || 0 })}
+                              />
+                            </div>
+                            <div className="cp6-field">
+                              <label>Hébergement</label>
+                              <input
+                                className="cp6-inline-input"
+                                placeholder="Aucun (dernier jour)"
+                                value={d.stayName ?? ''}
+                                onChange={(e) => updateDay(d.day, { stayName: e.target.value || null })}
+                              />
+                            </div>
+                            <div className="cp6-field">
+                              <label>Prix nuit (€ / pers)</label>
+                              <input
+                                type="number"
+                                min={0}
+                                className="cp6-inline-input"
+                                value={d.stayPriceEur ?? 0}
+                                onChange={(e) => updateDay(d.day, { stayPriceEur: Number(e.target.value) || 0 })}
+                              />
+                            </div>
+                          </div>
+                          {plan.days.length > 1 && (
+                            <button
+                              type="button"
+                              className="cp6-btn-ghost"
+                              style={{ marginTop: 8, minHeight: 34, fontSize: 12, color: 'var(--cp6-bad)' }}
+                              onClick={() => removeDay(d.day)}
+                            >
+                              <Trash2 size={13} />
+                              Supprimer ce jour
+                            </button>
+                          )}
+                        </details>
                       </div>
-                    )}
+                      );
+                    })()}
                   </article>
                 );
               })}

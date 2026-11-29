@@ -131,6 +131,7 @@ export interface GroundTruthStage {
   readonly stayName: string | null;
   readonly stayKind: 'bivouac' | 'refuge' | 'hebergement';
   readonly stayPriceEur: number | null;
+  readonly description?: string | null;
   readonly source: 'postgis' | 'osm' | 'seed_verified';
 }
 

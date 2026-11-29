@@ -527,7 +527,9 @@ function simulateCoupledSchedule(params: {
       stayName: isLast ? null : stayName ?? `Hébergement — ${seed.name}`,
       stayKind,
       stayPriceEur: isLast ? null : stayPriceEur,
-      notes: `Fit ${fitScore}/100 · Sac ${packWeightKg} kg · Eau ${hydrationLiters} L · Plan B : ${planB.label}`,
+      notes: seed.description
+        ? `${seed.description}`
+        : `Étape vers ${seed.name} · Sac ${packWeightKg} kg · Eau ${hydrationLiters} L`,
       state,
       fitScore,
     });

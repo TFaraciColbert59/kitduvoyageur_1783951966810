@@ -388,6 +388,7 @@ export async function POST(req: NextRequest) {
               stayName: null,
               stayKind: s.seedStayKind ?? stayKind,
               stayPriceEur: null,
+              description: s.note || null,
               source: 'seed_verified',
             };
           });
