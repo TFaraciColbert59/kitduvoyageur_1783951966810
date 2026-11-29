@@ -3,10 +3,17 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CompasActivity } from '../../engine/compasModel';
 import type { InventoryMode, InventoryStatus } from '@/features/materiel/domain/inventory';
 import { readTraveller } from '../../server/traveller';
+import {
+  extractImplicitWishesFromTexts,
+  synthesizeTravelerDna,
+  type TravelerDnaKalmanInput,
+  type TravelerDnaPokedexInput,
+} from '../engine/travelerDnaEngine';
 import type {
   FusionShopCandidate,
   FusionUserGearItem,
   SocialGearListing,
+  TravelerImplicitWish,
   UserFusionContext,
 } from '../types';
 
@@ -34,6 +41,8 @@ function str(v: unknown): string | null {
   return typeof v === 'string' && v.trim() ? v.trim() : null;
 }
 function num(v: unknown): number | null {
+  if (v === null || v === undefined || typeof v === 'boolean') return null;
+  if (typeof v === 'string' && !v.trim()) return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
@@ -106,6 +115,12 @@ export async function loadUserFusionContext(
     hikeSessionsRes,
     carnetsRes,
     learningRes,
+    communityPostsRes,
+    postCommentsRes,
+    postSavesRes,
+    pokedexRes,
+    placesRes,
+    kalmanProfileRes,
   ] = await Promise.all([
     shopPromise,
     supabase
@@ -157,15 +172,92 @@ export async function loadUserFusionContext(
       .then((r) => (r.data ?? []) as Array<Record<string, unknown>>, () => []),
     supabase
       .from('carnets')
-      .select('id')
-      .eq('user_id', userId)
-      .limit(40)
-      .then((r) => (r.data ?? []) as Array<{ id: string }>, () => []),
+      .select('id, title, destination, description')
+      .eq('author_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(20)
+      .then(
+        async (r) => {
+          if (!r.error && r.data) return r.data as Array<Record<string, unknown>>;
+          try {
+            const fallback = await supabase
+              .from('carnets')
+              .select('id, title, destination')
+              .eq('user_id', userId)
+              .order('created_at', { ascending: false })
+              .limit(20);
+            return (fallback.data ?? []) as Array<Record<string, unknown>>;
+          } catch {
+            return [] as Array<Record<string, unknown>>;
+          }
+        },
+        () => [] as Array<Record<string, unknown>>
+      )
+      .catch(() => [] as Array<Record<string, unknown>>),
     supabase
       .from('compas_user_learning_state')
       .select(
         'pace_up_factor, pace_up_var, pace_down_factor, pace_down_var, pack_sensitivity, calibration_sessions_count, linucb_a_inv, linucb_b, linucb_updates_count'
       )
+      .eq('user_id', userId)
+      .maybeSingle()
+      .then((r) => r.data as Record<string, unknown> | null, () => null),
+    supabase
+      .from('community_posts')
+      .select('id, title, content, created_at')
+      .eq('author_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(25)
+      .then((r) => (r.data ?? []) as Array<Record<string, unknown>>, () => []),
+    supabase
+      .from('post_comments')
+      .select('content, created_at')
+      .eq('author_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(25)
+      .then((r) => (r.data ?? []) as Array<Record<string, unknown>>, () => []),
+    supabase
+      .from('post_saves')
+      .select('post_id')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(15)
+      .then((r) => (r.data ?? []) as Array<{ post_id: string }>, () => []),
+    supabase
+      .from('pokedex_observations')
+      .select('taxon_id, common_name, scientific_name, kingdom, place_label')
+      .eq('user_id', userId)
+      .order('observed_at', { ascending: false })
+      .limit(40)
+      .then((r) => (r.data ?? []) as Array<Record<string, unknown>>, () => []),
+    supabase
+      .from('places')
+      .select('name, category')
+      .eq('user_id', userId)
+      .limit(20)
+      .then(
+        async (r) => {
+          if (!r.error && Array.isArray(r.data) && r.data.length > 0) {
+            return r.data as Array<Record<string, unknown>>;
+          }
+          try {
+            const saved = await supabase
+              .from('user_saved_places')
+              .select('name, kind')
+              .eq('user_id', userId)
+              .order('created_at', { ascending: false })
+              .limit(20);
+            return (saved.data ?? []) as Array<Record<string, unknown>>;
+          } catch {
+            return [] as Array<Record<string, unknown>>;
+          }
+        },
+        () => [] as Array<Record<string, unknown>>
+      )
+      .catch(() => [] as Array<Record<string, unknown>>),
+    supabase
+      .from('user_performance_profiles')
+      .select('*')
       .eq('user_id', userId)
       .maybeSingle()
       .then((r) => r.data as Record<string, unknown> | null, () => null),
@@ -220,23 +312,38 @@ export async function loadUserFusionContext(
     new Set([...followerSet, ...followingSet, ...clubPeerClubMap.keys()])
   ).slice(0, 100);
 
+  const savedPostIds = Array.from(
+    new Set(postSavesRes.map((r) => str(r.post_id)).filter((id): id is string => Boolean(id)))
+  ).slice(0, 15);
+
+  const [peerGearRes, peerProfilesRes, savedPostsRes] = await Promise.all([
+    peerIds.length > 0
+      ? supabase
+          .from('product_ownership')
+          .select('id, user_id, name, brand, category, weight_g, condition, status, listing_mode, rental_price_cents')
+          .in('user_id', peerIds)
+          .in('listing_mode', ['pret', 'location', 'vente'])
+          .limit(200)
+          .then((r) => (r.data ?? []) as Array<Record<string, unknown>>, () => [])
+      : Promise.resolve([] as Array<Record<string, unknown>>),
+    peerIds.length > 0
+      ? supabase
+          .from('public_profiles')
+          .select('id, display_name, avatar_url')
+          .in('id', peerIds)
+          .then((r) => (r.data ?? []) as Array<Record<string, unknown>>, () => [])
+      : Promise.resolve([] as Array<Record<string, unknown>>),
+    savedPostIds.length > 0
+      ? supabase
+          .from('community_posts')
+          .select('id, title, content')
+          .in('id', savedPostIds)
+          .then((r) => (r.data ?? []) as Array<Record<string, unknown>>, () => [])
+      : Promise.resolve([] as Array<Record<string, unknown>>),
+  ]);
+
   let socialListings: SocialGearListing[] = [];
   if (peerIds.length > 0) {
-    const [peerGearRes, peerProfilesRes] = await Promise.all([
-      supabase
-        .from('product_ownership')
-        .select('id, user_id, name, brand, category, weight_g, condition, status, listing_mode, rental_price_cents')
-        .in('user_id', peerIds)
-        .in('listing_mode', ['pret', 'location', 'vente'])
-        .limit(200)
-        .then((r) => (r.data ?? []) as Array<Record<string, unknown>>, () => []),
-      supabase
-        .from('public_profiles')
-        .select('id, display_name, avatar_url')
-        .in('id', peerIds)
-        .then((r) => (r.data ?? []) as Array<Record<string, unknown>>, () => []),
-    ]);
-
     const profileMap = new Map(
       peerProfilesRes.map((p) => [
         String(p.id),
@@ -289,6 +396,12 @@ export async function loadUserFusionContext(
       actCounts.set(a, (actCounts.get(a) ?? 0) + 1);
     }
   }
+  for (const c of carnetsRes) {
+    const dest = str(c.destination);
+    if (dest && !recentDestinations.includes(dest) && recentDestinations.length < 15) {
+      recentDestinations.push(dest);
+    }
+  }
   const favoriteActivities = [...actCounts.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([a]) => a)
@@ -322,7 +435,7 @@ export async function loadUserFusionContext(
     inferredLevel = 'regulier';
   }
 
-  // Synthèse physiologique légère depuis hike_sessions (Explorer v2)
+  // Synthèse physiologique légère depuis hike_sessions (Explorer v2) + user_performance_profiles (Kalman)
   const nowMs = Date.now();
   let recentLoad7d = 0;
   let chronicLoad28d = 0;
@@ -347,6 +460,35 @@ export async function loadUserFusionContext(
   const acwr = ctl > 5 ? Number((atl / ctl).toFixed(2)) : 1.0;
   const readinessScore = Math.max(25, Math.min(100, Math.round(78 + tsb * 0.8)));
 
+  const kalmanProfile: TravelerDnaKalmanInput | null = kalmanProfileRes
+    ? {
+        flat_speed_kmh: num(kalmanProfileRes.flat_speed_kmh),
+        ascent_speed_m_per_h: num(kalmanProfileRes.ascent_speed_m_per_h),
+        descent_speed_m_per_h: num(kalmanProfileRes.descent_speed_m_per_h),
+        confidence: num(kalmanProfileRes.confidence),
+        sample_count: num(kalmanProfileRes.sample_count),
+      }
+    : null;
+
+  const kalmanSampleCount = kalmanProfile?.sample_count ?? 0;
+  const effectiveSessionCount = Math.max(hikeSessionsRes.length, kalmanSampleCount);
+  const physiology = {
+    source:
+      hikeSessionsRes.length > 0 || kalmanSampleCount > 0
+        ? ('explorer_v2' as const)
+        : ('cold_start_prior' as const),
+    sessionCount: effectiveSessionCount,
+    ctl,
+    atl,
+    tsb,
+    acwr,
+    readinessScore,
+    acclimatizedAltitudeM: maxAcclimatedAltM,
+    bodyMassKg: 72,
+    rehabPainHigh: false,
+    hardVetoes: [],
+  };
+
   // Synthèse matériel depuis product_ownership (Kit Studio)
   const hasTent = inventory.some((i) => /(tente|tarp|bivy)/i.test(`${i.name} ${i.category ?? ''}`) && !i.isLent);
   const hasBag = inventory.some((i) => /(duvet|sac de couchage)/i.test(`${i.name} ${i.category ?? ''}`) && !i.isLent);
@@ -364,15 +506,33 @@ export async function loadUserFusionContext(
     .reduce((acc, i) => acc + (i.weightG ?? 0), 0);
   const basePackKg = ownedTotalG > 1200 ? Number(Math.min(14, ownedTotalG / 1000).toFixed(1)) : 5.5;
 
+  const kalmanUpFactor =
+    kalmanProfile?.ascent_speed_m_per_h && kalmanProfile.ascent_speed_m_per_h > 0
+      ? Number(Math.max(0.6, Math.min(1.65, 380 / kalmanProfile.ascent_speed_m_per_h)).toFixed(3))
+      : null;
+  const kalmanDownFactor =
+    kalmanProfile?.descent_speed_m_per_h && kalmanProfile.descent_speed_m_per_h > 0
+      ? Number(Math.max(0.6, Math.min(1.65, 500 / kalmanProfile.descent_speed_m_per_h)).toFixed(3))
+      : null;
+
   const learningState = learningRes
     ? {
         solverVersion: 'brain-v6.1',
-        paceUpFactor: num(learningRes.pace_up_factor) ?? 1.0,
+        paceUpFactor:
+          num(learningRes.pace_up_factor) ??
+          kalmanUpFactor ??
+          1.0,
         paceUpVar: num(learningRes.pace_up_var) ?? 0.04,
-        paceDownFactor: num(learningRes.pace_down_factor) ?? 1.0,
+        paceDownFactor:
+          num(learningRes.pace_down_factor) ??
+          kalmanDownFactor ??
+          1.0,
         paceDownVar: num(learningRes.pace_down_var) ?? 0.04,
         packSensitivity: num(learningRes.pack_sensitivity) ?? 1.0,
-        calibrationSessionsCount: num(learningRes.calibration_sessions_count) ?? 0,
+        calibrationSessionsCount: Math.max(
+          num(learningRes.calibration_sessions_count) ?? 0,
+          kalmanSampleCount
+        ),
         linucbAInv: Array.isArray(learningRes.linucb_a_inv)
           ? (learningRes.linucb_a_inv as number[][])
           : [],
@@ -380,7 +540,73 @@ export async function loadUserFusionContext(
         linucbUpdatesCount: num(learningRes.linucb_updates_count) ?? 0,
         recentEtaMaeRatio: 0.08,
       }
-    : undefined;
+    : kalmanUpFactor != null || kalmanDownFactor != null
+      ? {
+          solverVersion: 'brain-v6.1',
+          paceUpFactor: kalmanUpFactor ?? 1.0,
+          paceUpVar: 0.04,
+          paceDownFactor: kalmanDownFactor ?? 1.0,
+          paceDownVar: 0.04,
+          packSensitivity: 1.0,
+          calibrationSessionsCount: kalmanSampleCount,
+          linucbAInv: [],
+          linucbB: [],
+          linucbUpdatesCount: 0,
+          recentEtaMaeRatio: 0.08,
+        }
+      : undefined;
+
+  // Extraction ADN Voyageur profonde (posts, commentaires, sauvegardes, Pokédex, carnets, lieux, Kalman)
+  const wishEntries: Array<{ text: string; source: TravelerImplicitWish['source'] }> = [];
+  for (const post of communityPostsRes) {
+    const text = [str(post.title), str(post.content)].filter(Boolean).join(' — ');
+    if (text) wishEntries.push({ text, source: 'community_post' });
+  }
+  for (const comment of postCommentsRes) {
+    const text = str(comment.content);
+    if (text) wishEntries.push({ text, source: 'comment' });
+  }
+  for (const saved of savedPostsRes) {
+    const text = [str(saved.title), str(saved.content)].filter(Boolean).join(' — ');
+    if (text) wishEntries.push({ text, source: 'saved_post' });
+  }
+
+  const implicitWishes = extractImplicitWishesFromTexts(wishEntries);
+
+  const carnetTexts = carnetsRes
+    .map((c) => [str(c.title), str(c.destination), str(c.description)].filter(Boolean).join(' — '))
+    .filter((t) => t.length > 0);
+
+  const savedPlaceNames = placesRes
+    .map((p) => [str(p.name), str(p.category) ?? str(p.kind)].filter(Boolean).join(' '))
+    .filter((t) => t.length > 0);
+
+  const pokedexObservations: TravelerDnaPokedexInput[] = pokedexRes.map((obs) => ({
+    commonName: str(obs.common_name),
+    scientificName: str(obs.scientific_name),
+    kingdom: str(obs.kingdom),
+    placeLabel: str(obs.place_label),
+  }));
+
+  const dna = synthesizeTravelerDna({
+    inferredProfile,
+    inferredLevel,
+    favoriteActivities,
+    clubNames,
+    recentDestinations,
+    implicitWishes,
+    pokedexObservations,
+    carnetTexts,
+    savedPlaceNames,
+    kalmanProfile,
+    physiology: {
+      ctl: physiology.ctl,
+      atl: physiology.atl,
+      readinessScore: physiology.readinessScore,
+      sessionCount: physiology.sessionCount,
+      acclimatizedAltitudeM: physiology.acclimatizedAltitudeM,
+    },
+  });
 
   return {
     userId,
@@ -395,19 +621,7 @@ export async function loadUserFusionContext(
     inventory,
     socialListings,
     shopCatalog,
-    physiology: {
-      source: hikeSessionsRes.length > 0 ? 'explorer_v2' : 'cold_start_prior',
-      sessionCount: hikeSessionsRes.length,
-      ctl,
-      atl,
-      tsb,
-      acwr,
-      readinessScore,
-      acclimatizedAltitudeM: maxAcclimatedAltM,
-      bodyMassKg: 72,
-      rehabPainHigh: false,
-      hardVetoes: [],
-    },
+    physiology,
     gearSummary: {
       basePackKg,
       bivouacCapable: hasTent && hasBag,
@@ -418,5 +632,8 @@ export async function loadUserFusionContext(
     },
     carnetsCount: carnetsRes.length,
     learningState,
+    dna,
+    circleUserIds: peerIds,
+    clubIds: myClubIds,
   };
 }

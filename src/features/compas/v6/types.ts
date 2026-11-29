@@ -90,6 +90,81 @@ export interface FusionShopCandidate {
   image: string | null;
 }
 
+/** Envie de voyage implicite extraite des publications, commentaires, carnets ou observations Pokédex. */
+export interface TravelerImplicitWish {
+  keyword: string;
+  label: string;
+  source: 'community_post' | 'comment' | 'saved_post' | 'carnet' | 'pokedex';
+  excerpt: string;
+  confidence: number;
+}
+
+/** Profil ADN Voyageur synthétisé à partir de toute l'empreinte LKDV du membre. */
+export interface TravelerDnaProfile {
+  archetype:
+    | 'explorateur_sauvage'
+    | 'esthete_contemplatif'
+    | 'sportif_engage'
+    | 'epicurien_culturel'
+    | 'polyvalent';
+  implicitWishes: TravelerImplicitWish[];
+  practicedSports: CompasActivity[];
+  pokedexAffinities: {
+    kingdoms: string[];
+    recentSpecies: string[];
+    observedCount: number;
+  };
+  kalmanPace: {
+    flatKmh: number;
+    climbMPerHour: number;
+    enduranceIndex: number;
+  } | null;
+  preferredBiomes: string[];
+  dnaSignatureHash: string;
+  summaryLine: string;
+}
+
+/** Chapitre géographique pour les longs itinéraires (> 14j ou multi-pays). */
+export interface CompasTripChapter {
+  id: string;
+  index: number;
+  title: string;
+  subtitle: string;
+  countryCode: string | null;
+  startDay: number;
+  endDay: number;
+  centerLat: number;
+  centerLon: number;
+  theme?: string | null;
+}
+
+/** Proposition de prolongation d'aventure pré-calculée en fin de parcours. */
+export interface CompasProlongationProposal {
+  title: string;
+  nextDestination: string;
+  suggestedDays: number;
+  startFromPlace: string;
+  startLat: number;
+  startLon: number;
+  nextStartDate: string;
+  estimatedBudgetEur: number;
+  reason: string;
+  prompt: string;
+}
+
+/** Alternative basculable en 1 tap pour une réservation d'étape (bivouac 0 € / calibré / confort). */
+export interface CompasBookingAlternative {
+  id: string;
+  tier: 'eco_bivouac' | 'calibrated' | 'comfort_gem';
+  label: string;
+  title: string;
+  subtitle: string;
+  amountEur: number;
+  stayKind?: 'bivouac' | 'refuge' | 'hebergement';
+  lat?: number | null;
+  lon?: number | null;
+}
+
 /** Contexte fusionnel complet de l'utilisateur (même les signaux invisibles). */
 export interface UserFusionContext {
   userId: string | null;
@@ -109,6 +184,10 @@ export interface UserFusionContext {
   gearSummary?: GearReadinessSnapshot;
   carnetsCount?: number;
   learningState?: UserLearningState;
+  /** Empreinte profonde ADN Voyageur et identifiants du cercle proche. */
+  dna?: TravelerDnaProfile;
+  circleUserIds?: string[];
+  clubIds?: string[];
 }
 
 export type FusionGearResolutionStatus =
@@ -170,6 +249,11 @@ export interface CompasV6Day {
   stayKind: 'bivouac' | 'refuge' | 'hebergement';
   stayPriceEur: number | null;
   notes: string | null;
+  chapterId?: string | null;
+  countryCode?: string | null;
+  dnaReason?: string | null;
+  dnaSourceTag?: string | null;
+  petitPlaisir?: string | null;
 }
 
 export interface CompasV6DayWeather {
@@ -203,7 +287,7 @@ export interface CompasV6BudgetLine {
 
 export interface CompasV6BookingOffer {
   id: string;
-  vertical: 'flight' | 'car' | 'activity' | 'hotel' | 'gear';
+  vertical: 'flight' | 'car' | 'activity' | 'hotel' | 'bivouac' | 'gear';
   provider: string;
   providerReference?: string | null;
   title: string;
@@ -218,6 +302,11 @@ export interface CompasV6BookingOffer {
   imageUrl?: string | null;
   stars?: number | null;
   rating?: number | null;
+  dayNumber?: number | null;
+  chapterId?: string | null;
+  provenanceBadge?: string | null;
+  alternatives?: CompasBookingAlternative[];
+  selectedAlternativeId?: string | null;
 }
 
 /** Plan complet Compas V6 renvoyé par le pipeline SSE et persisté dans `trips`. */
@@ -267,6 +356,12 @@ export interface CompasV6Plan {
   } | null;
   /** Sortie certifiée Compas Brain V6 (invariants, fatigue couplée, Plans B, copilote). */
   brain?: CompasBrainPlanMetadata | null;
+  chapters?: CompasTripChapter[];
+  prolongation?: CompasProlongationProposal | null;
+  dnaDigest?: Pick<
+    TravelerDnaProfile,
+    'archetype' | 'implicitWishes' | 'practicedSports' | 'summaryLine'
+  > | null;
   generatedAt: string;
 }
 
