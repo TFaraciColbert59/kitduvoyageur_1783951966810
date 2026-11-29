@@ -15,7 +15,7 @@ import type { AtomicExplorerPresetId, ExplorerPresetId } from './presets';
 import { ALL_UNIFIED_LAYERS_FALSE } from './presets';
 import type { SpatialScale } from './spatialScale';
 
-export type ExplorerMode = 'EXPLORE' | 'PLAN' | 'PREFLIGHT' | 'GPS_ACTIVE' | 'SOS';
+export type ExplorerMode = 'EXPLORE' | 'PLAN' | 'COMPAS' | 'PREFLIGHT' | 'GPS_ACTIVE' | 'SOS';
 
 export type HudContrastMode = 'standard' | 'sunlight' | 'night-red';
 
@@ -70,9 +70,10 @@ export const INITIAL_SAFETY_CORRIDOR: SafetyCorridorState = {
  * - Depuis `SOS`, on revient uniquement vers `GPS_ACTIVE` (séance active) ou `EXPLORE`.
  */
 export const ALLOWED_MODE_TRANSITIONS: Record<ExplorerMode, readonly ExplorerMode[]> = {
-  EXPLORE: ['PLAN', 'PREFLIGHT', 'GPS_ACTIVE', 'SOS'],
-  PLAN: ['EXPLORE', 'PREFLIGHT', 'GPS_ACTIVE', 'SOS'],
-  PREFLIGHT: ['EXPLORE', 'PLAN', 'GPS_ACTIVE', 'SOS'],
+  EXPLORE: ['PLAN', 'COMPAS', 'PREFLIGHT', 'GPS_ACTIVE', 'SOS'],
+  PLAN: ['EXPLORE', 'COMPAS', 'PREFLIGHT', 'GPS_ACTIVE', 'SOS'],
+  COMPAS: ['EXPLORE', 'PLAN', 'PREFLIGHT', 'GPS_ACTIVE', 'SOS'],
+  PREFLIGHT: ['EXPLORE', 'PLAN', 'COMPAS', 'GPS_ACTIVE', 'SOS'],
   GPS_ACTIVE: ['EXPLORE', 'SOS'],
   SOS: ['GPS_ACTIVE', 'EXPLORE'],
 };

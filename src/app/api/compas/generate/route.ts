@@ -254,6 +254,15 @@ export async function POST(req: NextRequest) {
         const destLat = curatedMeta?.centerLat ?? destLookup?.lat ?? 45.1885;
         const destLon = curatedMeta?.centerLon ?? destLookup?.lon ?? 5.7245;
         const countryCode = curatedMeta?.countryCode ?? destLookup?.countryCode ?? null;
+
+        // Événement précoce pour déclencher immédiatement la plongée atmosphérique depuis le globe
+        send({
+          type: 'destination_locked',
+          destination: intent.destination,
+          countryCode,
+          lat: destLat,
+          lon: destLon,
+        });
         const isOutdoor = ['hiking', 'trekking', 'bivouac', 'trail', 'cycling', 'mountaineering', 'ski'].includes(
           intent.activity
         );
@@ -595,6 +604,14 @@ export async function POST(req: NextRequest) {
             coordinates: buildSmoothTransferPolyline(stagePoints.map((p) => [p.lon, p.lat])),
           };
         }
+
+        // Événement précoce pour lancer le tracé live point par point en caméra POV pendant le calcul budget/kit
+        send({
+          type: 'route_ready',
+          destination: intent.destination,
+          days,
+          routeGeojson,
+        });
 
         // Extraire vrais hébergements & POIs terrain (eau, refuges, hébergements, transports)
         const mapPois: CompasV6MapPoi[] = [];

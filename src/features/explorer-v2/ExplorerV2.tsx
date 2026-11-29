@@ -23,6 +23,15 @@ import type { StoryUser } from '@/components/communaute/StoriesViewer';
 import { ExplorerMapChrome } from './redesign/ExplorerMapChrome';
 import { ExplorerGlassDrawer } from './redesign/ExplorerGlassDrawer';
 import { ExplorerRoutePlannerHud } from './redesign/ExplorerRoutePlannerHud';
+import type { Map as MapLibreMap } from 'maplibre-gl';
+
+const ExplorerCompasHud = dynamic(
+  () =>
+    import('@/features/compas/v6/components/ExplorerCompasHud').then(
+      (m) => m.ExplorerCompasHud
+    ),
+  { ssr: false }
+);
 import { ExplorerSportLaunchSheet } from './redesign/ExplorerSportLaunchSheet';
 import { createRouteDraft, type RouteDraft } from '@/features/adventure-prep/routeRevision';
 import { saveRouteToLibrary } from '@/features/routes/library/routeLibrary';
@@ -38,6 +47,7 @@ import {
   ExplorerSearchSheet,
   type ExplorerSearchResultItem,
 } from './redesign/ExplorerSearchSheet';
+import { evaluateProximityOpportunities } from './redesign/proximityResupplyEngine';
 import {
   ExplorerSummarySheet,
   type ExplorerSummaryPoint,
@@ -60,6 +70,7 @@ import {
   ExplorerRouteDetailView,
   ExplorerSpotsLens,
   ExplorerTerritoryLens,
+  isSettlementPoi,
   type ExplorerFeaturedDestination,
   type ExplorerSpotRoute,
 } from './redesign/lenses/ExplorerCategoryLenses';
@@ -70,6 +81,8 @@ import {
   mergeOutdoorAndPlaceRoutes,
   useOutdoorActivityRoutes,
   type ActivitiesLensGroup,
+  type ActivitiesSortMode,
+  type OutdoorDisciplineFilter,
   type UnifiedOutdoorRoute,
 } from './redesign/lenses/ActivitiesCategoryLenses';
 import { ExplorerPoiRoutingView } from './redesign/routing/ExplorerPoiRoutingView';
@@ -825,6 +838,8 @@ function ExplorerV2Inner({
 
   // Per-category SortMenuButton filters
   const [spotsSort, setSpotsSort] = useState<'proximity' | 'elevation' | 'distance'>('proximity');
+  const [activitiesDiscipline, setActivitiesDiscipline] = useState<OutdoorDisciplineFilter>('all');
+  const [activitiesSort, setActivitiesSort] = useState<ActivitiesSortMode>('relevance');
   const [spotsFilter, setSpotsFilter] = useState<SpotsFilterKind>('all');
   const [pokedexRarity, setPokedexRarity] = useState<PokedexRarityFilter>('all');
   const [hazardKindFilter, setHazardKindFilter] = useState<HazardKindFilter>('all');
@@ -1392,6 +1407,28 @@ function ExplorerV2Inner({
     explorerMode === 'SOS' ||
     Boolean(state.activity && state.sheet === 'live');
   const isPlanMode = explorerMode === 'PLAN' && !isGpsLive;
+  const isCompasMode = explorerMode === 'COMPAS' && !isGpsLive;
+  const [liveMapInstance, setLiveMapInstance] = useState<MapLibreMap | null>(null);
+  const [compasUrlInit, setCompasUrlInit] = useState<{
+    tripId: string | null;
+    prompt: string | null;
+    forceNew: boolean;
+  }>({ tripId: null, prompt: null, forceNew: false });
+
+  // Ouverture automatique du HUD Compas si on arrive via `/explorer?compas=1` (ou redirection `/compas`)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('compas') === '1') {
+      const nouvelle = sp.get('nouvelle');
+      setCompasUrlInit({
+        tripId: sp.get('tripId'),
+        prompt: sp.get('prompt'),
+        forceNew: nouvelle === '1' || nouvelle === 'true' || nouvelle === 'oui',
+      });
+      useExplorerStore.getState().patch({ mode: 'COMPAS', plannerMapPick: false });
+    }
+  }, []);
   const hookHudMode: ExplorerHudMode = !online
     ? 'OFFLINE'
     : explorerMode === 'SOS'
@@ -2740,6 +2777,20 @@ function ExplorerV2Inner({
 
   const [activeGuidedItinerary, setActiveGuidedItinerary] = useState<ComputedItinerary | null>(null);
 
+  const handleToggleCompasMode = useCallback(() => {
+    const store = useExplorerStore.getState();
+    const currentlyCompas = store.mode === 'COMPAS';
+    if (currentlyCompas) {
+      haptic('tab');
+      store.patch({ mode: 'EXPLORE', plannerMapPick: false });
+      return;
+    }
+    haptic('sheet-open');
+    setHasInteracted(true);
+    setOverlayMode('none');
+    store.patch({ mode: 'COMPAS', plannerMapPick: false });
+  }, []);
+
   const handleTogglePlannerMode = useCallback(() => {
     const store = useExplorerStore.getState();
     const currentlyPlan = store.mode === 'PLAN';
@@ -3965,7 +4016,7 @@ function ExplorerV2Inner({
     }
 
     const safetyPins: MapPin[] = [...sessionSafetyPins];
-    const remoteReports = reportsQuery.data?.reports ?? [];
+    const remoteReports = reportsQuery.data ?? [];
     for (const r of remoteReports) {
       if (!Number.isFinite(r.lat) || !Number.isFinite(r.lng)) continue;
       safetyPins.push({
@@ -4007,7 +4058,7 @@ function ExplorerV2Inner({
   }, [
     sessionWaypoints,
     sessionSafetyPins,
-    reportsQuery.data?.reports,
+    reportsQuery.data,
     beaconSessionId,
     localBeaconActive,
     lastPlacedPinId,
@@ -4511,6 +4562,52 @@ function ExplorerV2Inner({
       );
     }
 
+    if (category === 'activities') {
+      const groups: SortMenuGroup[] = [
+        {
+          id: 'activities-sort',
+          label: 'Trier',
+          value: activitiesSort,
+          defaultValue: 'relevance',
+          options: [
+            { value: 'relevance', label: 'GR & Phares' },
+            { value: 'nearest', label: 'Proches' },
+            { value: 'distance', label: 'Distance' },
+            { value: 'elevation', label: 'Dénivelé' },
+          ],
+          onChange: (v) => setActivitiesSort(v as ActivitiesSortMode),
+        },
+        {
+          id: 'activities-discipline',
+          label: 'Discipline',
+          value: activitiesDiscipline,
+          defaultValue: 'all',
+          options: [
+            { value: 'all', label: 'Tous' },
+            { value: 'gr', label: 'GR' },
+            { value: 'hiking', label: 'Rando' },
+            { value: 'trail', label: 'Trail' },
+            { value: 'cycling', label: 'Vélo' },
+            { value: 'mtb', label: 'VTT' },
+            { value: 'winter', label: 'Hiver' },
+            { value: 'water', label: 'Eau' },
+            { value: 'vertical', label: 'Vertical' },
+          ],
+          onChange: (v) => setActivitiesDiscipline(v as OutdoorDisciplineFilter),
+        },
+      ];
+      return (
+        <SortMenuButton
+          value={activitiesDiscipline !== 'all' ? activitiesDiscipline : activitiesSort}
+          defaultValue="relevance"
+          options={[]}
+          onChange={() => {}}
+          groups={groups}
+          label="Filtrer par discipline et trier les parcours"
+        />
+      );
+    }
+
     if (category === 'layers') {
       const styleOptions = [
         { value: 'relief', label: 'Relief 3D' },
@@ -4755,6 +4852,8 @@ function ExplorerV2Inner({
     activeLensId,
     spotsSort,
     spotsFilter,
+    activitiesDiscipline,
+    activitiesSort,
     nationalTopo,
     state,
     coverageVisible,
@@ -4765,6 +4864,38 @@ function ExplorerV2Inner({
     survivalFilter,
     communitySort,
   ]);
+
+  // ── Moteur prédictif ravitaillement & lieux remarquables à proximité ────
+  const proximityOpportunities = useMemo(
+    () =>
+      evaluateProximityOpportunities({
+        anchor: me ? [me.lng, me.lat] : state.center,
+        pois,
+        isOutingActive: isGpsLive,
+        elapsedMin: activity ? Math.round((activity.elapsedSec ?? 0) / 60) : 0,
+        distanceDoneKm: activity ? (activity.distanceM ?? 0) / 1000 : 0,
+        plannedDistanceKm:
+          selectedRoute?.distance_km ?? state.plannerDraft?.distanceKm ?? null,
+        plannedGainM: selectedRoute?.elev_gain_m ?? null,
+      }),
+    [activity, isGpsLive, me, pois, selectedRoute, state.center, state.plannerDraft?.distanceKm],
+  );
+
+  const notifiedOppIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!isGpsLive || proximityOpportunities.length === 0) return;
+    const top = proximityOpportunities[0];
+    if (!top || notifiedOppIdsRef.current.has(top.id)) return;
+    notifiedOppIdsRef.current.add(top.id);
+    useExplorerStore.getState().showToast({
+      title:
+        top.kind === 'landmark'
+          ? `À voir · ${top.title}`
+          : `Ravitaillement · ${top.title}`,
+      sub: top.reason,
+      tone: top.kind === 'landmark' ? 'good' : 'warn',
+    });
+  }, [isGpsLive, proximityOpportunities]);
 
   // ── Bottom-Left Contextual Primary CTA ──────────────────────────────────
   const hasAnyActiveLayer = useMemo(
@@ -5611,16 +5742,19 @@ function ExplorerV2Inner({
       );
     }
 
-    if (category === 'community' && activeLensId === 'bottles') {
+    if (category === 'community') {
       return (
         <button
           type="button"
           className="xp20-floating-pill-primary"
-          aria-label="Lancer une bouteille à la mer"
-          onClick={() => setBottleModalOpen(true)}
+          aria-label="Jeter une bouteille à la mer"
+          title="Jeter une bouteille à la mer"
+          onClick={() => {
+            haptic('tab');
+            setBottleModalOpen(true);
+          }}
         >
-          <Send size={13} aria-hidden="true" />
-          <span>+ Bouteille</span>
+          <Send size={14} aria-hidden="true" />
         </button>
       );
     }
@@ -5642,7 +5776,11 @@ function ExplorerV2Inner({
         if (lens.id === 'spots') {
           return (
             <ExplorerSpotsLens
-              routes={visibleSpotsRoutes}
+              routes={
+                visibleSpotsRoutes.length > 0
+                  ? visibleSpotsRoutes
+                  : (unifiedOutdoorRoutes as unknown as ExplorerSpotRoute[])
+              }
               pois={visibleSpotsPois}
               center={state.center}
               zoom={state.zoom}
@@ -5689,6 +5827,7 @@ function ExplorerV2Inner({
             temperatureC={currentWeatherHour?.temperature_c ?? null}
             spotsCount={routes.length > 0 ? routes.length : pois.length}
             speciesCount={pokedexNearQuery.data?.species?.length ?? null}
+            nearbySettlements={pois.filter(isSettlementPoi)}
             active={isActive}
             onFocusCoordinates={onFocusCoordinates}
           />
@@ -5702,6 +5841,8 @@ function ExplorerV2Inner({
             routes={unifiedOutdoorRoutes}
             center={state.center}
             selectedRouteId={selectedRoute?.id ?? null}
+            disciplineFilter={activitiesDiscipline}
+            sortBy={activitiesSort}
             loading={placeLoading || outdoorRoutesQuery.isLoading}
             fetchingLive={outdoorRoutesQuery.isFetching}
             clamped={Boolean(outdoorRoutesQuery.data?.clamped)}
@@ -5901,7 +6042,7 @@ function ExplorerV2Inner({
               airspaceCount={airspaceLiveQuery.data?.features?.length ?? 0}
               loading={hazardsUnifiedQuery.isFetching && !hazardsUnifiedQuery.data}
               onFocusCoordinates={onFocusCoordinates}
-              reports={reportsQuery.data?.reports ?? []}
+              reports={reportsQuery.data ?? []}
               onOpenReportModal={() => setSafetyReportOpen(true)}
               onConfirmReport={handleConfirmReport}
             />
@@ -5994,6 +6135,8 @@ function ExplorerV2Inner({
     [
       category,
       activitiesLensGroup,
+      activitiesDiscipline,
+      activitiesSort,
       unifiedOutdoorRoutes,
       outdoorRoutesQuery.isLoading,
       outdoorRoutesQuery.isFetching,
@@ -6012,7 +6155,7 @@ function ExplorerV2Inner({
       handlePokedexObservationSubmit,
       handleConfirmReport,
       observedTaxonIds,
-      reportsQuery.data?.reports,
+      reportsQuery.data,
       onPinClick,
       onFocusCoordinates,
       locationLabel,
@@ -6146,13 +6289,18 @@ function ExplorerV2Inner({
       return (
         <ExplorerSearchSheet
           center={state.center}
+          userCoords={me ? [me.lng, me.lat] : null}
+          locationLabel={locationLabel}
           countries={countries}
           pois={pois}
+          routes={unifiedOutdoorRoutes}
           species={pokedexNearQuery.data?.species ?? []}
           carnets={carnets}
           clubs={clubs}
           bottles={bottles}
+          opportunities={proximityOpportunities}
           onPickResult={handlePickSearchResult}
+          onFocusCoordinates={onFocusCoordinates}
           onClose={() => setOverlayMode('none')}
         />
       );
@@ -6195,7 +6343,7 @@ function ExplorerV2Inner({
               routeDetail={routeDetailQuery.data ?? null}
               routeDetailLoading={routeDetailQuery.isFetching && !routeDetailQuery.data}
               nearbyPois={pois}
-              reports={reportsQuery.data?.reports ?? []}
+              reports={reportsQuery.data ?? []}
               onSelectNearbyPoi={(poi) =>
                 onPinClick({
                   id: poi.id,
@@ -6321,7 +6469,7 @@ function ExplorerV2Inner({
           center={state.center}
           nearbyPois={pois}
           nearbyRoutes={routes}
-          reports={reportsQuery.data?.reports ?? []}
+          reports={reportsQuery.data ?? []}
           isSaved={isSaved}
           onToggleSave={() => {
             haptic('pin');
@@ -6833,6 +6981,7 @@ function ExplorerV2Inner({
         plannerDraft={isPlanMode ? (state.plannerDraft ?? null) : null}
         plannerLineHidden={Boolean(state.plannerLineHidden)}
         plannerMapPick={Boolean(isPlanMode && state.plannerMapPick)}
+        onMapInstanceReady={setLiveMapInstance}
         onMapClick={(coords) => {
           if (useExplorerStore.getState().plannerMapPick) {
             haptic('pin');
@@ -6966,6 +7115,8 @@ function ExplorerV2Inner({
             savedPlacesCount={state.savedPlaces?.length ?? 0}
             plannerActive={isPlanMode}
             onTogglePlanner={handleTogglePlannerMode}
+            compasActive={isCompasMode}
+            onToggleCompas={handleToggleCompasMode}
             plannerStats={
               isPlanMode
                 ? {
@@ -6998,8 +7149,8 @@ function ExplorerV2Inner({
             overlayView={overlayView}
             floatingLeftAction={floatingLeftAction}
             bottomRightFilter={bottomRightFilter}
-            forceHideBottomBar={Boolean(pendingStart)}
-            hidden={Boolean(pendingStart) || isPlanMode}
+            forceHideBottomBar={Boolean(pendingStart) || isCompasMode}
+            hidden={Boolean(pendingStart) || isPlanMode || isCompasMode}
             hudContrast={state.hudContrast ?? 'standard'}
           />
 
@@ -7013,6 +7164,16 @@ function ExplorerV2Inner({
                 onClose={handleTogglePlannerMode}
                 onLaunchGuidance={handleLaunchPlannerRoute}
                 onFocusCoords={onFocusCoordinates}
+              />
+            ) : null}
+            {isCompasMode ? (
+              <ExplorerCompasHud
+                key="explorer-compas-hud"
+                mapInstance={liveMapInstance}
+                initialPrompt={compasUrlInit.prompt}
+                initialTripId={compasUrlInit.tripId}
+                forceNewPrompt={compasUrlInit.forceNew}
+                onClose={handleToggleCompasMode}
               />
             ) : null}
           </AnimatePresence>

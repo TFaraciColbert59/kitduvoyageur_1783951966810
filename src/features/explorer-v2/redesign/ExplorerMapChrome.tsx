@@ -59,6 +59,9 @@ export interface ExplorerMapChromeProps {
   /** Route planner HUD mode active (toggled via top-right Pencil button). */
   plannerActive?: boolean;
   onTogglePlanner?: () => void;
+  /** Compas IA HUD mode active (toggled via top-right Compass button, identical to planner). */
+  compasActive?: boolean;
+  onToggleCompas?: () => void;
   plannerStats?: {
     pointsCount: number;
     distanceKm: number | null;
@@ -99,6 +102,8 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
   savedPlacesCount = 0,
   plannerActive = false,
   onTogglePlanner,
+  compasActive = false,
+  onToggleCompas,
   plannerStats = null,
   onOpenSportLaunch,
 }: ExplorerMapChromeProps) {
@@ -380,6 +385,25 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
             </>
           ) : null}
 
+          {!compactLive && onToggleCompas ? (
+            <>
+              <span className="xp20-map-stack-sep" aria-hidden="true" />
+              <button
+                type="button"
+                className="xp20-map-stack-btn xp20-planner-pencil-btn xp20-tactile"
+                data-testid="xp20-compas-btn"
+                data-discover="explorer-compas"
+                data-active={compasActive ? 'true' : undefined}
+                aria-pressed={compasActive}
+                onClick={onToggleCompas}
+                aria-label={compasActive ? 'Quitter le Compas IA' : 'Ouvrir le Compas IA'}
+                title={compasActive ? 'Quitter Compas' : 'Compas · Copilote de voyage'}
+              >
+                <Compass size={16} strokeWidth={2.1} aria-hidden="true" />
+              </button>
+            </>
+          ) : null}
+
           {!compactLive && onOpenSavedPlaces ? (
             <>
               <span className="xp20-map-stack-sep" aria-hidden="true" />
@@ -426,7 +450,7 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
           ) : null}
         </div>
 
-        {!compactLive && !plannerActive && onOpenSportLaunch ? (
+        {!compactLive && !plannerActive && !compasActive && onOpenSportLaunch ? (
           <button
             type="button"
             className="xp20-sport-launch-btn xp20-top-launch-btn xp20-tactile"

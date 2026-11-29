@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 import { CompasBrainPanel } from './CompasBrainPanel';
 import { selectEssentialBookings } from '../brain/bookingAutoSelector';
 import {
@@ -60,6 +61,7 @@ import {
   Wallet,
   WifiOff,
   Wind,
+  X,
 } from 'lucide-react';
 import {
   CarnetHorizontalTimeline,
@@ -269,6 +271,8 @@ export function CompasLivingWorkspace({
   onRefinePrompt,
   onOpenSettings,
   onNewTrip,
+  externalMap = null,
+  onExitCompas,
 }: {
   plan: CompasV6Plan;
   saveState?: 'idle' | 'saving' | 'saved' | 'offline';
@@ -279,6 +283,10 @@ export function CompasLivingWorkspace({
   onRefinePrompt: (prompt: string) => void;
   onOpenSettings: () => void;
   onNewTrip: () => void;
+  /** Carte MapLibre partagée d'Explorer v2 (mode HUD fusionné). */
+  externalMap?: MapLibreMap | null;
+  /** Quitter le mode Compas pour revenir à Explorer v2. */
+  onExitCompas?: () => void;
 }) {
   const [tab, setTab] = useState<TabId>('synthese');
   const [sacLens, setSacLens] = useState<'all' | 'alerts' | 'todo'>('all');
@@ -354,15 +362,15 @@ export function CompasLivingWorkspace({
     return () => window.clearTimeout(timer);
   }, [statusToast]);
 
-  // Masque la barre de navigation du bas dès que le drawer est ouvert, et la fait réapparaître quand il est fermé
+  // En mode Compas (autonome ou fusionné Explorer), la bottom bar est STRICTEMENT interdite
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const isDrawerOpen = sheetDetent !== 'closed';
-    document.body.classList.toggle('lkdv-dialog-open', isDrawerOpen);
+    const shouldHideNav = Boolean(externalMap) || sheetDetent !== 'closed';
+    document.body.classList.toggle('lkdv-dialog-open', shouldHideNav);
     return () => {
       document.body.classList.remove('lkdv-dialog-open');
     };
-  }, [sheetDetent]);
+  }, [sheetDetent, externalMap]);
 
   const totalKm = useMemo(
     () => Math.round(plan.days.reduce((s, d) => s + (d.distanceKm ?? 0), 0)),
@@ -1143,7 +1151,22 @@ export function CompasLivingWorkspace({
   };
 
   return (
-    <div className="cp6-workspace" data-sheet-closed={sheetDetent === 'closed' ? 'true' : 'false'}>
+    <div
+      className="cp6-workspace"
+      data-sheet-closed={sheetDetent === 'closed' ? 'true' : 'false'}
+      data-embedded={externalMap ? 'true' : 'false'}
+      style={
+        externalMap
+          ? {
+              position: 'fixed',
+              inset: 0,
+              zIndex: 28,
+              background: 'transparent',
+              pointerEvents: 'none',
+            }
+          : undefined
+      }
+    >
       <style dangerouslySetInnerHTML={{ __html: DRAWER_V2_CSS }} />
       {/* Toast Liquid Glass flottant (zéro saut de layout, dismiss au tap) */}
       {statusToast && (
@@ -1177,7 +1200,11 @@ export function CompasLivingWorkspace({
       )}
 
       {/* Zone Carte interactive interconnectée avec les 3 detents */}
-      <div className="cp6-map-band" data-detent={sheetDetent}>
+      <div
+        className="cp6-map-band"
+        data-detent={sheetDetent}
+        style={externalMap ? { background: 'transparent', pointerEvents: 'none' } : undefined}
+      >
         <CompasMapView
           days={plan.days}
           routeGeojson={plan.routeGeojson ?? null}
@@ -1188,6 +1215,7 @@ export function CompasLivingWorkspace({
           sheetHeightRatio={committedSheetPct / 100}
           activeTab={tab}
           activeDay={expandedDay}
+          externalMap={externalMap}
           onSelectDay={(dayNum) => {
             setTab('jours');
             setExpandedDay((prev) => (prev === dayNum ? null : dayNum));
@@ -1305,6 +1333,17 @@ export function CompasLivingWorkspace({
             >
               <Plus size={18} />
             </button>
+            {onExitCompas && (
+              <button
+                type="button"
+                className="cp6-icon-btn cp6-glass-capsule"
+                aria-label="Quitter Compas et revenir à Explorer"
+                title="Quitter Compas"
+                onClick={onExitCompas}
+              >
+                <X size={17} />
+              </button>
+            )}
           </div>
         </div>
       </div>

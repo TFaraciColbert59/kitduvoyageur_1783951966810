@@ -185,6 +185,8 @@ export interface MapStageProps {
   fireLayer?: GeoCollection | null;
   /** Clic sur la carte en mode placement de waypoint. */
   onMapClick?: (lngLat: [number, number]) => void;
+  /** Expose l'instance MapLibreMap active (utilisé par le HUD Compas fusionné pour piloter le globe & tracé live). */
+  onMapInstanceReady?: (map: MapLibreMap | null) => void;
   /** Mode FSM du HUD polymorphe (`EXPLORE` / `GPS_ACTIVE` / `SOS`). */
   explorerMode?: ExplorerMode;
   /** Pré-réglage cartographique actif (style vectoriel adaptatif). */
@@ -304,6 +306,7 @@ const MapStage = React.memo(function MapStage({
   highlightedSegment = null,
   fireLayer = null,
   onMapClick,
+  onMapInstanceReady,
   explorerMode = 'EXPLORE',
   activePreset = 'hiking',
   activeSport = null,
@@ -358,6 +361,8 @@ const MapStage = React.memo(function MapStage({
   onUserPanRef.current = onUserPan;
   const onMapClickRef = useRef(onMapClick);
   onMapClickRef.current = onMapClick;
+  const onMapInstanceReadyRef = useRef(onMapInstanceReady);
+  onMapInstanceReadyRef.current = onMapInstanceReady;
   const plannerMapPickRef = useRef(plannerMapPick);
   plannerMapPickRef.current = plannerMapPick;
   const onUnifiedFeatureClickRef = useRef(onUnifiedFeatureClick);
@@ -509,6 +514,7 @@ const MapStage = React.memo(function MapStage({
       } catch {
         /* setSky indisponible : le style reste fonctionnel */
       }
+      onMapInstanceReadyRef.current?.(map);
 
       const ensureSources = () => {
         if (!map.getSource('xp-countries')) {
@@ -1441,6 +1447,7 @@ const MapStage = React.memo(function MapStage({
       three3DRef.current = null;
       vfxRef.current?.dispose();
       vfxRef.current = null;
+      onMapInstanceReadyRef.current?.(null);
       map.remove();
       mapRef.current = null;
       setReady(false);
@@ -2466,9 +2473,26 @@ const MapStage = React.memo(function MapStage({
       }
     }
 
-    const filteredForLod = items.filter((entry) =>
-      lodBudget.allowKind(entry.item.kind, Boolean(entry.item.selected)),
-    );
+    // Ne jamais afficher de modèles 3D pour les villes, villages, hameaux ou localités
+    // (les labels cartographiques suffisent — évite d'encombrer la carte 3D).
+    const hiddenSettlementKinds = new Set([
+      'city',
+      'village',
+      'town',
+      'hamlet',
+      'locality',
+      'suburb',
+      'place',
+    ]);
+    const filteredForLod = items.filter((entry) => {
+      const kind = String(entry.item.kind).toLowerCase();
+      const subtype = String(
+        entry.item.properties?.subtype ?? entry.item.properties?.placeKind ?? '',
+      ).toLowerCase();
+      if (hiddenSettlementKinds.has(kind)) return false;
+      if (hiddenSettlementKinds.has(subtype) && kind !== 'saved_place') return false;
+      return lodBudget.allowKind(entry.item.kind, Boolean(entry.item.selected));
+    });
     const balancedItems = selectBalanced3DItems(filteredForLod, {
       zoom: liveZoom,
       activeCategory,

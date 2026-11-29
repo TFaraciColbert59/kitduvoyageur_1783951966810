@@ -270,6 +270,19 @@ export interface CompasV6Plan {
 export type CompasSseEvent =
   | { type: 'stage'; stage: 1 | 2 | 3 | 4 | 5; label: string; detail: string }
   | { type: 'deductions'; deductions: CompasDeduction[] }
+  | {
+      type: 'destination_locked';
+      destination: string;
+      countryCode: string | null;
+      lat: number;
+      lon: number;
+    }
+  | {
+      type: 'route_ready';
+      destination: string;
+      days: CompasV6Day[];
+      routeGeojson: { type: 'LineString'; coordinates: [number, number][] } | null;
+    }
   | { type: 'fusion_stats'; ownedCount: number; wornCount: number; socialOfferCount: number }
   | { type: 'done'; plan: CompasV6Plan }
   | { type: 'error'; message: string };

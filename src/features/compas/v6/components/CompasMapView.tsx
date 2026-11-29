@@ -22,6 +22,10 @@ import {
   type CompasZoomTier,
 } from '../map/compasCameraDirector';
 import {
+  clearCompasOverlayData,
+  ensureCompasOverlayLayers,
+} from '../map/compasLiveBuildChoreographer';
+import {
   asCartoMap,
   applyExplorerBaseCartography,
   applyExplorerSky,
@@ -149,6 +153,7 @@ export function CompasMapView({
   sheetHeightRatio,
   activeTab = 'synthese',
   activeDay = null,
+  externalMap = null,
   onSelectDay,
   onApplyDecisionAlternative,
 }: {
@@ -161,6 +166,8 @@ export function CompasMapView({
   sheetHeightRatio?: number;
   activeTab?: 'synthese' | 'jours' | 'sac' | 'budget' | 'logistique' | 'securite';
   activeDay?: number | null;
+  /** Instance MapLibreMap partagée d'Explorer v2 (zéro double WebGL quand fusionné dans Explorer). */
+  externalMap?: MapLibreMap | null;
   onSelectDay?: (day: number) => void;
   onApplyDecisionAlternative?: (node: RouteDecisionNode) => void;
 }) {
@@ -322,41 +329,49 @@ export function CompasMapView({
     []
   );
 
-  // ── 1. Création UNIQUE de la carte (identique à Explorer v2 MapStage.tsx) ──
+  // ── 1. Création UNIQUE de la carte (ou branchement direct sur la carte partagée d'Explorer v2) ──
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || mapRef.current) return;
+    if (!el) return;
 
-    setReady(false);
-    setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
-    // Évite les erreurs CORS console `lkdv-contour://` quand le protocole contour Explorer n'est pas enregistré
-    try {
-      addProtocol('lkdv-contour', async () => ({ data: new ArrayBuffer(0) }));
-    } catch {
-      /* protocole déjà enregistré */
-    }
+    const ownsMap = !externalMap;
+    if (ownsMap && mapRef.current) return;
 
     let map: MapLibreMap;
-    try {
-      map = new MapLibreMap({
-        container: el,
-        style: OPENFREEMAP_STYLE_URL,
-        center: initialCenter,
-        zoom: 10.5,
-        pitch: 48,
-        bearing: -10,
-        attributionControl: false,
-        dragRotate: true,
-        pitchWithRotate: true,
-        maxPitch: 70,
-        ...SMOOTH_MAPLIBRE_OPTIONS,
-      });
-      applySmoothMapPhysics(map);
-      applyExplorerSilkyPhysics(map);
-      mapRef.current = map;
-    } catch (err) {
-      console.error('[CompasMapView] MapLibre creation failed:', err);
-      return;
+    if (externalMap) {
+      map = externalMap;
+      mapRef.current = externalMap;
+    } else {
+      setReady(false);
+      setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
+      // Évite les erreurs CORS console `lkdv-contour://` quand le protocole contour Explorer n'est pas enregistré
+      try {
+        addProtocol('lkdv-contour', async () => ({ data: new ArrayBuffer(0) }));
+      } catch {
+        /* protocole déjà enregistré */
+      }
+
+      try {
+        map = new MapLibreMap({
+          container: el,
+          style: OPENFREEMAP_STYLE_URL,
+          center: initialCenter,
+          zoom: 10.5,
+          pitch: 48,
+          bearing: -10,
+          attributionControl: false,
+          dragRotate: true,
+          pitchWithRotate: true,
+          maxPitch: 70,
+          ...SMOOTH_MAPLIBRE_OPTIONS,
+        });
+        applySmoothMapPhysics(map);
+        applyExplorerSilkyPhysics(map);
+        mapRef.current = map;
+      } catch (err) {
+        console.error('[CompasMapView] MapLibre creation failed:', err);
+        return;
+      }
     }
 
     const syncPinPositions = () => {
@@ -556,14 +571,33 @@ export function CompasMapView({
       syncPinPositions();
     });
 
-    map.on('move', syncPinPositions);
-    map.on('zoom', syncPinPositions);
-    map.on('pitch', syncPinPositions);
-    map.on('rotate', syncPinPositions);
-    map.on('resize', syncPinPositions);
+    // En mode carte partagée Explorer : attachement immédiat sans recréer le style
+    if (!ownsMap) {
+      ensureCompasOverlayLayers(map);
+      try {
+        if (!threeCtrlRef.current && threeCanvasRef.current) {
+          const ctrl = createExplorerThree3DLayer();
+          ctrl.setSafeBounds(54, 34);
+          ctrl.attach(map, threeCanvasRef.current);
+          threeCtrlRef.current = ctrl;
+        }
+      } catch {
+        /* optionnel */
+      }
+      try {
+        if (!vfxCtrlRef.current && vfxCanvasRef.current) {
+          const vfx = createMapVfxEngine();
+          vfx.attach(map, vfxCanvasRef.current);
+          vfxCtrlRef.current = vfx;
+        }
+      } catch {
+        /* optionnel */
+      }
+      setReady(true);
+      syncPinPositions();
+    }
 
-    // Clic sur un élément 3D flottant → VFX + sélection du jour correspondant
-    map.on('click', (ev) => {
+    const onMapClick = (ev: { point: { x: number; y: number } }) => {
       const picked = threeCtrlRef.current?.pickAtPoint(ev.point.x, ev.point.y, 32);
       const dayNum = picked?.properties?.day;
       if (typeof dayNum === 'number') {
@@ -571,10 +605,17 @@ export function CompasMapView({
         vfxCtrlRef.current?.spawnTapRipple(ev.point.x, ev.point.y, accentHexFor3DKind(picked!.kind));
         onSelectDayRef.current?.(dayNum);
       }
-    });
+    };
+
+    map.on('move', syncPinPositions);
+    map.on('zoom', syncPinPositions);
+    map.on('pitch', syncPinPositions);
+    map.on('rotate', syncPinPositions);
+    map.on('resize', syncPinPositions);
+    map.on('click', onMapClick);
 
     const ro =
-      typeof ResizeObserver !== 'undefined'
+      ownsMap && typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
             try {
               map.resize();
@@ -587,20 +628,42 @@ export function CompasMapView({
 
     return () => {
       ro?.disconnect();
+      map.off('move', syncPinPositions);
+      map.off('zoom', syncPinPositions);
+      map.off('pitch', syncPinPositions);
+      map.off('rotate', syncPinPositions);
+      map.off('resize', syncPinPositions);
+      map.off('click', onMapClick);
       vfxCtrlRef.current?.dispose();
       vfxCtrlRef.current = null;
       threeCtrlRef.current?.dispose();
       threeCtrlRef.current = null;
-      map.remove();
+      if (ownsMap) {
+        map.remove();
+      } else {
+        // Restaure les interactions natives d'Explorer et nettoie le tracé Compas
+        clearCompasOverlayData(map);
+        try {
+          map.dragPan.enable();
+          map.scrollZoom.enable();
+          map.dragRotate.enable();
+          map.doubleClickZoom.enable();
+          map.touchZoomRotate.enable();
+          map.boxZoom.enable();
+          map.keyboard.enable();
+        } catch {
+          /* ignore */
+        }
+      }
       mapRef.current = null;
       setReady(false);
     };
-  }, [initialCenter]);
+  }, [initialCenter, externalMap]);
 
-  // ── 2. Bascule Relief 3D ↔ Satellite hybride (sans jamais recréer la carte) ──
+  // ── 2. Bascule Relief 3D ↔ Satellite hybride (uniquement en mode autonome, Explorer gère son propre fond) ──
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready) return;
+    if (!map || !ready || externalMap) return;
     const isSat = baseStyle === 'satellite';
     const cartoMap = asCartoMap(map);
 
@@ -662,7 +725,7 @@ export function CompasMapView({
         /* ignore */
       }
     }
-  }, [baseStyle, ready]);
+  }, [baseStyle, ready, externalMap]);
 
   // ── 3. Mise à jour temps réel du tracé GeoJSON & des points d'étapes ──
   const routeSig = useMemo(
@@ -853,7 +916,7 @@ export function CompasMapView({
 
   // ── 5a. Contrôle fluide au scroll & pinch des 3 niveaux de dézoom (Très rapproché / Rapproché / Vue globale) ──
   useEffect(() => {
-    const el = containerRef.current;
+    const el = externalMap ? externalMap.getContainer() : containerRef.current;
     if (!el || !ready) return;
     const freeExplore = expanded && sheetDetent === 'closed';
     if (freeExplore) return;
@@ -928,7 +991,7 @@ export function CompasMapView({
       el.removeEventListener('touchmove', onTouchMove);
       el.removeEventListener('touchend', onTouchEnd);
     };
-  }, [ready, expanded, sheetDetent]);
+  }, [ready, expanded, sheetDetent, externalMap]);
 
   // Auto-fade discret de la pilule HUD cinématique après 2.4 s
   useEffect(() => {
@@ -1039,7 +1102,15 @@ export function CompasMapView({
   }, [expanded]);
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        pointerEvents: externalMap ? 'none' : 'auto',
+      }}
+    >
       <div
         ref={containerRef}
         style={{
@@ -1047,7 +1118,10 @@ export function CompasMapView({
           inset: 0,
           width: '100%',
           height: '100%',
-          background: 'linear-gradient(135deg, #ebf2ec 0%, #d3ebd9 100%)',
+          background: externalMap
+            ? 'transparent'
+            : 'linear-gradient(135deg, #ebf2ec 0%, #d3ebd9 100%)',
+          pointerEvents: externalMap ? 'none' : 'auto',
         }}
         aria-label="Carte 3D interactive de l'itinéraire"
       />
@@ -1428,6 +1502,7 @@ export function CompasMapView({
           zIndex: 12,
           display: 'flex',
           gap: 6,
+          pointerEvents: 'auto',
         }}
       >
         <button
@@ -1446,22 +1521,24 @@ export function CompasMapView({
         >
           {show3D ? '3D actif' : '3D off'}
         </button>
-        <button
-          type="button"
-          className="cp6-glass-capsule"
-          onClick={() => setBaseStyle((m) => (m === 'relief' ? 'satellite' : 'relief'))}
-          style={{
-            border: 0,
-            padding: '6px 12px',
-            fontSize: 12,
-            fontWeight: 600,
-            color: '#17402C',
-            cursor: 'pointer',
-          }}
-          aria-label="Changer le fond de carte 3D"
-        >
-          {baseStyle === 'relief' ? 'Satellite' : 'Relief 3D'}
-        </button>
+        {!externalMap && (
+          <button
+            type="button"
+            className="cp6-glass-capsule"
+            onClick={() => setBaseStyle((m) => (m === 'relief' ? 'satellite' : 'relief'))}
+            style={{
+              border: 0,
+              padding: '6px 12px',
+              fontSize: 12,
+              fontWeight: 600,
+              color: '#17402C',
+              cursor: 'pointer',
+            }}
+            aria-label="Changer le fond de carte 3D"
+          >
+            {baseStyle === 'relief' ? 'Satellite' : 'Relief 3D'}
+          </button>
+        )}
       </div>
     </div>
   );

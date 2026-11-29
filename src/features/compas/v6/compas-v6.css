@@ -3334,3 +3334,25 @@
     pointer-events: none !important;
   }
 }
+
+/* Animation Motion Design d'entrée atmosphérique (Acte 2 : Globe → Terre ferme) */
+@keyframes cp6AtmoFlash {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+  32% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp6-atmo-dive-overlay {
+    display: none !important;
+  }
+}
