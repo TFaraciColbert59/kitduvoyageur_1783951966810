@@ -248,7 +248,21 @@ export interface CopilotBriefing {
   readonly model: string | null;
   readonly summary: string;
   readonly dailyNotes: string[];
+  readonly localTraps?: string[];
+  readonly curatedGems?: Array<{ readonly day: number; readonly name: string; readonly why: string }>;
+  readonly gearTip?: string | null;
   readonly sanitizedForContributor: boolean;
+}
+
+/** Patch structuré de contraintes produit par le Copilote Replan (1 phrase -> solveur). */
+export interface ReplanConstraintPatch {
+  readonly targetDay?: number | null;
+  readonly scaleEffortFactor?: number | null; // ex. 0.70 pour alléger de 30 %
+  readonly budgetDeltaEur?: number | null;    // ex. -150 pour réduire le budget
+  readonly nightsOverride?: 'bivouac' | 'refuge' | 'hebergement' | 'mixte' | null;
+  readonly paceOverride?: 'tranquille' | 'normal' | 'soutenu' | null;
+  readonly addNote?: string | null;
+  readonly explanation: string;
 }
 
 export interface RouteVariantSummary {

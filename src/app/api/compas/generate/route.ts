@@ -703,12 +703,22 @@ export async function POST(req: NextRequest) {
           level: intent.level,
         }).catch(() => null);
 
-        // Enrichissement copilote IA isolé (OpenCode Go ZDR ou repli déterministe 0 €) sur le plan déjà certifié en Stage 3
+        // Enrichissement copilote IA « Guide Complet » (1 appel JSON ZDR + curateur POIs réels + pièges locaux)
+        const verifiedPoisForCopilot = (mapPois ?? []).slice(0, 14).map((p) => ({
+          day: p.day ?? 1,
+          name: p.name,
+          kind: p.kind,
+        }));
+        const wornGearLabels = brainGear.wornOutItems.map((i) => i.label);
+
         const copilotBriefing = await enrichPlanWithCopilot({
           plan: verifiedPlan,
           destination: intent.destination,
+          countryCode,
           userId,
           hasSensitiveHealthData: brainPhysiology.rehabPainHigh,
+          verifiedPois: verifiedPoisForCopilot,
+          wornGearLabels,
         }).catch(() => verifiedPlan.copilotBriefing);
 
         const brainMeta: CompasBrainPlanMetadata = {

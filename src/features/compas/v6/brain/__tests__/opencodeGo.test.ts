@@ -9,6 +9,7 @@ import {
   sanitizePromptForContributor,
   selectOpenCodeGoModel,
 } from '@/lib/ai/providers/opencodeGo';
+import { parseReplanRulesDeterministic } from '../copilotSkills';
 
 describe('OpenCode Go provider — sécurité dataClass, ZDR & repli gracieux', () => {
   const prevKey = process.env.OPENCODE_GO_API_KEY;
@@ -41,5 +42,16 @@ describe('OpenCode Go provider — sécurité dataClass, ZDR & repli gracieux', 
     expect(clean).toContain('[email-redacted]');
     expect(clean).toContain('[phone-redacted]');
     expect(clean).toContain('[gps-rounded]');
+  });
+
+  it('traduit une consigne libre en patch de contraintes déterministe (repli 0 €)', () => {
+    const patch = parseReplanRulesDeterministic(
+      'J3 est trop dur, baisse le budget de 150 € et passe en refuge'
+    );
+    expect(patch.targetDay).toBe(3);
+    expect(patch.scaleEffortFactor).toBeLessThan(1);
+    expect(patch.budgetDeltaEur).toBe(-150);
+    expect(patch.nightsOverride).toBe('refuge');
+    expect(patch.paceOverride).toBe('tranquille');
   });
 });

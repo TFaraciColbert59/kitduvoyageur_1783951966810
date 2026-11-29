@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, CloudOff, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { Check, CloudOff, Compass, Send, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 import { saveOfflineFieldPack } from '../brain/offlineFieldPack';
 import type { OfflineFieldPack, RouteVariantRole } from '../brain/types';
 import type { CompasV6Plan } from '../types';
@@ -15,8 +15,9 @@ interface CompasBrainPanelProps {
  * Panneau natif Compas Brain V6 dans la vue d'ensemble :
  * - Statut des 7 invariants (Vérifié / Abstention / À confirmer)
  * - 3 variantes comparables actives sur le plan + apprentissage Bradley-Terry live (POST /api/compas/feedback)
- * - Sauvegarde 1-clic du Pack Terrain Offline dans IndexedDB
- * - Aperçu des Plans B géolocalisés par journée
+ * - Guide Complet (pièges locaux, pépites vérifiées sur vrais POIs, conseil sac)
+ * - Barre Copilot Replan en 1 phrase (POST /api/compas/replan)
+ * - Sauvegarde 1-clic du Pack Terrain Offline dans IndexedDB + Plans B
  */
 export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) {
   const brain = plan.brain;
@@ -26,11 +27,15 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
   const [feedbackSaved, setFeedbackSaved] = useState(false);
   const [offlineSaved, setOfflineSaved] = useState(false);
   const [showPlansB, setShowPlansB] = useState(false);
+  const [replanInput, setReplanInput] = useState('');
+  const [replanBusy, setReplanBusy] = useState(false);
+  const [replanMessage, setReplanMessage] = useState<string | null>(null);
 
   if (!brain) return null;
 
   const passedCount = brain.invariants.filter((c) => c.passed).length;
   const totalInvariants = brain.invariants.length;
+  const briefing = brain.copilotBriefing;
 
   async function handleSelectVariant(role: RouteVariantRole) {
     if (!brain) return;
@@ -40,7 +45,6 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
     const rejected = brain.variants.find((v) => v.role !== role);
     if (!chosen) return;
 
-    // Applique immédiatement la variante choisie sur le plan actif (km, D+, budget)
     if (onPlanChange && baseline && baseline.totalKm > 0) {
       const kmRatio = chosen.totalKm / baseline.totalKm;
       const dplusRatio = baseline.totalDplusM > 0 ? chosen.totalDplusM / baseline.totalDplusM : kmRatio;
@@ -56,6 +60,7 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
         totalBudgetEur: chosen.estimatedBudgetEur * Math.max(1, plan.partySize),
       });
     }
+
     try {
       await fetch('/api/compas/feedback', {
         method: 'POST',
@@ -72,6 +77,37 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
       setFeedbackSaved(true);
     } catch {
       // Hors-ligne ou non connecté : silencieux
+    }
+  }
+
+  async function handleCopilotReplan(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = replanInput.trim();
+    if (!trimmed || replanBusy) return;
+    setReplanBusy(true);
+    setReplanMessage(null);
+    try {
+      const res = await fetch('/api/compas/replan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instruction: trimmed, plan }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        updatedPlan?: CompasV6Plan;
+        patch?: { explanation?: string };
+      };
+      if (res.ok && json.ok && json.updatedPlan && onPlanChange) {
+        onPlanChange(json.updatedPlan);
+        setReplanMessage(json.patch?.explanation ?? 'Itinéraire ajusté.');
+        setReplanInput('');
+      } else {
+        setReplanMessage('Impossible d’appliquer cette consigne pour le moment.');
+      }
+    } catch {
+      setReplanMessage('Copilote indisponible hors-ligne.');
+    } finally {
+      setReplanBusy(false);
     }
   }
 
@@ -159,6 +195,61 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
         <p className="cp6-note">
           Préférence enregistrée pour calibrer tes prochains itinéraires.
         </p>
+      )}
+
+      {/* Barre Copilot Replan en 1 phrase */}
+      {onPlanChange && (
+        <form onSubmit={handleCopilotReplan} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <input
+            type="text"
+            className="cp6-inline-input"
+            value={replanInput}
+            onChange={(e) => setReplanInput(e.target.value)}
+            placeholder="Ajuster en 1 phrase (ex. J3 plus cool, baisse de 150 €)…"
+            aria-label="Ajuster l’itinéraire avec le copilote"
+          />
+          <button
+            type="submit"
+            className="cp6-btn-primary"
+            disabled={replanBusy || !replanInput.trim()}
+            style={{ minHeight: 36, padding: '0 12px' }}
+            aria-label="Appliquer l’ajustement copilote"
+          >
+            <Send size={13} aria-hidden="true" />
+          </button>
+        </form>
+      )}
+
+      {replanMessage && (
+        <p className="cp6-note">
+          <Sparkles size={11} aria-hidden="true" /> {replanMessage}
+        </p>
+      )}
+
+      {/* Pépites vérifiées sur vrais POIs & pièges locaux */}
+      {briefing.curatedGems && briefing.curatedGems.length > 0 && (
+        <div className="cp6-highlight-pills">
+          {briefing.curatedGems.map((g, i) => (
+            <span key={i} className="cp6-chip" data-tone="good">
+              <Compass size={11} aria-hidden="true" />
+              J{g.day} · {g.name} — {g.why}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {briefing.localTraps && briefing.localTraps.length > 0 && (
+        <div className="cp6-highlight-pills">
+          {briefing.localTraps.map((t, i) => (
+            <span key={i} className="cp6-chip" data-tone="warn">
+              {t}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {briefing.gearTip && (
+        <p className="cp6-note">{briefing.gearTip}</p>
       )}
 
       {brain.dayStates.length > 0 && (
