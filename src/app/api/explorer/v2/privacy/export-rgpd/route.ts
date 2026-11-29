@@ -27,8 +27,9 @@ export async function GET() {
         .eq('user_id', user.id)
         .order('started_at', { ascending: false })
         .limit(500),
+      // Vue participant : toutes les colonnes de ses propres sorties, points GPS compris (art. 20).
       supabase
-        .from('hike_sessions')
+        .from('hike_sessions_participant')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })

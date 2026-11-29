@@ -64,6 +64,7 @@ export const PASSWORD_RESET_TEXT = {
   linkFailed:
     'Le lien n’a pas pu s’ouvrir ici. Ouvre-le dans le navigateur, sur l’appareil, où tu as demandé la réinitialisation. Il ne sert qu’une fois et expire au bout d’un moment : au besoin, demande-en un nouveau.',
   limited: 'Beaucoup d’essais depuis cette connexion : réessaie dans une heure.',
+  pwned: 'Ce mot de passe figure dans des fuites de données connues : choisis-en un autre.',
   weak: 'Ce mot de passe n’est pas accepté : choisis-en un autre, plus long ou moins courant, et différent de l’ancien.',
   reauth: 'Pour des raisons de sécurité, demande un nouveau lien depuis « Mot de passe oublié », puis réessaie.',
   unavailable: 'Erreur du service : réessaie dans un instant. Ton mot de passe n’a pas changé.',

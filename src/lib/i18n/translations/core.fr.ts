@@ -224,6 +224,7 @@ export const coreFr = {
       'Veuillez renseigner votre adresse email pour réinitialiser votre mot de passe.',
     errorMissingFields: 'Veuillez remplir tous les champs.',
     errorFirstName: 'Veuillez entrer votre prénom.',
+    errorPasswordPwned: 'Ce mot de passe figure dans des fuites de données connues : choisis-en un autre.',
     errorPasswordLength:
       'Le mot de passe doit contenir au moins 8 caractères.',
     errorInvalidCredentials: 'Email ou mot de passe incorrect.',

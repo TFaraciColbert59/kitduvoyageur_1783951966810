@@ -184,7 +184,9 @@ describe('branchement', () => {
     expect(readFileSync(swPath, 'utf8')).not.toContain('openfreemap');
   });
 
-  it('la CSP (rapport) autorise tiles.openfreemap.org en connexion', () => {
-    expect(readFileSync('csp.config.mjs', 'utf8')).toMatch(/connect-src[^"]*https:\/\/tiles\.openfreemap\.org/);
+  it('la CSP autorise tiles.openfreemap.org en connexion', async () => {
+    const { CSP_DIRECTIVES } = await import('../../csp.config.mjs');
+    const connect = (CSP_DIRECTIVES as string[]).find((d) => d.startsWith('connect-src'))!;
+    expect(connect.split(' ')).toContain('https://tiles.openfreemap.org');
   });
 });

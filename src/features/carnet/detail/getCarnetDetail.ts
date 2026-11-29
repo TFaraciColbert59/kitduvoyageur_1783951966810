@@ -167,6 +167,8 @@ export async function getCarnetDetail(id: string) {
    */
   const serviceClient = createServiceClient();
   const sessionClient = serviceClient ?? supabase;
+  // Sans clé service, le client utilisateur lit la vue participant (colonnes brûlantes interdites sur la table).
+  const sessionRelation = serviceClient ? 'hike_sessions' : 'hike_sessions_participant';
 
   /* Tout ce qui ne dépend que du carnet part dans le même `Promise.all` :
      auteur, sorties, étapes, moments, kit, collaborateurs,
@@ -216,7 +218,7 @@ export async function getCarnetDetail(id: string) {
       /* Toutes les sorties du carnet : la plus récente porte les statistiques,
          la plus récente *avec une trace* porte le parcours 3D. */
       sessionClient
-        .from('hike_sessions')
+        .from(sessionRelation)
         .select(
           'id, user_id, carnet_id, visibility, distance_km, elevation_gain_m, duration_seconds, started_at, positions_geojson, positions_timed',
         )

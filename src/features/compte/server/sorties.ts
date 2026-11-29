@@ -854,9 +854,15 @@ async function signedPhotoUrl(
   return data.signedUrl;
 }
 
-async function fetchSessionRow(client: SupabaseClient, outingId: string) {
+/**
+ * Client utilisateur : vue `hike_sessions_participant` (RGPD, colonnes brûlantes jamais lues sur la
+ * table). Clé service (lien de partage déjà validé) : la vue filtre sur `auth.uid()`, absent ici,
+ * donc lecture de la table.
+ */
+async function fetchSessionRow(client: SupabaseClient, outingId: string, viaService = false) {
+  const relation = viaService ? 'hike_sessions' : 'hike_sessions_participant';
   let res = await client
-    .from('hike_sessions')
+    .from(relation)
     .select(
       'id,user_id,route_id,title,started_at,ended_at,distance_km,activity_session_id,duration_seconds,elevation_gain_m,max_altitude_m,positions_timed,positions_geojson,visibility,kit_id,weather,notes,rpe'
     )
@@ -867,7 +873,7 @@ async function fetchSessionRow(client: SupabaseClient, outingId: string) {
     // Environnement antérieur au lien capture→résumé : on relit sans la
     // colonne, le sport retombe alors sur « rando ».
     res = await client
-      .from('hike_sessions')
+      .from(relation)
       .select(
         'id,user_id,route_id,title,started_at,ended_at,distance_km,duration_seconds,elevation_gain_m,max_altitude_m,positions_timed,positions_geojson,visibility,kit_id,weather,notes'
       )
@@ -911,7 +917,7 @@ export async function loadOutingDetail(
   ) {
     const service = createServiceClient();
     if (service) {
-      const serviceResult = await fetchSessionRow(service, outingId);
+      const serviceResult = await fetchSessionRow(service, outingId, true);
       if (serviceResult.data) {
         sessionResult = serviceResult;
         readClient = service;

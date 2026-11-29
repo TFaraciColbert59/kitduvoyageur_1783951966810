@@ -13,7 +13,10 @@ const h = vi.hoisted(() => ({
   updateUser: vi.fn(),
   refuse: null as null | string,
   calls: [] as Array<{ identifier: string; scope: string }>,
+  pwned: false as boolean | null,
 }));
+// Frontière HIBP simulée (aucun réseau en test unitaire).
+vi.mock('@/lib/security/pwnedPassword', () => ({ isPasswordPwned: vi.fn(async () => h.pwned) }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
@@ -46,6 +49,7 @@ const ORIGIN = 'https://lekitduvoyageur.fr';
 const MEMBER: FakeUser = { id: '22222222-2222-4222-8222-222222222222', email: 'a@exemple.fr', is_anonymous: false };
 
 beforeEach(() => {
+  h.pwned = false;
   h.session = null;
   h.refuse = null;
   h.calls = [];
@@ -150,6 +154,26 @@ describe('newPasswordSchema', () => {
 });
 
 describe('newPasswordAction', () => {
+  it('mot de passe présent dans une fuite connue : refusé, Supabase jamais appelé', async () => {
+    h.session = MEMBER;
+    h.pwned = true;
+    expect(await newPasswordAction({ password: 'un-bon-mot-de-passe', confirm: 'un-bon-mot-de-passe' })).toEqual({
+      success: false,
+      error: PASSWORD_RESET_TEXT.pwned,
+      code: 'weak',
+    });
+    expect(h.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('service HIBP injoignable : on ne bloque pas le changement', async () => {
+    h.session = MEMBER;
+    h.pwned = null;
+    h.updateUser.mockResolvedValueOnce({ data: {}, error: null });
+    expect(await newPasswordAction({ password: 'un-bon-mot-de-passe', confirm: 'un-bon-mot-de-passe' })).toEqual({
+      success: true,
+    });
+  });
+
   it('entrée invalide : refusée avant tout appel à Supabase', async () => {
     h.session = MEMBER;
     expect(await newPasswordAction({ password: 'court', confirm: 'court' })).toEqual({

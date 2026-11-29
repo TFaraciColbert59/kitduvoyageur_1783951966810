@@ -97,7 +97,7 @@ describe('G02 GET /api/clubs/matching & POST /api/clubs/activity-invites', () =>
             },
           ]);
         }
-        if (table === 'hike_sessions') {
+        if (table === 'hike_sessions_participant') {
           return makeChain([
             {
               id: 's1',

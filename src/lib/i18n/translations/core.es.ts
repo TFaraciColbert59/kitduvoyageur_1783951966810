@@ -227,6 +227,7 @@ export const coreEs: CoreTranslationKeys = {
       'Introduzca su dirección de correo para restablecer la contraseña.',
     errorMissingFields: 'Rellene todos los campos.',
     errorFirstName: 'Introduzca su nombre.',
+    errorPasswordPwned: 'Esta contraseña aparece en filtraciones de datos conocidas: elige otra.',
     errorPasswordLength: 'La contraseña debe tener al menos 8 caracteres.',
     errorInvalidCredentials: 'Correo o contraseña incorrectos.',
     errorAlreadyRegistered: 'Ya existe una cuenta con este correo.',

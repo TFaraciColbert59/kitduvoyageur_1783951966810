@@ -167,15 +167,9 @@ const nextConfig = {
             // Micro autorisé pour les notes vocales de la messagerie ; caméra et géoloc inchangées.
           value: 'camera=(), microphone=(self), geolocation=(self), interest-cohort=()',
           },
-          // P0-5 (C-10) — CSP en Report-Only (une semaine d'observation des
-          // rapports avant le mode bloquant ; nonce à poser sur les scripts
-          // inline JSON-LD avant le durcissement). Plan 2.11 : les rapports
-          // partaient vers /api/telemetry/hub, qui les refusait (400, sans
-          // idempotency-key) ; ils vont à /api/csp-report (table app_errors,
-          // lecture : csp_report_summary(7)). Ne pas passer en mode appliqué
-          // sans une semaine de rapports lue.
-          // Politique et mode dans `csp.config.mjs` : `CSP_MODE=enforce` (Vercel) la fait
-          // appliquer, sans variable elle reste en Report-Only.
+          // CSP appliquée par défaut depuis l'audit sécurité du 29 nov. 2026 (45 jours de
+          // rapports lus). Politique et mode dans `csp.config.mjs` ; retour arrière d'urgence :
+          // `CSP_MODE=report-only`. Rapports : /api/csp-report → csp_report_summary(7).
           cspHeader(process.env.CSP_MODE),
         ],
       },

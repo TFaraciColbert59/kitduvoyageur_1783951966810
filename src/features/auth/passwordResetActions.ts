@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { enforceRateLimit } from '@/lib/rate-limit/routes';
+import { isPasswordPwned } from '@/lib/security/pwnedPassword';
 import {
   newPasswordSchema,
   PASSWORD_RESET_TEXT,
@@ -40,6 +41,9 @@ export async function newPasswordAction(input: unknown): Promise<PasswordResetRe
       failMode: 'closed',
     });
     if (mine) return fail(PASSWORD_RESET_TEXT.limited, 'limited');
+
+    // Mot de passe déjà fuité (HIBP, k-anonymat) : refusé, l'ancien reste en place.
+    if ((await isPasswordPwned(parsed.data.password)) === true) return fail(PASSWORD_RESET_TEXT.pwned, 'weak');
 
     const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
     if (error) {

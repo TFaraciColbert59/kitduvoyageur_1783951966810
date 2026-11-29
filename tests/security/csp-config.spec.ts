@@ -8,21 +8,28 @@ import { CSP_DIRECTIVES, cspHeader } from '../../csp.config.mjs';
  * sans autre changement de la politique.
  */
 describe('CSP — mode choisi par CSP_MODE', () => {
-  it('par défaut : Report-Only (rien n’est bloqué)', () => {
-    expect(cspHeader(undefined).key).toBe('Content-Security-Policy-Report-Only');
-    expect(cspHeader('').key).toBe('Content-Security-Policy-Report-Only');
-    expect(cspHeader('report-only').key).toBe('Content-Security-Policy-Report-Only');
-    expect(cspHeader('nimporte quoi').key).toBe('Content-Security-Policy-Report-Only');
+  it('par défaut (audit sécurité 2026-11-29) : appliquée, le navigateur bloque', () => {
+    expect(cspHeader(undefined).key).toBe('Content-Security-Policy');
+    expect(cspHeader('').key).toBe('Content-Security-Policy');
+    expect(cspHeader('enforce').key).toBe('Content-Security-Policy');
+    expect(cspHeader('nimporte quoi').key).toBe('Content-Security-Policy');
   });
 
-  it('CSP_MODE=enforce (casse et espaces tolérés) : en-tête appliqué', () => {
-    expect(cspHeader('enforce').key).toBe('Content-Security-Policy');
-    expect(cspHeader(' Enforce ').key).toBe('Content-Security-Policy');
+  it('CSP_MODE=report-only (casse et espaces tolérés) : retour arrière, rien n’est bloqué', () => {
+    expect(cspHeader('report-only').key).toBe('Content-Security-Policy-Report-Only');
+    expect(cspHeader(' Report-Only ').key).toBe('Content-Security-Policy-Report-Only');
+  });
+
+  it('durcissements posés : plugins interdits, <base> verrouillé, aucun cadre tiers', () => {
+    expect(CSP_DIRECTIVES).toContain("object-src 'none'");
+    expect(CSP_DIRECTIVES).toContain("base-uri 'self'");
+    expect(CSP_DIRECTIVES).toContain("frame-ancestors 'none'");
+    expect(CSP_DIRECTIVES.join(' ')).not.toMatch(/vercel|rocket\.new/);
   });
 
   it('la même politique dans les deux modes, avec le rapport vers /api/csp-report', () => {
     const a = cspHeader(undefined);
-    const b = cspHeader('enforce');
+    const b = cspHeader('report-only');
     expect(a.value).toBe(b.value);
     expect(a.value).toContain('report-uri /api/csp-report');
     expect(a.value.split('; ')).toEqual(CSP_DIRECTIVES);
@@ -41,8 +48,8 @@ describe('CSP — mode choisi par CSP_MODE', () => {
     // Aucun autre hôte de photos ajouté : `https:` était déjà là, rien d'autre que cet hôte n'est nommé.
     const named = img.split(' ').filter((s) => s.startsWith('https://'));
     expect(named).toEqual(['https://upload.wikimedia.org']);
-    // Les autres directives n'ont pas bougé pour autant.
-    expect((CSP_DIRECTIVES as string[]).find((d) => d.startsWith('connect-src'))).not.toContain('wikimedia');
+    // connect-src nomme les hôtes Wikimedia que Compas v5 et le service worker interrogent.
+    expect((CSP_DIRECTIVES as string[]).find((d) => d.startsWith('connect-src'))).toContain('https://thumb.wikimedia.org');
   });
 
   it('next.config.mjs passe par cspHeader (pas de seconde copie de la politique)', () => {

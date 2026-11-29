@@ -14,6 +14,7 @@ import { useTranslation } from '@/lib/i18n/context';
 import { getCaptchaToken, hcaptchaSiteKey } from '@/lib/captcha/hcaptcha';
 import { passwordResetRedirectTo } from '@/features/auth/passwordReset';
 import { safeNextPath } from '@/lib/supabase/safeNext';
+import { isPasswordPwned } from '@/lib/security/pwnedPassword';
 
 type AuthMode = 'connexion' | 'inscription';
 
@@ -125,6 +126,11 @@ function AuthForm() {
         // concurrent de la destination (course → page « indisponible »).
         router.push(nextPath ?? '/compte');
       } else {
+        // Mot de passe déjà fuité (HIBP, k-anonymat) : refusé avant toute création de compte.
+        if ((await isPasswordPwned(password)) === true) {
+          setError(t('auth.errorPasswordPwned'));
+          return;
+        }
         const result = (await signUp(email, password, { fullName: name }, await getCaptchaToken())) as { user?: { id: string; email?: string }; session?: unknown };
         if (result?.session) {
           if (result?.user) await ensureProfile(result.user.id, result.user.email ?? email, name);

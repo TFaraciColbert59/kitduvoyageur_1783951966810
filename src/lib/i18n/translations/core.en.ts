@@ -223,6 +223,7 @@ export const coreEn: CoreTranslationKeys = {
       'Please enter your email address to reset your password.',
     errorMissingFields: 'Please fill in all fields.',
     errorFirstName: 'Please enter your first name.',
+    errorPasswordPwned: 'This password appears in known data breaches: please choose another one.',
     errorPasswordLength: 'Password must contain at least 8 characters.',
     errorInvalidCredentials: 'Incorrect email or password.',
     errorAlreadyRegistered: 'An account already exists with this email.',

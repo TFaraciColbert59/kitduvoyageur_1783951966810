@@ -227,6 +227,7 @@ export const coreDe: CoreTranslationKeys = {
       'Bitte geben Sie Ihre E-Mail-Adresse ein, um Ihr Passwort zurückzusetzen.',
     errorMissingFields: 'Bitte füllen Sie alle Felder aus.',
     errorFirstName: 'Bitte geben Sie Ihren Vornamen ein.',
+    errorPasswordPwned: 'Dieses Passwort taucht in bekannten Datenlecks auf: Bitte wähle ein anderes.',
     errorPasswordLength: 'Das Passwort muss mindestens 8 Zeichen lang sein.',
     errorInvalidCredentials: 'E-Mail-Adresse oder Passwort falsch.',
     errorAlreadyRegistered: 'Mit dieser E-Mail-Adresse existiert bereits ein Konto.',

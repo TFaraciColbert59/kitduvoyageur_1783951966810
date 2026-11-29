@@ -21,6 +21,8 @@
 - **[RGPD-01]** Toute donnée biométrique/santé (FC, VMA, fatigue, RPE) relève de l'Art. 9 RGPD → partage IA strictement opt-in (`buildAiActivityInsightPayload`).
 - **[SEC-01]** Les GRANT Supabase dérivent en prod (REVOKE de migration perdus : `user_field_signature`, colonnes GPS `hike_sessions`, policy `share_tokens` hors code) → après tout audit, vérifier `has_table_privilege`/`has_column_privilege` en prod, jamais seulement les migrations.
 - **[SEC-02]** Une fonction `SECURITY DEFINER` exposée en RPC ne doit jamais faire confiance à un `p_viewer_id`/`p_user_id` fourni : le borner à `auth.uid()` hors service_role.
+- **[SEC-03]** Toute nouvelle table sociale (commentaire, like, follow, signalement, invitation, message) reçoit la policy restrictive `essai_sans_ecriture_publique` (`not is_anonymous_session()`) : les sessions d'essai sont jetables et illimitées.
+- **[SEC-04]** Nouvel hôte tiers côté navigateur → l'ajouter dans `csp.config.mjs` (CSP **appliquée**), sinon il est bloqué en prod ; vérifier `csp_report_summary(7)` après déploiement.
 
 ## Tests & Fixtures Protégées
 - **[TEST-01]** 5 fichiers dans `docs/` sont lus par des tests actifs et ne doivent jamais être supprimés : `docs/design-system/maquettes/compte-ios27-v8.html`, `docs/progression/2.0/{economie.md,rules-registry.json}`, `docs/kit-studio/reference/kit-studio.html`, `docs/audit/communaute-v2-2026-11-08/integration/fixtures.mjs`, `docs/coverage/*`.

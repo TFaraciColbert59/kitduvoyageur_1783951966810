@@ -227,6 +227,7 @@ export const coreIt: CoreTranslationKeys = {
       'Inserisca il Suo indirizzo e-mail per reimpostare la password.',
     errorMissingFields: 'Compili tutti i campi.',
     errorFirstName: 'Inserisca il Suo nome.',
+    errorPasswordPwned: 'Questa password compare in violazioni di dati note: scegline un’altra.',
     errorPasswordLength: 'La password deve contenere almeno 8 caratteri.',
     errorInvalidCredentials: 'E-mail o password errati.',
     errorAlreadyRegistered: 'Esiste già un account con questa e-mail.',
