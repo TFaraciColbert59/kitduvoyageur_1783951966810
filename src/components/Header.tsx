@@ -89,9 +89,35 @@ export default function Header() {
     }
 
     const supabase = createClient();
-    supabase.rpc('is_admin').then(({ data }) => {
-      setIsAdminUser(Boolean(data));
-    });
+
+    // Cache session pour is_admin (évite un RPC à chaque navigation).
+    const adminCacheKey = `lkdv:is_admin:${user.id}`;
+    try {
+      const cachedAdmin = window.sessionStorage.getItem(adminCacheKey);
+      if (cachedAdmin !== null) {
+        setIsAdminUser(cachedAdmin === '1');
+      } else {
+        supabase.rpc('is_admin').then(({ data }) => {
+          const val = Boolean(data);
+          setIsAdminUser(val);
+          try { window.sessionStorage.setItem(adminCacheKey, val ? '1' : '0'); } catch {}
+        });
+      }
+    } catch {
+      supabase.rpc('is_admin').then(({ data }) => setIsAdminUser(Boolean(data)));
+    }
+
+    const notifCacheKey = `lkdv:unread_notif:${user.id}`;
+    const notifTsKey = `lkdv:unread_notif_ts:${user.id}`;
+    let hasFreshNotif = false;
+    try {
+      const cachedCount = window.sessionStorage.getItem(notifCacheKey);
+      const cachedTs = Number(window.sessionStorage.getItem(notifTsKey) || 0);
+      if (cachedCount !== null) {
+        setUnreadCount(Number(cachedCount) || 0);
+        hasFreshNotif = Date.now() - cachedTs < 30_000;
+      }
+    } catch {}
 
     const fetchUnread = async () => {
       const { count } = await supabase
@@ -100,30 +126,42 @@ export default function Header() {
         .eq('user_id', user.id)
         .eq('read', false)
         .not('type', 'in', '("new_message","group_message","digest")');
-      setUnreadCount(count || 0);
+      const next = count || 0;
+      setUnreadCount(next);
+      try {
+        window.sessionStorage.setItem(notifCacheKey, String(next));
+        window.sessionStorage.setItem(notifTsKey, String(Date.now()));
+      } catch {}
     };
 
-    fetchUnread();
+    if (!hasFreshNotif) {
+      void fetchUnread();
+    }
 
-    const channelName = `notifications-header-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${user.id}`,
-        },
-        () => {
-          fetchUnread();
-        }
-      )
-      .subscribe();
+    // Différer l'abonnement Realtime pour ne pas concurrencer le premier rendu.
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const timer = window.setTimeout(() => {
+      const channelName = `notifications-header-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      channel = supabase
+        .channel(channelName)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'notifications',
+            filter: `user_id=eq.${user.id}`,
+          },
+          () => {
+            void fetchUnread();
+          }
+        )
+        .subscribe();
+    }, 1200);
 
     return () => {
-      supabase.removeChannel(channel);
+      window.clearTimeout(timer);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [user, isDesktop]);
 
@@ -160,7 +198,7 @@ export default function Header() {
           >
             {/* Left: Logo Liquid Glass (Icon Only — Sans texte) */}
             <Link
-              href="/"
+              href="/hub"
               className="flex items-center group focus-visible:outline-none opacity-100 hover:opacity-90 active:scale-95 transition-all cursor-pointer touch-manipulation py-0.5 shrink-0"
               aria-label="Accueil LKDV"
             >

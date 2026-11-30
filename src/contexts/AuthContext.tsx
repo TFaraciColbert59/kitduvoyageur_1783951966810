@@ -98,13 +98,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const mounted = useRef(true);
   const profileRequest = useRef<{ userId: string; generation: number; promise: Promise<void> } | null>(null);
   const profileKey = (userId: string) => `lkdv:profile:${userId}`;
+  const profileTsKey = (userId: string) => `lkdv:profile_ts:${userId}`;
   const isCurrent = useCallback((userId: string, generation: number) =>
     mounted.current && identity.current.userId === userId && identity.current.generation === generation, []);
 
   const publishProfile = useCallback((data: UserProfile, userId: string, generation: number) => {
     if (data.id !== userId || !isCurrent(userId, generation)) return;
     setProfile(data);
-    try { window.sessionStorage.setItem(profileKey(userId), JSON.stringify(data)); } catch { /* optional cache */ }
+    try {
+      window.sessionStorage.setItem(profileKey(userId), JSON.stringify(data));
+      window.sessionStorage.setItem(profileTsKey(userId), String(Date.now()));
+    } catch { /* optional cache */ }
   }, [isCurrent]);
 
   const ensureProfile = useCallback(async (authUser: User) => {
@@ -146,6 +150,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Invalidate before publishing state: already-resolved requests can resume
     // before React renders/unmounts the previous account's providers.
     setMyTripsAuthUser(nextId, newSession);
+    let hasFreshCachedProfile = false;
     if (previousId !== nextId || newSession) {
       identity.current = { userId: nextId, generation: identity.current.generation + 1 };
       profileRequest.current = null;
@@ -155,18 +160,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (clearPrevious) void clearClubRouteCopies(previousOwner);
       try {
         window.sessionStorage.removeItem('lkdv:profile:current');
-        if (clearPrevious) window.sessionStorage.removeItem(profileKey(previousOwner));
+        if (clearPrevious) {
+          window.sessionStorage.removeItem(profileKey(previousOwner));
+          window.sessionStorage.removeItem(profileTsKey(previousOwner));
+        }
         if (nextId) {
           const raw = window.sessionStorage.getItem(profileKey(nextId));
           const cached = raw ? JSON.parse(raw) as UserProfile : null;
-          if (cached?.id === nextId) setProfile(cached);
+          if (cached?.id === nextId) {
+            setProfile(cached);
+            const ts = Number(window.sessionStorage.getItem(profileTsKey(nextId)) || 0);
+            hasFreshCachedProfile = !newSession && ts > 0 && Date.now() - ts < 300_000;
+          }
         }
       } catch { /* optional cache */ }
     }
     if (nextId) lastCacheOwner.current = nextId;
     setSession(nextSession);
     setUser(nextSession?.user ?? null);
-    if (nextSession?.user) void ensureProfile(nextSession.user);
+    if (nextSession?.user && !hasFreshCachedProfile) void ensureProfile(nextSession.user);
     setLoading(false);
   }, [ensureProfile]);
 

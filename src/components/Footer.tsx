@@ -79,7 +79,7 @@ export default function Footer() {
       <div className="w-full rounded-full px-5 py-3 flex flex-col md:flex-row items-center justify-between gap-4 transition-all" style={glassCapsule}>
 
         {/* Left: Brand Logo (Sans texte) */}
-        <Link href="/" className="flex items-center group focus-visible:outline-none shrink-0" aria-label="Accueil LKDV">
+        <Link href="/hub" className="flex items-center group focus-visible:outline-none shrink-0" aria-label="Accueil LKDV">
           <div className="w-8 h-8 min-w-[32px] min-h-[32px] max-w-[32px] max-h-[32px] rounded-full overflow-hidden border border-white/80 shadow-xs group-hover:scale-105 transition-transform bg-[color:var(--btn-tint)] backdrop-blur-[var(--btn-blur)] saturate-[var(--btn-saturate)] shrink-0">
             <img
               src="/assets/images/app_logo.png"

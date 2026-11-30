@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { rpc } from '@/lib/explorer-v2/pgrest';
 
-export const revalidate = 120;
+export const dynamic = 'force-dynamic';
 
 const querySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),
@@ -39,10 +39,10 @@ export async function GET(request: Request) {
         distance_m: number;
         created_at: string;
       }>
-    >('a5_terrain_reports_near', { p_lat: lat, p_lng: lng, p_radius_m: radius }, 120);
+    >('a5_terrain_reports_near', { p_lat: lat, p_lng: lng, p_radius_m: radius }, 0);
     return NextResponse.json(
       { reports: rows },
-      { headers: { 'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600' } },
+      { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (error) {
     console.warn('[explorer-v2] reports near degraded:', error instanceof Error ? error.message : String(error));

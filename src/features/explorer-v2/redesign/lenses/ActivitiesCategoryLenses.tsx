@@ -262,6 +262,8 @@ export interface ActivitiesRoutesLensProps {
   fetchingLive: boolean;
   clamped?: boolean;
   locationLabel: string;
+  disciplineFilter?: OutdoorDisciplineFilter;
+  sortBy?: ActivitiesSortMode;
   onSelectRoute: (route: UnifiedOutdoorRoute) => void;
   onFocusRouteOnMap: (route: UnifiedOutdoorRoute) => void;
   onRefresh: () => void;
@@ -277,28 +279,19 @@ export function ActivitiesRoutesLens({
   fetchingLive,
   clamped = false,
   locationLabel,
+  disciplineFilter = 'all',
+  sortBy = 'relevance',
   onSelectRoute,
   onFocusRouteOnMap,
   onRefresh,
   onOpenPlanner,
 }: ActivitiesRoutesLensProps) {
-  const [disciplineFilter, setDisciplineFilter] = useState<OutdoorDisciplineFilter>('all');
-  const [sortBy, setSortBy] = useState<ActivitiesSortMode>('relevance');
-
   const allowedForGroup = GROUP_DISCIPLINES[group];
 
   const groupScopedRoutes = useMemo(
     () => routes.filter((r) => allowedForGroup.includes(r.discipline)),
     [allowedForGroup, routes],
   );
-
-  const disciplineCounts = useMemo(() => {
-    const counts: Partial<Record<OutdoorDiscipline, number>> = {};
-    for (const r of groupScopedRoutes) {
-      counts[r.discipline] = (counts[r.discipline] ?? 0) + 1;
-    }
-    return counts;
-  }, [groupScopedRoutes]);
 
   const effectiveFilter =
     disciplineFilter === 'all' || allowedForGroup.includes(disciplineFilter)
@@ -347,12 +340,12 @@ export function ActivitiesRoutesLens({
         <div className="xp20-act-head-actions">
           <button
             type="button"
-            className="xp20-act-pill-btn is-primary xp20-tactile"
+            className="xp20-act-icon-btn is-primary xp20-tactile"
             onClick={onOpenPlanner}
-            title="Tracer un itinéraire sur la carte"
+            aria-label="Tracer un itinéraire sur la carte"
+            title="Tracer un itinéraire"
           >
-            <Pencil size={12} aria-hidden="true" />
-            <span>Tracer</span>
+            <Pencil size={14} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -366,63 +359,7 @@ export function ActivitiesRoutesLens({
         </div>
       </div>
 
-      {/* Discipline Filter Chips */}
-      <div className="xp20-act-chips" role="tablist" aria-label="Filtrer par discipline outdoor">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={effectiveFilter === 'all'}
-          className={`xp20-act-chip xp20-tactile${effectiveFilter === 'all' ? ' is-active' : ''}`}
-          onClick={() => setDisciplineFilter('all')}
-        >
-          <span>Tous</span>
-          <span className="xp20-act-chip-count">{groupScopedRoutes.length}</span>
-        </button>
-
-        {allowedForGroup.map((disc) => {
-          const count = disciplineCounts[disc] ?? 0;
-          if (count === 0 && effectiveFilter !== disc) return null;
-          const meta = DISCIPLINE_META[disc];
-          const active = effectiveFilter === disc;
-          return (
-            <button
-              key={disc}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={`xp20-act-chip xp20-tactile${active ? ' is-active' : ''}`}
-              onClick={() => setDisciplineFilter(disc)}
-            >
-              <DisciplineIcon discipline={disc} />
-              <span>{meta.short}</span>
-              <span className="xp20-act-chip-count">{count}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Sort Row */}
-      {visibleRoutes.length > 1 ? (
-        <div className="xp20-act-sort-row" aria-label="Trier les parcours">
-          {(
-            [
-              ['relevance', 'GR & Phares'],
-              ['nearest', 'Proches'],
-              ['distance', 'Distance'],
-              ['elevation', 'Dénivelé'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`xp20-act-sort-pill${sortBy === id ? ' is-active' : ''}`}
-              onClick={() => setSortBy(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {/* Filtres discipline & tri déplacés dans le bouton Filtre bas-droite (SlotShell) */}
 
       {/* Loading State */}
       {loading && visibleRoutes.length === 0 ? (

@@ -60,6 +60,7 @@ export function ExplorerNonModalSheet({
         <Drawer.Viewport className="pointer-events-none fixed inset-0 z-40 flex items-end justify-center">
           <Drawer.Popup
             aria-label={ariaLabel}
+            data-explorer-nonmodal-open="true"
             data-hud-contrast={contrast}
             data-gloves-mode={glovesMode ? 'true' : undefined}
             data-rain-lock={rainLocked ? 'true' : undefined}

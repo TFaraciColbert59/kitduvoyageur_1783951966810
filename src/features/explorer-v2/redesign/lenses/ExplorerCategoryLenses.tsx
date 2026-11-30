@@ -228,6 +228,11 @@ export interface ExplorerFeaturedDestination {
   name: string;
   subtitle: string;
   badge: string;
+  altitudeM: number;
+  tag: 'alpin' | 'gr' | 'bivouac';
+  highlight: string;
+  gradient: string;
+  ridgePath: string;
   coords: [number, number];
   zoom: number;
   iso?: string;
@@ -237,8 +242,13 @@ const FEATURED_DESTINATIONS: readonly ExplorerFeaturedDestination[] = [
   {
     id: 'chamonix',
     name: 'Chamonix · Mont-Blanc',
-    subtitle: 'Sommets 4 806 m · GR & refuges',
+    subtitle: 'Glaciers, aiguilles & refuges d’altitude',
     badge: 'Alpes',
+    altitudeM: 4806,
+    tag: 'alpin',
+    highlight: 'TMB · 18 refuges',
+    gradient: 'linear-gradient(145deg, #17402c 0%, #245743 52%, #4a7866 100%)',
+    ridgePath: 'M0 54 L26 36 L44 42 L68 14 L92 34 L118 22 L148 38 L180 28 L200 54 Z',
     coords: [6.8694, 45.9237],
     zoom: 12.5,
     iso: 'FR',
@@ -246,8 +256,13 @@ const FEATURED_DESTINATIONS: readonly ExplorerFeaturedDestination[] = [
   {
     id: 'ecrins',
     name: 'Massif des Écrins',
-    subtitle: 'Haute montagne · Lacs glaciaires',
+    subtitle: 'Haute montagne & lacs glaciaires',
     badge: 'Isère',
+    altitudeM: 4102,
+    tag: 'alpin',
+    highlight: 'GR 54 · Parc National',
+    gradient: 'linear-gradient(145deg, #1d4438 0%, #2c5b59 55%, #5c8a86 100%)',
+    ridgePath: 'M0 54 L30 32 L58 18 L84 36 L114 16 L146 38 L200 26 L200 54 Z',
     coords: [6.3596, 44.9222],
     zoom: 11.8,
     iso: 'FR',
@@ -255,8 +270,13 @@ const FEATURED_DESTINATIONS: readonly ExplorerFeaturedDestination[] = [
   {
     id: 'gavarnie',
     name: 'Cirque de Gavarnie',
-    subtitle: 'Cascades & cols · GR 10',
+    subtitle: 'Cascades vertigineuses & cols pyrénéens',
     badge: 'Pyrénées',
+    altitudeM: 3298,
+    tag: 'gr',
+    highlight: 'GR 10 · Brèche de Roland',
+    gradient: 'linear-gradient(145deg, #214a35 0%, #3d6b4c 58%, #779c73 100%)',
+    ridgePath: 'M0 54 L24 26 L50 28 L76 40 L108 40 L134 22 L166 26 L200 42 L200 54 Z',
     coords: [-0.0102, 42.7327],
     zoom: 12.5,
     iso: 'FR',
@@ -264,8 +284,13 @@ const FEATURED_DESTINATIONS: readonly ExplorerFeaturedDestination[] = [
   {
     id: 'corse',
     name: 'GR 20 · Corse',
-    subtitle: 'Crêtes granitiques & refuges',
+    subtitle: 'Crêtes granitiques, vasques & bergeries',
     badge: 'Corse',
+    altitudeM: 2706,
+    tag: 'gr',
+    highlight: '180 km · 16 étapes',
+    gradient: 'linear-gradient(145deg, #2b4a3a 0%, #4e6c50 54%, #958d64 100%)',
+    ridgePath: 'M0 54 L28 38 L52 20 L74 34 L102 18 L130 32 L158 22 L200 44 L200 54 Z',
     coords: [9.0512, 42.2665],
     zoom: 11.5,
     iso: 'FR',
@@ -273,8 +298,13 @@ const FEATURED_DESTINATIONS: readonly ExplorerFeaturedDestination[] = [
   {
     id: 'vercors',
     name: 'Hauts Plateaux du Vercors',
-    subtitle: 'Bivouac, cabanes & falaises',
+    subtitle: 'Bivouac sauvage, cabanes & falaises',
     badge: 'Préalpes',
+    altitudeM: 2341,
+    tag: 'bivouac',
+    highlight: 'GTV · Cabanes libres',
+    gradient: 'linear-gradient(145deg, #1f4733 0%, #376649 56%, #6f9473 100%)',
+    ridgePath: 'M0 54 L20 30 L80 28 L104 34 L144 24 L182 32 L200 40 L200 54 Z',
     coords: [5.475, 44.97],
     zoom: 11.8,
     iso: 'FR',
@@ -282,8 +312,13 @@ const FEATURED_DESTINATIONS: readonly ExplorerFeaturedDestination[] = [
   {
     id: 'vosges',
     name: 'Crêtes des Vosges',
-    subtitle: 'Ballons, lacs & GR 5',
+    subtitle: 'Ballons arrondis, lacs & forêts profondes',
     badge: 'Vosges',
+    altitudeM: 1424,
+    tag: 'bivouac',
+    highlight: 'GR 5 · 12 lacs',
+    gradient: 'linear-gradient(145deg, #1b4332 0%, #356347 58%, #6e9468 100%)',
+    ridgePath: 'M0 54 Q40 24 85 36 T165 28 Q185 34 200 42 L200 54 Z',
     coords: [7.0124, 48.0361],
     zoom: 12,
     iso: 'FR',
@@ -291,8 +326,13 @@ const FEATURED_DESTINATIONS: readonly ExplorerFeaturedDestination[] = [
   {
     id: 'dolomites',
     name: 'Dolomites · Cortina',
-    subtitle: 'Via ferrata & sommets calcaires',
+    subtitle: 'Tours calcaires, via ferrata & alta via',
     badge: 'Italie',
+    altitudeM: 3343,
+    tag: 'alpin',
+    highlight: 'Alta Via 1 · Tre Cime',
+    gradient: 'linear-gradient(145deg, #27444a 0%, #446869 56%, #889b8d 100%)',
+    ridgePath: 'M0 54 L36 38 L52 14 L64 34 L84 12 L98 34 L122 18 L148 38 L200 32 L200 54 Z',
     coords: [12.1357, 46.5405],
     zoom: 12,
     iso: 'IT',
@@ -300,8 +340,13 @@ const FEATURED_DESTINATIONS: readonly ExplorerFeaturedDestination[] = [
   {
     id: 'zermatt',
     name: 'Valais · Zermatt',
-    subtitle: 'Cervin · Sentiers alpins',
+    subtitle: 'Cervin, glaciers & balcons alpins',
     badge: 'Suisse',
+    altitudeM: 4478,
+    tag: 'alpin',
+    highlight: '5 Lakes Walk · 4 000 m',
+    gradient: 'linear-gradient(145deg, #193b39 0%, #2d5c5a 55%, #6a928f 100%)',
+    ridgePath: 'M0 54 L42 36 L88 10 L122 36 L160 24 L200 42 L200 54 Z',
     coords: [7.7491, 46.0207],
     zoom: 12,
     iso: 'CH',
@@ -437,6 +482,27 @@ function SpotPoiThumb({
   );
 }
 
+const SETTLEMENT_POI_TOKENS = new Set([
+  'city',
+  'town',
+  'village',
+  'hamlet',
+  'suburb',
+  'commune',
+  'municipality',
+  'place',
+  'quarter',
+  'neighbourhood',
+  'locality',
+  'country',
+]);
+
+export function isSettlementPoi(poi: PoiItem): boolean {
+  const k = String(poi.kind ?? '').toLowerCase();
+  const sub = String(poi.subtype ?? '').toLowerCase();
+  return SETTLEMENT_POI_TOKENS.has(k) || SETTLEMENT_POI_TOKENS.has(sub);
+}
+
 export function ExplorerSpotsLens({
   routes,
   pois = [],
@@ -451,7 +517,12 @@ export function ExplorerSpotsLens({
   onEmptyAction,
   emptyActionLabel = 'Explorer la zone',
 }: ExplorerSpotsLensProps) {
-  const notablePois = useMemo(() => pois.slice(0, 14), [pois]);
+  // Priorité aux activités & spots outdoor : exclure villes, communes et hameaux
+  // (déplacés dans le sous-volet Territoire / Globe).
+  const notablePois = useMemo(
+    () => pois.filter((p) => !isSettlementPoi(p)).slice(0, 14),
+    [pois],
+  );
   const [hydratedThumbs, setHydratedThumbs] = useState<Record<string, string>>({});
 
   // Non-blocking background hydration of real POI photos (Wikipedia + Wikimedia Commons Geosearch)
@@ -522,6 +593,8 @@ export function ExplorerSpotsLens({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingThumbKey]);
 
+  const [atlasFilter, setAtlasFilter] = React.useState<'all' | 'alpin' | 'gr' | 'bivouac'>('all');
+
   if (loading && routes.length === 0 && notablePois.length === 0) {
     return (
       <div
@@ -574,79 +647,273 @@ export function ExplorerSpotsLens({
     );
   }
 
-  // At globe / country overview zoom (< 6.5), present the curated destinations atlas
-  // so users zoomed all the way out can jump into a massif in 1 tap.
+  // At globe / country overview zoom (< 6.5), present a rich visual Bento Atlas
+  // so users zoomed out can visually explore massifs and dive in 1 tap.
   if (zoom < 6.5 && onSelectDestination) {
+    const filteredDests =
+      atlasFilter === 'all'
+        ? FEATURED_DESTINATIONS
+        : FEATURED_DESTINATIONS.filter((d) => d.tag === atlasFilter);
+    const [heroDest, ...gridDests] = filteredDests;
+
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 72 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2px' }}>
-          <span style={{ fontSize: 11.5, fontWeight: 800, color: '#56665D', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Massifs & destinations à explorer
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 11, paddingBottom: 76 }}>
+        {/* Header + filtres rapides compacts */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 800,
+              color: 'var(--label2, #56665D)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+            }}
+          >
+            Atlas des massifs
           </span>
-          <span style={{ fontSize: 11, fontWeight: 600, color: '#6E7F76' }}>
-            Touchez pour plonger
-          </span>
+          <div style={{ display: 'flex', gap: 5 }}>
+            {(
+              [
+                ['all', 'Tous'],
+                ['alpin', 'Alpin'],
+                ['gr', 'GR'],
+                ['bivouac', 'Bivouac'],
+              ] as const
+            ).map(([id, label]) => {
+              const active = atlasFilter === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setAtlasFilter(id)}
+                  style={{
+                    height: 26,
+                    padding: '0 10px',
+                    borderRadius: 9999,
+                    border: active ? '0.5px solid var(--tint, #17402C)' : '0.5px solid rgba(23,43,36,0.12)',
+                    background: active ? 'var(--tint, #17402C)' : 'rgba(255,255,255,0.8)',
+                    color: active ? '#FFFFFF' : 'var(--label, #172B24)',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        {/* Hero Card Pleine Largeur — Relief Topo + Altitude + Distance */}
+        {heroDest ? (
+          <button
+            type="button"
+            onClick={() => onSelectDestination(heroDest)}
+            style={{
+              position: 'relative',
+              overflow: 'hidden',
+              borderRadius: 22,
+              border: '0.5px solid rgba(255,255,255,0.28)',
+              background: heroDest.gradient,
+              padding: '14px 15px',
+              minHeight: 132,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              textAlign: 'left',
+              cursor: 'pointer',
+              boxShadow: '0 12px 28px rgba(23, 64, 44, 0.18)',
+            }}
+          >
+            <svg
+              viewBox="0 0 200 54"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 'auto 0 0 0',
+                width: '100%',
+                height: 76,
+                opacity: 0.24,
+                pointerEvents: 'none',
+              }}
+            >
+              <path d={heroDest.ridgePath} fill="#FFFFFF" />
+            </svg>
+            <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <span
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 9999,
+                  background: 'rgba(255,255,255,0.2)',
+                  backdropFilter: 'blur(12px)',
+                  color: '#FFFFFF',
+                  fontSize: 10.5,
+                  fontWeight: 800,
+                }}
+              >
+                {heroDest.badge} · {heroDest.highlight}
+              </span>
+              <span
+                style={{
+                  padding: '4px 9px',
+                  borderRadius: 9999,
+                  background: 'rgba(255,255,255,0.88)',
+                  color: '#17402C',
+                  fontFamily: 'var(--font-mono, monospace)',
+                  fontSize: 11,
+                  fontWeight: 800,
+                }}
+              >
+                ▲ {heroDest.altitudeM.toLocaleString('fr-FR')} m
+              </span>
+            </div>
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, marginTop: 18 }}>
+              <div>
+                <strong style={{ display: 'block', fontSize: 17, fontWeight: 800, color: '#FFFFFF', lineHeight: 1.15 }}>
+                  {heroDest.name}
+                </strong>
+                <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,0.88)' }}>
+                  {heroDest.subtitle}
+                </span>
+              </div>
+              {(() => {
+                const dist = spotDistanceKm(center, heroDest.coords[1], heroDest.coords[0]);
+                return dist != null ? (
+                  <span
+                    style={{
+                      flex: 'none',
+                      padding: '4px 9px',
+                      borderRadius: 9999,
+                      background: 'rgba(255,255,255,0.18)',
+                      color: '#FFFFFF',
+                      fontFamily: 'var(--font-mono, monospace)',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {Math.round(dist)} km
+                  </span>
+                ) : null;
+              })()}
+            </div>
+          </button>
+        ) : null}
+
+        {/* Grille 2 colonnes de cartes topo visuelles */}
         <StaggerList
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: 9,
+            gap: 10,
           }}
         >
-          {FEATURED_DESTINATIONS.map((dest) => (
-            <StaggerCard
-              key={dest.id}
-              asButton
-              className="club-glass-card"
-              onClick={() => onSelectDestination(dest)}
-              style={{
-                padding: '11px 11px',
-                border: 0,
-                borderRadius: 18,
-                textAlign: 'left',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 5,
-                minWidth: 0,
-              }}
-            >
-              <span
+          {gridDests.map((dest) => {
+            const dist = spotDistanceKm(center, dest.coords[1], dest.coords[0]);
+            return (
+              <StaggerCard
+                key={dest.id}
+                asButton
+                className="club-glass-card"
+                onClick={() => onSelectDestination(dest)}
                 style={{
-                  width: 'fit-content',
-                  padding: '2px 7px',
-                  borderRadius: 999,
-                  background: 'rgba(150, 186, 142, 0.24)',
-                  color: '#17402C',
-                  fontSize: 10,
-                  fontWeight: 800,
+                  padding: 0,
+                  border: '0.5px solid rgba(23, 43, 36, 0.1)',
+                  borderRadius: 18,
+                  overflow: 'hidden',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  minWidth: 0,
+                  background: 'rgba(255, 255, 255, 0.88)',
                 }}
               >
-                {dest.badge}
-              </span>
-              <strong
-                style={{
-                  fontSize: 13,
-                  fontWeight: 800,
-                  color: '#172B24',
-                  lineHeight: 1.2,
-                }}
-              >
-                {dest.name}
-              </strong>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: '#56665D',
-                  lineHeight: 1.3,
-                }}
-              >
-                {dest.subtitle}
-              </span>
-            </StaggerCard>
-          ))}
+                {/* Bandeau relief visuel */}
+                <div
+                  style={{
+                    position: 'relative',
+                    height: 62,
+                    background: dest.gradient,
+                    padding: '8px 9px',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 200 54"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      inset: 'auto 0 0 0',
+                      width: '100%',
+                      height: 44,
+                      opacity: 0.28,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <path d={dest.ridgePath} fill="#FFFFFF" />
+                  </svg>
+                  <span
+                    style={{
+                      position: 'relative',
+                      padding: '2px 7px',
+                      borderRadius: 9999,
+                      background: 'rgba(255,255,255,0.22)',
+                      color: '#FFFFFF',
+                      fontSize: 9.5,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {dest.badge}
+                  </span>
+                  <span
+                    style={{
+                      position: 'relative',
+                      padding: '2px 6px',
+                      borderRadius: 9999,
+                      background: 'rgba(255,255,255,0.88)',
+                      color: '#17402C',
+                      fontFamily: 'var(--font-mono, monospace)',
+                      fontSize: 9.5,
+                      fontWeight: 800,
+                    }}
+                  >
+                    ▲ {dest.altitudeM} m
+                  </span>
+                </div>
+
+                {/* Infos compactes */}
+                <div style={{ padding: '9px 10px 10px', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <strong
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: 800,
+                      color: '#172B24',
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {dest.name}
+                  </strong>
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 600,
+                      color: '#56665D',
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    {dest.highlight}
+                    {dist != null ? ` · ${Math.round(dist)} km` : ''}
+                  </span>
+                </div>
+              </StaggerCard>
+            );
+          })}
         </StaggerList>
       </div>
     );
@@ -1213,24 +1480,24 @@ export function ExplorerRouteDetailView({
               <button
                 type="button"
                 onClick={onPlanApproach}
+                aria-label="Y aller"
+                title="Y aller"
                 style={{
-                  height: 32,
-                  padding: '0 12px',
+                  width: 38,
+                  height: 38,
+                  padding: 0,
                   borderRadius: 999,
                   border: 0,
                   background: 'linear-gradient(180deg, #1f543a, #17402c)',
                   color: '#FBFAF6',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
+                  display: 'grid',
+                  placeItems: 'center',
                   cursor: 'pointer',
+                  flex: 'none',
                   boxShadow: '0 4px 10px rgba(23, 64, 44, 0.22)',
                 }}
               >
-                <Navigation size={12} aria-hidden="true" />
-                <span>Y aller</span>
+                <Navigation size={15} aria-hidden="true" />
               </button>
             ) : null}
 
@@ -1239,9 +1506,12 @@ export function ExplorerRouteDetailView({
                 type="button"
                 onClick={onToggleSave}
                 aria-pressed={isSaved}
+                aria-label={isSaved ? 'Enregistré' : 'Enregistrer'}
+                title={isSaved ? 'Enregistré' : 'Enregistrer'}
                 style={{
-                  height: 32,
-                  padding: '0 11px',
+                  width: 38,
+                  height: 38,
+                  padding: 0,
                   borderRadius: 999,
                   border: isSaved
                     ? '0.5px solid rgba(23, 64, 44, 0.3)'
@@ -1250,17 +1520,14 @@ export function ExplorerRouteDetailView({
                     ? 'rgba(23, 64, 44, 0.11)'
                     : 'rgba(255, 255, 255, 0.88)',
                   color: '#17402C',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
+                  display: 'grid',
+                  placeItems: 'center',
                   cursor: 'pointer',
+                  flex: 'none',
                   boxShadow: 'inset 0 1px 0 #fff, 0 2px 6px rgba(23, 43, 36, 0.05)',
                 }}
               >
-                <Bookmark size={12} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
-                <span>{isSaved ? 'Enregistré' : 'Enregistrer'}</span>
+                <Bookmark size={15} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
               </button>
             ) : null}
 
@@ -1268,24 +1535,24 @@ export function ExplorerRouteDetailView({
               <button
                 type="button"
                 onClick={onExportGpx}
+                aria-label="Exporter en GPX"
+                title="Exporter GPX"
                 style={{
-                  height: 32,
-                  padding: '0 11px',
+                  width: 38,
+                  height: 38,
+                  padding: 0,
                   borderRadius: 999,
                   border: '0.5px solid rgba(23, 64, 44, 0.16)',
                   background: 'rgba(255, 255, 255, 0.88)',
                   color: '#17402C',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
+                  display: 'grid',
+                  placeItems: 'center',
                   cursor: 'pointer',
+                  flex: 'none',
                   boxShadow: 'inset 0 1px 0 #fff, 0 2px 6px rgba(23, 43, 36, 0.05)',
                 }}
               >
-                <Download size={12} aria-hidden="true" />
-                <span>GPX</span>
+                <Download size={15} aria-hidden="true" />
               </button>
             ) : null}
 
@@ -1293,24 +1560,24 @@ export function ExplorerRouteDetailView({
               <button
                 type="button"
                 onClick={onDownloadOffline}
+                aria-label="Télécharger hors-ligne"
+                title="Hors-ligne"
                 style={{
-                  height: 32,
-                  padding: '0 11px',
+                  width: 38,
+                  height: 38,
+                  padding: 0,
                   borderRadius: 999,
                   border: '0.5px solid rgba(23, 64, 44, 0.16)',
                   background: 'rgba(255, 255, 255, 0.88)',
                   color: '#17402C',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
+                  display: 'grid',
+                  placeItems: 'center',
                   cursor: 'pointer',
+                  flex: 'none',
                   boxShadow: 'inset 0 1px 0 #fff, 0 2px 6px rgba(23, 43, 36, 0.05)',
                 }}
               >
-                <WifiOff size={12} aria-hidden="true" />
-                <span>Hors-ligne</span>
+                <WifiOff size={15} aria-hidden="true" />
               </button>
             ) : null}
 
@@ -1318,24 +1585,24 @@ export function ExplorerRouteDetailView({
               <button
                 type="button"
                 onClick={onOpenReport}
+                aria-label="Signaler un problème terrain"
+                title="Signaler"
                 style={{
-                  height: 32,
-                  padding: '0 11px',
+                  width: 38,
+                  height: 38,
+                  padding: 0,
                   borderRadius: 999,
                   border: '0.5px solid rgba(180, 83, 9, 0.24)',
                   background: 'rgba(255, 251, 235, 0.9)',
                   color: '#92400E',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
+                  display: 'grid',
+                  placeItems: 'center',
                   cursor: 'pointer',
+                  flex: 'none',
                   boxShadow: 'inset 0 1px 0 #fff, 0 2px 6px rgba(180, 83, 9, 0.06)',
                 }}
               >
-                <Flag size={12} aria-hidden="true" />
-                <span>Signaler</span>
+                <Flag size={15} aria-hidden="true" />
               </button>
             ) : null}
           </div>
@@ -1824,6 +2091,7 @@ export interface ExplorerTerritoryLensProps {
   temperatureC?: number | null;
   spotsCount?: number | null;
   speciesCount?: number | null;
+  nearbySettlements?: readonly PoiItem[];
   active?: boolean;
   onFocusCoordinates?: (coords: [number, number], label?: string) => void;
 }
@@ -1838,6 +2106,7 @@ export function ExplorerTerritoryLens({
   temperatureC = null,
   spotsCount = null,
   speciesCount = null,
+  nearbySettlements = [],
   active = true,
   onFocusCoordinates,
 }: ExplorerTerritoryLensProps) {
@@ -2104,6 +2373,53 @@ export function ExplorerTerritoryLens({
               </button>
             ) : null}
           </div>
+
+          {nearbySettlements.length > 0 ? (
+            <div
+              style={{
+                width: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                marginTop: 6,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 800,
+                  color: '#56665D',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                }}
+              >
+                Villes &amp; communes proches
+              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {nearbySettlements.slice(0, 8).map((city) => (
+                  <button
+                    key={city.id}
+                    type="button"
+                    onClick={() => onFocusCoordinates?.([city.lon, city.lat], city.name)}
+                    style={{
+                      height: 30,
+                      padding: '0 11px',
+                      borderRadius: 999,
+                      border: '0.5px solid rgba(23, 64, 44, 0.14)',
+                      background: 'rgba(255, 255, 255, 0.88)',
+                      color: '#172B24',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {city.name}
+                    {city.ele_m != null ? ` · ${Math.round(city.ele_m)} m` : ''}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           {validThumb ? (
             // eslint-disable-next-line @next/next/no-img-element

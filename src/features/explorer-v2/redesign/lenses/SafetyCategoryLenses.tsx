@@ -492,20 +492,21 @@ export function SafetyHazardsLens({
         border: '0.5px solid rgba(180, 83, 9, 0.28)',
         background:
           'linear-gradient(180deg, rgba(255, 251, 235, 0.96), rgba(254, 243, 199, 0.82))',
+        width: 38,
+        height: 38,
+        padding: 0,
+        borderRadius: 999,
         color: '#92400E',
-        fontSize: 12,
-        fontWeight: 800,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
+        display: 'inline-grid',
+        placeItems: 'center',
         cursor: 'pointer',
         boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 3px 10px rgba(180, 83, 9, 0.1)',
-        alignSelf: 'flex-start',
+        alignSelf: 'flex-end',
       }}
+      aria-label="Signaler un danger ici"
+      title="Signaler un danger ici"
     >
-      <Plus size={14} aria-hidden="true" />
-      <span>Signaler un danger ici</span>
+      <Plus size={16} aria-hidden="true" />
     </motion.button>
   ) : null;
 
@@ -565,23 +566,22 @@ export function SafetyHazardsLens({
             onClick={onOpenReportModal}
             style={{
               marginTop: 2,
-              height: 35,
-              padding: '0 14px',
+              width: 40,
+              height: 40,
+              padding: 0,
               borderRadius: 999,
               border: '0.5px solid rgba(180, 83, 9, 0.28)',
               background: 'rgba(255, 251, 235, 0.94)',
               color: '#92400E',
-              fontSize: 12,
-              fontWeight: 800,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
+              display: 'inline-grid',
+              placeItems: 'center',
               cursor: 'pointer',
               boxShadow: 'inset 0 1px 0 #fff, 0 2px 8px rgba(180, 83, 9, 0.08)',
             }}
+            aria-label="Signaler un danger ici"
+            title="Signaler un danger ici"
           >
-            <Plus size={14} aria-hidden="true" />
-            <span>Signaler un danger ici</span>
+            <Plus size={16} aria-hidden="true" />
           </motion.button>
         ) : null}
       </div>

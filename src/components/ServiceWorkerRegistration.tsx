@@ -16,9 +16,12 @@ export default function ServiceWorkerRegistration() {
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
-    if (process.env.NODE_ENV !== 'production' || isNative()) {
-      // En dev ou dans Capacitor, purger tout ancien SW d'app (`/sw.js`) qui
-      // servirait des chunks `/_next/static/` périmés depuis CacheStorage.
+    const host = window.location.hostname;
+    const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+
+    if (process.env.NODE_ENV !== 'production' || isNative() || isLocalHost) {
+      // En dev, sur localhost ou dans Capacitor, purger tout ancien SW d'app (`/sw.js`)
+      // qui servirait des chunks `/_next/static/` périmés depuis CacheStorage.
       navigator.serviceWorker
         .getRegistrations()
         .then((regs) =>

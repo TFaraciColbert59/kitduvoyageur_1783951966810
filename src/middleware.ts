@@ -13,8 +13,8 @@ function isProtected(pathname: string) {
 
 /**
  * L'app est réservée aux personnes connectées : toutes ses pages renvoient
- * vers /connexion sans session. Restent publiques : la page d'accueil, les
- * pages légales et de contact, la connexion et l'inscription.
+ * vers /connexion sans session. Restent publiques : les pages légales et de
+ * contact, la connexion et l'inscription. La racine / redirige vers /hub.
  */
 const APP_ROUTES = [
   '/hub',
@@ -52,15 +52,11 @@ function isAdmin(pathname: string) {
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  // ─── Mobile landing redirect to the hub ────────────────────────────────────
+  // ─── Root redirect to /hub ────────────────────────────────────────────────
   if (pathname === '/') {
-    const userAgent = request.headers.get('user-agent') || '';
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent);
-    if (isMobile) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/hub';
-      return NextResponse.redirect(url, { status: 302 });
-    }
+    const url = request.nextUrl.clone();
+    url.pathname = '/hub';
+    return NextResponse.redirect(url, { status: 302 });
   }
 
   // ─── Profil public : /compte/<id|handle> → /profil/<id|handle> (301) ──────

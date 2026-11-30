@@ -251,6 +251,13 @@ html[data-kit-studio-open='true'] .lkdv-floating-tabbar,
 body[data-kit-studio-open='true'] .lkdv-floating-tabbar,
 html[data-hub-drawer-open='true'] .lkdv-floating-tabbar,
 body[data-hub-drawer-open='true'] .lkdv-floating-tabbar,
+html[data-explorer-sheet-open='true'] .lkdv-floating-tabbar,
+body[data-explorer-sheet-open='true'] .lkdv-floating-tabbar,
+body:has(.xp20-planner-hud[data-detent='mid']) .lkdv-floating-tabbar,
+body:has(.xp20-planner-hud[data-detent='full']) .lkdv-floating-tabbar,
+body:has(.xp20-drawer[data-detent='mid']) .lkdv-floating-tabbar,
+body:has(.xp20-drawer[data-detent='full']) .lkdv-floating-tabbar,
+body:has([data-explorer-nonmodal-open='true']) .lkdv-floating-tabbar,
 body:has(.lkdv-cd) .lkdv-floating-tabbar,
 body:has([data-testid="kit-studio-view"]) .lkdv-floating-tabbar,
 body:has([data-testid="hub-studio-host"]) .lkdv-floating-tabbar,
@@ -268,9 +275,32 @@ body:has(.hub-camp-drawer-overlay) .lkdv-floating-tabbar {
 }
 
 html[data-kit-studio-open='true'],
-html[data-hub-drawer-open='true'] {
+html[data-hub-drawer-open='true'],
+html[data-explorer-sheet-open='true'] {
   --bottom-nav-height: 0px !important;
   --lkv-native-web-reserve: 0px !important;
+}
+
+/* Règle globale : dans TOUS les drawers de l'app (SlotShell), le sélecteur de
+   sous-volets et le bouton filtre restent toujours fixés en bas à droite au-dessus
+   de tout contenu et jamais sous la bottombar. */
+.lkdv-slot-shell > .lkdv-lens-tabs {
+  position: absolute !important;
+  bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
+  right: 10px !important;
+  left: auto !important;
+  z-index: 25 !important;
+}
+
+.lkdv-slot-shell > .lkdv-lens-tabs.has-sort {
+  right: 48px !important;
+}
+
+.lkdv-slot-shell > .lkdv-sort-anchor {
+  position: absolute !important;
+  bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
+  right: 10px !important;
+  z-index: 26 !important;
 }
 
 /* Chargement d'une route (RouteLoading) : fond de l'app seul, spinner différé. */

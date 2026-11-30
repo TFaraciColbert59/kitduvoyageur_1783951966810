@@ -328,7 +328,15 @@ export function ExplorerGlassDrawer({
           onPointerCancel={(e) => finishGrabberDrag(e, true)}
           onClick={handleGrabberClick}
         >
-          <span aria-hidden="true" />
+          {detent === 'peek' ? (
+            <span className="xp20-peek-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : (
+            <span aria-hidden="true" />
+          )}
         </button>
 
         <SlotShell

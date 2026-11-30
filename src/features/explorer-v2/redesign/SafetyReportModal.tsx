@@ -516,7 +516,16 @@ export function SafetyReportModal({
                       }}
                     >
                       <span style={{ flex: 'none', color: accent.color }}>{option.icon}</span>
-                      <span style={{ minWidth: 0 }}>{option.label}</span>
+                      <span
+                        style={{
+                          minWidth: 0,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {option.label}
+                      </span>
                     </button>
                   );
                 })}

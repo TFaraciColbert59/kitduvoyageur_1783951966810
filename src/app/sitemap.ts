@@ -9,8 +9,7 @@ const staticRoutes: Array<{
   priority: number;
   changeFrequency: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
 }> = [
-  { url: '/', priority: 1.0, changeFrequency: 'daily' },
-  { url: '/hub', priority: 0.95, changeFrequency: 'daily' },
+  { url: '/hub', priority: 1.0, changeFrequency: 'daily' },
   { url: '/explorer', priority: 0.9, changeFrequency: 'weekly' },
   { url: '/communaute', priority: 0.7, changeFrequency: 'daily' },
   { url: '/pro', priority: 0.55, changeFrequency: 'monthly' },

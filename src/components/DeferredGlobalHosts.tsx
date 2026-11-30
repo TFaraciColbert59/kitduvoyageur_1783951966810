@@ -2,6 +2,7 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 
 const ConfirmHost = dynamic(() => import('@/components/ui/ConfirmHost'), { ssr: false });
 const PromptHost = dynamic(() => import('@/components/ui/PromptHost'), { ssr: false });
@@ -43,8 +44,10 @@ const TravelpayoutsDrive = dynamic(() => import('@/components/TravelpayoutsDrive
  *    présence, le Service Worker, la bannière cookies et les scripts tiers.
  */
 export default function DeferredGlobalHosts() {
+  const pathname = usePathname();
   const [hydrated, setHydrated] = useState(false);
   const [idle, setIdle] = useState(false);
+  const isAuthPage = pathname?.startsWith('/connexion') || pathname?.startsWith('/inscription');
 
   useEffect(() => {
     setHydrated(true);
@@ -69,17 +72,25 @@ export default function DeferredGlobalHosts() {
       <PromptHost />
       <ToastHost />
       <DynamicIslandHost />
-      <DiscoveryHost />
-      <ActiveOutingGlobalPill />
+      {!isAuthPage ? (
+        <>
+          <DiscoveryHost />
+          <ActiveOutingGlobalPill />
+        </>
+      ) : null}
       {idle ? (
         <>
           <ConditionalCursor />
-          <PresenceTracker />
+          {!isAuthPage ? (
+            <>
+              <PresenceTracker />
+              <MigrationEffect />
+              <TravelpayoutsDrive />
+            </>
+          ) : null}
           <ServiceWorkerRegistration />
           <WebVitalsReporter />
-          <MigrationEffect />
           <RocketConsentScripts />
-          <TravelpayoutsDrive />
           <Suspense fallback={null}>
             <GoogleAnalytics />
           </Suspense>

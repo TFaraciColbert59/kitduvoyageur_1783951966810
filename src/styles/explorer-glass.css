@@ -802,8 +802,11 @@
   transform: translate3d(0, var(--xp20-y, 0px), 0);
   transition:
     transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
     height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.28s ease,
     box-shadow 0.32s ease;
   box-sizing: border-box;
 }
@@ -813,11 +816,54 @@
 }
 
 .xp20-root .xp20-drawer[data-detent='peek'] {
-  width: min(410px, 100%);
-  height: 82px;
-  max-height: 82px;
-  border-radius: 28px;
+  width: 68px;
+  height: 34px;
+  max-height: 34px;
+  border-radius: 9999px;
   padding-bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.54) 0%,
+    rgba(235, 244, 238, 0.38) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(210%) !important;
+  backdrop-filter: blur(22px) saturate(210%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(23, 64, 44, 0.08),
+    0 0 0 0.5px rgba(23, 64, 44, 0.16),
+    0 10px 28px rgba(23, 64, 44, 0.14);
+}
+
+.xp20-root .xp20-drawer[data-detent='peek'] .lkdv-mgrab {
+  flex: 1 1 auto;
+  height: 100%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.xp20-root .xp20-drawer[data-detent='peek'] .xp20-peek-dots {
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.xp20-root .xp20-drawer[data-detent='peek'] .xp20-peek-dots > i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--tint, #17402c);
+  opacity: 0.78;
+}
+
+.xp20-root .xp20-drawer[data-detent='peek'] .lkdv-slot-shell {
+  display: none !important;
 }
 
 .xp20-root .xp20-drawer[data-detent='mid'] {
@@ -1018,12 +1064,14 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
   width: 50px;
   height: 50px;
   border-radius: 9999px;
-  border: 0.5px solid rgba(255, 255, 255, 0.24);
-  background: linear-gradient(180deg, #1f543a 0%, #17402c 100%);
-  color: #fbfaf6;
+  border: 0.5px solid rgba(23, 64, 44, 0.22);
+  background: rgba(235, 245, 238, 0.8);
+  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  backdrop-filter: blur(20px) saturate(190%);
+  color: var(--tint, #17402c);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 6px 16px rgba(23, 64, 44, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 24px rgba(23, 64, 44, 0.16);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -1057,10 +1105,11 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
 /* Bottom-right 30px lens tabs + SortMenuButton alignment & isolation halo */
 .xp20-root .xp20-drawer .lkdv-slot-shell > .lkdv-lens-tabs {
   position: absolute !important;
-  bottom: 10px !important;
+  bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
   right: 10px !important;
   left: auto !important;
   top: auto !important;
+  z-index: 25 !important;
   display: grid !important;
   grid-auto-flow: column !important;
   grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)) !important;
@@ -1069,12 +1118,19 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.26),
     inset 0 -1px 1px rgba(255, 255, 255, 0.06),
-    0 10px 30px rgba(0, 0, 0, 0.22),
+    0 10px 30px rgba(23, 64, 44, 0.16),
     0 0 0 4px rgba(251, 250, 246, 0.55) !important;
 }
 
 .xp20-root .xp20-drawer .lkdv-slot-shell > .lkdv-lens-tabs.has-sort {
-  right: 46px !important;
+  right: 48px !important;
+}
+
+.xp20-root .xp20-drawer .lkdv-slot-shell > .lkdv-sort-anchor {
+  position: absolute !important;
+  bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
+  right: 10px !important;
+  z-index: 26 !important;
 }
 
 .xp20-root .xp20-drawer .lkdv-slot-shell > .lkdv-lens-tabs .ig-th {
@@ -1102,10 +1158,10 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
   display: none !important;
 }
 
-/* Pane padding matching club-drawers-v2.css */
+/* Pane padding matching club-drawers-v2.css (68px clears bottom-right 30px lens pill) */
 
 .xp20-root .xp20-drawer .lkdv-lens-pane {
-  padding: 4px 10px 136px !important;
+  padding: 4px 10px 68px !important;
   box-sizing: border-box !important;
 }
 
@@ -1116,14 +1172,14 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
   left: 0;
   right: 0;
   bottom: 0;
-  height: 58px;
+  height: 32px;
   pointer-events: none;
   z-index: 12;
   background: linear-gradient(
     to bottom,
     rgba(251, 250, 246, 0) 0%,
-    rgba(251, 250, 246, 0.78) 52%,
-    rgba(251, 250, 246, 0.96) 100%
+    rgba(251, 250, 246, 0.72) 60%,
+    rgba(251, 250, 246, 0.94) 100%
   );
 }
 
@@ -4553,9 +4609,14 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
 /* ── Route Planner HUD (Pencil Mode Fusion /itineraire → Explorer) ─────── */
 
 .xp20-planner-pencil-btn[data-active='true'] {
-  background: #17402c !important;
-  color: #fbfaf6 !important;
-  box-shadow: 0 4px 12px rgba(23, 64, 44, 0.3);
+  background: rgba(211, 235, 217, 0.82) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  backdrop-filter: blur(20px) saturate(185%);
+  color: var(--tint, #17402c) !important;
+  border: 0.5px solid rgba(23, 64, 44, 0.24) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 4px 14px rgba(23, 64, 44, 0.14);
 }
 
 .xp20-planner-top-pill {
@@ -4584,670 +4645,14 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
   box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.18);
 }
 
-.xp20-planner-hud {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
-  z-index: 26;
-  max-width: 540px;
-  margin: 0 auto;
-  border-radius: 26px;
-  background: rgba(251, 250, 246, 0.88);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  backdrop-filter: blur(26px) saturate(190%);
-  border: 0.5px solid rgba(23, 64, 44, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    0 14px 40px rgba(16, 32, 25, 0.18);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transition: height 0.28s var(--ease-glass), bottom 0.24s var(--ease-glass), max-height 0.28s var(--ease-glass);
-}
-
-.xp20-planner-hud[data-detent='peek'] {
-  max-height: 158px;
-}
-
-.xp20-planner-hud[data-detent='mid'] {
-  max-height: min(56vh, 470px);
-}
-
-.xp20-planner-hud[data-detent='full'] {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 76px);
-}
-
-@media (min-width: 960px) {
-  .xp20-planner-hud {
-    left: 16px;
-    right: auto;
-    bottom: 16px;
-    width: 404px;
-    margin: 0;
-  }
-  .xp20-planner-hud[data-detent='full'] {
-    bottom: 16px;
-    max-height: calc(100dvh - 88px);
-  }
-}
-
-.xp20-planner-grab {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 9px 0 5px;
-  cursor: grab;
-  touch-action: none;
-  flex: none;
-}
-
-.xp20-planner-grab > span {
-  width: 38px;
-  height: 4px;
-  border-radius: 9999px;
-  background: rgba(23, 43, 36, 0.22);
-}
-
-.xp20-planner-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 2px 14px 8px;
-  flex: none;
-}
-
-.xp20-planner-kpis {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.xp20-planner-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.xp20-planner-kpi-val {
-  font-size: 15px;
-  font-weight: 800;
-  color: #172b24;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  display: inline-flex;
-  align-items: center;
-}
-
-.xp20-planner-kpi-lbl {
-  font-size: 10px;
-  font-weight: 600;
-  color: #56665d;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.xp20-planner-kpi-sep {
-  width: 1px;
-  height: 22px;
-  background: rgba(23, 64, 44, 0.12);
-  flex: none;
-}
-
-.xp20-planner-launch-btn {
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 9999px;
-  background: #17402c;
-  color: #fbfaf6;
-  font-size: 13px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  flex: none;
-  box-shadow: 0 6px 16px rgba(23, 64, 44, 0.24);
-}
-
-.xp20-planner-launch-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-.xp20-planner-quickbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  flex: none;
-}
-
-.xp20-planner-quickbar::-webkit-scrollbar,
-.xp20-planner-scroll-row::-webkit-scrollbar {
-  display: none;
-}
-
-.xp20-planner-chip {
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 9999px;
-  border: 0.5px solid rgba(23, 64, 44, 0.14);
-  background: rgba(255, 255, 255, 0.84);
-  color: #172b24;
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  cursor: pointer;
-  flex: none;
-}
-
-.xp20-planner-chip.is-active {
-  background: #17402c;
-  border-color: #17402c;
-  color: #fbfaf6;
-}
-
-.xp20-planner-icon-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  border: 0.5px solid rgba(23, 64, 44, 0.14);
-  background: rgba(255, 255, 255, 0.84);
-  color: #172b24;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  flex: none;
-}
-
-.xp20-planner-icon-btn.is-active {
-  background: #17402c;
-  border-color: #17402c;
-  color: #fbfaf6;
-}
-
-.xp20-planner-icon-btn:disabled,
-.xp20-planner-chip:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-
-.xp20-planner-alert {
-  margin: 0 14px 8px;
-  padding: 7px 10px;
-  border-radius: 12px;
-  background: rgba(220, 38, 38, 0.1);
-  color: #991b1b;
-  font-size: 11.5px;
-  font-weight: 600;
-  flex: none;
-}
-
-.xp20-planner-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding: 2px 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  border-top: 0.5px solid rgba(23, 64, 44, 0.1);
-}
-
-.xp20-planner-title-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-top: 8px;
-}
-
-.xp20-planner-title-input {
-  flex: 1;
-  min-width: 0;
-  height: 34px;
-  padding: 0 11px;
-  border-radius: 12px;
-  border: 0.5px solid rgba(23, 64, 44, 0.16);
-  background: rgba(255, 255, 255, 0.9);
-  color: #172b24;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.xp20-planner-section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.xp20-planner-eyebrow {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #56665d;
-}
-
-.xp20-planner-scroll-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 1px;
-}
-
-.xp20-planner-search-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 4px 0 10px;
-  border-radius: 14px;
-  border: 0.5px solid rgba(23, 64, 44, 0.16);
-  background: rgba(255, 255, 255, 0.9);
-}
-
-.xp20-planner-search-ico {
-  color: #56665d;
-  flex: none;
-}
-
-.xp20-planner-search-row > input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: #172b24;
-  font-size: 13px;
-  outline: none;
-}
-
-.xp20-planner-search-go {
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 10px;
-  background: #17402c;
-  color: #fbfaf6;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.xp20-planner-search-go:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.xp20-planner-results {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 0.5px solid rgba(23, 64, 44, 0.12);
-}
-
-.xp20-planner-result-item {
-  border: 0;
-  background: transparent;
-  padding: 6px 8px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  color: #172b24;
-  cursor: pointer;
-}
-
-.xp20-planner-result-item:hover {
-  background: rgba(23, 64, 44, 0.06);
-}
-
-.xp20-planner-card {
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 0.5px solid rgba(23, 64, 44, 0.12);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.xp20-planner-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.xp20-planner-card-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #172b24;
-}
-
-.xp20-planner-card-val {
-  font-size: 12px;
-  font-weight: 800;
-  color: #17402c;
-  font-variant-numeric: tabular-nums;
-}
-
-.xp20-planner-loop-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.xp20-planner-range {
-  width: 100%;
-  accent-color: #17402c;
-}
-
-.xp20-planner-loop-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.xp20-planner-bearing-pills {
-  display: inline-flex;
-  gap: 4px;
-}
-
-.xp20-planner-bearing-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 9999px;
-  border: 0.5px solid rgba(23, 64, 44, 0.15);
-  background: rgba(255, 255, 255, 0.9);
-  color: #172b24;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.xp20-planner-bearing-btn.is-active {
-  background: #17402c;
-  border-color: #17402c;
-  color: #fbfaf6;
-}
-
-.xp20-planner-loop-go {
-  height: 30px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 9999px;
-  background: #17402c;
-  color: #fbfaf6;
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
-
-.xp20-planner-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.xp20-planner-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #172b24;
-}
-
-.xp20-planner-pts {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.xp20-planner-pt {
-  padding: 8px 10px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 0.5px solid rgba(23, 64, 44, 0.12);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.xp20-planner-pt-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.xp20-planner-pt-badge {
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
-  background: #ffffff;
-  border: 2px solid #17402c;
-  color: #17402c;
-  font-size: 11px;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.xp20-planner-pt-badge.is-start {
-  background: #15803d;
-  border-color: #15803d;
-  color: #ffffff;
-}
-
-.xp20-planner-pt-badge.is-end {
-  background: #dc2626;
-  border-color: #dc2626;
-  color: #ffffff;
-}
-
-.xp20-planner-pt-label {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-}
-
-.xp20-planner-pt-label > strong {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #172b24;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.xp20-planner-pt-label > span {
-  font-size: 10.5px;
-  color: #56665d;
-  font-variant-numeric: tabular-nums;
-}
-
-.xp20-planner-pt-actions {
-  display: inline-flex;
-  gap: 4px;
-  flex: none;
-}
-
-.xp20-planner-mini-btn,
-.xp20-planner-mini-close {
-  width: 24px;
-  height: 24px;
-  border-radius: 9999px;
-  border: 0.5px solid rgba(23, 64, 44, 0.14);
-  background: rgba(255, 255, 255, 0.9);
-  color: #172b24;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.xp20-planner-mini-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.xp20-planner-mini-link {
-  border: 0;
-  background: transparent;
-  color: #17402c;
-  font-size: 11px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-}
-
-.xp20-planner-pt-edit {
-  display: flex;
-  gap: 6px;
-}
-
-.xp20-planner-pt-edit > input,
-.xp20-planner-pt-edit > select {
-  height: 30px;
-  border-radius: 10px;
-  border: 0.5px solid rgba(23, 64, 44, 0.18);
-  background: #ffffff;
-  padding: 0 8px;
-  font-size: 12px;
-  color: #172b24;
-}
-
-.xp20-planner-pt-edit > input {
-  flex: 1;
-  min-width: 0;
-}
-
-.xp20-planner-manual-btn {
-  align-self: flex-end;
-  border: 0.5px solid rgba(23, 64, 44, 0.14);
-  background: rgba(23, 64, 44, 0.04);
-  color: #56665d;
-  border-radius: 9999px;
-  padding: 3px 9px;
-  font-size: 10.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.xp20-planner-manual-btn.is-manual {
-  background: rgba(217, 119, 6, 0.14);
-  border-color: rgba(217, 119, 6, 0.3);
-  color: #92400e;
-}
-
-.xp20-planner-lib-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.xp20-planner-lib-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.xp20-planner-lib-open {
-  flex: 1;
-  min-width: 0;
-  border: 0.5px solid rgba(23, 64, 44, 0.12);
-  background: rgba(255, 255, 255, 0.88);
-  border-radius: 12px;
-  padding: 7px 10px;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-}
-
-.xp20-planner-lib-name {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #172b24;
-}
-
-.xp20-planner-lib-meta {
-  font-size: 11px;
-  color: #56665d;
-}
-
-.xp20-planner-empty {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #56665d;
-}
-
-.xp20-planner-foot {
-  display: flex;
-  justify-content: center;
-  padding-top: 2px;
-}
-
-.xp20-planner-quit-btn {
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 9999px;
-  border: 0.5px solid rgba(23, 64, 44, 0.16);
-  background: rgba(255, 255, 255, 0.86);
-  color: #172b24;
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
+/* Legacy .xp20-planner-* styles migrated to src/styles/explorer-planner-v2.css */
 
 .xp20-root .xp20-sport-launch-btn.xp20-top-launch-btn {
   width: 38px;
   height: 38px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 6px 18px rgba(23, 64, 44, 0.34);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 6px 18px rgba(23, 64, 44, 0.16);
 }
 
 /* ── Activities / GR & Parcours Outdoor Lens ───────────────────────────── */

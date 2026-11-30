@@ -17,8 +17,12 @@ const LOADER = `/* LKDV service worker loader — versionné, jamais mis en cach
 importScripts('/sw-v18.js?v=dev-nocache-1');
 `;
 
-export function GET() {
-  const body = process.env.NODE_ENV === 'production' ? LOADER : DEV_CLEANUP;
+export function GET(request: Request) {
+  const host = request.headers.get('host') ?? '';
+  const isLocalHost =
+    host.startsWith('localhost') || host.startsWith('127.0.0.1') || host.startsWith('[::1]');
+  const body =
+    process.env.NODE_ENV === 'production' && !isLocalHost ? LOADER : DEV_CLEANUP;
   return new Response(body, {
     status: 200,
     headers: {

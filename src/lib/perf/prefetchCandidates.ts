@@ -1,6 +1,6 @@
 /** One likely next route is enough for background prefetch at idle. */
 const LIKELY_NEXT_ROUTE: Record<string, string> = {
-  '/': '/explorer',
+  '/connexion': '/hub',
   '/explorer': '/hub',
   '/hub': '/hub/itineraire',
   '/compte': '/profil',
