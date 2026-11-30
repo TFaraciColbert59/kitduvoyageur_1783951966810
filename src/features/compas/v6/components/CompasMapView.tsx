@@ -932,9 +932,6 @@ export function CompasMapView({
       const tacticalCoords =
         focusChapterCoords && focusChapterCoords.length >= 2 ? focusChapterCoords : routeLineCoords;
       cue = director.playTacticalTopdown(map, tacticalCoords, sheetDetent, sheetHeightRatio, zoomTier);
-    } else if ((activeTab === 'budget' || activeTab === 'logistique') && coords.length > 0) {
-      ctrl?.setSelectedId(`compas-day-${coords[0].day}`);
-      cue = director.playHubOrbit(map, coords[0], sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
     } else if (focusChapterCoords && focusChapterCoords.length >= 2) {
       ctrl?.setSelectedId(null);
       cue = director.playOverviewSweep(
@@ -947,19 +944,7 @@ export function CompasMapView({
       );
     } else if (routeLineCoords.length >= 2) {
       ctrl?.setSelectedId(null);
-      if (zoomTier === 'very_close' && coords.length > 0) {
-        cue = director.playStageFocus(
-          map,
-          coords[0],
-          coords.length > 1 ? coords[1] : null,
-          sheetDetent,
-          sheetHeightRatio,
-          'very_close',
-          routeLineCoords
-        );
-      } else {
-        cue = director.playOverviewSweep(map, routeLineCoords, sheetDetent, sheetHeightRatio, zoomTier);
-      }
+      cue = director.playOverviewSweep(map, routeLineCoords, sheetDetent, sheetHeightRatio, zoomTier);
     } else if (coords.length === 1) {
       cue = director.playStageFocus(map, coords[0], null, sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
     }
@@ -970,9 +955,10 @@ export function CompasMapView({
     }
   }, [ready, activeDay, activeDecisionNode, activeSnappedNode, activeTab, expanded, sheetDetent, sheetHeightRatio, zoomTier, routeSig, coords, routeLineCoords, focusChapterCoords, focusChapterLabel]);
 
-  // ── 5a. Contrôle fluide au scroll & pinch des 3 niveaux de dézoom (Très rapproché / Rapproché / Vue globale) ──
+  // ── 5a. Contrôle fluide au scroll & pinch des 3 niveaux uniformes (Vue globale / Rapproché / Très rapproché) ──
   useEffect(() => {
-    const el = externalMap ? externalMap.getContainer() : containerRef.current;
+    const map = externalMap ?? mapRef.current;
+    const el = map ? map.getCanvasContainer() ?? map.getContainer() : containerRef.current;
     if (!el || !ready) return;
     const freeExplore = expanded && sheetDetent === 'closed';
     if (freeExplore) return;
@@ -986,23 +972,22 @@ export function CompasMapView({
     };
 
     const onWheel = (e: WheelEvent) => {
-      // Laisse passer si l'utilisateur scrolle à l'intérieur d'une bulle explicative
       const target = e.target as HTMLElement | null;
-      if (target?.closest('[role="dialog"]')) return;
+      if (target?.closest('[role="dialog"], .cp6-sheet, .cp6-drawer-scroll')) return;
       e.preventDefault();
+      e.stopPropagation();
 
       const now = performance.now();
       if (now < wheelCooldownUntilRef.current) return;
 
-      // Normalise deltaY (molette crantée ou trackpad continu)
       const delta = e.deltaMode === 1 ? e.deltaY * 28 : e.deltaY;
       wheelAccumRef.current += delta;
 
-      if (Math.abs(wheelAccumRef.current) >= 56) {
+      if (Math.abs(wheelAccumRef.current) >= 34) {
         // Scroll bas (> 0) = dézoomer (very_close -> close -> far), Scroll haut (< 0) = rapprocher
         const dir: 1 | -1 = wheelAccumRef.current > 0 ? 1 : -1;
         wheelAccumRef.current = 0;
-        wheelCooldownUntilRef.current = now + 360;
+        wheelCooldownUntilRef.current = now + 260;
         stepTier(dir);
       }
     };
@@ -1017,17 +1002,18 @@ export function CompasMapView({
 
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length !== 2 || pinchStartDistRef.current == null) return;
+      e.preventDefault();
       const now = performance.now();
       if (now < wheelCooldownUntilRef.current) return;
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       const dist = Math.hypot(dx, dy);
       const diff = dist - pinchStartDistRef.current;
-      if (Math.abs(diff) >= 34) {
+      if (Math.abs(diff) >= 26) {
         // Pinch-in (diff < 0) = dézoomer (+1), Pinch-out (diff > 0) = rapprocher (-1)
         const dir: 1 | -1 = diff < 0 ? 1 : -1;
         pinchStartDistRef.current = dist;
-        wheelCooldownUntilRef.current = now + 380;
+        wheelCooldownUntilRef.current = now + 280;
         stepTier(dir);
       }
     };
@@ -1036,16 +1022,16 @@ export function CompasMapView({
       pinchStartDistRef.current = null;
     };
 
-    el.addEventListener('wheel', onWheel, { passive: false });
-    el.addEventListener('touchstart', onTouchStart, { passive: true });
-    el.addEventListener('touchmove', onTouchMove, { passive: true });
-    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    el.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+    el.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
 
     return () => {
-      el.removeEventListener('wheel', onWheel);
-      el.removeEventListener('touchstart', onTouchStart);
-      el.removeEventListener('touchmove', onTouchMove);
-      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('wheel', onWheel, { capture: true });
+      el.removeEventListener('touchstart', onTouchStart, { capture: true });
+      el.removeEventListener('touchmove', onTouchMove, { capture: true });
+      el.removeEventListener('touchend', onTouchEnd, { capture: true });
     };
   }, [ready, expanded, sheetDetent, externalMap]);
 

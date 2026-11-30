@@ -20,23 +20,23 @@ export const COMPAS_ZOOM_TIER_META: Record<
   very_close: {
     label: 'Très rapproché',
     badge: 'Zoom · Très rapproché',
-    zoomDelta: 1.55,
-    pitchBias: 9,
-    durationMs: 1120,
+    zoomDelta: 3.2,
+    pitchBias: 50,
+    durationMs: 920,
   },
   close: {
     label: 'Rapproché',
     badge: 'Zoom · Rapproché',
-    zoomDelta: 0,
-    pitchBias: 0,
-    durationMs: 1060,
+    zoomDelta: 1.6,
+    pitchBias: 34,
+    durationMs: 880,
   },
   far: {
     label: 'Vue globale',
     badge: 'Zoom · Vue globale',
-    zoomDelta: -2.4,
-    pitchBias: -14,
-    durationMs: 1240,
+    zoomDelta: 0,
+    pitchBias: 16,
+    durationMs: 960,
   },
 };
 
@@ -86,11 +86,12 @@ export interface AdaptiveOverviewCameraResult {
 }
 
 /**
- * Chantier 3B — Calcul adaptatif du cadrage Vue globale :
- * - Multi-continents / Tour du monde (`spanKm > 3500`) : cadrage Globe Monde (`zoom 1.1..2.35`, `pitch 0`, `bearing 0`)
- *   sans jamais imposer le plancher régional `4.6` qui zoomait sur un centroïde vide.
- * - Continental (`1200 < spanKm <= 3500`) : cadrage souple (`zoom 2.5..6.4`).
- * - Régional / Massif (`spanKm <= 1200`) : cadrage serré (`zoom 4.6..14.4`).
+ * Calcul uniforme des 3 niveaux de zoom en mode Compas :
+ * - Tous les zooms partent STRICTEMENT du `fitZoom` exact du parcours complet (`cameraForBounds`).
+ * - Les 3 paliers sont TOUJOURS identiques, adaptés uniquement à la taille du parcours complet :
+ *   - `far`        = `fitZoom + 0.0` (parcours complet 100 % cadré)
+ *   - `close`      = `fitZoom + 1.6`
+ *   - `very_close` = `fitZoom + 3.2`
  */
 export function computeAdaptiveOverviewCamera(params: {
   spanKm: number;
@@ -100,78 +101,120 @@ export function computeAdaptiveOverviewCamera(params: {
   axisBearing?: number;
   tacticalTopdown?: boolean;
 }): AdaptiveOverviewCameraResult {
-  const { spanKm, boundsCamZoom, zoomTier, detent, axisBearing = 0, tacticalTopdown = false } = params;
+  const { spanKm, boundsCamZoom, zoomTier, tacticalTopdown = false } = params;
   const hasCamZoom = typeof boundsCamZoom === 'number' && Number.isFinite(boundsCamZoom);
+  const isGlobeScale = spanKm > 3500;
+  const isContinental = spanKm > 1200 && spanKm <= 3500;
 
-  if (spanKm > 3500) {
-    const baseGlobeZoom = hasCamZoom
-      ? Math.max(1.1, Math.min(2.35, boundsCamZoom - 0.1))
-      : 1.45;
-    const zoom =
-      zoomTier === 'very_close'
-        ? Math.min(4.2, baseGlobeZoom + 1.4)
-        : zoomTier === 'close'
-          ? Math.min(3.2, baseGlobeZoom + 0.65)
-          : baseGlobeZoom;
-    return {
-      zoom: Number(zoom.toFixed(2)),
-      pitch: 0,
-      bearing: 0,
-      isGlobeScale: true,
-      scaleBadge: 'Globe Monde',
-    };
-  }
+  // Fallback pur proportionnel à `spanKm` si MapLibre n'a pas encore de taille canvas
+  const fallbackFitZoom =
+    isGlobeScale
+      ? 1.45
+      : isContinental
+        ? 3.8
+        : spanKm < 5
+          ? 13.2
+          : spanKm < 15
+            ? 11.8
+            : spanKm < 45
+              ? 10.4
+              : spanKm < 140
+                ? 9.0
+                : spanKm < 400
+                  ? 7.5
+                  : 6.0;
 
-  if (spanKm > 1200) {
-    const baseContinentalZoom = hasCamZoom
-      ? Math.max(2.5, Math.min(6.4, boundsCamZoom + 0.25))
-      : 3.6;
-    const zoom =
-      zoomTier === 'very_close'
-        ? Math.min(8.5, baseContinentalZoom + 2.0)
-        : zoomTier === 'close'
-          ? Math.min(7.2, baseContinentalZoom + 1.0)
-          : baseContinentalZoom;
-    return {
-      zoom: Number(zoom.toFixed(2)),
-      pitch: tacticalTopdown ? 6 : 14,
-      bearing: 0,
-      isGlobeScale: false,
-      scaleBadge: 'Vue continentale',
-    };
-  }
+  // `fitZoom` exact du parcours complet (zéro plancher arbitraire 4.6, zéro dépassement +0.72)
+  const rawFitZoom = hasCamZoom ? boundsCamZoom : fallbackFitZoom;
+  const fitZoom = isGlobeScale
+    ? Math.max(1.1, Math.min(2.35, rawFitZoom))
+    : Math.max(1.4, Math.min(14.8, rawFitZoom));
 
-  const fallbackZoom =
-    spanKm < 8 ? 13.4 : spanKm < 25 ? 12.0 : spanKm < 60 ? 10.8 : spanKm < 200 ? 9.2 : 7.0;
-  const baseRegionalZoom = hasCamZoom
-    ? Math.max(tacticalTopdown ? 4.4 : 4.6, Math.min(14.4, boundsCamZoom + (tacticalTopdown ? 0.25 : 0.72)))
-    : fallbackZoom;
-  const zoom =
-    zoomTier === 'very_close'
-      ? Math.min(16.0, baseRegionalZoom + (tacticalTopdown ? 2.2 : 2.6))
-      : zoomTier === 'close'
-        ? Math.min(14.8, baseRegionalZoom + (tacticalTopdown ? 1.0 : 1.3))
-        : baseRegionalZoom;
-  const pitch = tacticalTopdown
-    ? 8
-    : detent === 'full'
-      ? 24
-      : zoomTier === 'very_close'
-        ? 58
-        : zoomTier === 'close'
-          ? 44
-          : 26;
-  const subtleBearing = tacticalTopdown
+  const tierDelta = COMPAS_ZOOM_TIER_META[zoomTier].zoomDelta;
+  const maxZoomCap = isGlobeScale ? 6.0 : 17.0;
+  const zoom = Math.max(1.1, Math.min(maxZoomCap, fitZoom + tierDelta));
+
+  const pitch = isGlobeScale
     ? 0
-    : Math.max(-16, Math.min(16, axisBearing * 0.14));
+    : tacticalTopdown
+      ? zoomTier === 'very_close'
+        ? 22
+        : 8
+      : isContinental
+        ? zoomTier === 'far'
+          ? 8
+          : zoomTier === 'close'
+            ? 20
+            : 32
+        : COMPAS_ZOOM_TIER_META[zoomTier].pitchBias;
 
   return {
     zoom: Number(zoom.toFixed(2)),
     pitch,
-    bearing: subtleBearing,
-    isGlobeScale: false,
-    scaleBadge: 'Vue globale',
+    bearing: 0,
+    isGlobeScale,
+    scaleBadge: isGlobeScale
+      ? 'Globe Monde'
+      : isContinental
+        ? 'Vue continentale'
+        : COMPAS_ZOOM_TIER_META[zoomTier].label,
   };
+}
+
+/**
+ * Calcule le `fitZoom` exact du parcours complet pour une instance MapLibre + padding donnés,
+ * afin que tous les mouvements (Vue globale, Focus étape, Moment POI, Orbite) partagent
+ * exactement les MÊMES 3 paliers de zoom adaptés à la taille du parcours complet.
+ */
+function measureFullRouteFit(
+  map: MapLibreMap,
+  routeCoords: readonly [number, number][] | undefined,
+  padding: PaddingOptions
+): { fitZoom: number; spanKm: number; bounds: LngLatBounds | null } {
+  const valid = (routeCoords ?? []).filter(
+    (c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1])
+  );
+  if (valid.length < 2) {
+    return { fitZoom: 11.4, spanKm: 20, bounds: null };
+  }
+  const bounds = new LngLatBounds();
+  for (const c of valid) bounds.extend(c);
+
+  const sw = bounds.getSouthWest();
+  const ne = bounds.getNorthEast();
+  const midLat = ((sw.lat + ne.lat) / 2) * (Math.PI / 180);
+  const spanKm = Math.hypot(
+    Math.abs(ne.lat - sw.lat) * 111.32,
+    Math.abs(ne.lng - sw.lng) * 111.32 * Math.max(0.2, Math.cos(midLat))
+  );
+
+  const fitPadding: PaddingOptions =
+    spanKm > 3500
+      ? {
+          top: 44,
+          bottom: Math.max(40, Math.round((padding.bottom ?? 160) * 0.65)),
+          left: 14,
+          right: 14,
+        }
+      : {
+          top: Math.max(54, padding.top ?? 68),
+          bottom: Math.max(24, padding.bottom ?? 160),
+          left: 28,
+          right: 28,
+        };
+
+  const cam = map.cameraForBounds(bounds, {
+    padding: fitPadding,
+    maxZoom: 14.8,
+  });
+
+  const base = computeAdaptiveOverviewCamera({
+    spanKm,
+    boundsCamZoom: cam?.zoom,
+    zoomTier: 'far',
+    detent: 'peek',
+  });
+  return { fitZoom: base.zoom, spanKm, bounds };
 }
 
 /**
@@ -344,46 +387,15 @@ export class CompasCameraDirector {
     );
 
     if (validCoords.length >= 2) {
-      const bounds = new LngLatBounds();
-      for (const c of validCoords) bounds.extend(c);
-      const first = validCoords[0];
-      const last = validCoords[validCoords.length - 1];
-      const axisBearing = computeDirectionalBearing(
-        { lat: first[1], lon: first[0] },
-        { lat: last[1], lon: last[0] }
-      );
-
-      // Calcul exact en 2D (pitch 0) via cameraForBounds pour éviter le bug MapLibre
-      // qui dézoome excessivement quand fitBounds combine pitch 3D + grand padding bas.
-      const tightPadding: PaddingOptions = {
-        top: Math.max(46, (padding.top ?? 68) - 14),
-        bottom: Math.max(20, (padding.bottom ?? 180) - 14),
-        left: 20,
-        right: 20,
-      };
-      const cam = map.cameraForBounds(bounds, {
-        padding: tightPadding,
-        maxZoom: 14.5,
-      });
-
-      const sw = bounds.getSouthWest();
-      const ne = bounds.getNorthEast();
-      const midLat = ((sw.lat + ne.lat) / 2) * (Math.PI / 180);
-      const dLatKm = Math.abs(ne.lat - sw.lat) * 111.32;
-      const dLonKm = Math.abs(ne.lng - sw.lng) * 111.32 * Math.max(0.2, Math.cos(midLat));
-      const spanKm = Math.hypot(dLatKm, dLonKm);
-
+      const { fitZoom, spanKm, bounds } = measureFullRouteFit(map, validCoords, padding);
       const adaptive = computeAdaptiveOverviewCamera({
         spanKm,
-        boundsCamZoom: cam?.zoom,
+        boundsCamZoom: fitZoom,
         zoomTier,
         detent,
-        axisBearing,
       });
 
-      // Toujours centrer sur le vrai centre géographique du voyage : `padding` dans flyTo
-      // décale déjà le point optique au milieu exact entre la barre haute et le drawer !
-      const center = bounds.getCenter();
+      const center = bounds ? bounds.getCenter() : validCoords[0];
 
       map.flyTo({
         center,
@@ -391,23 +403,29 @@ export class CompasCameraDirector {
         pitch: adaptive.pitch,
         bearing: adaptive.bearing,
         padding: adaptive.isGlobeScale
-          ? { top: 44, bottom: Math.max(40, Math.round((padding.bottom ?? 160) * 0.65)), left: 12, right: 12 }
+          ? { top: 44, bottom: Math.max(40, Math.round((padding.bottom ?? 160) * 0.65)), left: 14, right: 14 }
           : padding,
-        curve: adaptive.isGlobeScale ? 1.15 : 1.36,
+        curve: adaptive.isGlobeScale ? 1.15 : 1.32,
         duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
         easing: easeRealisticGimbal,
         essential: true,
       });
       return {
         kind: 'overview_sweep',
-        badge: customBadge ?? (adaptive.isGlobeScale ? adaptive.scaleBadge : zoomTier === 'far' ? adaptive.scaleBadge : tierMeta.badge),
+        badge: customBadge ?? (zoomTier === 'far' ? adaptive.scaleBadge : tierMeta.badge),
         title: adaptive.isGlobeScale ? 'Tour du monde · Vue Globe' : 'Itinéraire complet',
       };
     } else if (validCoords.length === 1) {
+      const adaptive = computeAdaptiveOverviewCamera({
+        spanKm: 20,
+        boundsCamZoom: 11.4,
+        zoomTier,
+        detent,
+      });
       map.flyTo({
         center: validCoords[0],
-        zoom: zoomTier === 'far' ? 11.2 : zoomTier === 'close' ? 12.8 : 14.4,
-        pitch: zoomTier === 'far' ? 26 : 44,
+        zoom: adaptive.zoom,
+        pitch: adaptive.pitch,
         bearing: 0,
         padding,
         duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
@@ -439,34 +457,26 @@ export class CompasCameraDirector {
     const h = map.getContainer().clientHeight || 600;
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
     const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
-    const bearing = nextStage ? computeDirectionalBearing(stage, nextStage) * 0.35 : -12;
-    const baseZoom = detent === 'full' ? 12.1 : 13.0;
-    const zoom = Math.max(9.5, Math.min(16.2, baseZoom + tierMeta.zoomDelta));
-    const basePitch = detent === 'full' ? 44 : 54;
-    const pitch = Math.max(24, Math.min(66, basePitch + tierMeta.pitchBias));
+    const { fitZoom, spanKm } = measureFullRouteFit(map, routeCoords, padding);
+    const adaptive = computeAdaptiveOverviewCamera({
+      spanKm,
+      boundsCamZoom: fitZoom,
+      zoomTier,
+      detent,
+    });
+    const bearing = nextStage && !adaptive.isGlobeScale ? computeDirectionalBearing(stage, nextStage) * 0.25 : 0;
 
     map.flyTo({
       center: [stage.lon, stage.lat],
-      zoom,
-      pitch,
+      zoom: adaptive.zoom,
+      pitch: adaptive.pitch,
       bearing,
       padding,
-      curve: zoomTier === 'very_close' ? 1.52 : 1.4,
+      curve: 1.32,
       duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
       easing: easeRealisticGimbal,
       essential: true,
     });
-
-    this.startGentleOrbit(
-      map,
-      [stage.lon, stage.lat],
-      bearing,
-      pitch,
-      zoom,
-      padding,
-      zoomTier === 'very_close' ? 6 : 8,
-      13_000
-    );
 
     return {
       kind: 'stage_focus',
@@ -492,25 +502,26 @@ export class CompasCameraDirector {
     const h = map.getContainer().clientHeight || 600;
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
     const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
-    const bearing = computeDirectionalBearing(from, to) * 0.45;
-    const baseZoom = detent === 'full' ? 12.0 : 12.8;
-    const zoom = Math.max(9.5, Math.min(16.0, baseZoom + tierMeta.zoomDelta));
-    const basePitch = detent === 'full' ? 46 : 56;
-    const pitch = Math.max(24, Math.min(66, basePitch + tierMeta.pitchBias));
+    const { fitZoom, spanKm } = measureFullRouteFit(map, routeCoords, padding);
+    const adaptive = computeAdaptiveOverviewCamera({
+      spanKm,
+      boundsCamZoom: fitZoom,
+      zoomTier,
+      detent,
+    });
+    const bearing = adaptive.isGlobeScale ? 0 : computeDirectionalBearing(from, to) * 0.28;
 
     map.flyTo({
       center: [to.lon, to.lat],
-      zoom,
-      pitch,
+      zoom: adaptive.zoom,
+      pitch: adaptive.pitch,
       bearing,
       padding,
-      curve: 1.38,
-      duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs + 80,
+      curve: 1.32,
+      duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
       easing: easeRealisticGimbal,
       essential: true,
     });
-
-    this.startGentleOrbit(map, [to.lon, to.lat], bearing, pitch, zoom, padding, 7, 12_000);
 
     return {
       kind: 'corridor_glide',
@@ -534,28 +545,27 @@ export class CompasCameraDirector {
     }
     this.stopOrbit(map);
     const h = map.getContainer().clientHeight || 600;
-    // Sans tooltip flottant sur la carte, on centre la caméra directement dans la fenêtre visible
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
     const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
-    const baseZoom = detent === 'full' ? 13.0 : 14.0;
-    const zoom = Math.max(10.5, Math.min(16.6, baseZoom + tierMeta.zoomDelta * 0.85));
-    const basePitch = detent === 'full' ? 48 : 60;
-    const pitch = Math.max(28, Math.min(68, basePitch + tierMeta.pitchBias * 0.7));
-    const bearing = 18;
+    const { fitZoom, spanKm } = measureFullRouteFit(map, routeCoords, padding);
+    const adaptive = computeAdaptiveOverviewCamera({
+      spanKm,
+      boundsCamZoom: fitZoom,
+      zoomTier,
+      detent,
+    });
 
     map.flyTo({
       center: [moment.lon, moment.lat],
-      zoom,
-      pitch,
-      bearing,
+      zoom: adaptive.zoom,
+      pitch: adaptive.pitch,
+      bearing: 0,
       padding,
-      curve: 1.48,
+      curve: 1.34,
       duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
       easing: easeRealisticGimbal,
       essential: true,
     });
-
-    this.startGentleOrbit(map, [moment.lon, moment.lat], bearing, pitch, zoom, padding, 11, 11_000);
 
     return {
       kind: 'moment_dive',
@@ -581,24 +591,25 @@ export class CompasCameraDirector {
     const h = map.getContainer().clientHeight || 600;
     const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
     const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
-    const baseZoom = detent === 'full' ? 11.4 : 12.2;
-    const zoom = Math.max(9.2, Math.min(15.6, baseZoom + tierMeta.zoomDelta));
-    const pitch = Math.max(24, Math.min(64, 46 + tierMeta.pitchBias));
-    const bearing = -14;
+    const { fitZoom, spanKm } = measureFullRouteFit(map, routeCoords, padding);
+    const adaptive = computeAdaptiveOverviewCamera({
+      spanKm,
+      boundsCamZoom: fitZoom,
+      zoomTier,
+      detent,
+    });
 
     map.flyTo({
       center: [hub.lon, hub.lat],
-      zoom,
-      pitch,
-      bearing,
+      zoom: adaptive.zoom,
+      pitch: adaptive.pitch,
+      bearing: 0,
       padding,
-      curve: 1.4,
+      curve: 1.32,
       duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
       easing: easeRealisticGimbal,
       essential: true,
     });
-
-    this.startGentleOrbit(map, [hub.lon, hub.lat], bearing, pitch, zoom, padding, 9, 14_000);
 
     return {
       kind: 'hub_orbit',
@@ -625,40 +636,24 @@ export class CompasCameraDirector {
     );
 
     if (validCoords.length >= 2) {
-      const bounds = new LngLatBounds();
-      for (const c of validCoords) bounds.extend(c);
-      const tightPadding: PaddingOptions = {
-        top: Math.max(52, (padding.top ?? 68) - 10),
-        bottom: Math.max(24, (padding.bottom ?? 180) - 10),
-        left: 26,
-        right: 26,
-      };
-      const cam = map.cameraForBounds(bounds, {
-        padding: tightPadding,
-        maxZoom: 14.2,
-      });
-      const sw = bounds.getSouthWest();
-      const ne = bounds.getNorthEast();
-      const midLat = ((sw.lat + ne.lat) / 2) * (Math.PI / 180);
-      const spanKm = Math.hypot(
-        Math.abs(ne.lat - sw.lat) * 111.32,
-        Math.abs(ne.lng - sw.lng) * 111.32 * Math.max(0.2, Math.cos(midLat))
-      );
+      const { fitZoom, spanKm, bounds } = measureFullRouteFit(map, validCoords, padding);
       const adaptive = computeAdaptiveOverviewCamera({
         spanKm,
-        boundsCamZoom: cam?.zoom,
+        boundsCamZoom: fitZoom,
         zoomTier,
         detent,
         tacticalTopdown: true,
       });
 
       map.flyTo({
-        center: bounds.getCenter(),
+        center: bounds ? bounds.getCenter() : validCoords[0],
         zoom: adaptive.zoom,
-        pitch: zoomTier === 'very_close' ? 30 : 18,
+        pitch: adaptive.pitch,
         bearing: 0,
-        padding,
-        curve: 1.32,
+        padding: adaptive.isGlobeScale
+          ? { top: 44, bottom: Math.max(40, Math.round((padding.bottom ?? 160) * 0.65)), left: 14, right: 14 }
+          : padding,
+        curve: 1.28,
         duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
         easing: easeRealisticGimbal,
         essential: true,
