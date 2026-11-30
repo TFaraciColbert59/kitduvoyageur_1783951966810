@@ -397,6 +397,16 @@ export function CompasLivingWorkspace({
     return matched.length > 0 ? matched : plan.days;
   }, [plan.days, activeChapterId, hasMultipleChapters]);
 
+  const activeChapterFocus = useMemo<{ coords: [number, number][]; label: string } | null>(() => {
+    if (!activeChapterId || !hasMultipleChapters) return null;
+    const ch = (plan.chapters ?? []).find((c) => c.id === activeChapterId);
+    const pts = visibleDays
+      .filter((d) => typeof d.lon === 'number' && typeof d.lat === 'number')
+      .map((d) => [d.lon as number, d.lat as number] as [number, number]);
+    if (pts.length < 2) return null;
+    return { coords: pts, label: ch?.title ?? 'Chapitre actif' };
+  }, [activeChapterId, hasMultipleChapters, plan.chapters, visibleDays]);
+
   const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
   const [bookedRefs, setBookedRefs] = useState<Record<string, string>>(savedUi.bookedRefs ?? {});
 
@@ -1443,6 +1453,8 @@ export function CompasLivingWorkspace({
           activeTab={tab}
           activeDay={expandedDay}
           activeDecisionId={focusedDecisionId}
+          focusChapterCoords={activeChapterFocus?.coords ?? null}
+          focusChapterLabel={activeChapterFocus?.label ?? null}
           externalMap={externalMap}
           onSelectDay={(dayNum) => {
             setFocusedDecisionId(null);

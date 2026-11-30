@@ -194,7 +194,7 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
               </span>
             </div>
           </div>
-        ) : !compactLive ? (
+        ) : !compactLive && !compasActive ? (
           <div className="xp20-loc-pill">
             {canGoBack && onBack ? (
               <button
@@ -227,7 +227,7 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
           </span>
         ) : null}
 
-        {!compactLive && locationPermissionBanner?.visible ? (
+        {!compactLive && !compasActive && locationPermissionBanner?.visible ? (
           <div
             className="xp20-loc-perm-pill"
             data-status={locationPermissionBanner.errorHint ? 'warn' : locationPermissionBanner.status}

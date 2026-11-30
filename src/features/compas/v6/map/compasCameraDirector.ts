@@ -77,6 +77,103 @@ export interface CameraCoord {
   readonly lon: number;
 }
 
+export interface AdaptiveOverviewCameraResult {
+  zoom: number;
+  pitch: number;
+  bearing: number;
+  isGlobeScale: boolean;
+  scaleBadge: string;
+}
+
+/**
+ * Chantier 3B — Calcul adaptatif du cadrage Vue globale :
+ * - Multi-continents / Tour du monde (`spanKm > 3500`) : cadrage Globe Monde (`zoom 1.1..2.35`, `pitch 0`, `bearing 0`)
+ *   sans jamais imposer le plancher régional `4.6` qui zoomait sur un centroïde vide.
+ * - Continental (`1200 < spanKm <= 3500`) : cadrage souple (`zoom 2.5..6.4`).
+ * - Régional / Massif (`spanKm <= 1200`) : cadrage serré (`zoom 4.6..14.4`).
+ */
+export function computeAdaptiveOverviewCamera(params: {
+  spanKm: number;
+  boundsCamZoom: number | null | undefined;
+  zoomTier: CompasZoomTier;
+  detent: CompasSheetDetent;
+  axisBearing?: number;
+  tacticalTopdown?: boolean;
+}): AdaptiveOverviewCameraResult {
+  const { spanKm, boundsCamZoom, zoomTier, detent, axisBearing = 0, tacticalTopdown = false } = params;
+  const hasCamZoom = typeof boundsCamZoom === 'number' && Number.isFinite(boundsCamZoom);
+
+  if (spanKm > 3500) {
+    const baseGlobeZoom = hasCamZoom
+      ? Math.max(1.1, Math.min(2.35, boundsCamZoom - 0.1))
+      : 1.45;
+    const zoom =
+      zoomTier === 'very_close'
+        ? Math.min(4.2, baseGlobeZoom + 1.4)
+        : zoomTier === 'close'
+          ? Math.min(3.2, baseGlobeZoom + 0.65)
+          : baseGlobeZoom;
+    return {
+      zoom: Number(zoom.toFixed(2)),
+      pitch: 0,
+      bearing: 0,
+      isGlobeScale: true,
+      scaleBadge: 'Globe Monde',
+    };
+  }
+
+  if (spanKm > 1200) {
+    const baseContinentalZoom = hasCamZoom
+      ? Math.max(2.5, Math.min(6.4, boundsCamZoom + 0.25))
+      : 3.6;
+    const zoom =
+      zoomTier === 'very_close'
+        ? Math.min(8.5, baseContinentalZoom + 2.0)
+        : zoomTier === 'close'
+          ? Math.min(7.2, baseContinentalZoom + 1.0)
+          : baseContinentalZoom;
+    return {
+      zoom: Number(zoom.toFixed(2)),
+      pitch: tacticalTopdown ? 6 : 14,
+      bearing: 0,
+      isGlobeScale: false,
+      scaleBadge: 'Vue continentale',
+    };
+  }
+
+  const fallbackZoom =
+    spanKm < 8 ? 13.4 : spanKm < 25 ? 12.0 : spanKm < 60 ? 10.8 : spanKm < 200 ? 9.2 : 7.0;
+  const baseRegionalZoom = hasCamZoom
+    ? Math.max(tacticalTopdown ? 4.4 : 4.6, Math.min(14.4, boundsCamZoom + (tacticalTopdown ? 0.25 : 0.72)))
+    : fallbackZoom;
+  const zoom =
+    zoomTier === 'very_close'
+      ? Math.min(16.0, baseRegionalZoom + (tacticalTopdown ? 2.2 : 2.6))
+      : zoomTier === 'close'
+        ? Math.min(14.8, baseRegionalZoom + (tacticalTopdown ? 1.0 : 1.3))
+        : baseRegionalZoom;
+  const pitch = tacticalTopdown
+    ? 8
+    : detent === 'full'
+      ? 24
+      : zoomTier === 'very_close'
+        ? 58
+        : zoomTier === 'close'
+          ? 44
+          : 26;
+  const subtleBearing = tacticalTopdown
+    ? 0
+    : Math.max(-16, Math.min(16, axisBearing * 0.14));
+
+  return {
+    zoom: Number(zoom.toFixed(2)),
+    pitch,
+    bearing: subtleBearing,
+    isGlobeScale: false,
+    scaleBadge: 'Vue globale',
+  };
+}
+
 /**
  * Calcule le padding absolu exact (en px) pour que le sujet ciblé tombe
  * PILE au centre optique de la fenêtre carte visible au-dessus du drawer.
@@ -255,8 +352,6 @@ export class CompasCameraDirector {
         { lat: first[1], lon: first[0] },
         { lat: last[1], lon: last[0] }
       );
-      // Légère inclinaison cinématique (-16°..16°) pour garder le Nord lisible
-      const subtleBearing = Math.max(-16, Math.min(16, axisBearing * 0.14));
 
       // Calcul exact en 2D (pitch 0) via cameraForBounds pour éviter le bug MapLibre
       // qui dézoome excessivement quand fitBounds combine pitch 3D + grand padding bas.
@@ -278,43 +373,36 @@ export class CompasCameraDirector {
       const dLonKm = Math.abs(ne.lng - sw.lng) * 111.32 * Math.max(0.2, Math.cos(midLat));
       const spanKm = Math.hypot(dLatKm, dLonKm);
 
-      // Zoom global légèrement plus rapproché, calibré à la taille réelle du voyage
-      const fallbackZoom =
-        spanKm < 8 ? 13.4 : spanKm < 25 ? 12.0 : spanKm < 60 ? 10.8 : spanKm < 200 ? 9.2 : 7.0;
-      const baseGlobalZoom =
-        typeof cam?.zoom === 'number' && Number.isFinite(cam.zoom)
-          ? Math.max(4.6, Math.min(14.4, cam.zoom + 0.72))
-          : fallbackZoom;
+      const adaptive = computeAdaptiveOverviewCamera({
+        spanKm,
+        boundsCamZoom: cam?.zoom,
+        zoomTier,
+        detent,
+        axisBearing,
+      });
 
-      const targetZoom =
-        zoomTier === 'very_close'
-          ? Math.min(16.0, baseGlobalZoom + 2.6)
-          : zoomTier === 'close'
-            ? Math.min(14.8, baseGlobalZoom + 1.3)
-            : baseGlobalZoom;
-      const targetPitch =
-        detent === 'full'
-          ? 24
-          : zoomTier === 'very_close'
-            ? 58
-            : zoomTier === 'close'
-              ? 44
-              : 26;
       // Toujours centrer sur le vrai centre géographique du voyage : `padding` dans flyTo
       // décale déjà le point optique au milieu exact entre la barre haute et le drawer !
       const center = bounds.getCenter();
 
       map.flyTo({
         center,
-        zoom: targetZoom,
-        pitch: targetPitch,
-        bearing: subtleBearing,
-        padding,
-        curve: 1.36,
+        zoom: adaptive.zoom,
+        pitch: adaptive.pitch,
+        bearing: adaptive.bearing,
+        padding: adaptive.isGlobeScale
+          ? { top: 44, bottom: Math.max(40, Math.round((padding.bottom ?? 160) * 0.65)), left: 12, right: 12 }
+          : padding,
+        curve: adaptive.isGlobeScale ? 1.15 : 1.36,
         duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
         easing: easeRealisticGimbal,
         essential: true,
       });
+      return {
+        kind: 'overview_sweep',
+        badge: customBadge ?? (adaptive.isGlobeScale ? adaptive.scaleBadge : zoomTier === 'far' ? adaptive.scaleBadge : tierMeta.badge),
+        title: adaptive.isGlobeScale ? 'Tour du monde · Vue Globe' : 'Itinéraire complet',
+      };
     } else if (validCoords.length === 1) {
       map.flyTo({
         center: validCoords[0],
@@ -549,20 +637,24 @@ export class CompasCameraDirector {
         padding: tightPadding,
         maxZoom: 14.2,
       });
-      const baseZoom =
-        typeof cam?.zoom === 'number' && Number.isFinite(cam.zoom)
-          ? Math.max(4.4, Math.min(14.0, cam.zoom + 0.25))
-          : 10.6;
-      const targetZoom =
-        zoomTier === 'very_close'
-          ? Math.min(15.6, baseZoom + 2.2)
-          : zoomTier === 'close'
-            ? Math.min(14.4, baseZoom + 1.0)
-            : baseZoom;
+      const sw = bounds.getSouthWest();
+      const ne = bounds.getNorthEast();
+      const midLat = ((sw.lat + ne.lat) / 2) * (Math.PI / 180);
+      const spanKm = Math.hypot(
+        Math.abs(ne.lat - sw.lat) * 111.32,
+        Math.abs(ne.lng - sw.lng) * 111.32 * Math.max(0.2, Math.cos(midLat))
+      );
+      const adaptive = computeAdaptiveOverviewCamera({
+        spanKm,
+        boundsCamZoom: cam?.zoom,
+        zoomTier,
+        detent,
+        tacticalTopdown: true,
+      });
 
       map.flyTo({
         center: bounds.getCenter(),
-        zoom: targetZoom,
+        zoom: adaptive.zoom,
         pitch: zoomTier === 'very_close' ? 30 : 18,
         bearing: 0,
         padding,

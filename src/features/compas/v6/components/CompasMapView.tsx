@@ -159,6 +159,8 @@ export function CompasMapView({
   activeTab = 'synthese',
   activeDay = null,
   activeDecisionId: controlledDecisionId,
+  focusChapterCoords = null,
+  focusChapterLabel = null,
   externalMap = null,
   onSelectDay,
   onSelectDecisionNode,
@@ -174,6 +176,9 @@ export function CompasMapView({
   activeTab?: 'synthese' | 'jours' | 'groupe' | 'sac' | 'budget' | 'logistique' | 'securite';
   activeDay?: number | null;
   activeDecisionId?: string | null;
+  /** Coordonnées du chapitre actif (Chantier 3B : focus région par chapitre sur voyages multi-continents). */
+  focusChapterCoords?: [number, number][] | null;
+  focusChapterLabel?: string | null;
   /** Instance MapLibreMap partagée d'Explorer v2 (zéro double WebGL quand fusionné dans Explorer). */
   externalMap?: MapLibreMap | null;
   onSelectDay?: (day: number) => void;
@@ -916,10 +921,22 @@ export function CompasMapView({
       }
     } else if (activeTab === 'securite' && routeLineCoords.length >= 2) {
       ctrl?.setSelectedId(null);
-      cue = director.playTacticalTopdown(map, routeLineCoords, sheetDetent, sheetHeightRatio, zoomTier);
+      const tacticalCoords =
+        focusChapterCoords && focusChapterCoords.length >= 2 ? focusChapterCoords : routeLineCoords;
+      cue = director.playTacticalTopdown(map, tacticalCoords, sheetDetent, sheetHeightRatio, zoomTier);
     } else if ((activeTab === 'budget' || activeTab === 'logistique') && coords.length > 0) {
       ctrl?.setSelectedId(`compas-day-${coords[0].day}`);
       cue = director.playHubOrbit(map, coords[0], sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
+    } else if (focusChapterCoords && focusChapterCoords.length >= 2) {
+      ctrl?.setSelectedId(null);
+      cue = director.playOverviewSweep(
+        map,
+        focusChapterCoords,
+        sheetDetent,
+        sheetHeightRatio,
+        zoomTier,
+        focusChapterLabel ?? undefined
+      );
     } else if (routeLineCoords.length >= 2) {
       ctrl?.setSelectedId(null);
       if (zoomTier === 'very_close' && coords.length > 0) {
@@ -943,7 +960,7 @@ export function CompasMapView({
     if (cue) {
       setCameraCue(cue);
     }
-  }, [ready, activeDay, activeDecisionNode, activeTab, expanded, sheetDetent, sheetHeightRatio, zoomTier, routeSig, coords, routeLineCoords]);
+  }, [ready, activeDay, activeDecisionNode, activeTab, expanded, sheetDetent, sheetHeightRatio, zoomTier, routeSig, coords, routeLineCoords, focusChapterCoords, focusChapterLabel]);
 
   // ── 5a. Contrôle fluide au scroll & pinch des 3 niveaux de dézoom (Très rapproché / Rapproché / Vue globale) ──
   useEffect(() => {
