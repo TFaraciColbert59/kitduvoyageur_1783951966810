@@ -8,6 +8,8 @@ import {
   ChevronDown,
   ChevronLeft,
   Compass,
+  Eye,
+  EyeOff,
   Loader2,
   LocateFixed,
   Map as MapIcon,
@@ -62,6 +64,9 @@ export interface ExplorerMapChromeProps {
   /** Compas IA HUD mode active (toggled via top-right Compass button, identical to planner). */
   compasActive?: boolean;
   onToggleCompas?: () => void;
+  /** En mode Compas : false = POIs essentiels du tracé uniquement, true = tous les POIs de la carte. */
+  compasShowAllPois?: boolean;
+  onToggleCompasShowAllPois?: () => void;
   plannerStats?: {
     pointsCount: number;
     distanceKm: number | null;
@@ -104,6 +109,8 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
   onTogglePlanner,
   compasActive = false,
   onToggleCompas,
+  compasShowAllPois = false,
+  onToggleCompasShowAllPois,
   plannerStats = null,
   onOpenSportLaunch,
 }: ExplorerMapChromeProps) {
@@ -400,6 +407,36 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
                 title={compasActive ? 'Quitter Compas' : 'Compas · Copilote de voyage'}
               >
                 <Compass size={16} strokeWidth={2.1} aria-hidden="true" />
+              </button>
+            </>
+          ) : null}
+
+          {!compactLive && compasActive && onToggleCompasShowAllPois ? (
+            <>
+              <span className="xp20-map-stack-sep" aria-hidden="true" />
+              <button
+                type="button"
+                className="xp20-map-stack-btn xp20-planner-pencil-btn xp20-tactile"
+                data-testid="xp20-compas-poi-eye-btn"
+                data-active={compasShowAllPois ? 'true' : undefined}
+                aria-pressed={compasShowAllPois}
+                onClick={onToggleCompasShowAllPois}
+                aria-label={
+                  compasShowAllPois
+                    ? 'Afficher uniquement les POIs sur le tracé'
+                    : 'Afficher tous les POIs de la carte'
+                }
+                title={
+                  compasShowAllPois
+                    ? 'Tous les POIs affichés · Toucher pour garder uniquement le tracé'
+                    : 'POIs du tracé uniquement · Toucher pour tout afficher'
+                }
+              >
+                {compasShowAllPois ? (
+                  <Eye size={16} strokeWidth={2.1} aria-hidden="true" />
+                ) : (
+                  <EyeOff size={16} strokeWidth={2.1} aria-hidden="true" />
+                )}
               </button>
             </>
           ) : null}

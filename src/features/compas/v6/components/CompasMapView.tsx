@@ -45,6 +45,11 @@ import {
 import { createMapVfxEngine, type MapVfxController } from '@/features/explorer-v2/map/mapVfxEngine';
 import type { CompasV6Day, CompasV6MapPoi } from '../types';
 import type { RouteDecisionNode } from '../brain/types';
+import {
+  filterNonOverlappingOnRoutePins,
+  snapDecisionNodesToRoute,
+  type SnappedDecisionNode,
+} from '../map/snapNodesToRoute';
 
 const TERRAIN_SOURCE = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const SATELLITE_SOURCE =
@@ -101,44 +106,6 @@ function groupProjectedStagePins(
   });
 }
 
-/** Évite tout chevauchement écran entre les pastilles de décision et les marqueurs J1..Jn. */
-function declutterDecisionPins(
-  raw: Array<{ node: RouteDecisionNode; x: number; y: number }>,
-  stagePins: Array<{ x: number; y: number }>
-): Array<{ node: RouteDecisionNode; x: number; y: number }> {
-  const occupied: Array<{ x: number; y: number }> = stagePins.map((p) => ({ x: p.x, y: p.y + 12 }));
-  const placed: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
-  const offsets: Array<[number, number]> = [
-    [0, -24],
-    [38, -18],
-    [-38, -18],
-    [42, 16],
-    [-42, 16],
-    [0, -56],
-    [68, -32],
-    [-68, -32],
-    [0, 40],
-  ];
-
-  for (const item of raw) {
-    let bestX = item.x;
-    let bestY = item.y - 24;
-    for (const [dx, dy] of offsets) {
-      const cx = item.x + dx;
-      const cy = item.y + dy;
-      const collides = occupied.some((o) => Math.hypot(o.x - cx, o.y - cy) < 36);
-      if (!collides) {
-        bestX = cx;
-        bestY = cy;
-        break;
-      }
-    }
-    occupied.push({ x: bestX, y: bestY });
-    placed.push({ node: item.node, x: bestX, y: bestY });
-  }
-  return placed;
-}
-
 /**
  * Carte 3D Compas V6 — reconstruite sur la base exacte d'Explorer v2 (`MapStage.tsx`) :
  * - Bootstrap MapLibre identique (`setWorkerUrl('/maplibre/maplibre-gl-worker.mjs')`, `OPENFREEMAP_STYLE_URL`)
@@ -161,6 +128,7 @@ export function CompasMapView({
   activeDecisionId: controlledDecisionId,
   focusChapterCoords = null,
   focusChapterLabel = null,
+  showAllPois = false,
   externalMap = null,
   onSelectDay,
   onSelectDecisionNode,
@@ -179,6 +147,8 @@ export function CompasMapView({
   /** Coordonnées du chapitre actif (Chantier 3B : focus région par chapitre sur voyages multi-continents). */
   focusChapterCoords?: [number, number][] | null;
   focusChapterLabel?: string | null;
+  /** Si false (défaut), affiche uniquement l'essentiel ancré sur le tracé ; si true, affiche aussi les POIs secondaires. */
+  showAllPois?: boolean;
   /** Instance MapLibreMap partagée d'Explorer v2 (zéro double WebGL quand fusionné dans Explorer). */
   externalMap?: MapLibreMap | null;
   onSelectDay?: (day: number) => void;
@@ -200,6 +170,8 @@ export function CompasMapView({
   onSelectDecisionNodeRef.current = onSelectDecisionNode;
   const decisionNodesRef = useRef<RouteDecisionNode[]>(decisionNodes);
   decisionNodesRef.current = decisionNodes;
+  const snappedNodesRef = useRef<SnappedDecisionNode[]>([]);
+  const activeDecisionIdRef = useRef<string | null>(null);
 
   const [ready, setReady] = useState(false);
   const [baseStyle, setBaseStyle] = useState<BaseStyleMode>('relief');
@@ -218,6 +190,7 @@ export function CompasMapView({
   const [internalDecisionId, setInternalDecisionId] = useState<string | null>(null);
   const activeDecisionId =
     controlledDecisionId !== undefined ? controlledDecisionId : internalDecisionId;
+  activeDecisionIdRef.current = activeDecisionId;
   const setActiveDecisionId = (next: string | null | ((prev: string | null) => string | null)) => {
     setInternalDecisionId((prev) => {
       const base = controlledDecisionId !== undefined ? controlledDecisionId : prev;
@@ -291,6 +264,26 @@ export function CompasMapView({
   const coordsRef = useRef(coords);
   coordsRef.current = coords;
 
+  // Projette & espace chaque POI / nœud STRICTEMENT SUR la polyligne du tracé (0 m hors-piste)
+  const snappedNodes = useMemo<SnappedDecisionNode[]>(
+    () =>
+      snapDecisionNodesToRoute({
+        nodes: decisionNodes,
+        days,
+        routeCoords: routeLineCoords,
+        showAllPois,
+        activeDay,
+        activeDecisionId,
+      }),
+    [decisionNodes, days, routeLineCoords, showAllPois, activeDay, activeDecisionId]
+  );
+  snappedNodesRef.current = snappedNodes;
+
+  const activeSnappedNode = useMemo(
+    () => (activeDecisionId ? snappedNodes.find((s) => s.node.id === activeDecisionId) ?? null : null),
+    [snappedNodes, activeDecisionId]
+  );
+
   const floating3DItems = useMemo<Floating3DItem[]>(() => {
     const items: Floating3DItem[] = coords.map((c) => ({
       id: `compas-day-${c.day}`,
@@ -303,25 +296,29 @@ export function CompasMapView({
       properties: { day: c.day, title: c.title },
     }));
 
-    for (const poi of mapPois.slice(0, 12)) {
-      const kind: Floating3DEntityKind =
-        poi.category === 'water'
-          ? 'water'
-          : poi.category === 'shelter'
-            ? 'refuge'
-            : poi.category === 'transit'
-              ? 'train_station'
-              : 'village';
-      items.push({
-        id: `compas-poi-${poi.id}`,
-        kind,
-        lng: poi.lon,
-        lat: poi.lat,
-        label: poi.name,
-        sourceCategory: 'pin',
-      });
+    // En mode tracé uniquement (défaut), masquer les POIs 3D secondaires hors tracé
+    if (showAllPois) {
+      for (const poi of mapPois.slice(0, 12)) {
+        const kind: Floating3DEntityKind =
+          poi.category === 'water'
+            ? 'water'
+            : poi.category === 'shelter'
+              ? 'refuge'
+              : poi.category === 'transit'
+                ? 'train_station'
+                : 'village';
+        items.push({
+          id: `compas-poi-${poi.id}`,
+          kind,
+          lng: poi.lon,
+          lat: poi.lat,
+          label: poi.name,
+          sourceCategory: 'pin',
+        });
+      }
     }
-    for (const node of decisionNodes) {
+    for (const s of snappedNodes) {
+      const { node } = s;
       const kind: Floating3DEntityKind =
         node.kind === 'scenic_detour'
           ? 'viewpoint'
@@ -337,15 +334,15 @@ export function CompasMapView({
       items.push({
         id: `compas-dec-${node.id}`,
         kind,
-        lng: node.lon,
-        lat: node.lat,
+        lng: s.snappedLon,
+        lat: s.snappedLat,
         label: node.title,
         selected: activeDecisionId === node.id,
         sourceCategory: 'pin',
       });
     }
     return items;
-  }, [coords, mapPois, decisionNodes, activeDay, activeDecisionId]);
+  }, [coords, mapPois, snappedNodes, showAllPois, activeDay, activeDecisionId]);
 
   const initialCenter = useMemo<[number, number]>(
     () => (coords.length > 0 ? [coords[0].lon, coords[0].lat] : [2.35, 48.85]),
@@ -414,22 +411,26 @@ export function CompasMapView({
       const next = groupProjectedStagePins(rawStage);
       setScreenPins(next);
 
-      const dList = decisionNodesRef.current;
-      if (!dList.length) {
+      const sList = snappedNodesRef.current;
+      if (!sList.length) {
         setScreenDecisionPins([]);
       } else {
-        const rawDecisions: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
-        for (const node of dList) {
+        const rawDecisions: Array<{ node: RouteDecisionNode; x: number; y: number; priority: number }> = [];
+        for (const item of sList) {
           try {
-            const pt = map.project([node.lon, node.lat]);
+            const pt = map.project([item.snappedLon, item.snappedLat]);
             if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
-              rawDecisions.push({ node, x: pt.x, y: pt.y });
+              rawDecisions.push({ node: item.node, x: pt.x, y: pt.y, priority: item.priority });
             }
           } catch {
             /* ignore */
           }
         }
-        setScreenDecisionPins(declutterDecisionPins(rawDecisions, next));
+        setScreenDecisionPins(
+          filterNonOverlappingOnRoutePins(rawDecisions, next, {
+            activeDecisionId: activeDecisionIdRef.current,
+          })
+        );
       }
     };
 
@@ -829,19 +830,23 @@ export function CompasMapView({
     const nextPins = groupProjectedStagePins(rawStagePins);
     setScreenPins(nextPins);
 
-    const rawDecisionPins: Array<{ node: RouteDecisionNode; x: number; y: number }> = [];
-    for (const node of decisionNodes) {
+    const rawDecisionPins: Array<{ node: RouteDecisionNode; x: number; y: number; priority: number }> = [];
+    for (const item of snappedNodes) {
       try {
-        const pt = map.project([node.lon, node.lat]);
+        const pt = map.project([item.snappedLon, item.snappedLat]);
         if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
-          rawDecisionPins.push({ node, x: pt.x, y: pt.y });
+          rawDecisionPins.push({ node: item.node, x: pt.x, y: pt.y, priority: item.priority });
         }
       } catch {
         /* ignore */
       }
     }
-    setScreenDecisionPins(declutterDecisionPins(rawDecisionPins, nextPins));
-  }, [ready, routeLineCoords, coords, activeDay, decisionNodes]);
+    setScreenDecisionPins(
+      filterNonOverlappingOnRoutePins(rawDecisionPins, nextPins, {
+        activeDecisionId,
+      })
+    );
+  }, [ready, routeLineCoords, coords, activeDay, snappedNodes, activeDecisionId]);
 
   // ── 4. Synchronisation Three.js 3D (éléments GLB Compas + activation) ──
   useEffect(() => {
@@ -901,7 +906,10 @@ export function CompasMapView({
         ctrl.setSelectedId(decId);
         ctrl.triggerSelectionJuice(decId);
       }
-      cue = director.playMomentDive(map, activeDecisionNode, sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
+      const diveTarget = activeSnappedNode
+        ? { ...activeDecisionNode, lon: activeSnappedNode.snappedLon, lat: activeSnappedNode.snappedLat }
+        : activeDecisionNode;
+      cue = director.playMomentDive(map, diveTarget, sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
     } else if (activeDay != null) {
       if (ctrl) {
         const selId = `compas-day-${activeDay}`;
@@ -960,7 +968,7 @@ export function CompasMapView({
     if (cue) {
       setCameraCue(cue);
     }
-  }, [ready, activeDay, activeDecisionNode, activeTab, expanded, sheetDetent, sheetHeightRatio, zoomTier, routeSig, coords, routeLineCoords, focusChapterCoords, focusChapterLabel]);
+  }, [ready, activeDay, activeDecisionNode, activeSnappedNode, activeTab, expanded, sheetDetent, sheetHeightRatio, zoomTier, routeSig, coords, routeLineCoords, focusChapterCoords, focusChapterLabel]);
 
   // ── 5a. Contrôle fluide au scroll & pinch des 3 niveaux de dézoom (Très rapproché / Rapproché / Vue globale) ──
   useEffect(() => {

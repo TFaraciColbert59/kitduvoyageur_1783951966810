@@ -316,6 +316,9 @@ const loadOfflineRuntimeStore = () =>
 const IMPERIAL_COUNTRIES = new Set(['US', 'LR', 'MM']);
 const EMPTY_PINS: MapPin[] = [];
 const EMPTY_VISIBILITY: Record<string, boolean> = Object.freeze({});
+const EMPTY_MAP_PINS: MapPin[] = [];
+const EMPTY_MAP_ROUTES: Array<{ id: string; name: string; difficulty?: string; coordinates: [number, number][] }> = [];
+const EMPTY_UNIFIED_GEOJSON: Record<string, GeoCollection | null | undefined> = Object.freeze({});
 const EMPTY_UNIFIED_GEOJSON: Record<string, GeoCollection | null | undefined> = Object.freeze({});
 const SUMMARY_RESTORE_TTL_MS = 24 * 60 * 60 * 1000;
 const POINT_SYNC_EVERY = 10;
@@ -1429,6 +1432,8 @@ function ExplorerV2Inner({
     Boolean(state.activity && state.sheet === 'live');
   const isPlanMode = explorerMode === 'PLAN' && !isGpsLive;
   const isCompasMode = explorerMode === 'COMPAS' && !isGpsLive;
+  const [compasShowAllPois, setCompasShowAllPois] = useState(false);
+  const suppressExplorerMapPois = isCompasMode && !compasShowAllPois;
   const [liveMapInstance, setLiveMapInstance] = useState<MapLibreMap | null>(null);
   const [compasUrlInit, setCompasUrlInit] = useState<{
     tripId: string | null;
@@ -1512,17 +1517,19 @@ function ExplorerV2Inner({
 
   const effectiveLayerVisibility = useMemo(
     () =>
-      isGpsLive
-        ? lv
-        : selectExplorerMapContext({
-            detent,
-            category,
-            lensId: activeLensId,
-            userLayerVisibility: lv,
-            hasInteracted,
-            hazardKindFilter,
-          }),
-    [isGpsLive, lv, detent, category, activeLensId, hasInteracted, hazardKindFilter],
+      suppressExplorerMapPois
+        ? EMPTY_VISIBILITY
+        : isGpsLive
+          ? lv
+          : selectExplorerMapContext({
+              detent,
+              category,
+              lensId: activeLensId,
+              userLayerVisibility: lv,
+              hasInteracted,
+              hazardKindFilter,
+            }),
+    [suppressExplorerMapPois, isGpsLive, lv, detent, category, activeLensId, hasInteracted, hazardKindFilter],
   );
 
   // Static globe countries GeoJSON (served from /data/explorer-v2/countries.geojson — 0 BFF API calls)
@@ -6959,9 +6966,9 @@ function ExplorerV2Inner({
         theme={theme}
         countries={countriesGeo ?? null}
         regions={regionsGeo ?? null}
-        routes={mapRoutes}
-        pins={mapPins}
-        selectedId={state.selection?.id ?? (isGpsLive ? lastPlacedPinId : null)}
+        routes={suppressExplorerMapPois ? EMPTY_MAP_ROUTES : mapRoutes}
+        pins={suppressExplorerMapPois ? EMPTY_MAP_PINS : mapPins}
+        selectedId={suppressExplorerMapPois ? null : (state.selection?.id ?? (isGpsLive ? lastPlacedPinId : null))}
         selectedFeature={selectedFeature}
         reducedMotion={reducedMotion}
         paused={state.orbitPaused}
@@ -6983,13 +6990,13 @@ function ExplorerV2Inner({
         slopeLayer={slope.layer}
         distanceMarkers={distanceMarkers}
         layerVisibility={effectiveLayerVisibility}
-        communityHeatmapGeo={communityHeatmapGeo}
-        personalHeatmapGeo={personalHeatmapGeo}
-        bikePoisGeo={bikePoisGeo}
-        savedPlacesGeo={savedPlacesGeo}
-        firesGeo={firesGeo}
-        surfacesGeo={surfacesGeo}
-        highlightsGeo={highlightsGeo}
+        communityHeatmapGeo={suppressExplorerMapPois ? null : communityHeatmapGeo}
+        personalHeatmapGeo={suppressExplorerMapPois ? null : personalHeatmapGeo}
+        bikePoisGeo={suppressExplorerMapPois ? null : bikePoisGeo}
+        savedPlacesGeo={suppressExplorerMapPois ? null : savedPlacesGeo}
+        firesGeo={suppressExplorerMapPois ? null : firesGeo}
+        surfacesGeo={suppressExplorerMapPois ? null : surfacesGeo}
+        highlightsGeo={suppressExplorerMapPois ? null : highlightsGeo}
         rerouteGeometry={navGuidance.guidance.detourGeoJson}
         accessRouteGeometry={navGuidance.guidance.accessRouteGeoJson}
         offlineCoverage={offlineCoverageGeoJson}
@@ -7021,8 +7028,8 @@ function ExplorerV2Inner({
         explorerMode={explorerMode}
         activePreset={state.activePreset ?? 'hiking'}
         activeSport={activity?.sport ?? null}
-        radarTileTemplate={radarTileTemplate}
-        unifiedGeojson={unifiedGeojson}
+        radarTileTemplate={suppressExplorerMapPois ? null : radarTileTemplate}
+        unifiedGeojson={suppressExplorerMapPois ? EMPTY_UNIFIED_GEOJSON : unifiedGeojson}
         onUnifiedLayerEvict={handleUnifiedLayerEvict}
         activeCategory={category}
         poiItineraries={
@@ -7141,6 +7148,11 @@ function ExplorerV2Inner({
             onTogglePlanner={handleTogglePlannerMode}
             compasActive={isCompasMode}
             onToggleCompas={handleToggleCompasMode}
+            compasShowAllPois={compasShowAllPois}
+            onToggleCompasShowAllPois={() => {
+              haptic('selection');
+              setCompasShowAllPois((prev) => !prev);
+            }}
             plannerStats={
               isPlanMode
                 ? {
@@ -7199,6 +7211,7 @@ function ExplorerV2Inner({
                 forceNewPrompt={compasUrlInit.forceNew}
                 autoStart={compasUrlInit.autoStart}
                 inspirationSource={compasUrlInit.source}
+                showAllMapPois={compasShowAllPois}
                 onClose={handleToggleCompasMode}
               />
             ) : null}

@@ -134,6 +134,8 @@ export interface ExplorerCompasHudProps {
   autoStart?: boolean;
   /** Origine d'inspiration (post, story, carnet, club_event, pokedex) */
   inspirationSource?: string | null;
+  /** Bouton œil carte : false = uniquement les POIs essentiels sur le tracé, true = tous les POIs */
+  showAllMapPois?: boolean;
   onClose: () => void;
 }
 
@@ -144,6 +146,7 @@ export function ExplorerCompasHud({
   forceNewPrompt = false,
   autoStart = false,
   inspirationSource = null,
+  showAllMapPois = false,
   onClose,
 }: ExplorerCompasHudProps) {
   const [initialBoot] = useState<{ view: HudView; plan: CompasV6Plan | null }>(() => {
@@ -966,6 +969,7 @@ export function ExplorerCompasHud({
               setPersistedActiveView('prompt');
               if (mapRef.current) clearCompasOverlayData(mapRef.current);
             }}
+            showAllPois={showAllMapPois}
             externalMap={mapInstance}
             onExitCompas={onClose}
           />

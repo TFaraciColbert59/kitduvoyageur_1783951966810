@@ -297,6 +297,7 @@ export function CompasLivingWorkspace({
   onRefinePrompt,
   onOpenSettings,
   onNewTrip,
+  showAllPois = false,
   externalMap = null,
   onExitCompas,
 }: {
@@ -309,6 +310,8 @@ export function CompasLivingWorkspace({
   onRefinePrompt: (prompt: string) => void;
   onOpenSettings: () => void;
   onNewTrip: () => void;
+  /** Mode filtre œil : false = POIs essentiels sur le tracé uniquement, true = tous les POIs. */
+  showAllPois?: boolean;
   /** Carte MapLibre partagée d'Explorer v2 (mode HUD fusionné). */
   externalMap?: MapLibreMap | null;
   /** Quitter le mode Compas pour revenir à Explorer v2. */
@@ -1455,6 +1458,7 @@ export function CompasLivingWorkspace({
           activeDecisionId={focusedDecisionId}
           focusChapterCoords={activeChapterFocus?.coords ?? null}
           focusChapterLabel={activeChapterFocus?.label ?? null}
+          showAllPois={showAllPois}
           externalMap={externalMap}
           onSelectDay={(dayNum) => {
             setFocusedDecisionId(null);
