@@ -134,10 +134,12 @@ function matchSpecific3DToken(token: string): Floating3DEntityKind | null {
     case 'summit':
     case 'mountain':
     case 'volcano':
+    case 'escalade':
       return 'summit';
     case 'saddle':
     case 'pass':
     case 'col':
+    case 'via_ferrata':
       return 'saddle';
     case 'viewpoint':
     case 'belvedere':
@@ -149,9 +151,13 @@ function matchSpecific3DToken(token: string): Floating3DEntityKind | null {
     case 'drinking_water':
     case 'fountain':
     case 'water_point':
+    case 'baignade':
+    case 'surf_glisse':
       return 'water';
     case 'spring':
     case 'waterfall':
+    case 'cascade':
+    case 'bien_etre_source':
     case 'glacier':
     case 'lake':
       return 'spring';
@@ -164,12 +170,14 @@ function matchSpecific3DToken(token: string): Floating3DEntityKind | null {
     case 'wilderness_hut':
     case 'cabin':
     case 'bothy':
+    case 'refuge_cabane':
       return 'wilderness_hut';
     case 'shelter':
     case 'lean_to':
     case 'weather_shelter':
       return 'shelter';
     case 'bivouac':
+    case 'bivouac_spot':
     case 'camp':
     case 'campsite':
     case 'camp_site':
@@ -200,6 +208,7 @@ function matchSpecific3DToken(token: string): Floating3DEntityKind | null {
     case 'isolated_dwelling':
     case 'locality':
     case 'place':
+    case 'gastronomie_locale':
       return 'village';
     case 'city':
     case 'town':
@@ -211,6 +220,7 @@ function matchSpecific3DToken(token: string): Floating3DEntityKind | null {
     case 'bike_shop':
     case 'bicycle_shop':
     case 'bicycle_rental':
+    case 'velo_spot':
     case 'shop':
       return 'bike_shop';
     case 'bike_repair':
@@ -225,6 +235,9 @@ function matchSpecific3DToken(token: string): Floating3DEntityKind | null {
     case 'favorite':
     case 'highlight':
     case 'bookmark':
+    case 'insolite':
+    case 'autre':
+    case 'discovery_activity':
       return 'saved_place';
 
     // Pokédex direct
@@ -233,16 +246,19 @@ function matchSpecific3DToken(token: string): Floating3DEntityKind | null {
     case 'pokedex_bird':
       return 'pokedex_bird';
     case 'pokedex_mammal':
+    case 'observation_faune':
       return 'pokedex_mammal';
     case 'pokedex_fungi':
       return 'pokedex_fungi';
     case 'pokedex_insect':
       return 'pokedex_insect';
     case 'pokedex_aqua':
+    case 'kayak_paddle':
       return 'pokedex_aqua';
 
     // Communauté & Social
     case 'carnet':
+    case 'artisanat_culture':
       return 'carnet';
     case 'bottle':
       return 'bottle';

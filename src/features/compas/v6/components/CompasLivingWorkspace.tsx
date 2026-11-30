@@ -16,6 +16,14 @@ import {
 } from '../engine/workspaceStateHelpers';
 import type { StoryUser } from '@/components/communaute/StoriesViewer';
 import { useAuth } from '@/contexts/AuthContext';
+
+const DiscoveryActivityDrawer = dynamic(
+  () =>
+    import('@/features/discovery-activities/components/DiscoveryActivityDrawer').then(
+      (m) => m.DiscoveryActivityDrawer
+    ),
+  { ssr: false }
+);
 import { PostSheet } from '@/components/compte/overlay/PostSheet';
 import type { FeedPost } from '@/features/community/feed/useCommunityFeed';
 import {
@@ -395,6 +403,7 @@ export function CompasLivingWorkspace({
   const [activeChapterId, setActiveChapterId] = useState<string | null>(null);
   const { user } = useAuth();
   const [activeStoryUser, setActiveStoryUser] = useState<StoryUser | null>(null);
+  const [activeDiscoveryActivityId, setActiveDiscoveryActivityId] = useState<string | null>(null);
   const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
   const [activePostNode, setActivePostNode] = useState<
     NonNullable<CompasV6Plan['brain']>['decisionNodes'][number] | null
@@ -1755,6 +1764,15 @@ export function CompasLivingWorkspace({
             }
             if (node.kind === 'social_post' || node.postId) {
               setActivePostNode(node);
+              return;
+            }
+            const wikiActivityId =
+              node.discoveryActivityId ??
+              (node.id.startsWith('discovery-wiki-')
+                ? node.id.slice('discovery-wiki-'.length)
+                : null);
+            if (wikiActivityId) {
+              setActiveDiscoveryActivityId(wikiActivityId);
               return;
             }
             const matchedBooking = plan.bookings.find((b) => b.id === `offer-${node.id}`);
@@ -3687,6 +3705,12 @@ export function CompasLivingWorkspace({
           })(),
           document.body
         )}
+
+      <DiscoveryActivityDrawer
+        open={Boolean(activeDiscoveryActivityId)}
+        activityId={activeDiscoveryActivityId}
+        onClose={() => setActiveDiscoveryActivityId(null)}
+      />
     </div>
   );
 }

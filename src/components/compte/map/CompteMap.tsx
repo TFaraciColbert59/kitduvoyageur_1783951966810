@@ -43,6 +43,7 @@ import { CompteMapAttribution, CompteMapHud } from './CompteMapHud';
 import { CompteMapCallout } from './CompteMapCallout';
 import { CompteMapFallback } from './CompteMapFallback';
 import { CompteMapState } from './CompteMapState';
+import { MapDiscoveryPoisOverlay } from '@/features/discovery-activities/map/MapDiscoveryPoisOverlay';
 import './compte-map.css';
 
 const DEFAULT_CENTER: [number, number] = [2.35, 46.6];
@@ -1421,6 +1422,7 @@ export function CompteMap({
       ) : null}
 
       {ready ? <CompteMapAttribution /> : null}
+      {ready ? <MapDiscoveryPoisOverlay map={map} enabled={ready} compact minZoom={3} /> : null}
       {!online ? <div className="lkdv-map-offline">Hors ligne</div> : null}
     </div>
   );

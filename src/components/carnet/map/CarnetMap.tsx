@@ -43,6 +43,7 @@ import { CarnetMapAttribution, CarnetMapHud } from './CarnetMapHud';
 import { CarnetMapCallout } from './CarnetMapCallout';
 import { CarnetMapFallback } from './CarnetMapFallback';
 import { CarnetMapState } from './CarnetMapState';
+import { MapDiscoveryPoisOverlay } from '@/features/discovery-activities/map/MapDiscoveryPoisOverlay';
 import './carnet-map.css';
 
 const DEFAULT_CENTER: [number, number] = [2.35, 46.6];
@@ -1420,6 +1421,7 @@ export function CarnetMap({
       ) : null}
 
       {ready ? <CarnetMapAttribution /> : null}
+      {ready ? <MapDiscoveryPoisOverlay map={map} enabled={ready} compact minZoom={3} /> : null}
       {!online ? <div className="lkdv-map-offline">Hors ligne</div> : null}
     </div>
   );

@@ -89,6 +89,7 @@ import { ClubMapCallout } from './ClubMapCallout';
 import { ClubMapFallback } from './ClubMapFallback';
 import { ClubMapState } from './ClubMapState';
 import { ClubOutingScrubberHud } from './ClubOutingScrubberHud';
+import { MapDiscoveryPoisOverlay } from '@/features/discovery-activities/map/MapDiscoveryPoisOverlay';
 import './club-map.css';
 
 const DEFAULT_CENTER: [number, number] = [6.35, 45.35];
@@ -2780,6 +2781,7 @@ export function ClubMap({
       {ready ? (
         <ClubMapAttribution text={attributionText} hasScrubber={hasScrubberVisible} />
       ) : null}
+      {ready ? <MapDiscoveryPoisOverlay map={map} enabled={ready} compact minZoom={3} /> : null}
       {!online ? <div className="lkdv-map-offline">Hors ligne</div> : null}
     </div>
   );

@@ -17,6 +17,7 @@ import {
   type DiscoveryActivity,
   type DiscoveryActivityTypeId,
 } from '../types';
+import { resolveDiscoveryPoiVisual } from '../poiVisuals';
 import { DiscoveryActivityDrawer } from './DiscoveryActivityDrawer';
 import { DiscoveryActivityCreateDrawer } from './DiscoveryActivityCreateDrawer';
 import './discovery-activities.css';
@@ -26,7 +27,14 @@ export interface DiscoveryActivitiesHubDrawerProps {
   mapCenter?: { lat: number; lon: number; label?: string } | null;
   initialActivityId?: string | null;
   onClose: () => void;
-  onSelectCoordinates?: (coords: { lat: number; lon: number; name: string }) => void;
+  onSelectCoordinates?: (coords: {
+    id?: string;
+    lat: number;
+    lon: number;
+    name: string;
+    activityType?: DiscoveryActivityTypeId;
+  }) => void;
+  onActivityMutated?: (activity: DiscoveryActivity) => void;
 }
 
 export function DiscoveryActivitiesHubDrawer({
@@ -35,6 +43,7 @@ export function DiscoveryActivitiesHubDrawer({
   initialActivityId = null,
   onClose,
   onSelectCoordinates,
+  onActivityMutated,
 }: DiscoveryActivitiesHubDrawerProps) {
   const [items, setItems] = useState<DiscoveryActivity[]>([]);
   const [loading, setLoading] = useState(false);
@@ -180,18 +189,45 @@ export function DiscoveryActivitiesHubDrawer({
                     Aucune activité dans ce filtre pour le moment. Ajoutez la première pépite du coin !
                   </div>
                 ) : (
-                  items.map((act) => (
+                  items.map((act) => {
+                    const visual = resolveDiscoveryPoiVisual(act.activityType, act.name);
+                    return (
                     <button
                       key={act.id}
                       type="button"
                       className="lkdv-disc-card"
                       style={{ textAlign: 'left', cursor: 'pointer' }}
                       onClick={() => {
-                        onSelectCoordinates?.({ lat: act.lat, lon: act.lon, name: act.name });
+                        onSelectCoordinates?.({
+                          id: act.id,
+                          lat: act.lat,
+                          lon: act.lon,
+                          name: act.name,
+                          activityType: act.activityType,
+                        });
                         setActiveId(act.id);
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 9999,
+                            background: visual.bg,
+                            color: '#fbfaf6',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 15,
+                            flexShrink: 0,
+                            border: '1.5px solid rgba(251, 250, 246, 0.95)',
+                            boxShadow: `0 0 0 2px ${visual.ring}`,
+                          }}
+                        >
+                          {visual.emoji}
+                        </span>
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <strong style={{ fontSize: 14, color: '#172b24', display: 'block' }}>
                             {act.name}
@@ -219,7 +255,8 @@ export function DiscoveryActivitiesHubDrawer({
                         )}
                       </div>
                     </button>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -234,6 +271,7 @@ export function DiscoveryActivitiesHubDrawer({
         onClose={() => setActiveId(null)}
         onUpdated={(updated) => {
           setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+          onActivityMutated?.(updated);
         }}
       />
 
@@ -246,7 +284,14 @@ export function DiscoveryActivitiesHubDrawer({
         onCreated={(created) => {
           setItems((prev) => [created, ...prev]);
           setActiveId(created.id);
-          onSelectCoordinates?.({ lat: created.lat, lon: created.lon, name: created.name });
+          onActivityMutated?.(created);
+          onSelectCoordinates?.({
+            id: created.id,
+            lat: created.lat,
+            lon: created.lon,
+            name: created.name,
+            activityType: created.activityType,
+          });
         }}
       />
     </>

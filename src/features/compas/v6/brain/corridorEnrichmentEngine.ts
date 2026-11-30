@@ -11,6 +11,7 @@ import {
   type CorridorEcosystemBundle,
 } from '../server/corridorSocialPokedexLoader';
 import type { CompasV6Day, CompasV6MapPoi, TravelerImplicitWish, UserFusionContext } from '../types';
+import { inferDiscoveryActivityTypeFromText } from '@/features/discovery-activities/poiVisuals';
 import type { DayCoupledState, RouteDecisionNode } from './types';
 
 export interface AiStageActivitySeed {
@@ -641,6 +642,8 @@ export async function buildCorridorDecisionNodes(params: {
           : `Activité Wiki communauté · +${disc.score} votes`,
       costDeltaEur: costEur,
       externalUrl: disc.websiteUrl,
+      discoveryActivityId: disc.id,
+      activityType: disc.activityType,
     });
   }
 
@@ -673,6 +676,7 @@ export async function buildCorridorDecisionNodes(params: {
         timeSlot: act.timeSlot ?? null,
         costDeltaEur: act.costDeltaEur ?? null,
         provenanceBadge: act.provenanceBadge ?? 'Recommandé par Compas ADN',
+        activityType: inferDiscoveryActivityTypeFromText(title, act.badge),
       });
     }
   }
@@ -711,6 +715,7 @@ export async function buildCorridorDecisionNodes(params: {
       provenanceBadge: spec.provenanceBadge,
       costDeltaEur: spec.costDeltaEur,
       timeSlot: spec.timeSlot,
+      activityType: inferDiscoveryActivityTypeFromText(spec.title, spec.badge),
     });
   }
 

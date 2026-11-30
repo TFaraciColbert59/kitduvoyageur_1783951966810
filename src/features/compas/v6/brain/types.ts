@@ -412,6 +412,8 @@ export interface RouteDecisionNode {
   readonly timeSlot?: string | null;
   readonly mediaUrl?: string | null;
   readonly postId?: string | null;
+  readonly discoveryActivityId?: string | null;
+  readonly activityType?: string | null;
   readonly author?: {
     id: string;
     name: string;

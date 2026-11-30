@@ -19,6 +19,7 @@ import {
 } from '../../data/communityFeedRpc';
 import { fetchCarnetExtras, routeTraceFromMapPoints } from '../../data/communityDetails';
 import { toNumber } from '../../data/communityFeedMappers';
+import { MapDiscoveryPoisOverlay } from '@/features/discovery-activities/map/MapDiscoveryPoisOverlay';
 
 export type WorldMapCriterion = 'popular' | 'recent' | 'verified';
 
@@ -611,6 +612,7 @@ export function ExploreWorldMap({
           <span>{criterionLabel}</span>
         </button>
       </div>
+      <MapDiscoveryPoisOverlay map={ready ? mapRef.current : null} enabled={ready} compact minZoom={2} />
     </div>
   );
 }

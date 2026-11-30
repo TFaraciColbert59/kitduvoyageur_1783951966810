@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DrawerEmpty } from '@/components/ui/drawer';
 import { WebGLArbiter } from '../webgl/WebGLArbiter';
+import { MapDiscoveryPoisOverlay } from '@/features/discovery-activities/map/MapDiscoveryPoisOverlay';
 
 export interface CampMapProps {
   routeCoords?: Array<[number, number]>; // [lat, lng]
@@ -533,6 +534,9 @@ export function CampMap({
           Chargement de la carte du camp…
         </div>
       )}
+      {mapLoaded ? (
+        <MapDiscoveryPoisOverlay map={mapInstanceRef.current} enabled={mapLoaded} compact minZoom={3} />
+      ) : null}
     </div>
   );
 }

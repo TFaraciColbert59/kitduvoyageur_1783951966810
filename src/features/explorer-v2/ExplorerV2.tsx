@@ -23,6 +23,7 @@ import type { StoryUser } from '@/components/communaute/StoriesViewer';
 import { ExplorerMapChrome } from './redesign/ExplorerMapChrome';
 import { ExplorerGlassDrawer } from './redesign/ExplorerGlassDrawer';
 import { ExplorerRoutePlannerHud } from './redesign/ExplorerRoutePlannerHud';
+import { useDiscoveryActivitiesOnMap } from '@/features/discovery-activities/map/useDiscoveryActivitiesOnMap';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 
 const ExplorerCompasHud = dynamic(
@@ -1442,6 +1443,32 @@ function ExplorerV2Inner({
   const [liveMapInstance, setLiveMapInstance] = useState<MapLibreMap | null>(null);
   const [discoveryHubOpen, setDiscoveryHubOpen] = useState(false);
   const [deepLinkDiscoveryId, setDeepLinkDiscoveryId] = useState<string | null>(null);
+
+  const discoveryMapLayer = useDiscoveryActivitiesOnMap({
+    map: liveMapInstance,
+    enabled: Boolean(liveMapInstance) && !isGpsLive && !isCompasMode,
+    compact: false,
+    minZoom: 1.5,
+    limit: 40,
+    selectedActivityId: deepLinkDiscoveryId,
+    onSelectActivity: (act) => {
+      haptic('pin');
+      setHasInteracted(true);
+      setDeepLinkDiscoveryId(act.id);
+      setDiscoveryHubOpen(true);
+      setSelectedFeature({
+        id: `discovery:${act.id}`,
+        coordinates: [act.lon, act.lat],
+        kind: normalize3DEntityKind('discovery_activity', act.activityType),
+        label: act.name,
+      });
+      useExplorerStore.getState().setCamera({
+        type: 'reveal',
+        center: [act.lon, act.lat],
+        zoom: Math.max(liveMapInstance?.getZoom() ?? 10, 12),
+      });
+    },
+  });
   const [compasUrlInit, setCompasUrlInit] = useState<{
     tripId: string | null;
     prompt: string | null;
@@ -7256,7 +7283,15 @@ function ExplorerV2Inner({
               setDiscoveryHubOpen(false);
               setDeepLinkDiscoveryId(null);
             }}
-            onSelectCoordinates={({ lat, lon }) => {
+            onActivityMutated={discoveryMapLayer.upsertActivity}
+            onSelectCoordinates={({ id, lat, lon, name, activityType }) => {
+              if (id) setDeepLinkDiscoveryId(id);
+              setSelectedFeature({
+                id: id ? `discovery:${id}` : `discovery:${lon.toFixed(4)},${lat.toFixed(4)}`,
+                coordinates: [lon, lat],
+                kind: normalize3DEntityKind('discovery_activity', activityType),
+                label: name,
+              });
               useExplorerStore
                 .getState()
                 .setCamera({ type: 'reveal', center: [lon, lat], zoom: 13 });

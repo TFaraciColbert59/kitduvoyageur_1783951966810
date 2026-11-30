@@ -45,6 +45,7 @@ import {
 import { createMapVfxEngine, type MapVfxController } from '@/features/explorer-v2/map/mapVfxEngine';
 import type { CompasRouteSegment, CompasV6Day, CompasV6MapPoi } from '../types';
 import type { RouteDecisionNode } from '../brain/types';
+import { resolveDiscoveryPoiVisual } from '@/features/discovery-activities/poiVisuals';
 import {
   filterNonOverlappingOnRoutePins,
   snapDecisionNodesToRoute,
@@ -350,17 +351,29 @@ export function CompasMapView({
     for (const s of snappedNodes) {
       const { node } = s;
       const kind: Floating3DEntityKind =
-        node.kind === 'scenic_detour'
-          ? 'viewpoint'
-          : node.kind === 'grocery_resupply'
-            ? 'village'
-            : node.kind === 'club_outing'
-              ? 'saved_place'
-              : node.kind === 'water_point'
-                ? 'water'
-                : node.kind === 'plan_b'
-                  ? 'shelter'
-                  : 'summit';
+        node.kind === 'activity_gem'
+          ? resolveDiscoveryPoiVisual(node.activityType, node.title, node.badge).kind3D
+          : node.kind === 'scenic_detour'
+            ? 'viewpoint'
+            : node.kind === 'grocery_resupply'
+              ? 'village'
+              : node.kind === 'club_outing'
+                ? 'club_event'
+                : node.kind === 'water_point'
+                  ? 'water'
+                  : node.kind === 'plan_b'
+                    ? 'shelter'
+                    : node.kind === 'social_story'
+                      ? 'story'
+                      : node.kind === 'social_post'
+                        ? 'carnet'
+                        : node.kind === 'pokedex_spotted'
+                          ? 'pokedex_mammal'
+                          : node.kind === 'bivouac_spot'
+                            ? 'bivouac'
+                            : node.kind === 'petit_plaisir'
+                              ? 'village'
+                              : 'saved_place';
       items.push({
         id: `compas-dec-${node.id}`,
         kind,
@@ -1443,9 +1456,13 @@ export function CompasMapView({
           );
         })}
 
-        {/* Pastilles explicables du tracé (Posts, Stories, Pokédex, Activités, Bivouac, Plaisirs — 60 FPS, zéro tooltip flottant) */}
+        {/* Pastilles explicables du tracé (Posts, Stories, Pokédex, Activités spécialisées, Bivouac, Plaisirs — 60 FPS, zéro tooltip flottant) */}
         {screenDecisionPins.slice(0, 28).map(({ node, x, y }) => {
-          const visual = DECISION_VISUAL[node.kind] ?? DECISION_VISUAL.activity_gem;
+          const visual =
+            node.kind === 'activity_gem'
+              ? resolveDiscoveryPoiVisual(node.activityType, node.title, node.badge)
+              : (DECISION_VISUAL[node.kind] ?? DECISION_VISUAL.activity_gem);
+          const isWikiSpot = Boolean(node.discoveryActivityId || node.id.startsWith('discovery-wiki-'));
           const isActive = activeDecisionId === node.id;
           const isStory = node.kind === 'social_story';
           const thumbSrc =
@@ -1523,6 +1540,21 @@ export function CompasMapView({
                 <span aria-hidden="true">{visual.emoji}</span>
               )}
               {isActive && <span>{visual.label}</span>}
+              {isWikiSpot && !isActive && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    right: -2,
+                    bottom: -2,
+                    width: 10,
+                    height: 10,
+                    borderRadius: 9999,
+                    background: '#226148',
+                    border: '1.5px solid #fbfaf6',
+                  }}
+                />
+              )}
             </button>
           );
         })}
