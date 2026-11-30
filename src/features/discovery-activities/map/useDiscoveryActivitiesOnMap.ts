@@ -74,14 +74,20 @@ export function useDiscoveryActivitiesOnMap({
 
         const spanLon = east - west;
         const useGlobal = zoom < 4.2 || spanLon >= 340 || spanLon <= 0;
-        const clampedWest = Math.max(-180, Math.min(180, west));
-        const clampedEast = Math.max(-180, Math.min(180, east));
-        const clampedSouth = Math.max(-85, Math.min(85, south));
-        const clampedNorth = Math.max(-85, Math.min(85, north));
+        // Quantifie la bbox (1 décimale à zoom moyen, 2 décimales à fort zoom) pour maximiser
+        // le taux de hit cache CDN (`s-maxage=30`) à grande échelle.
+        const step = zoom < 9 ? 10 : 100;
+        const qFloor = (v: number) => Math.floor(v * step) / step;
+        const qCeil = (v: number) => Math.ceil(v * step) / step;
+        const clampedWest = Math.max(-180, Math.min(180, qFloor(west)));
+        const clampedEast = Math.max(-180, Math.min(180, qCeil(east)));
+        const clampedSouth = Math.max(-85, Math.min(85, qFloor(south)));
+        const clampedNorth = Math.max(-85, Math.min(85, qCeil(north)));
+        const dec = zoom < 9 ? 1 : 2;
 
         const key = useGlobal
           ? 'global'
-          : `${clampedWest.toFixed(2)},${clampedSouth.toFixed(2)},${clampedEast.toFixed(2)},${clampedNorth.toFixed(2)}`;
+          : `${clampedWest.toFixed(dec)},${clampedSouth.toFixed(dec)},${clampedEast.toFixed(dec)},${clampedNorth.toFixed(dec)}`;
         if (key === lastBboxKeyRef.current) return;
         lastBboxKeyRef.current = key;
 
@@ -94,10 +100,7 @@ export function useDiscoveryActivitiesOnMap({
           sort: 'score',
         });
         if (!useGlobal) {
-          qs.set(
-            'bbox',
-            `${clampedWest.toFixed(4)},${clampedSouth.toFixed(4)},${clampedEast.toFixed(4)},${clampedNorth.toFixed(4)}`,
-          );
+          qs.set('bbox', key);
         }
 
         void fetch(`/api/discovery-activities?${qs.toString()}`, { signal: ctrl.signal })

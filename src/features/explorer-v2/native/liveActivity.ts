@@ -42,7 +42,12 @@ interface LiveActivityPlugin {
   end(options: LiveActivityState): Promise<{ supported: boolean; ended?: boolean }>;
 }
 
-const native = registerPlugin<LiveActivityPlugin>('LkdvLiveActivity');
+const globalLiveRegistry = globalThis as unknown as {
+  __lkdvLiveActivityPlugin?: LiveActivityPlugin;
+};
+const native: LiveActivityPlugin =
+  globalLiveRegistry.__lkdvLiveActivityPlugin ??
+  (globalLiveRegistry.__lkdvLiveActivityPlugin = registerPlugin<LiveActivityPlugin>('LkdvLiveActivity'));
 
 function supportsLiveTracking(): boolean {
   if (!Capacitor?.isNativePlatform?.()) return false;

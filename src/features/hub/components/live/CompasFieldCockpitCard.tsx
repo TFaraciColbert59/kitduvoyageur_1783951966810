@@ -70,7 +70,7 @@ export function CompasFieldCockpitCard({
   useEffect(() => {
     if (!tripId) return;
     let active = true;
-    void fetch(`/api/compas/plan?tripId=${encodeURIComponent(tripId)}`)
+    void fetch(`/api/compas/plan?tripId=${encodeURIComponent(tripId)}&optional=1`)
       .then((r) => (r.ok ? r.json() : null))
       .then((json: { plan?: CompasV6Plan } | null) => {
         if (!active || !json?.plan) return;

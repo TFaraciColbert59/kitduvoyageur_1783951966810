@@ -348,9 +348,9 @@ describe('contourProtocol & explorerThree3DLayer helpers', () => {
     expect(normalize3DEntityKind('pokedex', undefined, { iconicTaxon: 'Amphibia' })).toBe('pokedex_aqua');
     expect(normalize3DEntityKind('pokedex', undefined, { iconicTaxon: 'Plantae' })).toBe('pokedex_flora');
 
-    // Every canonical 34-asset catalog entry has a dedicated static GLB asset
+    // Every canonical 36-asset catalog entry has a dedicated static GLB asset
     const distinctGlbFiles = new Set(Object.values(GLB_ASSET_BY_KIND).filter(Boolean));
-    expect(distinctGlbFiles.size).toBe(34);
+    expect(distinctGlbFiles.size).toBe(36);
     expect(GLB_ASSET_BY_KIND.saddle).toBe('/models/explorer/saddle.glb');
     expect(GLB_ASSET_BY_KIND.train_station).toBe('/models/explorer/train_station.glb');
     expect(GLB_ASSET_BY_KIND.pokedex_bird).toBe('/models/explorer/pokedex_bird.glb');

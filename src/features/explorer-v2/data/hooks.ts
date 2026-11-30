@@ -244,14 +244,29 @@ export function useCountriesGeo() {
   });
 }
 
+const TERRITORIES_WITHOUT_REGION_GEOJSON = new Set(['SJ', 'BV', 'BQ', 'CC', 'CX']);
+const EMPTY_REGION_GEO: GeoCollection = { type: 'FeatureCollection', features: [] };
+
 export function useRegionsGeo(iso: string | null) {
-  const cleanIso = iso && typeof iso === 'string' && iso.trim().length === 2 ? iso.trim().toUpperCase() : null;
+  const cleanIso =
+    iso && typeof iso === 'string' && iso.trim().length === 2 ? iso.trim().toUpperCase() : null;
+  const hasStaticFile = Boolean(cleanIso && !TERRITORIES_WITHOUT_REGION_GEOJSON.has(cleanIso));
   return useQuery({
     queryKey: ['xp', 'regions-geo', cleanIso],
-    enabled: !!cleanIso,
-    queryFn: ({ signal }) => fetchJson<GeoCollection>(`/data/explorer-v2/regions/${cleanIso}.geojson`, signal),
+    enabled: hasStaticFile,
+    queryFn: async ({ signal }) => {
+      try {
+        const res = await fetch(`/data/explorer-v2/regions/${cleanIso}.geojson`, { signal });
+        if (res.status === 404) return EMPTY_REGION_GEO;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return (await res.json()) as GeoCollection;
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') throw err;
+        return EMPTY_REGION_GEO;
+      }
+    },
     staleTime: 24 * 60 * 60 * 1000,
-    retry: 1,
+    retry: false,
   });
 }
 

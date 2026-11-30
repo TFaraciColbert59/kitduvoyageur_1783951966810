@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { rateLimit, rateLimitHeaders } from '@/lib/rate-limit';
 import {
   buildActivityColumnPatch,
   evaluateRevisionConsensus,
@@ -32,6 +33,19 @@ export async function POST(
     return NextResponse.json(
       { error: 'Connectez-vous pour voter sur cette modification.' },
       { status: 401 }
+    );
+  }
+
+  const rl = await rateLimit({
+    key: `discovery:revvote:${user.id}`,
+    limit: 60,
+    windowMs: 10 * 60_000,
+    failMode: 'open',
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Trop de votes rapides. Patientez un instant.' },
+      { status: 429, headers: rateLimitHeaders(rl) }
     );
   }
 

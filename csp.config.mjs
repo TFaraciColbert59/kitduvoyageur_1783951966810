@@ -25,11 +25,12 @@
 
 export const CSP_DIRECTIVES = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.googletagmanager.com https://va.vercel-scripts.com https://hcaptcha.com https://*.hcaptcha.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.googletagmanager.com https://va.vercel-scripts.com https://hcaptcha.com https://*.hcaptcha.com https://js.stripe.com https://payment-wrapper.liteapi.travel",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://hcaptcha.com https://*.hcaptcha.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https: https://upload.wikimedia.org",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com https://api.open-meteo.com https://marine-api.open-meteo.com https://api.met.no https://va.vercel-scripts.com https://*.arcgis.com https://*.arcgisonline.com https://s3.amazonaws.com https://tiles.openfreemap.org https://tiles.mapterhorn.com https://data.geopf.fr https://tile.waymarkedtrails.org https://tiles.openseamap.org https://gibs.earthdata.nasa.gov https://api.gbif.org https://tilecache.rainviewer.com https://hcaptcha.com https://*.hcaptcha.com https://api.stripe.com",
+  "media-src 'self' data: blob: https://*.supabase.co https://commons.wikimedia.org https://commondatastorage.googleapis.com",
+  "connect-src 'self' blob: data: https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com https://api.open-meteo.com https://marine-api.open-meteo.com https://api.met.no https://va.vercel-scripts.com https://*.arcgis.com https://*.arcgisonline.com https://s3.amazonaws.com https://tiles.openfreemap.org https://tiles.mapterhorn.com https://data.geopf.fr https://tile.waymarkedtrails.org https://tiles.openseamap.org https://gibs.earthdata.nasa.gov https://api.gbif.org https://tilecache.rainviewer.com https://hcaptcha.com https://*.hcaptcha.com https://api.stripe.com https://payment-wrapper.liteapi.travel https://get.geojs.io https://images.unsplash.com https://upload.wikimedia.org https://commons.wikimedia.org",
   'frame-src https://js.stripe.com https://hcaptcha.com https://*.hcaptcha.com',
   "worker-src 'self' blob:",
   'report-uri /api/csp-report',

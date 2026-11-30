@@ -36,7 +36,10 @@ type NativeUIPlugin = {
   authenticateBiometric(options?: { reason?: string; title?: string }): Promise<{ active: boolean; success: boolean; error?: string; errorCode?: number }>;
 };
 
-const ui = registerPlugin<NativeUIPlugin>('LKDVNativeUI');
+const globalRegistry = globalThis as unknown as { __lkdvNativeUIPlugin?: NativeUIPlugin };
+const ui: NativeUIPlugin =
+  globalRegistry.__lkdvNativeUIPlugin ??
+  (globalRegistry.__lkdvNativeUIPlugin = registerPlugin<NativeUIPlugin>('LKDVNativeUI'));
 
 /** Returns true when running on iOS or Android within Capacitor without route exclusion. */
 export function supportsNativeUI(): boolean {

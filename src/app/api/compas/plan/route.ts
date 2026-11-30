@@ -133,6 +133,7 @@ export async function PATCH(req: NextRequest) {
  */
 export async function GET(req: NextRequest) {
   const tripId = req.nextUrl.searchParams.get('tripId');
+  const optional = req.nextUrl.searchParams.get('optional') === '1';
   if (!tripId || !/^[0-9a-f-]{36}$/i.test(tripId)) {
     return NextResponse.json({ success: false, error: 'tripId invalide.' }, { status: 400 });
   }
@@ -153,6 +154,9 @@ export async function GET(req: NextRequest) {
     .maybeSingle();
 
   if (!row) {
+    if (optional) {
+      return NextResponse.json({ success: true, plan: null });
+    }
     return NextResponse.json({ success: false, error: 'Voyage introuvable.' }, { status: 404 });
   }
 
@@ -161,6 +165,9 @@ export async function GET(req: NextRequest) {
   const savedV6 = compas.v6 as CompasV6Plan | undefined;
 
   if (!savedV6) {
+    if (optional) {
+      return NextResponse.json({ success: true, plan: null });
+    }
     return NextResponse.json({ success: false, error: 'Ce voyage n’a pas encore été préparé avec Compas V6.' }, { status: 404 });
   }
 

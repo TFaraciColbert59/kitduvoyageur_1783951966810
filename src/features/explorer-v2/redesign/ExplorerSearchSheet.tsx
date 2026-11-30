@@ -856,7 +856,10 @@ export function ExplorerSearchSheet({
                     }}
                   >
                     {item.kind === 'poi' && item.poiKind
-                      ? renderPoiIcon(item.poiKind, item.poiSubtype ?? null, 15)
+                      ? (() => {
+                          const pres = resolvePoiPresentation(item.poiKind, item.poiSubtype);
+                          return renderPoiIcon(pres.iconKey, 15, pres.color);
+                        })()
                       : iconForKind(item.kind)}
                   </span>
                   <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { rateLimit, rateLimitHeaders } from '@/lib/rate-limit';
 import {
   DISCOVERY_ACTIVITY_TYPES,
   activityTypeLabel,
@@ -127,7 +128,16 @@ export async function GET(req: NextRequest) {
     )
   );
 
-  return NextResponse.json({ activities });
+  return NextResponse.json(
+    { activities },
+    {
+      headers: {
+        'Cache-Control': userId
+          ? 'private, max-age=15'
+          : 'public, s-maxage=30, stale-while-revalidate=120',
+      },
+    }
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -140,6 +150,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: 'Connectez-vous pour ajouter une activité découverte.' },
       { status: 401 }
+    );
+  }
+
+  const rl = await rateLimit({
+    key: `discovery:create:${user.id}`,
+    limit: 15,
+    windowMs: 10 * 60_000,
+    failMode: 'open',
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Trop de créations rapides. Réessayez dans quelques minutes.' },
+      { status: 429, headers: rateLimitHeaders(rl) }
     );
   }
 

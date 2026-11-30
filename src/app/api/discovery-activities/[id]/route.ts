@@ -91,5 +91,14 @@ export async function GET(
     mappedRevisions
   );
 
-  return NextResponse.json({ activity });
+  return NextResponse.json(
+    { activity },
+    {
+      headers: {
+        'Cache-Control': userId
+          ? 'private, no-store'
+          : 'public, s-maxage=20, stale-while-revalidate=90',
+      },
+    }
+  );
 }

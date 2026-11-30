@@ -202,7 +202,7 @@ export function ExploreWorldMap({
             ? supabase.from('carnets').select('id, map_points').in('id', ids)
             : Promise.resolve({ data: [] }),
           ids.length > 0
-            ? supabase.from('hike_sessions').select('carnet_id, route_geojson, track_points').in('carnet_id', ids)
+            ? supabase.from('hike_sessions').select('carnet_id, positions_geojson').in('carnet_id', ids)
             : Promise.resolve({ data: [] }),
         ]);
         const rawTraceById = new Map<string, Array<[number, number]>>();
@@ -216,7 +216,7 @@ export function ExploreWorldMap({
         for (const s of (sessionsRes.data ?? []) as Array<Record<string, unknown>>) {
           const cid = s.carnet_id ? String(s.carnet_id) : '';
           if (!cid || rawTraceById.has(cid)) continue;
-          const pts = extractLngLatTrace(s.route_geojson) ?? extractLngLatTrace(s.track_points);
+          const pts = extractLngLatTrace(s.positions_geojson);
           if (pts) rawTraceById.set(cid, pts);
         }
         for (const row of rows) {
@@ -441,7 +441,7 @@ export function ExploreWorldMap({
     const container = containerRef.current;
     if (!container) return undefined;
     try {
-      setWorkerUrl('/workers/maplibre-gl-csp-worker.js');
+      setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
     } catch {
       /* ignore */
     }

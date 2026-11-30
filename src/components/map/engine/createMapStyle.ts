@@ -216,6 +216,35 @@ export function applySmoothMapPhysics(
         }
       };
     }
+
+    // Garde universelle `map.on('error')` (MapLibre GL JS v5) : sans listener, MapLibre logue
+    // chaque échec transitoire de tuile externe (ex. 504 AWS Terrarium, 404, 429, AbortError)
+    // via `console.error`, saturant la console et l'overlay Next.js.
+    const errHost = map as unknown as {
+      on?: (ev: string, fn: (e: { error?: { status?: number; name?: string; message?: string } }) => void) => void;
+      _lkdvErrGuard?: boolean;
+    };
+    if (typeof errHost.on === 'function' && !errHost._lkdvErrGuard) {
+      errHost._lkdvErrGuard = true;
+      errHost.on('error', (ev) => {
+        const err = ev?.error;
+        const status = err?.status;
+        if (
+          !err ||
+          status === 0 ||
+          status === 404 ||
+          status === 429 ||
+          (typeof status === 'number' && status >= 500) ||
+          err.name === 'AbortError' ||
+          /AJAXError|Failed to fetch|terrarium|elevation-tiles|arcgisonline|openfreemap|waymarkedtrails/i.test(
+            err.message ?? '',
+          )
+        ) {
+          return;
+        }
+        console.warn('[MapLibre] non-fatal map error:', err.message ?? err);
+      });
+    }
   } catch {
     /* ignore */
   }

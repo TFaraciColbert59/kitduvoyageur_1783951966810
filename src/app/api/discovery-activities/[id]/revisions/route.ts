@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { rateLimit, rateLimitHeaders } from '@/lib/rate-limit';
 import {
   buildActivityColumnPatch,
   computeActivityTrustStatus,
@@ -58,6 +59,19 @@ export async function POST(
     return NextResponse.json(
       { error: 'Connectez-vous pour proposer ou modifier une information.' },
       { status: 401 }
+    );
+  }
+
+  const rl = await rateLimit({
+    key: `discovery:rev:${user.id}`,
+    limit: 25,
+    windowMs: 10 * 60_000,
+    failMode: 'open',
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Trop de modifications rapides. Patientez quelques minutes.' },
+      { status: 429, headers: rateLimitHeaders(rl) }
     );
   }
 

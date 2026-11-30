@@ -307,9 +307,9 @@ export function createClub3DStyle(
       id: CLUB_BASE_LAYER_IDS.worldFallback,
       type: 'raster',
       source: CLUB_SOURCE_IDS.worldFallback,
-      layout: { visibility: !isVectorStyle || isDusk ? 'visible' : 'none' },
+      layout: { visibility: 'visible' },
       paint: {
-        'raster-opacity': isDusk ? 0.44 : mode === 'ign-ortho' ? 0.92 : 0.85,
+        'raster-opacity': isDusk ? 0.44 : mode === 'ign-ortho' ? 0.92 : isVectorStyle ? 0.72 : 0.85,
         'raster-brightness-max': isDusk ? 0.66 : 1,
         'raster-saturation': isDusk ? -0.25 : 0,
         'raster-fade-duration': 180,
@@ -736,7 +736,7 @@ export function applyClub3DStyleMode(
     }
   };
 
-  setVis(CLUB_BASE_LAYER_IDS.worldFallback, !isVector || isDusk);
+  setVis(CLUB_BASE_LAYER_IDS.worldFallback, true);
   setVis(CLUB_BASE_LAYER_IDS.ignOrtho, mode === 'ign-ortho');
   setVis(CLUB_BASE_LAYER_IDS.ignTopo, mode === 'ign-topo');
   setVis(CLUB_BASE_LAYER_IDS.buildings3D, mode !== 'ign-topo');

@@ -2495,9 +2495,14 @@ body:has([role="dialog"][aria-label^="Story de"]) .lkdv-feed-shell .tb {
   min-height: 148px !important;
 }
 
-.lkdv-feed-post--kit .lkdv-feed-kit-preview-wrap {
+.lkdv-feed-post--kit .lkdv-feed-kit-preview-wrap,
+.lkdv-feed-kit-preview-wrap {
   position: relative;
   width: 100%;
+}
+
+.lkdv-feed-kit-preview-wrap .lkdv-cv2c-kit-rect-preview {
+  padding-bottom: 48px !important;
 }
 
 .lkdv-feed-post--kit .lkdv-feed-kit-import-pill--inside {

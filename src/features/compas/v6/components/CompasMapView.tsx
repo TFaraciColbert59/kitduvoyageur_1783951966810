@@ -1560,53 +1560,60 @@ export function CompasMapView({
         })}
       </div>
 
-      {/* Contrôles bas-droite Liquid Glass */}
-      <div
-        style={{
-          position: 'absolute',
-          right: 12,
-          bottom: 30,
-          zIndex: 12,
-          display: 'flex',
-          gap: 6,
-          pointerEvents: 'auto',
-        }}
-      >
-        <button
-          type="button"
-          className="cp6-glass-capsule"
-          onClick={() => setShow3D((v) => !v)}
+      {/* Contrôles bas-droite Liquid Glass — toujours positionnés au-dessus du tiroir (zéro occlusion 390×844) */}
+      {sheetDetent !== 'full' && (
+        <div
           style={{
-            border: 0,
-            padding: '6px 12px',
-            fontSize: 12,
-            fontWeight: 600,
-            color: show3D ? '#17402C' : '#56665D',
-            cursor: 'pointer',
+            position: 'absolute',
+            right: 12,
+            bottom:
+              externalMap
+                ? sheetDetent === 'closed'
+                  ? 24
+                  : `calc(${Math.round(Math.min(0.62, Math.max(0.28, sheetHeightRatio ?? 0.44)) * 100)}dvh + 12px)`
+                : 30,
+            zIndex: 12,
+            display: 'flex',
+            gap: 6,
+            pointerEvents: 'auto',
           }}
-          aria-label="Activer ou masquer les éléments 3D"
         >
-          {show3D ? '3D actif' : '3D off'}
-        </button>
-        {!externalMap && (
           <button
             type="button"
             className="cp6-glass-capsule"
-            onClick={() => setBaseStyle((m) => (m === 'relief' ? 'satellite' : 'relief'))}
+            onClick={() => setShow3D((v) => !v)}
             style={{
               border: 0,
               padding: '6px 12px',
               fontSize: 12,
               fontWeight: 600,
-              color: '#17402C',
+              color: show3D ? '#17402C' : '#56665D',
               cursor: 'pointer',
             }}
-            aria-label="Changer le fond de carte 3D"
+            aria-label="Activer ou masquer les éléments 3D"
           >
-            {baseStyle === 'relief' ? 'Satellite' : 'Relief 3D'}
+            {show3D ? '3D actif' : '3D off'}
           </button>
-        )}
-      </div>
+          {!externalMap && (
+            <button
+              type="button"
+              className="cp6-glass-capsule"
+              onClick={() => setBaseStyle((m) => (m === 'relief' ? 'satellite' : 'relief'))}
+              style={{
+                border: 0,
+                padding: '6px 12px',
+                fontSize: 12,
+                fontWeight: 600,
+                color: '#17402C',
+                cursor: 'pointer',
+              }}
+              aria-label="Changer le fond de carte 3D"
+            >
+              {baseStyle === 'relief' ? 'Satellite' : 'Relief 3D'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
