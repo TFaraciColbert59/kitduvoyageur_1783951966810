@@ -245,8 +245,13 @@ describe('Compas V6 — Vague 2 : 100 scénarios mondiaux complets (économie r�
         if (intent.activity === 'citytrip' && kit.some((k) => k.name.toLowerCase().includes('bâtons'))) {
           errors.push(`#${count} ${target.name}: bâtons de marche imposés sur un city-trip !`);
         }
-        // 10. Offres réservables en app présentes
-        if (econ.bookings.length === 0 || !econ.bookings.every((b) => b.bookableInApp && b.amountEur > 0)) {
+        // 10. Offres réservables en app présentes (les spots bivouac gratuits à 0 € exposent leurs alternatives payantes)
+        const allBookingsValid = econ.bookings.every((b) =>
+          b.vertical === 'bivouac'
+            ? b.amountEur === 0 && (b.alternatives?.length ?? 0) >= 2
+            : b.bookableInApp && b.amountEur > 0
+        );
+        if (econ.bookings.length === 0 || !allBookingsValid) {
           errors.push(`#${count} ${target.name}: offres checkout intégré invalides`);
         }
       }
