@@ -18,8 +18,8 @@ const nextConfig = {
     root: projectRoot,
   },
   onDemandEntries: {
-    maxInactiveAge: 25 * 1000,
-    pagesBufferLength: 2,
+    maxInactiveAge: 15 * 1000,
+    pagesBufferLength: 1,
   },
   productionBrowserSourceMaps: false,
   distDir: process.env.DIST_DIR || '.next',

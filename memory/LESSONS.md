@@ -2,6 +2,7 @@
 <!-- Budget max : 120 lignes | Ne garder que les leçons durables à fort impact ; purger via npm run agent:hygiene -->
 
 ## Architecture & Build (Mac 8 Go RAM)
+- **[DEV-RAM-01]** **Règle stricte utilisateur (< 1 Go RAM pour le serveur dev)** : TOUJOURS lancer le serveur Next.js local avec `NODE_OPTIONS="--max-old-space-size=768" npx next dev --turbopack -p 3001` (jamais Webpack non plafonné). `onDemandEntries` est réglé sur `maxInactiveAge: 15s`, `pagesBufferLength: 1`.
 - **[BUILD-01]** Toujours compiler avec `FAST_BUILD=1 NODE_OPTIONS="--max-old-space-size=3072" npx next build && rm -rf .next/cache/webpack`. Sans purge du cache webpack, `.next/cache` consomme ~1,2 Go et peut figer le build.
 - **[BUILD-02]** Ne jamais lancer deux builds Next.js ou deux `tsc --noEmit` en parallèle sur cette machine (OOM garanti à 2–3 Go).
 - **[CF-01]** Cible web unique : **Cloudflare Workers (`vinext`)**. Ne jamais recréer `vercel.json` ni `.vercel/`. Conserver `empty-stub.js` à la racine (requis par `vite.config.ts`).

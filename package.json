@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 4000",
+    "dev": "NODE_OPTIONS='--max-old-space-size=768' next dev --turbopack -p 4000",
     "build": "next build",
     "design:generate": "node scripts/generate-design-bank.mjs",
     "design:check": "node scripts/generate-design-bank.mjs --check",
