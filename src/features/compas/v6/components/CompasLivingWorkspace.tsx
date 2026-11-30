@@ -368,8 +368,8 @@ export function CompasLivingWorkspace({
     savedUi.clubPermissions ?? defaultPermissionsForRole(null)
   );
   const [checkedSafety, setCheckedSafety] = useState<Record<string, boolean>>(savedUi.checkedSafety ?? {});
-  const [sheetHeightPct, setSheetHeightPct] = useState<number>(savedUi.sheetHeightPct ?? 36);
-  const [committedSheetPct, setCommittedSheetPct] = useState<number>(savedUi.sheetHeightPct ?? 36);
+  const [sheetHeightPct, setSheetHeightPct] = useState<number>(savedUi.sheetHeightPct ?? 35);
+  const [committedSheetPct, setCommittedSheetPct] = useState<number>(savedUi.sheetHeightPct ?? 35);
   const [isDraggingSheet, setIsDraggingSheet] = useState<boolean>(false);
   const sheetDetent: SheetDetent =
     sheetHeightPct <= 0
@@ -720,7 +720,7 @@ export function CompasLivingWorkspace({
   /* ---- Gestes & hauteur 100 % modulaire du drawer principal ---- */
   const DETENT_PCT: Record<SheetDetent, number> = {
     closed: 0,
-    peek: 36,
+    peek: 35,
     half: 58,
     full: 88,
   };
@@ -734,7 +734,7 @@ export function CompasLivingWorkspace({
 
   const handleGrabberPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     const vh = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 844;
-    const startPct = sheetHeightPct > 0 ? sheetHeightPct : 36;
+    const startPct = sheetHeightPct > 0 ? sheetHeightPct : 35;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -1465,7 +1465,6 @@ export function CompasLivingWorkspace({
             setTab('jours');
             setExpandedDay((prev) => (prev === dayNum ? null : dayNum));
             if (sheetDetent === 'closed') stepDetent('peek');
-            else if (sheetDetent === 'peek') stepDetent('half');
             window.setTimeout(() => {
               document.getElementById(`cp6-timeline-day-${dayNum}`)?.scrollIntoView({
                 behavior: 'smooth',
@@ -1482,7 +1481,6 @@ export function CompasLivingWorkspace({
             setTab('jours');
             setExpandedDay(node.day);
             if (sheetDetent === 'closed') stepDetent('peek');
-            else if (sheetDetent === 'peek') stepDetent('half');
             window.setTimeout(() => {
               const target =
                 document.getElementById(`cp6-decision-card-${node.id}`) ??

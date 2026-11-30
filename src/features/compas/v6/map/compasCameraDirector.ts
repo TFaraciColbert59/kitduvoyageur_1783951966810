@@ -266,7 +266,7 @@ export function computeDrawerCameraPadding(
     detent === 'closed'
       ? 0.04
       : detent === 'peek'
-        ? 0.36
+        ? 0.35
         : detent === 'half'
           ? 0.56
           : 0.72;
