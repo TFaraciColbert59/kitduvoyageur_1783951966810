@@ -307,7 +307,7 @@ export function CompasLivingWorkspace({
   onOpenSettings,
   onNewTrip,
   showAllPois = false,
-  externalMap = null,
+  externalMap,
   onExitCompas,
 }: {
   plan: CompasV6Plan;
@@ -531,20 +531,25 @@ export function CompasLivingWorkspace({
     const segs = plan.routeSegments;
     if (!Array.isArray(segs) || segs.length === 0) return true;
     const toRad = (deg: number) => (deg * Math.PI) / 180;
-    return segs.some((seg) => {
-      if (seg.mode === 'flight' || seg.mode === 'ferry') return false;
-      const pts = seg.coordinates;
-      if (!Array.isArray(pts) || pts.length < 2) return true;
-      const a = pts[0];
-      const b = pts[pts.length - 1];
+    const segKm = (a: [number, number], b: [number, number]) => {
       const dLat = toRad(b[1] - a[1]);
       const dLon = toRad(b[0] - a[0]);
       const h =
         Math.sin(dLat / 2) ** 2 +
         Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLon / 2) ** 2;
-      const km = 2 * 6371 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
-      // Un vrai tracé routier/sentier > 25 km comporte des dizaines/centaines de sommets, jamais <= 24 points Bézier
-      return km > 25 && pts.length <= 24;
+      return 2 * 6371 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+    };
+    return segs.some((seg) => {
+      if (seg.mode === 'flight' || seg.mode === 'ferry') return false;
+      const pts = seg.coordinates;
+      if (!Array.isArray(pts) || pts.length < 2) return true;
+      let totalSegKm = 0;
+      for (let i = 1; i < pts.length; i += 1) {
+        totalSegKm += segKm(pts[i - 1], pts[i]);
+      }
+      // Un vrai tracé Valhalla/Geoapify compte typiquement 4 à 40 sommets/km,
+      // tandis qu'une courbe Bézier synthétique tombe sous 0.3 sommet/km (< 0.8 = à ré-hydrater).
+      return totalSegKm > 15 && pts.length / totalSegKm < 0.8;
     });
   }, [plan.routeSegments]);
 
@@ -581,11 +586,27 @@ export function CompasLivingWorkspace({
       },
     }).then((result) => {
       if (controller.signal.aborted || !result) return;
+      const nextGeo = { type: 'LineString' as const, coordinates: result.coordinates };
       setHydratedRoute({
         sig: daysRouteSig,
-        geojson: { type: 'LineString', coordinates: result.coordinates },
+        geojson: nextGeo,
         segments: result.segments,
       });
+      // Met en cache local le tracé réel hydraté pour les prochains chargements instantanés
+      try {
+        const raw = window.localStorage.getItem('lkdv:compas-v6:last-plan:v1');
+        if (raw) {
+          const parsed = JSON.parse(raw) as CompasV6Plan;
+          if (parsed && (parsed.tripId === plan.tripId || parsed.title === plan.title)) {
+            window.localStorage.setItem(
+              'lkdv:compas-v6:last-plan:v1',
+              JSON.stringify({ ...parsed, routeGeojson: nextGeo, routeSegments: result.segments })
+            );
+          }
+        }
+      } catch {
+        /* ignore quota */
+      }
     });
 
     return () => controller.abort();

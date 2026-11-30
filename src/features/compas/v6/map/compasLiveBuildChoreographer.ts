@@ -80,164 +80,193 @@ export function resamplePolyline(
   return out;
 }
 
-/** Assure que les couches Compas (tracé + tête comète live) existent et sont AU-DESSUS de tout Explorer. */
-export function ensureCompasOverlayLayers(map: MapLibreMap) {
-  try {
-    if (!map.getSource('compas-v6-air-arcs')) {
-      map.addSource('compas-v6-air-arcs', { type: 'geojson', data: EMPTY_FC as never });
-    }
-    if (!map.getLayer('compas-v6-air-arcs-line')) {
-      map.addLayer({
-        id: 'compas-v6-air-arcs-line',
-        type: 'line',
-        source: 'compas-v6-air-arcs',
-        layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
-        paint: {
-          'line-color': [
-            'match',
-            ['get', 'mode'],
-            'ferry',
-            '#0284C7',
-            '#475569',
-          ],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2.2, 6, 2.6, 12, 3.0],
-          'line-dasharray': [3, 3],
-          'line-opacity': 0.72,
-        },
-      });
-    }
-    if (!map.getSource('compas-v6-route')) {
-      map.addSource('compas-v6-route', { type: 'geojson', data: EMPTY_FC as never });
-    }
-    if (!map.getLayer('compas-v6-route-casing')) {
-      map.addLayer({
-        id: 'compas-v6-route-casing',
-        type: 'line',
-        source: 'compas-v6-route',
-        layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
-        paint: {
-          'line-color': '#FFFFFF',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 4, 7, 10, 9, 15, 11],
-          'line-opacity': 0.96,
-        },
-      });
-    }
-    if (!map.getLayer('compas-v6-route-line')) {
-      map.addLayer({
-        id: 'compas-v6-route-line',
-        type: 'line',
-        source: 'compas-v6-route',
-        layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
-        paint: {
-          'line-color': [
-            'match',
-            ['get', 'mode'],
-            'bike',
-            '#0F766E',
-            'car',
-            '#B45309',
-            'train',
-            '#1D4ED8',
-            'ferry',
-            '#0284C7',
-            '#17402C',
-          ],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 10, 5.5, 15, 6.5],
-          'line-opacity': 1,
-        },
-      });
-    }
-    if (!map.getLayer('compas-v6-route-dash')) {
-      map.addLayer({
-        id: 'compas-v6-route-dash',
-        type: 'line',
-        source: 'compas-v6-route',
-        filter: ['in', ['get', 'mode'], ['literal', ['trail', 'train']]],
-        layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
-        paint: {
-          'line-color': ['match', ['get', 'mode'], 'train', '#DBEAFE', '#D3EBD9'],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.8, 10, 2.4, 15, 2.8],
-          'line-dasharray': [2, 3],
-          'line-opacity': 0.96,
-        },
-      });
-    }
-    if (!map.getSource('compas-v6-stops')) {
-      map.addSource('compas-v6-stops', { type: 'geojson', data: EMPTY_FC as never });
-    }
-    if (!map.getLayer('compas-v6-stops-halo')) {
-      map.addLayer({
-        id: 'compas-v6-stops-halo',
-        type: 'circle',
-        source: 'compas-v6-stops',
-        paint: {
-          'circle-radius': ['case', ['==', ['get', 'selected'], true], 16, 11],
-          'circle-color': '#226148',
-          'circle-opacity': ['case', ['==', ['get', 'selected'], true], 0.34, 0.18],
-        },
-      });
-    }
-    if (!map.getLayer('compas-v6-stops-dot')) {
-      map.addLayer({
-        id: 'compas-v6-stops-dot',
-        type: 'circle',
-        source: 'compas-v6-stops',
-        paint: {
-          'circle-radius': ['case', ['==', ['get', 'selected'], true], 7, 5],
-          'circle-color': ['case', ['==', ['get', 'selected'], true], '#226148', '#17402C'],
-          'circle-stroke-color': '#FFFFFF',
-          'circle-stroke-width': 2.2,
-        },
-      });
-    }
-    if (!map.getSource('compas-v6-live-head')) {
-      map.addSource('compas-v6-live-head', { type: 'geojson', data: EMPTY_FC as never });
-    }
-    if (!map.getLayer('compas-v6-live-head-glow')) {
-      map.addLayer({
-        id: 'compas-v6-live-head-glow',
-        type: 'circle',
-        source: 'compas-v6-live-head',
-        paint: {
-          'circle-radius': 18,
-          'circle-color': '#34D399',
-          'circle-blur': 0.75,
-          'circle-opacity': 0.65,
-        },
-      });
-    }
-    if (!map.getLayer('compas-v6-live-head-core')) {
-      map.addLayer({
-        id: 'compas-v6-live-head-core',
-        type: 'circle',
-        source: 'compas-v6-live-head',
-        paint: {
-          'circle-radius': 6.5,
-          'circle-color': '#FFFFFF',
-          'circle-stroke-color': '#17402C',
-          'circle-stroke-width': 2.5,
-        },
-      });
-    }
+const COMPAS_OVERLAY_LAYER_IDS = [
+  'compas-v6-air-arcs-line',
+  'compas-v6-route-casing',
+  'compas-v6-route-line',
+  'compas-v6-route-dash',
+  'compas-v6-stops-halo',
+  'compas-v6-stops-dot',
+  'compas-v6-live-head-glow',
+  'compas-v6-live-head-core',
+] as const;
 
-    for (const lid of [
-      'compas-v6-air-arcs-line',
-      'compas-v6-route-casing',
-      'compas-v6-route-line',
-      'compas-v6-route-dash',
-      'compas-v6-stops-halo',
-      'compas-v6-stops-dot',
-      'compas-v6-live-head-glow',
-      'compas-v6-live-head-core',
-    ]) {
+const ROUTE_LINE_COLOR_EXPR = [
+  'match',
+  ['get', 'mode'],
+  'bike',
+  '#0F766E',
+  'car',
+  '#B45309',
+  'train',
+  '#1D4ED8',
+  'ferry',
+  '#0284C7',
+  '#17402C',
+] as const;
+
+const ROUTE_DASH_COLOR_EXPR = ['match', ['get', 'mode'], 'train', '#DBEAFE', '#D3EBD9'] as const;
+const ROUTE_DASH_OPACITY_EXPR = [
+  'match',
+  ['get', 'mode'],
+  'trail',
+  0.96,
+  'train',
+  0.92,
+  0,
+] as const;
+
+/** Assure que les couches Compas (tracé + tête comète live) existent et sont AU-DESSUS de tout Explorer. */
+export function ensureCompasOverlayLayers(map: MapLibreMap): boolean {
+  try {
+    if (!map.getStyle()) return false;
+  } catch {
+    return false;
+  }
+
+  const ensureSource = (id: string) => {
+    try {
+      if (!map.getSource(id)) {
+        map.addSource(id, { type: 'geojson', data: EMPTY_FC as never });
+      }
+    } catch (err) {
+      console.warn(`[CompasOverlay] addSource(${id}) deferred:`, err);
+    }
+  };
+
+  const ensureLayer = (spec: Parameters<MapLibreMap['addLayer']>[0]) => {
+    try {
+      if (!map.getLayer(spec.id)) {
+        map.addLayer(spec);
+      }
+    } catch (err) {
+      console.warn(`[CompasOverlay] addLayer(${spec.id}) deferred:`, err);
+    }
+  };
+
+  ensureSource('compas-v6-air-arcs');
+  ensureLayer({
+    id: 'compas-v6-air-arcs-line',
+    type: 'line',
+    source: 'compas-v6-air-arcs',
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
+    paint: {
+      'line-color': ['match', ['get', 'mode'], 'ferry', '#0284C7', '#475569'],
+      'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2.4, 6, 2.8, 12, 3.2],
+      'line-dasharray': [3, 3],
+      'line-opacity': 0.78,
+    },
+  });
+
+  ensureSource('compas-v6-route');
+  ensureLayer({
+    id: 'compas-v6-route-casing',
+    type: 'line',
+    source: 'compas-v6-route',
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
+    paint: {
+      'line-color': '#FFFFFF',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 4, 7.5, 10, 9.5, 15, 11.5],
+      'line-opacity': 0.96,
+    },
+  });
+  ensureLayer({
+    id: 'compas-v6-route-line',
+    type: 'line',
+    source: 'compas-v6-route',
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
+    paint: {
+      'line-color': ROUTE_LINE_COLOR_EXPR as never,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4.5, 10, 5.5, 15, 6.5],
+      'line-opacity': 1,
+    },
+  });
+  ensureLayer({
+    id: 'compas-v6-route-dash',
+    type: 'line',
+    source: 'compas-v6-route',
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
+    paint: {
+      'line-color': ROUTE_DASH_COLOR_EXPR as never,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.8, 10, 2.4, 15, 2.8],
+      'line-dasharray': [2, 3],
+      'line-opacity': ROUTE_DASH_OPACITY_EXPR as never,
+    },
+  });
+
+  // Synchronise aussi le style par mode si les couches existaient déjà d'un montage précédent
+  try {
+    if (map.getLayer('compas-v6-route-line')) {
+      map.setPaintProperty('compas-v6-route-line', 'line-color', ROUTE_LINE_COLOR_EXPR as never);
+    }
+    if (map.getLayer('compas-v6-route-dash')) {
+      map.setFilter('compas-v6-route-dash', null);
+      map.setPaintProperty('compas-v6-route-dash', 'line-color', ROUTE_DASH_COLOR_EXPR as never);
+      map.setPaintProperty('compas-v6-route-dash', 'line-opacity', ROUTE_DASH_OPACITY_EXPR as never);
+    }
+  } catch {
+    /* ignore */
+  }
+
+  ensureSource('compas-v6-stops');
+  ensureLayer({
+    id: 'compas-v6-stops-halo',
+    type: 'circle',
+    source: 'compas-v6-stops',
+    paint: {
+      'circle-radius': ['case', ['==', ['get', 'selected'], true], 16, 11],
+      'circle-color': '#226148',
+      'circle-opacity': ['case', ['==', ['get', 'selected'], true], 0.34, 0.18],
+    },
+  });
+  ensureLayer({
+    id: 'compas-v6-stops-dot',
+    type: 'circle',
+    source: 'compas-v6-stops',
+    paint: {
+      'circle-radius': ['case', ['==', ['get', 'selected'], true], 7, 5],
+      'circle-color': ['case', ['==', ['get', 'selected'], true], '#226148', '#17402C'],
+      'circle-stroke-color': '#FFFFFF',
+      'circle-stroke-width': 2.2,
+    },
+  });
+
+  ensureSource('compas-v6-live-head');
+  ensureLayer({
+    id: 'compas-v6-live-head-glow',
+    type: 'circle',
+    source: 'compas-v6-live-head',
+    paint: {
+      'circle-radius': 18,
+      'circle-color': '#34D399',
+      'circle-blur': 0.75,
+      'circle-opacity': 0.65,
+    },
+  });
+  ensureLayer({
+    id: 'compas-v6-live-head-core',
+    type: 'circle',
+    source: 'compas-v6-live-head',
+    paint: {
+      'circle-radius': 6.5,
+      'circle-color': '#FFFFFF',
+      'circle-stroke-color': '#17402C',
+      'circle-stroke-width': 2.5,
+    },
+  });
+
+  for (const lid of COMPAS_OVERLAY_LAYER_IDS) {
+    try {
       if (map.getLayer(lid)) {
         map.setLayoutProperty(lid, 'visibility', 'visible');
         map.moveLayer(lid);
       }
+    } catch {
+      /* ignore */
     }
-  } catch {
-    /* ignore style not ready */
   }
+
+  return Boolean(map.getSource('compas-v6-route') && map.getLayer('compas-v6-route-line'));
 }
 
 /** Nettoie les couches Compas quand on quitte le mode COMPAS vers Explorer normal. */

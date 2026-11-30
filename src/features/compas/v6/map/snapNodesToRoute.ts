@@ -323,6 +323,9 @@ export function snapDecisionNodesToRoute(params: {
   const stageMargin = Math.min(0.032, 0.35 / Math.max(4, count * 1.4));
   const minSpacing = Math.min(0.085, 0.86 / Math.max(1, count));
 
+  const dayByNum = new Map<number, CompasV6Day>();
+  for (const d of days) dayByNum.set(d.day, d);
+
   const targetFracs: number[] = ordered.map((node, idx) => {
     const evenFrac = count === 1 ? 0.5 : 0.05 + ((idx + 0.5) / count) * 0.9;
     const stageS = stageDistances.get(node.day);
@@ -330,7 +333,31 @@ export function snapDecisionNodesToRoute(params: {
       typeof stageS === 'number'
         ? stageS / total
         : Math.max(0.05, Math.min(0.95, (node.day - 0.5) / maxDayNum));
-    // 65 % répartition fluide sur tout le tracé + 35 % ancrage à l'étape du jour
+
+    // Si le POI a ses propres coordonnées géographiques distinctes du point d'étape
+    // et situées à <= 25 km du tracé réel, on le projette à sa VRAIE position sur la route/sentier.
+    const dayObj = dayByNum.get(node.day);
+    const hasDistinctCoords =
+      Number.isFinite(node.lon) &&
+      Number.isFinite(node.lat) &&
+      (!dayObj ||
+        dayObj.lon == null ||
+        dayObj.lat == null ||
+        haversineKmApprox([node.lon, node.lat], [dayObj.lon, dayObj.lat]) > 1.2);
+    if (hasDistinctCoords) {
+      const proj = projectOntoPolylineRange(
+        [node.lon, node.lat],
+        routeCoords,
+        cum,
+        0,
+        routeCoords.length - 1
+      );
+      if (proj.dist <= 0.22) {
+        return Math.max(0.03, Math.min(0.97, proj.s / total));
+      }
+    }
+
+    // Sinon (POI synthétique rattaché au jour) : 65 % répartition fluide sur tout le tracé + 35 % ancrage à l'étape du jour
     return 0.65 * evenFrac + 0.35 * dayFrac;
   });
 

@@ -383,6 +383,8 @@ const MapStage = React.memo(function MapStage({
   reducedMotionRef.current = reducedMotion;
   const sheetHeightPxRef = useRef(sheetHeightPx);
   sheetHeightPxRef.current = sheetHeightPx;
+  const explorerModeRef = useRef(explorerMode);
+  explorerModeRef.current = explorerMode;
   const selectedFeatureRef = useRef(selectedFeature);
   selectedFeatureRef.current = selectedFeature;
   const selectedIdRef = useRef(selectedId);
@@ -507,6 +509,8 @@ const MapStage = React.memo(function MapStage({
       // Après 100 ms, zoom vers la position de l'utilisateur centré au-dessus du tiroir.
       startupTimer = window.setTimeout(() => {
         if (!mapRef.current) return;
+        // En mode COMPAS, la caméra appartient au CompasCameraDirector (ne pas recentrer sur Paris)
+        if (explorerModeRef.current === 'COMPAS') return;
         const target =
           me && Number.isFinite(me.lng) && Number.isFinite(me.lat)
             ? [me.lng, me.lat]

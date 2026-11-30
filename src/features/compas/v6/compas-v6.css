@@ -2397,6 +2397,7 @@
   bottom: calc(var(--cp6-nav-clear) + 2px);
   transform: translateX(-50%);
   z-index: 20;
+  pointer-events: auto;
   height: 44px;
   padding: 0 22px;
   border: 0;

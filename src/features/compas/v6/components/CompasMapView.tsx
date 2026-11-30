@@ -130,7 +130,7 @@ export function CompasMapView({
   focusChapterCoords = null,
   focusChapterLabel = null,
   showAllPois = false,
-  externalMap = null,
+  externalMap,
   onSelectDay,
   onSelectDecisionNode,
   onApplyDecisionAlternative,
@@ -263,8 +263,36 @@ export function CompasMapView({
     );
   }, [routeGeojson, coords]);
 
-  const coordsRef = useRef(coords);
-  coordsRef.current = coords;
+  // Ancre chaque étape (J1..Jn) sur le point le plus proche du tracé réel (<= 18 km)
+  // afin que pastilles, points au sol et éléments 3D restent collés au tracé sans dérive au pan/zoom.
+  const snappedStageCoords = useMemo<StageCoord[]>(() => {
+    if (routeLineCoords.length < 2) return coords;
+    const step = Math.max(1, Math.floor(routeLineCoords.length / 1200));
+    return coords.map((c) => {
+      const cosLat = Math.max(0.15, Math.cos((c.lat * Math.PI) / 180));
+      let bestLon = c.lon;
+      let bestLat = c.lat;
+      let bestDegSq = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < routeLineCoords.length; i += step) {
+        const pt = routeLineCoords[i];
+        const dx = (pt[0] - c.lon) * cosLat;
+        const dy = pt[1] - c.lat;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestDegSq) {
+          bestDegSq = d2;
+          bestLon = pt[0];
+          bestLat = pt[1];
+        }
+      }
+      if (Math.sqrt(bestDegSq) <= 0.16) {
+        return { ...c, lon: bestLon, lat: bestLat };
+      }
+      return c;
+    });
+  }, [coords, routeLineCoords]);
+
+  const coordsRef = useRef(snappedStageCoords);
+  coordsRef.current = snappedStageCoords;
 
   // Projette & espace chaque POI / nœud STRICTEMENT SUR la polyligne du tracé (0 m hors-piste)
   const snappedNodes = useMemo<SnappedDecisionNode[]>(
@@ -357,7 +385,15 @@ export function CompasMapView({
     const el = containerRef.current;
     if (!el) return;
 
-    const ownsMap = !externalMap;
+    // En mode fusionné Explorer (`externalMap === null` pendant l'init de MapStage),
+    // on attend la carte partagée au lieu de créer une 2e instance WebGL jetable.
+    if (externalMap === null) {
+      mapRef.current = null;
+      setReady(false);
+      return;
+    }
+
+    const ownsMap = externalMap === undefined;
     if (ownsMap && mapRef.current) return;
 
     let map: MapLibreMap;
@@ -517,80 +553,8 @@ export function CompasMapView({
         }
       }
 
-      // C. Sources & couches tracé itinéraire Compas V6 (toujours AU-DESSUS du fond & relief)
-      if (!map.getSource('compas-v6-route')) {
-        map.addSource('compas-v6-route', { type: 'geojson', data: EMPTY_FC as never });
-      }
-      if (!map.getLayer('compas-v6-route-casing')) {
-        map.addLayer({
-          id: 'compas-v6-route-casing',
-          type: 'line',
-          source: 'compas-v6-route',
-          layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
-          paint: {
-            'line-color': '#FFFFFF',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 4, 7, 10, 9, 15, 11],
-            'line-opacity': 0.96,
-          },
-        });
-      }
-      if (!map.getLayer('compas-v6-route-line')) {
-        map.addLayer({
-          id: 'compas-v6-route-line',
-          type: 'line',
-          source: 'compas-v6-route',
-          layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
-          paint: {
-            'line-color': '#17402C',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 10, 5.5, 15, 6.5],
-            'line-opacity': 1,
-          },
-        });
-      }
-      if (!map.getLayer('compas-v6-route-dash')) {
-        map.addLayer({
-          id: 'compas-v6-route-dash',
-          type: 'line',
-          source: 'compas-v6-route',
-          layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
-          paint: {
-            'line-color': '#D3EBD9',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.8, 10, 2.4, 15, 2.8],
-            'line-dasharray': [2, 3],
-            'line-opacity': 0.96,
-          },
-        });
-      }
-
-      // Points d'ancrage au sol sous chaque étape
-      if (!map.getSource('compas-v6-stops')) {
-        map.addSource('compas-v6-stops', { type: 'geojson', data: EMPTY_FC as never });
-      }
-      if (!map.getLayer('compas-v6-stops-halo')) {
-        map.addLayer({
-          id: 'compas-v6-stops-halo',
-          type: 'circle',
-          source: 'compas-v6-stops',
-          paint: {
-            'circle-radius': ['case', ['==', ['get', 'selected'], true], 16, 11],
-            'circle-color': '#226148',
-            'circle-opacity': ['case', ['==', ['get', 'selected'], true], 0.34, 0.18],
-          },
-        });
-      }
-      if (!map.getLayer('compas-v6-stops-dot')) {
-        map.addLayer({
-          id: 'compas-v6-stops-dot',
-          type: 'circle',
-          source: 'compas-v6-stops',
-          paint: {
-            'circle-radius': ['case', ['==', ['get', 'selected'], true], 7, 5],
-            'circle-color': ['case', ['==', ['get', 'selected'], true], '#226148', '#17402C'],
-            'circle-stroke-color': '#FFFFFF',
-            'circle-stroke-width': 2.2,
-          },
-        });
-      }
+      // C. Sources & couches tracé itinéraire Compas V6 (source de vérité unique : air-arcs + route par mode + stops)
+      ensureCompasOverlayLayers(map);
 
       // D. Moteur Three.js r186 3D flottant (identique Explorer v2)
       try {
@@ -847,62 +811,99 @@ export function CompasMapView({
         geometry: { type: 'LineString' as const, coordinates: s.coordinates },
       }));
 
-    const airSource = map.getSource('compas-v6-air-arcs') as GeoJSONSource | undefined;
-    if (airSource) {
-      airSource.setData(
-        airFeatures.length > 0
-          ? ({ type: 'FeatureCollection', features: airFeatures } as never)
-          : (EMPTY_FC as never)
-      );
-    }
+    const stopFeatures = snappedStageCoords.map((c) => ({
+      type: 'Feature' as const,
+      properties: { day: c.day, title: c.title, selected: activeDay === c.day },
+      geometry: { type: 'Point' as const, coordinates: [c.lon, c.lat] },
+    }));
 
-    const routeSource = map.getSource('compas-v6-route') as GeoJSONSource | undefined;
-    if (routeSource) {
-      if (landFeatures.length > 0) {
-        routeSource.setData({ type: 'FeatureCollection', features: landFeatures } as never);
-      } else if (routeLineCoords.length >= 2 && airFeatures.length === 0) {
-        routeSource.setData({
-          type: 'Feature',
-          properties: { mode: 'trail' },
-          geometry: { type: 'LineString', coordinates: routeLineCoords },
-        } as never);
-      } else {
-        routeSource.setData(EMPTY_FC as never);
+    const pushAllOverlayData = () => {
+      const attached = ensureCompasOverlayLayers(map);
+      if (!attached) return false;
+
+      const airSource = map.getSource('compas-v6-air-arcs') as GeoJSONSource | undefined;
+      if (airSource) {
+        airSource.setData(
+          airFeatures.length > 0
+            ? ({ type: 'FeatureCollection', features: airFeatures } as never)
+            : (EMPTY_FC as never)
+        );
       }
-    }
-    for (const lid of [
-      'compas-v6-air-arcs-line',
-      'compas-v6-route-casing',
-      'compas-v6-route-line',
-      'compas-v6-route-dash',
-      'compas-v6-stops-halo',
-      'compas-v6-stops-dot',
-    ]) {
-      try {
-        if (map.getLayer(lid)) {
-          map.setLayoutProperty(lid, 'visibility', 'visible');
-          map.moveLayer(lid);
+
+      const routeSource = map.getSource('compas-v6-route') as GeoJSONSource | undefined;
+      if (routeSource) {
+        if (landFeatures.length > 0) {
+          routeSource.setData({ type: 'FeatureCollection', features: landFeatures } as never);
+        } else if (routeLineCoords.length >= 2 && airFeatures.length === 0) {
+          routeSource.setData({
+            type: 'Feature',
+            properties: { mode: 'trail' },
+            geometry: { type: 'LineString', coordinates: routeLineCoords },
+          } as never);
+        } else {
+          routeSource.setData(EMPTY_FC as never);
         }
-      } catch {
-        /* ignore */
       }
-    }
 
-    const stopsSource = map.getSource('compas-v6-stops') as GeoJSONSource | undefined;
-    if (stopsSource) {
-      stopsSource.setData({
-        type: 'FeatureCollection',
-        features: coords.map((c) => ({
-          type: 'Feature',
-          properties: { day: c.day, title: c.title, selected: activeDay === c.day },
-          geometry: { type: 'Point', coordinates: [c.lon, c.lat] },
-        })),
-      } as never);
+      const stopsSource = map.getSource('compas-v6-stops') as GeoJSONSource | undefined;
+      if (stopsSource) {
+        stopsSource.setData({
+          type: 'FeatureCollection',
+          features: stopFeatures,
+        } as never);
+      }
+
+      for (const lid of [
+        'compas-v6-air-arcs-line',
+        'compas-v6-route-casing',
+        'compas-v6-route-line',
+        'compas-v6-route-dash',
+        'compas-v6-stops-halo',
+        'compas-v6-stops-dot',
+      ]) {
+        try {
+          if (map.getLayer(lid)) {
+            map.setLayoutProperty(lid, 'visibility', 'visible');
+            map.moveLayer(lid);
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      return true;
+    };
+
+    const ok = pushAllOverlayData();
+    // Si le style Explorer recharge ou ajoute des couches, ré-assure automatiquement le tracé au sommet
+    let styleSyncRaf: number | null = null;
+    const onStyleSync = () => {
+      if (styleSyncRaf != null) return;
+      styleSyncRaf = requestAnimationFrame(() => {
+        styleSyncRaf = null;
+        if (!map.getSource('compas-v6-route') || !map.getLayer('compas-v6-route-line')) {
+          pushAllOverlayData();
+          return;
+        }
+        try {
+          const layers = map.getStyle()?.layers ?? [];
+          const topId = layers[layers.length - 1]?.id;
+          if (topId && !topId.startsWith('compas-v6-')) {
+            pushAllOverlayData();
+          }
+        } catch {
+          /* ignore */
+        }
+      });
+    };
+    map.on('styledata', onStyleSync);
+    map.on('style.load', pushAllOverlayData);
+    if (!ok) {
+      map.once('idle', pushAllOverlayData);
     }
 
     // Rafraîchir les positions écran des pastilles J1..Jn + nœuds de décision explicables
     const rawStagePins: Array<{ day: number; title: string; x: number; y: number }> = [];
-    for (const c of coords) {
+    for (const c of snappedStageCoords) {
       try {
         const pt = map.project([c.lon, c.lat]);
         if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
@@ -931,7 +932,14 @@ export function CompasMapView({
         activeDecisionId,
       })
     );
-  }, [ready, routeLineCoords, resolvedSegments, coords, activeDay, snappedNodes, activeDecisionId]);
+
+    return () => {
+      if (styleSyncRaf != null) cancelAnimationFrame(styleSyncRaf);
+      map.off('styledata', onStyleSync);
+      map.off('style.load', pushAllOverlayData);
+      map.off('idle', pushAllOverlayData);
+    };
+  }, [ready, routeLineCoords, resolvedSegments, snappedStageCoords, activeDay, snappedNodes, activeDecisionId]);
 
   // ── 4. Synchronisation Three.js 3D (éléments GLB Compas + activation) ──
   useEffect(() => {
