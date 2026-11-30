@@ -316,9 +316,7 @@ const loadOfflineRuntimeStore = () =>
 const IMPERIAL_COUNTRIES = new Set(['US', 'LR', 'MM']);
 const EMPTY_PINS: MapPin[] = [];
 const EMPTY_VISIBILITY: Record<string, boolean> = Object.freeze({});
-const EMPTY_MAP_PINS: MapPin[] = [];
 const EMPTY_MAP_ROUTES: Array<{ id: string; name: string; difficulty?: string; coordinates: [number, number][] }> = [];
-const EMPTY_UNIFIED_GEOJSON: Record<string, GeoCollection | null | undefined> = Object.freeze({});
 const EMPTY_UNIFIED_GEOJSON: Record<string, GeoCollection | null | undefined> = Object.freeze({});
 const SUMMARY_RESTORE_TTL_MS = 24 * 60 * 60 * 1000;
 const POINT_SYNC_EVERY = 10;
@@ -6967,7 +6965,7 @@ function ExplorerV2Inner({
         countries={countriesGeo ?? null}
         regions={regionsGeo ?? null}
         routes={suppressExplorerMapPois ? EMPTY_MAP_ROUTES : mapRoutes}
-        pins={suppressExplorerMapPois ? EMPTY_MAP_PINS : mapPins}
+        pins={suppressExplorerMapPois ? EMPTY_PINS : mapPins}
         selectedId={suppressExplorerMapPois ? null : (state.selection?.id ?? (isGpsLive ? lastPlacedPinId : null))}
         selectedFeature={selectedFeature}
         reducedMotion={reducedMotion}
