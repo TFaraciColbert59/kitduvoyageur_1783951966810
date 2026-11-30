@@ -129,12 +129,20 @@ export function resolveLegTransportMode(
     return { routingMode: 'voiture', visualMode: 'ferry', isGeodesic: true };
   }
   if (/\b(train|ter|tgv|rail|bus|car|métro|metro)\b/i.test(m)) {
-    return { routingMode: 'voiture', visualMode: 'train', isGeodesic: km > 350 };
+    return { routingMode: 'voiture', visualMode: 'train', isGeodesic: false };
   }
   if (/\b(v[eé]lo|bike|gravel|vtt|cycl)/i.test(m)) {
-    return { routingMode: 'velo', visualMode: 'bike', isGeodesic: false };
+    return {
+      routingMode: km > 300 ? 'voiture' : 'velo',
+      visualMode: 'bike',
+      isGeodesic: false,
+    };
   }
   if (/\b(marche|rando|pied|trail|trek|alpin|raquette|ski)\b/i.test(m)) {
+    // Valhalla refuse pedestrian > 100 km réels (~65 km vol d'oiseau) ; au-delà c'est un transfert routier
+    if (km > 65) {
+      return { routingMode: 'voiture', visualMode: 'car', isGeodesic: false };
+    }
     return { routingMode: 'pieton', visualMode: 'trail', isGeodesic: false };
   }
   if (/\b(voiture|van|route|4x4|moto|roadtrip)\b/i.test(m) || km > 35) {
@@ -246,6 +254,13 @@ export async function buildHybridRouteGeometry(params: {
           const routed = await routeLegFn([job.from, job.to], job.mode);
           if (Array.isArray(routed) && routed.length >= 2) {
             return { mode: job.visualMode, coordinates: routed };
+          }
+          // Repli routier automatique si le graphe piéton/vélo refuse la distance (ex: Valhalla > 100 km)
+          if (job.mode !== 'voiture') {
+            const roadFallback = await routeLegFn([job.from, job.to], 'voiture');
+            if (Array.isArray(roadFallback) && roadFallback.length >= 2) {
+              return { mode: job.visualMode, coordinates: roadFallback };
+            }
           }
         } catch {
           // Fallback lisse ci-dessous

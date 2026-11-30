@@ -612,9 +612,28 @@ const CURATED_CIRCUITS: CuratedCircuit[] = [
   },
 ];
 
+function legHaversineKm(a: RealStageSeed, b: RealStageSeed): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lon - a.lon);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+}
+
+function maxLegKm(list: RealStageSeed[]): number {
+  let max = 0;
+  for (let i = 1; i < list.length; i += 1) {
+    const km = legHaversineKm(list[i - 1], list[i]);
+    if (km > max) max = km;
+  }
+  return max;
+}
+
 /**
  * Distribue harmonieusement un circuit de M étapes réelles sur `durationDays` jours
- * (en gardant l'ordre géographique cohérent — zéro aller-retour absurde).
+ * (en gardant l'ordre géographique cohérent — zéro aller-retour absurde ni saut > 220 km sur un court séjour).
  */
 function sampleCircuitForDuration(stops: RealStageSeed[], durationDays: number): RealStageSeed[] {
   const n = Math.max(1, durationDays);
@@ -623,12 +642,21 @@ function sampleCircuitForDuration(stops: RealStageSeed[], durationDays: number):
 
   if (stops.length > n) {
     // Sélection régulièrement espacée incluant toujours le premier et le dernier point
-    const picked: RealStageSeed[] = [];
+    const spaced: RealStageSeed[] = [];
     for (let i = 0; i < n; i += 1) {
       const idx = Math.round((i * (stops.length - 1)) / (n - 1));
-      picked.push(stops[idx]);
+      spaced.push(stops[idx]);
     }
-    return picked;
+    const contiguous = stops.slice(0, n);
+    // Sur un séjour court (<= 4j) ou si l'échantillon espacé impose des sauts > 220 km/jour
+    // (ex: Islande 3j : Reykjavik -> Jökulsárlón -> Snæfellsnes = 450 km d'un coup),
+    // on privilégie une boucle régionale contiguë réaliste.
+    const spacedMax = maxLegKm(spaced);
+    const contiguousMax = maxLegKm(contiguous);
+    if ((n <= 4 && spacedMax > 150 && contiguousMax < spacedMax) || (spacedMax > 220 && contiguousMax < spacedMax)) {
+      return contiguous;
+    }
+    return spaced;
   }
 
   // Si durationDays > stops.length : on ajoute des jours « sur place / exploration » sur les bases clés

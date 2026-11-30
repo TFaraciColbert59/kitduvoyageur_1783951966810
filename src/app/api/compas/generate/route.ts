@@ -702,7 +702,7 @@ export async function POST(req: NextRequest) {
                 const attempt = await routeAttempt(
                   pts,
                   mode,
-                  AbortSignal.timeout(5_000),
+                  AbortSignal.timeout(7_500),
                   undefined,
                   undefined,
                   { snap: true }

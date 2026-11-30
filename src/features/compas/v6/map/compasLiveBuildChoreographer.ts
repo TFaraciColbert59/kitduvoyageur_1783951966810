@@ -152,9 +152,10 @@ export function ensureCompasOverlayLayers(map: MapLibreMap) {
         id: 'compas-v6-route-dash',
         type: 'line',
         source: 'compas-v6-route',
+        filter: ['in', ['get', 'mode'], ['literal', ['trail', 'train']]],
         layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
         paint: {
-          'line-color': '#D3EBD9',
+          'line-color': ['match', ['get', 'mode'], 'train', '#DBEAFE', '#D3EBD9'],
           'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.8, 10, 2.4, 15, 2.8],
           'line-dasharray': [2, 3],
           'line-opacity': 0.96,

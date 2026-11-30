@@ -774,6 +774,7 @@ export function CompasMapView({
 
     // Garantit que le tracé Compas V6 reste TOUJOURS au-dessus des couches carto/satellite/presets
     for (const lid of [
+      'compas-v6-air-arcs-line',
       'compas-v6-route-casing',
       'compas-v6-route-line',
       'compas-v6-route-dash',

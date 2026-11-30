@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { CompasBrainPanel } from './CompasBrainPanel';
 import { mergeStageLiveOffers } from '../engine/realPlanAssembler';
+import { buildHybridRouteGeometry } from '../engine/hybridRouteGeometry';
 import {
   applyBookingAlternativeSelection,
   filterWorkspaceBookings,
@@ -85,6 +86,7 @@ import '@/styles/carnet-v2.css';
 import '@/components/clubs/drawer/club-drawers-v2.css';
 import '@/styles/explorer-glass.css';
 import type {
+  CompasRouteSegment,
   CompasV6BookingOffer,
   CompasV6BudgetLine,
   CompasV6Day,
@@ -507,6 +509,81 @@ export function CompasLivingWorkspace({
     () => Math.round(plan.days.reduce((s, d) => s + (d.elevationGainM ?? 0), 0)),
     [plan.days]
   );
+
+  // Auto-hydratation du tracé réel par mode pour les voyages déjà enregistrés sans `routeSegments`
+  // (évite les anciens arcs synthétiques en ligne droite à travers reliefs/glaciers).
+  const [hydratedRoute, setHydratedRoute] = useState<{
+    sig: string;
+    geojson: { type: 'LineString'; coordinates: [number, number][] };
+    segments: CompasRouteSegment[];
+  } | null>(null);
+
+  const daysRouteSig = useMemo(
+    () =>
+      plan.days
+        .filter((d) => d.lat != null && d.lon != null)
+        .map((d) => `${d.lat?.toFixed(3)},${d.lon?.toFixed(3)},${d.move ?? ''}`)
+        .join('|'),
+    [plan.days]
+  );
+
+  useEffect(() => {
+    const hasSegments = Array.isArray(plan.routeSegments) && plan.routeSegments.length > 0;
+    if (hasSegments || !daysRouteSig || plan.days.length < 2) return;
+    if (hydratedRoute?.sig === daysRouteSig) return;
+
+    const controller = new AbortController();
+    const fallbackMode: 'pieton' | 'velo' | 'voiture' =
+      plan.activity === 'velo'
+        ? 'velo'
+        : plan.activity === 'roadtrip' || plan.activity === 'van'
+          ? 'voiture'
+          : 'pieton';
+
+    void buildHybridRouteGeometry({
+      days: plan.days,
+      routeMode: fallbackMode,
+      maxRoutedLegs: 10,
+      routeLegFn: async (pts, mode) => {
+        const param = pts.map((p) => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
+        const res = await fetch(
+          `/api/route?points=${encodeURIComponent(param)}&mode=${mode}&snap=1`,
+          { signal: controller.signal }
+        ).catch(() => null);
+        if (!res || !res.ok) return null;
+        const json = (await res.json().catch(() => null)) as {
+          legs?: Array<{ geometry?: Array<[number, number]> }>;
+        } | null;
+        const geom = json?.legs?.[0]?.geometry;
+        return Array.isArray(geom) && geom.length >= 2
+          ? geom.map((pt) => [pt[0], pt[1]] as [number, number])
+          : null;
+      },
+    }).then((result) => {
+      if (controller.signal.aborted || !result) return;
+      setHydratedRoute({
+        sig: daysRouteSig,
+        geojson: { type: 'LineString', coordinates: result.coordinates },
+        segments: result.segments,
+      });
+    });
+
+    return () => controller.abort();
+  }, [plan.days, plan.activity, plan.routeSegments, daysRouteSig, hydratedRoute?.sig]);
+
+  const effectiveRouteGeojson =
+    plan.routeSegments && plan.routeSegments.length > 0
+      ? plan.routeGeojson ?? null
+      : hydratedRoute?.sig === daysRouteSig
+        ? hydratedRoute.geojson
+        : plan.routeGeojson ?? null;
+
+  const effectiveRouteSegments =
+    plan.routeSegments && plan.routeSegments.length > 0
+      ? plan.routeSegments
+      : hydratedRoute?.sig === daysRouteSig
+        ? hydratedRoute.segments
+        : null;
 
   const heroCover = useMemo(() => resolveDestinationCover(plan), [plan]);
 
@@ -1602,8 +1679,8 @@ export function CompasLivingWorkspace({
       >
         <CompasMapView
           days={plan.days}
-          routeGeojson={plan.routeGeojson ?? null}
-          routeSegments={plan.routeSegments ?? null}
+          routeGeojson={effectiveRouteGeojson}
+          routeSegments={effectiveRouteSegments}
           mapPois={plan.mapPois ?? []}
           decisionNodes={plan.brain?.decisionNodes ?? []}
           expanded={sheetDetent === 'closed'}
