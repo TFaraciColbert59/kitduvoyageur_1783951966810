@@ -7,6 +7,13 @@ import type { CompasV6BookingOffer } from '@/features/compas/v6/types';
 
 export const dynamic = 'force-dynamic';
 
+const stageQuerySchema = z.object({
+  day: z.number().int().min(1).max(365),
+  destination: z.string().min(1).max(120),
+  checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
 const offersSchema = z.object({
   origin: z.string().min(1).max(80),
   destination: z.string().min(1).max(120),
@@ -14,6 +21,7 @@ const offersSchema = z.object({
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   partySize: z.number().int().min(1).max(20).default(1),
   carFree: z.boolean().default(false),
+  stages: z.array(stageQuerySchema).max(8).optional(),
 });
 
 function nextDayIso(dateStr: string): string {
@@ -57,59 +65,131 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Authentification requise.' }, { status: 401 });
   }
 
-  const { origin, destination, startDate, endDate, partySize, carFree } = parsed.data;
+  const { origin, destination, startDate, endDate, partySize, carFree, stages } = parsed.data;
   const effectiveEndDate = endDate > startDate ? endDate : nextDayIso(startDate);
   const offers: CompasV6BookingOffer[] = [];
   let liveMode: 'live' | 'sandbox' | 'fallback' = 'fallback';
 
   try {
     const provider = createBookingProvider();
-    const requests: BookingSearchRequest[] = [
+    const taggedRequests: Array<{
+      request: BookingSearchRequest;
+      dayNumber: number | null;
+      date: string;
+      endDate: string;
+    }> = [
       {
-        vertical: 'flight',
-        origin,
-        destination,
-        departure: startDate,
-        return: endDate > startDate ? endDate : undefined,
-        travelers: partySize,
-        currency: 'EUR',
-        limit: 3,
-      },
-      {
-        vertical: 'hotel',
-        destination,
-        checkIn: startDate,
-        checkOut: effectiveEndDate,
-        travelers: partySize,
-        currency: 'EUR',
-        limit: 3,
+        request: {
+          vertical: 'flight',
+          origin,
+          destination,
+          departure: startDate,
+          return: endDate > startDate ? endDate : undefined,
+          travelers: partySize,
+          currency: 'EUR',
+          limit: 8,
+        },
+        dayNumber: 1,
+        date: startDate,
+        endDate: effectiveEndDate,
       },
     ];
 
-    if (!carFree) {
-      requests.push({
-        vertical: 'car',
-        destination,
-        pickupAt: `${startDate}T10:00:00Z`,
-        dropoffAt: `${effectiveEndDate}T10:00:00Z`,
-        travelers: partySize,
-        currency: 'EUR',
-        limit: 2,
+    if (stages && stages.length > 0) {
+      for (const stage of stages) {
+        const stageCheckOut =
+          stage.checkOut > stage.checkIn ? stage.checkOut : nextDayIso(stage.checkIn);
+        taggedRequests.push({
+          request: {
+            vertical: 'hotel',
+            destination: stage.destination,
+            checkIn: stage.checkIn,
+            checkOut: stageCheckOut,
+            travelers: partySize,
+            currency: 'EUR',
+            limit: 8,
+          },
+          dayNumber: stage.day,
+          date: stage.checkIn,
+          endDate: stageCheckOut,
+        });
+      }
+    } else {
+      taggedRequests.push({
+        request: {
+          vertical: 'hotel',
+          destination,
+          checkIn: startDate,
+          checkOut: effectiveEndDate,
+          travelers: partySize,
+          currency: 'EUR',
+          limit: 8,
+        },
+        dayNumber: 1,
+        date: startDate,
+        endDate: effectiveEndDate,
       });
     }
 
-    requests.push({
-      vertical: 'activity',
-      destination,
-      date: startDate,
-      travelers: partySize,
-      currency: 'EUR',
-      limit: 3,
-    });
+    if (!carFree) {
+      taggedRequests.push({
+        request: {
+          vertical: 'car',
+          destination,
+          pickupAt: `${startDate}T10:00:00Z`,
+          dropoffAt: `${effectiveEndDate}T10:00:00Z`,
+          travelers: partySize,
+          currency: 'EUR',
+          limit: 8,
+        },
+        dayNumber: 1,
+        date: startDate,
+        endDate: effectiveEndDate,
+      });
+    }
+
+    if (stages && stages.length > 0) {
+      // Interroger jusqu'à 3 étapes distinctes pour enrichir les activités Viator multi-étapes
+      const seenActivityDest = new Set<string>();
+      let activityQueries = 0;
+      for (const stage of stages) {
+        const key = stage.destination.toLowerCase().trim();
+        if (seenActivityDest.has(key) || activityQueries >= 3) continue;
+        seenActivityDest.add(key);
+        activityQueries += 1;
+        taggedRequests.push({
+          request: {
+            vertical: 'activity',
+            destination: stage.destination,
+            date: stage.checkIn,
+            travelers: partySize,
+            currency: 'EUR',
+            limit: 8,
+          },
+          dayNumber: stage.day,
+          date: stage.checkIn,
+          endDate: stage.checkOut,
+        });
+      }
+    } else {
+      taggedRequests.push({
+        request: {
+          vertical: 'activity',
+          destination,
+          date: startDate,
+          travelers: partySize,
+          currency: 'EUR',
+          limit: 8,
+        },
+        dayNumber: 1,
+        date: startDate,
+        endDate: effectiveEndDate,
+      });
+    }
 
     const PER_VERTICAL_TIMEOUT_MS = 6_000;
     const settled = await Promise.allSettled(
-      requests.map((request) =>
+      taggedRequests.map(({ request }) =>
         Promise.race([
           provider.search(request),
           new Promise<never>((_, reject) => {
@@ -120,12 +200,14 @@ export async function POST(req: NextRequest) {
       )
     );
 
-    for (const res of settled) {
+    for (let i = 0; i < settled.length; i++) {
+      const res = settled[i];
+      const tag = taggedRequests[i];
       if (res.status === 'fulfilled' && res.value?.offers?.length) {
         if (res.value.mode === 'live') liveMode = 'live';
         else if (liveMode === 'fallback' && res.value.mode === 'sandbox') liveMode = 'sandbox';
 
-        for (const c of res.value.offers.slice(0, 3)) {
+        for (const c of res.value.offers.slice(0, 8)) {
           if (c.amount != null && c.amount > 0) {
             const meta = c.metadata ?? {};
             const imageUrl =
@@ -143,10 +225,11 @@ export async function POST(req: NextRequest) {
               provider: c.provider,
               providerReference: c.providerReference ?? c.id,
               title: c.title,
-              subtitle: c.description ?? `${startDate} → ${endDate} · ${partySize} pers.`,
+              subtitle: c.description ?? `${tag.date} → ${tag.endDate} · ${partySize} pers.`,
               amountEur: Math.round(c.amount),
               currency: c.currency ?? 'EUR',
-              date: startDate,
+              date: tag.date,
+              dayNumber: tag.dayNumber,
               bookableInApp: true,
               externalUrl: c.deeplink,
               checkoutChannel: c.provider === 'nuitee' ? 'nuitee_sdk' : 'in_app_sheet',
