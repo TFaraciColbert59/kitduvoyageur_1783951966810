@@ -41,6 +41,13 @@ const HubSocialBridge = dynamic(
   () => import('./HubSocialBridge').then((m) => ({ default: m.HubSocialBridge })),
   { ssr: false },
 );
+const CompasFieldCockpitCard = dynamic(
+  () =>
+    import('../components/live/CompasFieldCockpitCard').then((m) => ({
+      default: m.CompasFieldCockpitCard,
+    })),
+  { ssr: false },
+);
 
 const WIDGET_ORDER: readonly { key: CockpitWidgetKey; name: string; icon: string }[] = [
   { key: 'carte', name: 'Carte', icon: 'map' },
@@ -593,28 +600,43 @@ export function HubCockpit({
           )}
 
           {(data.trip || data.collective) && (
-            <HubCockpitTiles
-              data={data}
-              fixture={fixture}
-              day={day}
-              dayMap={dayMap}
-              daySteps={daySteps}
-              dayMoments={dayMoments}
-              clockHour={clockHour}
-              forecast={forecast}
-              weatherPending={weather.pending}
-              onLocateWeather={() => void weather.locate()}
-              dailyBudget={dailyBudget}
-              dayKit={dayKit}
-              packedCount={packedCount}
-              kitWeights={kitWeights}
-              reservations={reservations}
-              activeDateIso={activeDateIso}
-              mapPack={mapPack}
-              executionFor={executionFor}
-              onOpen={go}
-              onOpenShare={!fixture ? openShare : undefined}
-            />
+            <>
+              <HubCockpitTiles
+                data={data}
+                fixture={fixture}
+                day={day}
+                dayMap={dayMap}
+                daySteps={daySteps}
+                dayMoments={dayMoments}
+                clockHour={clockHour}
+                forecast={forecast}
+                weatherPending={weather.pending}
+                onLocateWeather={() => void weather.locate()}
+                dailyBudget={dailyBudget}
+                dayKit={dayKit}
+                packedCount={packedCount}
+                kitWeights={kitWeights}
+                reservations={reservations}
+                activeDateIso={activeDateIso}
+                mapPack={mapPack}
+                executionFor={executionFor}
+                onOpen={go}
+                onOpenShare={!fixture ? openShare : undefined}
+              />
+              {!fixture && (
+                <CompasFieldCockpitCard
+                  tripId={/^[0-9a-f-]{36}$/i.test(data.key) ? data.key : null}
+                  currentDay={day}
+                  currentHour={clockHour}
+                  spentFromHubEur={
+                    mergedBudget?.expenses.reduce(
+                      (sum, exp) => sum + (exp.planned ? 0 : Math.max(0, Math.round(exp.amount))),
+                      0
+                    ) ?? 0
+                  }
+                />
+              )}
+            </>
           )}
 
           {/* Contrôleur de changement d'aventure (piloté par la Command Bar) */}
