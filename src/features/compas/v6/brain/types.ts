@@ -373,7 +373,7 @@ export interface OfflineFieldPack {
   >;
 }
 
-/** Point de décision explicable affiché en tooltip interactif sur le tracé 3D. */
+/** Point de décision explicable affiché sur le tracé 3D et ouvert sur place dans Compas. */
 export interface RouteDecisionNode {
   readonly id: string;
   readonly day: number;
@@ -385,7 +385,12 @@ export interface RouteDecisionNode {
     | 'club_outing'
     | 'activity_gem'
     | 'water_point'
-    | 'plan_b';
+    | 'plan_b'
+    | 'social_post'
+    | 'social_story'
+    | 'pokedex_spotted'
+    | 'bivouac_spot'
+    | 'petit_plaisir';
   readonly title: string;
   readonly badge: string;
   readonly whyChosen: string;
@@ -397,6 +402,37 @@ export interface RouteDecisionNode {
     readonly deltaMin: number;
   };
   readonly externalUrl?: string | null;
+  readonly provenanceBadge?: string | null;
+  readonly costDeltaEur?: number | null;
+  readonly timeSlot?: string | null;
+  readonly mediaUrl?: string | null;
+  readonly postId?: string | null;
+  readonly author?: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+    relation: 'ami' | 'club' | 'communaute';
+  } | null;
+  readonly storyUser?: {
+    id: string;
+    name: string;
+    avatarUrl?: string;
+    time?: string;
+    slides: Array<{
+      image: string;
+      caption?: string;
+      storyId?: string;
+      mediaType?: 'image' | 'video';
+    }>;
+  } | null;
+  readonly pokedex?: {
+    taxonId: number;
+    commonName: string;
+    scientificName: string;
+    kingdom: string;
+    photoUrl: string | null;
+    observedAt?: string | null;
+  } | null;
 }
 
 /** Résumé compact attaché au payload SSE `CompasV6Plan` pour l'UI sans rupture de schéma. */
