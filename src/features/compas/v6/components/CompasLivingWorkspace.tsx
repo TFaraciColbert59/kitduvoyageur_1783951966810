@@ -14,6 +14,9 @@ import {
   filterWorkspaceBookings,
 } from '../engine/workspaceStateHelpers';
 import type { StoryUser } from '@/components/communaute/StoriesViewer';
+import { useAuth } from '@/contexts/AuthContext';
+import { PostSheet } from '@/components/compte/overlay/PostSheet';
+import type { FeedPost } from '@/features/community/feed/useCommunityFeed';
 import {
   KitCard,
   KIT_CARD_CSS,
@@ -113,6 +116,10 @@ const KitProductSheetV2 = dynamic(
 );
 const StoriesViewer = dynamic(
   () => import('@/components/communaute/StoriesViewer'),
+  { ssr: false }
+);
+const CommunityFeedPost = dynamic(
+  () => import('@/features/community/feed/CommunityFeedPost'),
   { ssr: false }
 );
 const FreedomCommentsDrawer = dynamic(
@@ -384,8 +391,12 @@ export function CompasLivingWorkspace({
   const [listening, setListening] = useState(false);
   const [offersRefreshing, setOffersRefreshing] = useState(false);
   const [activeChapterId, setActiveChapterId] = useState<string | null>(null);
+  const { user } = useAuth();
   const [activeStoryUser, setActiveStoryUser] = useState<StoryUser | null>(null);
   const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
+  const [activePostNode, setActivePostNode] = useState<
+    NonNullable<CompasV6Plan['brain']>['decisionNodes'][number] | null
+  >(null);
   const [selectedTimelineNode, setSelectedTimelineNode] = useState<
     NonNullable<CompasV6Plan['brain']>['decisionNodes'][number] | null
   >(null);
@@ -524,8 +535,8 @@ export function CompasLivingWorkspace({
           setActiveStoryUser(dn.storyUser);
           return;
         }
-        if (dn.postId) {
-          setCommentsPostId(dn.postId);
+        if (dn.kind === 'social_post' || dn.postId) {
+          setActivePostNode(dn);
           return;
         }
         const matchedBooking = plan.bookings.find((b) => b.id === `offer-${dn.id}`);
@@ -1605,8 +1616,8 @@ export function CompasLivingWorkspace({
               setActiveStoryUser(node.storyUser);
               return;
             }
-            if (node.postId) {
-              setCommentsPostId(node.postId);
+            if (node.kind === 'social_post' || node.postId) {
+              setActivePostNode(node);
               return;
             }
             const matchedBooking = plan.bookings.find((b) => b.id === `offer-${node.id}`);
@@ -3288,6 +3299,43 @@ export function CompasLivingWorkspace({
           startUser={0}
           onClose={() => setActiveStoryUser(null)}
         />
+      )}
+      {activePostNode && (
+        <PostSheet
+          title={activePostNode.title}
+          onClose={() => setActivePostNode(null)}
+        >
+          <CommunityFeedPost
+            post={
+              {
+                id: activePostNode.postId ?? activePostNode.id,
+                title: activePostNode.title,
+                content: activePostNode.whyChosen,
+                image_url: activePostNode.mediaUrl ?? null,
+                likes_count: activePostNode.likesCount ?? 0,
+                comments_count: 0,
+                author_id: null,
+                author: activePostNode.author
+                  ? {
+                      id: activePostNode.author.name,
+                      full_name: activePostNode.author.name,
+                      avatar_url: activePostNode.author.avatarUrl ?? null,
+                    }
+                  : undefined,
+                location: plan.destination,
+                post_type: 'billet',
+              } satisfies FeedPost
+            }
+            user={user}
+            embedded
+            onRequireAuth={() => {
+              setStatusToast({
+                message: 'Connecte-toi pour interagir avec cette publication',
+                tone: 'info',
+              });
+            }}
+          />
+        </PostSheet>
       )}
       {commentsPostId && (
         <FreedomCommentsDrawer
