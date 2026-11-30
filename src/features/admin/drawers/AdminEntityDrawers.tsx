@@ -34,18 +34,7 @@ import {
   resolveCountryDisplayName,
 } from '@/features/admin/engine/prefillEngine';
 import { AdminSlideOver } from '@/features/admin/ui/AdminPrimitives';
-
-const PRODUCT_CATEGORIES = [
-  'Sacs à dos',
-  'Tentes & Bivouac',
-  'Couchage',
-  'Vêtements techniques',
-  'Chaussures',
-  'Cuisine & Hydratation',
-  'Électronique & Orientation',
-  'Sécurité & Pharmacie',
-  'Équipement du sac',
-];
+import { SHOP_CATEGORIES as PRODUCT_CATEGORIES } from '@/lib/materiel/taxonomy';
 
 const CLIMATE_OPTIONS = ['3 saisons', 'Alpin / Froid', 'Hiver', 'Tropical', 'Aride / Désert', 'Humide'];
 

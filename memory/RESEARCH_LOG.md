@@ -17,3 +17,8 @@
 - **LLM seul = 4,4 % de plans valides** (TravelPlanner, arXiv 2402.01622) ; LLM-Modulo (critiques + réparation) → 20,6 % ; LLM→SMT/solveur → 94–97 % (NAACL 2025). Règle : le LLM extrait et raconte, un solveur décide.
 - **Formulation outdoor** : Orienteering multi-jours à nœuds-nuitée (refuges/campings) avec budget/jour et continuité fin(j)=début(j+1) ; DP sur tracé fixe, beam search/ILS sinon (HutHop, TREK sur GitHub).
 - **Effort/jour** : SAC 4 km/h · 400 m/h D+ · 800 m/h D− (DIN 300/500), temps = max + min/2 ; Munter effort-km = d + |dh|/100 ; WMS : nuit +500 m max au-dessus de 3 000 m, repos tous les 3–4 j.
+
+## Taxonomie Universelle Matériel, Vêtements & Nécessités Physiques (2026-11-30)
+- **Système multicouches 3→6 niveaux** (Base mérinos/synthétique → Mid polaire/active → Doudoune duvet/synthétique humide → Hardshell 3L/Softshell → Parka relais expédition + 3 couches mains/extrémités).
+- **Wilderness First Aid & Nécessités Physiques** : irrigation plaie 20–60 ml, Steri-Strips, Compeed/Moleskin, SAM Splint, ordonnance +3j cabine, soins menstruels & LNT pack-out (pelle 15–20 cm, > 60 m eau), vision/Cat. 4 glacier, règles IATA lithium/gaz/lames (`cabinAllowed`).
+- **Source unique codée** : `src/lib/materiel/taxonomy/` (20 catégories, 64 sous-catégories, 39 sous-sous-catégories, 200 items canoniques) + `docs/05-modules-produit/GEAR_TAXONOMY.md`.

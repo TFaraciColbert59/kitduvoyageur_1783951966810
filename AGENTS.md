@@ -6,7 +6,7 @@ Ta personnalité, l'ambition produit, le routeur automatique de skills et les ga
 
 ## 1. Boot Automatique (Économe en Tokens)
 1. Lis `CLAUDE.md` + `memory/STATE.md` + `memory/USER_PROFILE.md` (coût < 2 900 tokens total).
-2. **Avant de concevoir ou modifier une feature**, scanne `wiki/INDEX.md` (~900 tokens) pour détecter toutes les interconnexions LKDV et les drawers montables **sur place** sans redirection.
+2. **Avant de concevoir ou modifier une feature**, scanne `wiki/INDEX.md` (~900 tokens) pour détecter toutes les interconnexions LKDV et les drawers montables **sur place** sans redirection. Pour tout ce qui touche au **matériel, vêtements, outils, kits, Compas IA ou Boutique**, importe en priorité **`LKDV_GEAR_TAXONOMY`** depuis `src/lib/materiel/taxonomy` (`docs/05-modules-produit/GEAR_TAXONOMY.md`).
 3. Ne charge `memory/LESSONS.md`, `memory/SKILLS_REGISTRY.md`, `memory/RESEARCH_LOG.md`, les fiches `wiki/*` ou un chapitre `docs/0X-*` **que s'ils concernent la tâche courante**.
 3. Si la demande change totalement de sujet (pivot), mets à jour `memory/STATE.md` (section *Tâches en Pause*) avant de basculer.
 

@@ -24,14 +24,21 @@
 - **`src/components/clubs/map/clubTrackGeometry.ts`** — `buildOutingTrackGeometry`, `snapPointAlongTrack`.
 - **`src/features/compte/map/geometry.ts`** — `boundsOf`.
 
-## 3. Médias, Profils, Partage & Auth
+## 3. Référentiel Matériel, Vêtements, Outils & Nécessités Physiques (Source de Vérité Unique)
+- **`LKDV_GEAR_TAXONOMY`** (`src/lib/materiel/taxonomy/index.ts`, doc complète `docs/05-modules-produit/GEAR_TAXONOMY.md`) — Taxonomie canonique à 4 niveaux (**20 catégories → 64 sous-catégories → 39 sous-sous-catégories → 200 types d'objets canoniques** : vêtements multicouches, chaussures, portage, abri, couchage, cuisine, hydratation, nutrition, santé/secours, hygiène/soins menstruels/vision/solaire, survie, outils/réparation, électronique, photo/nav, alpinisme/ski/avalanche, vélo, nautique/plongée/surf, vanlife, documents/nomade, famille/chien) :
+  - `resolveCanonicalGearItem(query)` — Matching flou FR/EN/alias vers l'ID canonique.
+  - `queryGearItems(filter)` — Filtrage déterministe par activité, climat, nécessité, besoin physique, poids, usure, consommable et règle cabine avion (`cabinAllowed`).
+  - `buildAiTaxonomyPromptCompact(filter)` — Catalogue compact prêt à injecter dans tous les prompts IA (Compas, Kit Studio) pour piocher en priorité dans les IDs canoniques.
+  - `getGearTree()` & `SHOP_CATEGORIES` — Arbre complet pour filtres Boutique, Admin Produits et Kit Studio.
+
+## 4. Médias, Profils, Partage & Auth
 - **`stripImageMetadata`** (`src/lib/media/stripImageMetadata.ts`) — Nettoyage EXIF obligatoire avant upload image.
 - **`storyMediaUrl`** / **`replyToStory`** (`src/lib/stories/`) — URLs signées et réponses Stories.
 - **`fetchPublicProfilesWith`** (`src/lib/queries/publicProfilesCore.ts`) — Chargement batch optimisé des profils publics (avatars, noms, trust score).
 - **`usePostShareTargets`** (`src/features/community/feed/usePostShareTargets.ts`) — Liste des conversations Messagerie + envoi en 1 tap.
 - **`useAuth`** (`src/contexts/AuthContext.tsx`) & **`createClient`** (`src/lib/supabase/client.ts`).
 
-## 4. Interactions Tactiles, Haptique & Feedbacks
+## 5. Interactions Tactiles, Haptique & Feedbacks
 - **`useDragDismiss`** (`src/hooks/gestures`) — Fermeture verticale fluide sur encoche/drawer.
 - **`useHapticFeedback`** (`src/hooks/useHapticFeedback.ts`) — Retour haptique Capacitor aligné sur les crans et validations.
 - **`useToast`** (`src/contexts/ToastContext.tsx`) — Feedbacks globaux standardisés (`success` / `error`).
