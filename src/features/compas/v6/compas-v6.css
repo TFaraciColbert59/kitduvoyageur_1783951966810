@@ -3375,3 +3375,301 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Hôte Apple Liquid Glass pour le module canonique PlannerGroupTab dans Compas V6 */
+.cp6-rp-host .xp20-rp-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cp6-rp-host .xp20-rp-card {
+  padding: 12px 13px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 0.5px solid rgba(23, 43, 36, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(16, 36, 26, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cp6-rp-host .xp20-rp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cp6-rp-host .xp20-rp-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #56665d;
+}
+
+.cp6-rp-host .xp20-rp-badge-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: rgba(23, 64, 44, 0.08);
+  color: #17402c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cp6-rp-host .xp20-rp-presence-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #94a39b;
+}
+
+.cp6-rp-host .xp20-rp-presence-dot.is-on {
+  background: #226148;
+  box-shadow: 0 0 0 3px rgba(34, 97, 72, 0.18);
+}
+
+.cp6-rp-host .xp20-rp-empty-hint,
+.cp6-rp-host .xp20-rp-empty-copy {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #56665d;
+}
+
+.cp6-rp-host .xp20-rp-empty-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 2px;
+}
+
+.cp6-rp-host .xp20-rp-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cp6-rp-host .xp20-rp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 0.5px solid rgba(23, 43, 36, 0.12);
+  background: rgba(255, 255, 255, 0.9);
+  color: #172b24;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.cp6-rp-host .xp20-rp-pill.is-active {
+  background: #17402c;
+  color: #ffffff;
+  border-color: #17402c;
+}
+
+.cp6-rp-host .xp20-rp-search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cp6-rp-host .xp20-rp-search-ico {
+  position: absolute;
+  left: 12px;
+  color: #56665d;
+  pointer-events: none;
+}
+
+.cp6-rp-host .xp20-rp-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 34px;
+  border-radius: 12px;
+  border: 0.5px solid rgba(23, 43, 36, 0.14);
+  background: #ffffff;
+  color: #172b24;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+
+.cp6-rp-host .xp20-rp-input:focus {
+  border-color: #17402c;
+}
+
+.cp6-rp-host .xp20-rp-gear-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cp6-rp-host .xp20-rp-gear-row,
+.cp6-rp-host .xp20-rp-member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 0.5px solid rgba(23, 43, 36, 0.08);
+  background: rgba(251, 250, 246, 0.9);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cp6-rp-host .xp20-rp-member-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 2px solid #ffffff;
+}
+
+.cp6-rp-host .xp20-rp-member-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cp6-rp-host .xp20-rp-gear-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cp6-rp-host .xp20-rp-gear-copy strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #172b24;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp6-rp-host .xp20-rp-gear-copy span {
+  font-size: 11px;
+  color: #56665d;
+}
+
+.cp6-rp-host .xp20-rp-link-btn,
+.cp6-rp-host .xp20-rp-mini-ico {
+  border: 0;
+  border-radius: 9999px;
+  padding: 5px 10px;
+  background: rgba(23, 64, 44, 0.09);
+  color: #17402c;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.cp6-rp-host .xp20-rp-switches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cp6-rp-host .xp20-rp-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.cp6-rp-host .xp20-rp-switch-copy strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #172b24;
+}
+
+.cp6-rp-host .xp20-rp-switch-copy span {
+  display: block;
+  font-size: 11px;
+  color: #56665d;
+}
+
+.cp6-rp-host .xp20-rp-switch {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 0;
+  background: rgba(23, 43, 36, 0.18);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 160ms ease;
+}
+
+.cp6-rp-host .xp20-rp-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(16, 36, 26, 0.22);
+  transition: transform 160ms ease;
+}
+
+.cp6-rp-host .xp20-rp-switch.is-on {
+  background: #17402c;
+}
+
+.cp6-rp-host .xp20-rp-switch.is-on::after {
+  transform: translateX(16px);
+}
+
+.cp6-rp-host .xp20-rp-collab-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cp6-rp-host .xp20-rp-collab-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #172b24;
+}
+
+.cp6-rp-host .xp20-rp-collab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.cp6-rp-host .xp20-rp-check-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: rgba(23, 64, 44, 0.1);
+  color: #17402c;
+  flex-shrink: 0;
+}

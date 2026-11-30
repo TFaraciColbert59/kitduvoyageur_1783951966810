@@ -852,16 +852,64 @@ export function CompasLivingWorkspace({
   };
 
   /* ---- Mutations réactives (tout est modifiable et le moteur Compas recalibre tout le voyage) ---- */
+  const autoCalibratedGroup = useMemo(() => {
+    const physio = plan.brain?.physioState;
+    const avgDayKm =
+      plan.days.length > 0
+        ? plan.days.reduce((s, d) => s + (d.distanceKm ?? 0), 0) / plan.days.length
+        : 12;
+    const avgDayDplus =
+      plan.days.length > 0
+        ? plan.days.reduce((s, d) => s + (d.elevationGainM ?? 0), 0) / plan.days.length
+        : 450;
+
+    let score = 0;
+    if (plan.profileAdaptedAs === 'aventurier' || plan.profileAdaptedAs === 'sportif') score += 2;
+    else if (plan.profileAdaptedAs === 'polyvalent') score += 1;
+
+    if (physio) {
+      if (physio.enduranceIndex >= 0.72) score += 2;
+      else if (physio.enduranceIndex >= 0.45) score += 1;
+      if (physio.kalmanFlatKmh >= 4.7) score += 1;
+      if (physio.rehabPainHigh || physio.fatigueScore > 0.75) score -= 2;
+      else if (physio.readinessScore < 0.42) score -= 1;
+    }
+
+    if (avgDayKm >= 18 || avgDayDplus >= 950) score += 1;
+    if (plan.partySize >= 5) score -= 2;
+    else if (plan.partySize >= 3) score -= 1;
+    if ((plan.biomechanics?.packWeightKg ?? 0) >= 12) score -= 1;
+
+    const weakestLevel: GroupWeakestLevel =
+      score <= 0 ? 'debut' : score >= 3 ? 'aguerri' : 'regulier';
+    const label =
+      weakestLevel === 'debut'
+        ? 'Tranquille'
+        : weakestLevel === 'aguerri'
+          ? 'Aguerri'
+          : 'Régulier';
+
+    const reasons: string[] = [];
+    if (physio) {
+      reasons.push(`${physio.kalmanFlatKmh.toFixed(1)} km/h Kalman`);
+    } else {
+      reasons.push(`Profil ${plan.profileAdaptedAs}`);
+    }
+    if (plan.partySize > 1) reasons.push(`Groupe ${plan.partySize} pers.`);
+    if (plan.biomechanics?.packWeightKg) reasons.push(`Sac ${plan.biomechanics.packWeightKg} kg`);
+
+    return {
+      weakestLevel,
+      label,
+      reasonSummary: reasons.join(' · '),
+    };
+  }, [plan.brain?.physioState, plan.days, plan.profileAdaptedAs, plan.partySize, plan.biomechanics?.packWeightKg]);
+
   const updatePartySize = (delta: number) => {
     const nextParty = Math.max(1, Math.min(20, plan.partySize + delta));
     if (nextParty === plan.partySize) return;
     triggerHaptic(8);
-    onPlanChange(rebalancePlanForGroup(plan, nextParty));
-  };
-
-  const updateGroupWeakestLevel = (level: GroupWeakestLevel) => {
-    triggerHaptic(8);
-    onPlanChange(rebalancePlanForGroup(plan, plan.partySize, level));
+    onPlanChange(rebalancePlanForGroup(plan, nextParty, autoCalibratedGroup.weakestLevel));
   };
 
   const updateDay = (dayNumber: number, patch: Partial<CompasV6Day>) => {
@@ -2299,52 +2347,55 @@ export function CompasLivingWorkspace({
                 </div>
               </div>
 
-              {/* Calibrage niveau contraignant du groupe -> recalcule km max, D+ max, durée & fitScore */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                {(
-                  [
-                    { id: 'debut', label: 'Tranquille' },
-                    { id: 'regulier', label: 'Régulier' },
-                    { id: 'aguerri', label: 'Aguerri' },
-                  ] as const
-                ).map((lvl) => {
-                  const currentLvl =
-                    plan.brain?.groupCapacity?.weakestLevel ??
-                    (plan.pace === 'tranquille' ? 'debut' : plan.pace === 'soutenu' ? 'aguerri' : 'regulier');
-                  const active = currentLvl === lvl.id;
-                  return (
-                    <button
-                      key={lvl.id}
-                      type="button"
-                      onClick={() => updateGroupWeakestLevel(lvl.id)}
+              {/* Allure du groupe auto-calibrée depuis télémétrie Kalman, ADN LKDV, sac & taille d'équipage */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  padding: '8px 11px',
+                  borderRadius: 14,
+                  background: 'rgba(23, 64, 44, 0.06)',
+                  border: '0.5px solid rgba(23, 64, 44, 0.12)',
+                }}
+              >
+                <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span
                       style={{
-                        border: 0,
                         borderRadius: 9999,
-                        padding: '5px 11px',
+                        padding: '3px 10px',
                         fontSize: 11.5,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        background: active ? '#17402C' : 'rgba(23, 64, 44, 0.08)',
-                        color: active ? '#ffffff' : '#17402C',
+                        fontWeight: 800,
+                        background: '#17402C',
+                        color: '#ffffff',
                       }}
                     >
-                      {lvl.label}
-                    </button>
-                  );
-                })}
+                      {autoCalibratedGroup.label}
+                    </span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: '#226148' }}>
+                      Auto-calibré · ADN &amp; Télémétrie
+                    </span>
+                  </div>
+                  <span style={{ fontSize: 11, color: '#56665d' }}>
+                    {autoCalibratedGroup.reasonSummary}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => void handleShareTrip()}
                   style={{
-                    marginLeft: 'auto',
+                    flexShrink: 0,
                     border: 0,
                     borderRadius: 9999,
-                    padding: '5px 11px',
+                    padding: '6px 12px',
                     fontSize: 11.5,
                     fontWeight: 700,
                     cursor: 'pointer',
-                    background: 'rgba(23, 64, 44, 0.1)',
+                    background: '#ffffff',
                     color: '#17402C',
+                    boxShadow: '0 2px 8px rgba(16, 36, 26, 0.08)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 5,
@@ -2373,7 +2424,7 @@ export function CompasLivingWorkspace({
             </div>
 
             {/* Vrai module canonique LKDV de gestion d'équipage & clubs (followers Supabase, droits, club) */}
-            <div className="cp6-panel">
+            <div className="cp6-panel cp6-rp-host">
               <PlannerGroupTab
                 subLens={groupeLens}
                 members={groupMembers}
