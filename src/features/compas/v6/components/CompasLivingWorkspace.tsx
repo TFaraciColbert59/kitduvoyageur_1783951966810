@@ -527,9 +527,29 @@ export function CompasLivingWorkspace({
     [plan.days]
   );
 
+  const needsRouteHydration = useMemo(() => {
+    const segs = plan.routeSegments;
+    if (!Array.isArray(segs) || segs.length === 0) return true;
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    return segs.some((seg) => {
+      if (seg.mode === 'flight' || seg.mode === 'ferry') return false;
+      const pts = seg.coordinates;
+      if (!Array.isArray(pts) || pts.length < 2) return true;
+      const a = pts[0];
+      const b = pts[pts.length - 1];
+      const dLat = toRad(b[1] - a[1]);
+      const dLon = toRad(b[0] - a[0]);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLon / 2) ** 2;
+      const km = 2 * 6371 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+      // Un vrai tracé routier/sentier > 25 km comporte des dizaines/centaines de sommets, jamais <= 24 points Bézier
+      return km > 25 && pts.length <= 24;
+    });
+  }, [plan.routeSegments]);
+
   useEffect(() => {
-    const hasSegments = Array.isArray(plan.routeSegments) && plan.routeSegments.length > 0;
-    if (hasSegments || !daysRouteSig || plan.days.length < 2) return;
+    if (!needsRouteHydration || !daysRouteSig || plan.days.length < 2) return;
     if (hydratedRoute?.sig === daysRouteSig) return;
 
     const controller = new AbortController();
@@ -569,17 +589,17 @@ export function CompasLivingWorkspace({
     });
 
     return () => controller.abort();
-  }, [plan.days, plan.activity, plan.routeSegments, daysRouteSig, hydratedRoute?.sig]);
+  }, [plan.days, plan.activity, needsRouteHydration, daysRouteSig, hydratedRoute?.sig]);
 
   const effectiveRouteGeojson =
-    plan.routeSegments && plan.routeSegments.length > 0
+    !needsRouteHydration && plan.routeSegments && plan.routeSegments.length > 0
       ? plan.routeGeojson ?? null
       : hydratedRoute?.sig === daysRouteSig
         ? hydratedRoute.geojson
         : plan.routeGeojson ?? null;
 
   const effectiveRouteSegments =
-    plan.routeSegments && plan.routeSegments.length > 0
+    !needsRouteHydration && plan.routeSegments && plan.routeSegments.length > 0
       ? plan.routeSegments
       : hydratedRoute?.sig === daysRouteSig
         ? hydratedRoute.segments

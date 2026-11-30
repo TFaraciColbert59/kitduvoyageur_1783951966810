@@ -113,7 +113,8 @@ const USER_AGENT = appUserAgent('Compas, preparation de voyage');
  * un trace qui ne va pas au lieu demande.
  */
 export const ARRIVAL_TOLERANCE_M = 500;
-export const SNAP_ARRIVAL_TOLERANCE_M = 2500;
+/** Tolérance en mode `snap` (Compas : parcs nationaux, glaciers, lagunes, péninsules jusqu'à 15 km de la route). */
+export const SNAP_ARRIVAL_TOLERANCE_M = 15000;
 
 /**
  * Le vocabulaire exact du produit, strictement verifie.
@@ -175,7 +176,7 @@ function profileForMode(mode: TravelMode, snap = false): AttemptProfile {
         }
       : {}),
     fallbackOnRefusal: snap,
-    ...(snap ? { toleranceM: SNAP_ARRIVAL_TOLERANCE_M, snapRadiusM: 800 } : {}),
+    ...(snap ? { toleranceM: SNAP_ARRIVAL_TOLERANCE_M, snapRadiusM: 5000 } : {}),
   };
 }
 
