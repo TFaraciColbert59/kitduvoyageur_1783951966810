@@ -987,9 +987,9 @@ export function ExplorerCompasHud({
         open={tripsOpen}
         trips={trips}
         activeTripId={plan?.tripId ?? null}
-        loadingTripId={loadingTripId}
-        onSelect={(id) => void handleSelectTrip(id)}
-        onDelete={(id) => void handleDeleteTrip(id)}
+        loadingId={loadingTripId}
+        onSelectTrip={(id) => void handleSelectTrip(id)}
+        onDeleteTrip={(id) => void handleDeleteTrip(id)}
         onNewTrip={() => {
           setTripsOpen(false);
           setPromptText('');
