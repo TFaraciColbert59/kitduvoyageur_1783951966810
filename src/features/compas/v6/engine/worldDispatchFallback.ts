@@ -1852,7 +1852,7 @@ function buildWorldTourStages(params: {
       const place = dLocal < region.stops.length ? stop.place : stop.focusVariants[variantIdx];
 
       const angle = ((dLocal * 1.15) % (Math.PI * 2));
-      const radiusDeg = cycle === 0 ? 0 : Math.min(0.06, 0.014 * cycle);
+      const radiusDeg = cycle === 0 ? 0 : Math.min(0.32, 0.14 + 0.08 * cycle);
       const lat = round4(stop.lat + Math.sin(angle) * radiusDeg);
       const lon = round4(stop.lon + Math.cos(angle) * radiusDeg);
 

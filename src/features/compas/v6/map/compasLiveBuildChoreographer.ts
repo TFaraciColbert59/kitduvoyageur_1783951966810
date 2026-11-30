@@ -83,6 +83,29 @@ export function resamplePolyline(
 /** Assure que les couches Compas (tracé + tête comète live) existent et sont AU-DESSUS de tout Explorer. */
 export function ensureCompasOverlayLayers(map: MapLibreMap) {
   try {
+    if (!map.getSource('compas-v6-air-arcs')) {
+      map.addSource('compas-v6-air-arcs', { type: 'geojson', data: EMPTY_FC as never });
+    }
+    if (!map.getLayer('compas-v6-air-arcs-line')) {
+      map.addLayer({
+        id: 'compas-v6-air-arcs-line',
+        type: 'line',
+        source: 'compas-v6-air-arcs',
+        layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
+        paint: {
+          'line-color': [
+            'match',
+            ['get', 'mode'],
+            'ferry',
+            '#0284C7',
+            '#475569',
+          ],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2.2, 6, 2.6, 12, 3.0],
+          'line-dasharray': [3, 3],
+          'line-opacity': 0.72,
+        },
+      });
+    }
     if (!map.getSource('compas-v6-route')) {
       map.addSource('compas-v6-route', { type: 'geojson', data: EMPTY_FC as never });
     }
@@ -106,7 +129,19 @@ export function ensureCompasOverlayLayers(map: MapLibreMap) {
         source: 'compas-v6-route',
         layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
         paint: {
-          'line-color': '#17402C',
+          'line-color': [
+            'match',
+            ['get', 'mode'],
+            'bike',
+            '#0F766E',
+            'car',
+            '#B45309',
+            'train',
+            '#1D4ED8',
+            'ferry',
+            '#0284C7',
+            '#17402C',
+          ],
           'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 10, 5.5, 15, 6.5],
           'line-opacity': 1,
         },
@@ -185,6 +220,7 @@ export function ensureCompasOverlayLayers(map: MapLibreMap) {
     }
 
     for (const lid of [
+      'compas-v6-air-arcs-line',
       'compas-v6-route-casing',
       'compas-v6-route-line',
       'compas-v6-route-dash',
@@ -206,6 +242,7 @@ export function ensureCompasOverlayLayers(map: MapLibreMap) {
 /** Nettoie les couches Compas quand on quitte le mode COMPAS vers Explorer normal. */
 export function clearCompasOverlayData(map: MapLibreMap) {
   try {
+    (map.getSource('compas-v6-air-arcs') as GeoJSONSource | undefined)?.setData(EMPTY_FC as never);
     (map.getSource('compas-v6-route') as GeoJSONSource | undefined)?.setData(EMPTY_FC as never);
     (map.getSource('compas-v6-stops') as GeoJSONSource | undefined)?.setData(EMPTY_FC as never);
     (map.getSource('compas-v6-live-head') as GeoJSONSource | undefined)?.setData(EMPTY_FC as never);

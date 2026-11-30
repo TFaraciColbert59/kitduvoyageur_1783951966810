@@ -946,18 +946,54 @@ export async function POST(req: NextRequest) {
           officialAlerts: officialAlertLabels,
         });
 
-        // Chantier 3A : injection Open-Data Terrain Pro (Réglementation bivouac + horaires GTFS Transitous)
-        const bivouacRegulation = evaluateBivouacRegulation({
-          lat: firstDayLat,
-          lon: firstDayLon,
-          countryCode,
-          destination: intent.destination,
-        });
-        const bivouacNotePrefix =
-          bivouacRegulation.forcesShelter && intent.nights === 'bivouac'
-            ? `ALERTE RÉGLEMENTATION (${bivouacRegulation.legalBadge}) : ${bivouacRegulation.summary}`
-            : `Réglementation bivouac (${bivouacRegulation.legalBadge}) : ${bivouacRegulation.summary}`;
-        econ.safetyNotes = [bivouacNotePrefix, ...econ.safetyNotes];
+        // Chantier 3A + Multi-Pays : réglementation bivouac + visas/prises/devises sur TOUS les pays traversés
+        const visitedCountries: Array<{ cc: string; sampleDay: CompasV6Day }> = [];
+        const seenCc = new Set<string>();
+        for (const d of days) {
+          const cc = d.countryCode?.toUpperCase();
+          if (cc && !seenCc.has(cc)) {
+            seenCc.add(cc);
+            visitedCountries.push({ cc, sampleDay: d });
+            if (visitedCountries.length >= 8) break;
+          }
+        }
+        if (visitedCountries.length === 0 && countryCode) {
+          visitedCountries.push({ cc: countryCode.toUpperCase(), sampleDay: days[0] });
+        }
+
+        const bivouacNotes: string[] = [];
+        const multiCountryFormalities: string[] = [];
+        for (const entry of visitedCountries) {
+          const reg = evaluateBivouacRegulation({
+            lat: entry.sampleDay?.lat ?? firstDayLat,
+            lon: entry.sampleDay?.lon ?? firstDayLon,
+            countryCode: entry.cc,
+            destination: visitedCountries.length > 1 ? entry.sampleDay?.to ?? intent.destination : intent.destination,
+          });
+          const prefix =
+            reg.forcesShelter && intent.nights === 'bivouac'
+              ? `ALERTE RÉGLEMENTATION (${entry.cc} · ${reg.legalBadge}) : ${reg.summary}`
+              : `Réglementation bivouac (${entry.cc} · ${reg.legalBadge}) : ${reg.summary}`;
+          bivouacNotes.push(prefix);
+
+          if (visitedCountries.length > 1 && entry.cc !== homeCountry.toUpperCase()) {
+            const req = entryRequirement(homeCountry, entry.cc);
+            const visaLbl =
+              req && req.kind !== 'non_confirme'
+                ? ENTRY_LABELS[req.kind] ?? req.kind
+                : 'Passeport valide 6 mois recommandé';
+            const cur = currencyOfCountry(entry.cc);
+            const plug = plugLineFor(entry.cc, entry.sampleDay?.to ?? entry.cc, homeCountry);
+            multiCountryFormalities.push(
+              `${entry.cc} (${entry.sampleDay?.to ?? entry.cc}) : ${visaLbl}${cur ? ` · Devise ${cur}` : ''}${plug ? ` · ${plug}` : ''}`
+            );
+          }
+        }
+
+        econ.safetyNotes = [...bivouacNotes, ...econ.safetyNotes];
+        if (multiCountryFormalities.length > 0) {
+          econ.formalities = [...multiCountryFormalities, ...econ.formalities];
+        }
 
         if (transitousPlan) {
           econ.formalities = [
@@ -1138,7 +1174,10 @@ export async function POST(req: NextRequest) {
           bookings: econ.bookings,
           weatherSummary,
           dayWeather,
-          routeGeojson,
+          routeGeojson: routeGeojson
+            ? { type: 'LineString', coordinates: routeGeojson.coordinates }
+            : null,
+          routeSegments: routeGeojson?.segments ?? null,
           mapPois,
           formalities: econ.formalities,
           safetyNotes: econ.safetyNotes,

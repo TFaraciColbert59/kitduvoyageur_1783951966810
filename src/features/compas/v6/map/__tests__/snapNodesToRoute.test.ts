@@ -80,4 +80,36 @@ describe('snapNodesToRoute — rich full-route placement at 0m off-trail', () =>
     expect(kept[0].x).toBe(100);
     expect(kept[0].y).toBe(100);
   });
+
+  it('NEVER places a POI mid-ocean on intercontinental jumps (> 120 km)', () => {
+    // Iceland land loop -> 3000km ocean jump -> Morocco land loop
+    const worldRoute: [number, number][] = [
+      [-21.9, 64.1],
+      [-21.6, 64.25],
+      [-7.98, 31.62],
+      [-7.65, 31.45],
+    ];
+    const worldDays = [
+      { day: 1, lat: 64.1, lon: -21.9, to: 'Reykjavik' },
+      { day: 2, lat: 31.62, lon: -7.98, to: 'Marrakech' },
+    ] as CompasV6Day[];
+    const worldNodes = [
+      { id: 'biv-1', day: 1, kind: 'bivouac_spot', title: 'Bivouac Islande', lon: -21.8, lat: 64.15 },
+      { id: 'biv-2', day: 2, kind: 'bivouac_spot', title: 'Bivouac Atlas', lon: -7.8, lat: 31.5 },
+    ] as RouteDecisionNode[];
+
+    const snapped = snapDecisionNodesToRoute({
+      nodes: worldNodes,
+      days: worldDays,
+      routeCoords: worldRoute,
+      showAllPois: true,
+    });
+
+    // Day 1 stays in Iceland (> 60°N), Day 2 stays in Morocco (< 35°N) — ZERO mid-Atlantic POIs!
+    const s1 = snapped.find((s) => s.node.id === 'biv-1')!;
+    const s2 = snapped.find((s) => s.node.id === 'biv-2')!;
+    expect(s1.snappedLat).toBeGreaterThan(60);
+    expect(s2.snappedLat).toBeLessThan(35);
+    expect(s2.snappedLat).toBeGreaterThan(28);
+  });
 });

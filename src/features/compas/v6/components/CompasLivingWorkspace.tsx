@@ -485,6 +485,24 @@ export function CompasLivingWorkspace({
     [plan.days]
   );
 
+  const totalTransitKm = useMemo(() => {
+    let sum = 0;
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    for (let i = 1; i < plan.days.length; i += 1) {
+      const a = plan.days[i - 1];
+      const b = plan.days[i];
+      if (a.lat == null || a.lon == null || b.lat == null || b.lon == null) continue;
+      const dLat = toRad(b.lat - a.lat);
+      const dLon = toRad(b.lon - a.lon);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+      const km = 2 * 6371 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+      if (km > 25) sum += km;
+    }
+    return Math.round(sum);
+  }, [plan.days]);
+
   const totalElevationM = useMemo(
     () => Math.round(plan.days.reduce((s, d) => s + (d.elevationGainM ?? 0), 0)),
     [plan.days]
@@ -1585,6 +1603,7 @@ export function CompasLivingWorkspace({
         <CompasMapView
           days={plan.days}
           routeGeojson={plan.routeGeojson ?? null}
+          routeSegments={plan.routeSegments ?? null}
           mapPois={plan.mapPois ?? []}
           decisionNodes={plan.brain?.decisionNodes ?? []}
           expanded={sheetDetent === 'closed'}
@@ -1901,9 +1920,15 @@ export function CompasLivingWorkspace({
                 }}
               >
                 <strong style={{ fontSize: 13.5, color: '#17402C', fontVariantNumeric: 'tabular-nums', lineHeight: 1.15 }}>
-                  {totalKm} km
+                  {totalTransitKm >= 300
+                    ? `${(totalKm + totalTransitKm).toLocaleString('fr-FR')} km`
+                    : `${totalKm} km`}
                 </strong>
-                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--cp6-ink2)' }}>D+ {totalElevationM}m</span>
+                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--cp6-ink2)' }}>
+                  {totalTransitKm >= 300
+                    ? `${totalKm} km à pied`
+                    : `D+ ${totalElevationM}m`}
+                </span>
               </button>
             </div>
 

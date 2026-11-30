@@ -40,6 +40,32 @@ const NODE_PRIORITY: Record<RouteDecisionNode['kind'], number> = {
   petit_plaisir: 58,
 };
 
+function haversineKmApprox(a: [number, number], b: [number, number]): number {
+  const R = 6371;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b[1] - a[1]);
+  const dLon = toRad(b[0] - a[0]);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+}
+
+function buildLandClusters(routeCoords: readonly [number, number][]): [number, number][][] {
+  if (routeCoords.length === 0) return [];
+  const clusters: [number, number][][] = [[routeCoords[0]]];
+  for (let i = 1; i < routeCoords.length; i += 1) {
+    const prev = routeCoords[i - 1];
+    const curr = routeCoords[i];
+    if (haversineKmApprox(prev, curr) > 120) {
+      clusters.push([curr]);
+    } else {
+      clusters[clusters.length - 1].push(curr);
+    }
+  }
+  return clusters;
+}
+
 function segDistApprox(a: [number, number], b: [number, number]): number {
   const midLatRad = (((a[1] + b[1]) / 2) * Math.PI) / 180;
   const dx = (b[0] - a[0]) * Math.max(0.15, Math.cos(midLatRad));
@@ -210,6 +236,63 @@ export function snapDecisionNodesToRoute(params: {
       routeFraction: 0.5,
       priority: node.id === activeDecisionId ? 999 : (NODE_PRIORITY[node.kind] ?? 50),
     }));
+  }
+
+  // Si le tracé contient des sauts intercontinentaux / maritimes (> 120 km),
+  // ne JAMAIS poser un POI terrain sur un arc aérien/océanique : ancrer sur la boucle terrestre du chapitre !
+  const landClusters = buildLandClusters(routeCoords);
+  if (landClusters.length > 1) {
+    const dayByNum = new Map<number, CompasV6Day>();
+    for (const d of days) dayByNum.set(d.day, d);
+
+    return nodes
+      .map((node, idx) => {
+        const dayObj = dayByNum.get(node.day);
+        const anchorLon = dayObj?.lon ?? node.lon;
+        const anchorLat = dayObj?.lat ?? node.lat;
+
+        // Trouver le cluster terrestre le plus proche de cette étape
+        let bestCluster = landClusters[0];
+        let bestDistKm = Number.POSITIVE_INFINITY;
+        for (const cluster of landClusters) {
+          for (const pt of cluster) {
+            const dk = haversineKmApprox([anchorLon, anchorLat], pt);
+            if (dk < bestDistKm) {
+              bestDistKm = dk;
+              bestCluster = cluster;
+            }
+          }
+        }
+
+        let snappedLon = anchorLon;
+        let snappedLat = anchorLat;
+        if (bestCluster.length >= 2) {
+          const cCum = buildCumulativeLengths(bestCluster);
+          const cTotal = cCum[cCum.length - 1] ?? 0;
+          if (cTotal > 1e-12) {
+            const frac = 0.12 + (((idx * 37) % 100) / 100) * 0.76;
+            [snappedLon, snappedLat] = pointAtRouteDistance(bestCluster, cCum, frac * cTotal);
+          }
+        } else if (bestCluster.length === 1) {
+          [snappedLon, snappedLat] = bestCluster[0];
+        }
+
+        const isActiveDay = activeDay != null && node.day === activeDay;
+        const basePriority = NODE_PRIORITY[node.kind] ?? 50;
+        return {
+          node,
+          snappedLon,
+          snappedLat,
+          routeFraction: 0.5,
+          priority:
+            node.id === activeDecisionId
+              ? 999
+              : isActiveDay
+                ? basePriority + 30
+                : basePriority,
+        };
+      })
+      .sort((a, b) => b.priority - a.priority);
   }
 
   const cum = buildCumulativeLengths(routeCoords);

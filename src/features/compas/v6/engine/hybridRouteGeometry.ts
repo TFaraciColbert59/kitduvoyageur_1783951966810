@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { straightLineKm } from './realPlanAssembler';
 import { buildSmoothTransferPolyline } from './realStagesFallback';
-import type { CompasV6Day } from '../types';
+import type {
+  CompasRouteSegment,
+  CompasRouteSegmentMode,
+  CompasV6Day,
+} from '../types';
 
 export const compasGenerateRequestSchema = z.object({
   prompt: z.string().trim().min(2).max(600),
@@ -104,6 +108,50 @@ export function buildGeodesicArc(
 
 const AIR_OR_SEA_MOVE_RE = /\b(vol|avion|flight|bateau|ferry|croisi[eè]re|navire)\b/i;
 
+/**
+ * Déduit le mode de routage réseau ET le style cartographique d'un tronçon
+ * directement depuis `day.move` + la distance du saut.
+ */
+export function resolveLegTransportMode(
+  moveStr: string | null | undefined,
+  km: number,
+  fallbackRouteMode: 'pieton' | 'velo' | 'voiture'
+): {
+  routingMode: 'pieton' | 'velo' | 'voiture';
+  visualMode: CompasRouteSegmentMode;
+  isGeodesic: boolean;
+} {
+  const m = (moveStr ?? '').toLowerCase();
+  if (km > 900 || /\b(vol|avion|flight)\b/i.test(m)) {
+    return { routingMode: 'voiture', visualMode: 'flight', isGeodesic: true };
+  }
+  if (/\b(bateau|ferry|croisi[eè]re|navire)\b/i.test(m)) {
+    return { routingMode: 'voiture', visualMode: 'ferry', isGeodesic: true };
+  }
+  if (/\b(train|ter|tgv|rail|bus|car|métro|metro)\b/i.test(m)) {
+    return { routingMode: 'voiture', visualMode: 'train', isGeodesic: km > 350 };
+  }
+  if (/\b(v[eé]lo|bike|gravel|vtt|cycl)/i.test(m)) {
+    return { routingMode: 'velo', visualMode: 'bike', isGeodesic: false };
+  }
+  if (/\b(marche|rando|pied|trail|trek|alpin|raquette|ski)\b/i.test(m)) {
+    return { routingMode: 'pieton', visualMode: 'trail', isGeodesic: false };
+  }
+  if (/\b(voiture|van|route|4x4|moto|roadtrip)\b/i.test(m) || km > 35) {
+    return { routingMode: 'voiture', visualMode: 'car', isGeodesic: false };
+  }
+  return {
+    routingMode: fallbackRouteMode,
+    visualMode:
+      fallbackRouteMode === 'velo'
+        ? 'bike'
+        : fallbackRouteMode === 'voiture'
+          ? 'car'
+          : 'trail',
+    isGeodesic: false,
+  };
+}
+
 export type RouteLegFn = (
   pts: Array<{ lat: number; lon: number }>,
   mode: 'pieton' | 'velo' | 'voiture'
@@ -111,8 +159,9 @@ export type RouteLegFn = (
 
 /**
  * Construit la géométrie hybride d'un voyage de 1 à 365 jours :
+ * - Chaque tronçon suit STRICTEMENT son type de déplacement (`trail`, `bike`, `car`, `train`, `ferry`, `flight`)
  * - Tronçons intercontinentaux (> 900 km) ou vol/bateau -> arc grand-cercle géodésique (0 appel réseau)
- * - Tronçons terrestres (<= 900 km) -> vrai routage réseau borné (max 12 appels en parallèle)
+ * - Tronçons terrestres -> vrai routage réseau borné (max 12 appels en parallèle)
  * - Déduplication des hubs multi-nuits consécutifs au même point (< 0.15 km)
  */
 export async function buildHybridRouteGeometry(params: {
@@ -120,7 +169,11 @@ export async function buildHybridRouteGeometry(params: {
   routeMode: 'pieton' | 'velo' | 'voiture';
   routeLegFn: RouteLegFn;
   maxRoutedLegs?: number;
-}): Promise<{ type: 'LineString'; coordinates: [number, number][] } | null> {
+}): Promise<{
+  type: 'LineString';
+  coordinates: [number, number][];
+  segments: CompasRouteSegment[];
+} | null> {
   const { days, routeMode, routeLegFn, maxRoutedLegs = 12 } = params;
 
   const rawPoints = days
@@ -149,6 +202,7 @@ export async function buildHybridRouteGeometry(params: {
     km: number;
     isGeodesic: boolean;
     mode: 'pieton' | 'velo' | 'voiture';
+    visualMode: CompasRouteSegmentMode;
   }
 
   const jobs: LegJob[] = [];
@@ -156,10 +210,16 @@ export async function buildHybridRouteGeometry(params: {
     const from = points[i];
     const to = points[i + 1];
     const km = straightLineKm(from.lat, from.lon, to.lat, to.lon);
-    const isGeodesic = km > 900 || AIR_OR_SEA_MOVE_RE.test(to.move);
-    const legMode: 'pieton' | 'velo' | 'voiture' =
-      km > 35 ? 'voiture' : routeMode;
-    jobs.push({ index: i, from, to, km, isGeodesic, mode: legMode });
+    const resolved = resolveLegTransportMode(to.move, km, routeMode);
+    jobs.push({
+      index: i,
+      from,
+      to,
+      km,
+      isGeodesic: resolved.isGeodesic,
+      mode: resolved.routingMode,
+      visualMode: resolved.visualMode,
+    });
   }
 
   // Sélectionne au plus `maxRoutedLegs` tronçons terrestres représentatifs pour rester rapide (< 3s)
@@ -168,34 +228,49 @@ export async function buildHybridRouteGeometry(params: {
     sampleStageIndices(terrestrialJobs.length, maxRoutedLegs).map((i) => terrestrialJobs[i].index)
   );
 
-  const legCoords = await Promise.all(
-    jobs.map(async (job): Promise<[number, number][]> => {
+  const legResults = await Promise.all(
+    jobs.map(async (job): Promise<CompasRouteSegment> => {
       const fromCoord: [number, number] = [job.from.lon, job.from.lat];
       const toCoord: [number, number] = [job.to.lon, job.to.lat];
 
       if (job.isGeodesic) {
         const steps = job.km > 3500 ? 24 : 14;
-        return buildGeodesicArc(fromCoord, toCoord, steps);
+        return {
+          mode: job.visualMode,
+          coordinates: buildGeodesicArc(fromCoord, toCoord, steps),
+        };
       }
 
       if (selectedTerrestrialIdx.has(job.index)) {
         try {
           const routed = await routeLegFn([job.from, job.to], job.mode);
           if (Array.isArray(routed) && routed.length >= 2) {
-            return routed;
+            return { mode: job.visualMode, coordinates: routed };
           }
         } catch {
           // Fallback lisse ci-dessous
         }
       }
 
-      return buildSmoothTransferPolyline([fromCoord, toCoord]);
+      return {
+        mode: job.visualMode,
+        coordinates: buildSmoothTransferPolyline([fromCoord, toCoord]),
+      };
     })
   );
 
   const merged: [number, number][] = [];
-  for (const segment of legCoords) {
-    for (const pt of segment) {
+  const segments: CompasRouteSegment[] = [];
+  for (const segment of legResults) {
+    if (segment.coordinates.length >= 2) {
+      const lastSeg = segments[segments.length - 1];
+      if (lastSeg && lastSeg.mode === segment.mode) {
+        lastSeg.coordinates.push(...segment.coordinates.slice(1));
+      } else {
+        segments.push({ mode: segment.mode, coordinates: [...segment.coordinates] });
+      }
+    }
+    for (const pt of segment.coordinates) {
       const prev = merged[merged.length - 1];
       if (!prev || Math.abs(prev[0] - pt[0]) > 1e-6 || Math.abs(prev[1] - pt[1]) > 1e-6) {
         merged.push(pt);
@@ -203,7 +278,7 @@ export async function buildHybridRouteGeometry(params: {
     }
   }
 
-  return merged.length >= 2 ? { type: 'LineString', coordinates: merged } : null;
+  return merged.length >= 2 ? { type: 'LineString', coordinates: merged, segments } : null;
 }
 
 export interface DispatchedDayMeta {

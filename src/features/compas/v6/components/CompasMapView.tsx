@@ -43,7 +43,7 @@ import {
   type Floating3DItem,
 } from '@/features/explorer-v2/map/explorerThree3DLayer';
 import { createMapVfxEngine, type MapVfxController } from '@/features/explorer-v2/map/mapVfxEngine';
-import type { CompasV6Day, CompasV6MapPoi } from '../types';
+import type { CompasRouteSegment, CompasV6Day, CompasV6MapPoi } from '../types';
 import type { RouteDecisionNode } from '../brain/types';
 import {
   filterNonOverlappingOnRoutePins,
@@ -118,6 +118,7 @@ function groupProjectedStagePins(
 export function CompasMapView({
   days,
   routeGeojson = null,
+  routeSegments = null,
   mapPois = [],
   decisionNodes = [],
   expanded,
@@ -136,6 +137,7 @@ export function CompasMapView({
 }: {
   days: CompasV6Day[];
   routeGeojson?: { type: 'LineString'; coordinates: [number, number][] } | null;
+  routeSegments?: CompasRouteSegment[] | null;
   mapPois?: CompasV6MapPoi[];
   decisionNodes?: RouteDecisionNode[];
   expanded: boolean;
@@ -790,6 +792,36 @@ export function CompasMapView({
   }, [baseStyle, ready, externalMap]);
 
   // ── 3. Mise à jour temps réel du tracé GeoJSON & des points d'étapes ──
+  // Scinde les tronçons par type de déplacement réel (terrestres vs vols/ferries intercontinentaux)
+  const resolvedSegments = useMemo<CompasRouteSegment[]>(() => {
+    if (routeSegments && routeSegments.length > 0) {
+      return routeSegments.filter((s) => Array.isArray(s.coordinates) && s.coordinates.length >= 2);
+    }
+    if (routeLineCoords.length < 2) return [];
+
+    // Fallback rétrocompatible : détecter les grands sauts (> 3.2° ~ 350 km) comme arcs aériens
+    const inferred: CompasRouteSegment[] = [];
+    let currentLand: [number, number][] = [routeLineCoords[0]];
+    for (let i = 1; i < routeLineCoords.length; i += 1) {
+      const prev = routeLineCoords[i - 1];
+      const curr = routeLineCoords[i];
+      const degJump = Math.hypot(curr[0] - prev[0], curr[1] - prev[1]);
+      if (degJump > 3.2) {
+        if (currentLand.length >= 2) {
+          inferred.push({ mode: 'trail', coordinates: currentLand });
+        }
+        inferred.push({ mode: 'flight', coordinates: [prev, curr] });
+        currentLand = [curr];
+      } else {
+        currentLand.push(curr);
+      }
+    }
+    if (currentLand.length >= 2) {
+      inferred.push({ mode: 'trail', coordinates: currentLand });
+    }
+    return inferred;
+  }, [routeSegments, routeLineCoords]);
+
   const routeSig = useMemo(
     () => routeLineCoords.map((c) => `${c[0].toFixed(4)},${c[1].toFixed(4)}`).join('|'),
     [routeLineCoords]
@@ -799,12 +831,38 @@ export function CompasMapView({
     const map = mapRef.current;
     if (!map || !ready) return;
 
+    const airFeatures = resolvedSegments
+      .filter((s) => s.mode === 'flight' || s.mode === 'ferry')
+      .map((s) => ({
+        type: 'Feature' as const,
+        properties: { mode: s.mode },
+        geometry: { type: 'LineString' as const, coordinates: s.coordinates },
+      }));
+    const landFeatures = resolvedSegments
+      .filter((s) => s.mode !== 'flight' && s.mode !== 'ferry')
+      .map((s) => ({
+        type: 'Feature' as const,
+        properties: { mode: s.mode },
+        geometry: { type: 'LineString' as const, coordinates: s.coordinates },
+      }));
+
+    const airSource = map.getSource('compas-v6-air-arcs') as GeoJSONSource | undefined;
+    if (airSource) {
+      airSource.setData(
+        airFeatures.length > 0
+          ? ({ type: 'FeatureCollection', features: airFeatures } as never)
+          : (EMPTY_FC as never)
+      );
+    }
+
     const routeSource = map.getSource('compas-v6-route') as GeoJSONSource | undefined;
     if (routeSource) {
-      if (routeLineCoords.length >= 2) {
+      if (landFeatures.length > 0) {
+        routeSource.setData({ type: 'FeatureCollection', features: landFeatures } as never);
+      } else if (routeLineCoords.length >= 2 && airFeatures.length === 0) {
         routeSource.setData({
           type: 'Feature',
-          properties: {},
+          properties: { mode: 'trail' },
           geometry: { type: 'LineString', coordinates: routeLineCoords },
         } as never);
       } else {
@@ -812,6 +870,7 @@ export function CompasMapView({
       }
     }
     for (const lid of [
+      'compas-v6-air-arcs-line',
       'compas-v6-route-casing',
       'compas-v6-route-line',
       'compas-v6-route-dash',
@@ -871,7 +930,7 @@ export function CompasMapView({
         activeDecisionId,
       })
     );
-  }, [ready, routeLineCoords, coords, activeDay, snappedNodes, activeDecisionId]);
+  }, [ready, routeLineCoords, resolvedSegments, coords, activeDay, snappedNodes, activeDecisionId]);
 
   // ── 4. Synchronisation Three.js 3D (éléments GLB Compas + activation) ──
   useEffect(() => {

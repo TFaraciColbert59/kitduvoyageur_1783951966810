@@ -232,6 +232,13 @@ export interface PersonalizedRecommendation {
   tone: 'nature' | 'city' | 'mountain' | 'coast';
 }
 
+export type CompasRouteSegmentMode = 'trail' | 'bike' | 'car' | 'train' | 'ferry' | 'flight';
+
+export interface CompasRouteSegment {
+  mode: CompasRouteSegmentMode;
+  coordinates: [number, number][];
+}
+
 /** Étape jour par jour du dossier vivant. */
 export interface CompasV6Day {
   day: number;
@@ -343,6 +350,8 @@ export interface CompasV6Plan {
   weatherSummary: string;
   dayWeather?: CompasV6DayWeather[];
   routeGeojson?: { type: 'LineString'; coordinates: [number, number][] } | null;
+  /** Tronçons typés par mode de déplacement (trail, bike, car, train, ferry, flight). */
+  routeSegments?: CompasRouteSegment[] | null;
   mapPois?: CompasV6MapPoi[];
   formalities: string[];
   safetyNotes: string[];
