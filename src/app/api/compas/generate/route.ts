@@ -1,5 +1,4 @@
 import { NextRequest } from 'next/server';
-import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { askAI } from '@/lib/ai/askAI';
 import {
@@ -10,10 +9,11 @@ import {
   parseCompasIntentOutput,
 } from '@/lib/ai/features/compasIntent';
 import {
-  buildCompasStagesPrompt,
-  buildCompasStagesSystem,
-  COMPAS_AUTOFILL_SPEC,
-} from '@/lib/ai/features/compasAutofill';
+  buildStrategicDispatcherPrompt,
+  buildStrategicDispatcherSystem,
+  COMPAS_STRATEGIC_DISPATCHER_SPEC,
+  parseStrategicDispatcherOutput,
+} from '@/lib/ai/features/compasDispatcher';
 import { parseIntentRules, type CompasIntentAction } from '@/features/compas/engine/intent';
 import { lookupDestination } from '@/features/compas/server/placeLookup';
 import { nearestAirport } from '@/features/compas/server/airports';
@@ -36,10 +36,16 @@ import {
   straightLineKm,
 } from '@/features/compas/v6/engine/realPlanAssembler';
 import { computeTripBiomechanicsRust } from '@/features/compas/v6/engine/rustBiomechanics';
+import { resolveCuratedCircuitMeta } from '@/features/compas/v6/engine/realStagesFallback';
+import { buildChaptersAndProlongation } from '@/features/compas/v6/engine/chapterEngine';
+import { buildDnaParameterizedStages } from '@/features/compas/v6/engine/worldDispatchFallback';
 import {
-  buildSmoothTransferPolyline,
-  resolveCuratedCircuitMeta,
-} from '@/features/compas/v6/engine/realStagesFallback';
+  buildHybridRouteGeometry,
+  compasGenerateRequestSchema,
+  mergeDispatchedMetadataIntoDays,
+  sampleStageIndices,
+  type DispatchedDayMeta,
+} from '@/features/compas/v6/engine/hybridRouteGeometry';
 import { loadUserFusionContext } from '@/features/compas/v6/server/loadUserFusionContext';
 import {
   resolveActivityContract,
@@ -49,7 +55,10 @@ import { loadGroundTruthBundle } from '@/features/compas/v6/brain/groundTruthLoa
 import { solveMultiDayItinerary } from '@/features/compas/v6/brain/multiDaySolver';
 import { createColdStartLearningState } from '@/features/compas/v6/brain/onlineLearner';
 import { enrichPlanWithCopilot } from '@/features/compas/v6/brain/copilotSkills';
-import { buildCorridorDecisionNodes } from '@/features/compas/v6/brain/corridorEnrichmentEngine';
+import {
+  buildCorridorDecisionNodes,
+  type AiStageActivitySeed,
+} from '@/features/compas/v6/brain/corridorEnrichmentEngine';
 import type { CompasBrainPlanMetadata, GroundTruthStage } from '@/features/compas/v6/brain/types';
 import type {
   CompasHardSettings,
@@ -62,29 +71,13 @@ import type {
 
 export const dynamic = 'force-dynamic';
 
-const requestSchema = z.object({
-  prompt: z.string().trim().min(2).max(600),
-  tripId: z.string().uuid().optional().nullable(),
-  hardSettings: z
-    .object({
-      origin: z.string().max(100).optional().nullable(),
-      destination: z.string().max(120).optional().nullable(),
-      startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
-      endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
-      durationDays: z.number().int().min(1).max(21).optional().nullable(),
-      partySize: z.number().int().min(1).max(20).optional().nullable(),
-      activity: z.string().optional().nullable(),
-      pace: z.enum(['tranquille', 'normal', 'soutenu']).optional().nullable(),
-      nights: z.enum(['bivouac', 'refuge', 'hebergement', 'mixte']).optional().nullable(),
-      budgetEur: z.number().min(0).max(50000).optional().nullable(),
-      level: z.enum(['debut', 'regulier', 'aguerri']).optional().nullable(),
-      carFree: z.boolean().optional().nullable(),
-      maxPackKg: z.number().min(2).max(30).optional().nullable(),
-      wishes: z.array(z.string().max(60)).max(10).optional(),
-      avoid: z.array(z.string().max(60)).max(10).optional(),
-    })
-    .optional(),
-});
+function seasonForIsoDate(iso: string): string {
+  const m = Number(iso.slice(5, 7));
+  if (m === 12 || m <= 2) return 'hiver';
+  if (m >= 3 && m <= 5) return 'printemps';
+  if (m >= 6 && m <= 8) return 'été';
+  return 'automne';
+}
 
 function slugify(text: string): string {
   const base = text
@@ -97,37 +90,6 @@ function slugify(text: string): string {
   return `${base || 'voyage'}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function parseAiStages(
-  rawText: string,
-  maxDays: number
-): Array<{ day: number; place: string; move: string; note: string }> {
-  const obj = extractIntentJson(rawText) as { stages?: unknown } | null;
-  if (!obj || !Array.isArray(obj.stages)) return [];
-  const out: Array<{ day: number; place: string; move: string; note: string }> = [];
-  for (let i = 0; i < obj.stages.length; i += 1) {
-    const row = obj.stages[i];
-    if (Array.isArray(row) && row.length >= 2) {
-      const day = Number(row[0]);
-      const place = typeof row[1] === 'string' ? row[1].trim() : '';
-      const move = typeof row[2] === 'string' ? row[2].trim() : 'marche';
-      const note = typeof row[3] === 'string' ? row[3].trim() : '';
-      if (Number.isFinite(day) && day >= 1 && day <= maxDays && place) {
-        out.push({ day, place, move, note });
-      }
-    } else if (row && typeof row === 'object') {
-      const rec = row as Record<string, unknown>;
-      const day = Number(rec.day ?? i + 1);
-      const place = String(rec.place ?? rec.to ?? rec.title ?? '').trim();
-      const move = String(rec.move ?? 'marche').trim();
-      const note = String(rec.note ?? rec.notes ?? '').trim();
-      if (Number.isFinite(day) && day >= 1 && day <= maxDays && place) {
-        out.push({ day, place, move, note });
-      }
-    }
-  }
-  return out;
-}
-
 export async function POST(req: NextRequest) {
   let body: unknown;
   try {
@@ -136,7 +98,7 @@ export async function POST(req: NextRequest) {
     return new Response(JSON.stringify({ error: 'Requête JSON invalide.' }), { status: 400 });
   }
 
-  const parsed = requestSchema.safeParse(body);
+  const parsed = compasGenerateRequestSchema.safeParse(body);
   if (!parsed.success) {
     return new Response(JSON.stringify({ error: 'Dis-moi au moins quelques mots sur ton envie de voyage.' }), {
       status: 400,
@@ -277,6 +239,14 @@ export async function POST(req: NextRequest) {
           destCoord: { lat: destLat, lon: destLon, label: intent.destination },
         });
 
+        const isWorldTour = /\b(tour\s+du\s+monde|world\s+tour|autour\s+du\s+monde|round\s+the\s+world)\b/i.test(
+          `${intent.destination} ${prompt}`
+        );
+        const isLapland = /\b(laponie|lapland|rovaniemi|inari|abisko|kiruna)\b/i.test(
+          `${intent.destination} ${prompt}`
+        );
+        const hasImplicitDnaWishes = (fusion.dna?.implicitWishes?.length ?? 0) > 0;
+
         // 2. Filtrage sécurité des sentiers PostGIS (jamais de piste VTT sur du ski, ni de micro-boucle <15 km sur 3+j vélo/ski)
         const postgisKm = rawGroundTruth.candidateStages.reduce((s, st) => s + (st.distanceKm || 0), 0);
         const postgisHasMismatchedVtt =
@@ -286,142 +256,251 @@ export async function POST(req: NextRequest) {
           ['cycling', 'ski', 'roadtrip', 'vanlife', 'citytrip', 'cultural'].includes(intent.activity) &&
           intent.durationDays >= 3 &&
           postgisKm < 15;
-        const preferCuratedOverPostgis =
-          Boolean(curatedMeta) &&
-          (['roadtrip', 'vanlife', 'citytrip', 'cultural', 'beach', 'mixed'].includes(intent.activity) ||
-            postgisHasMismatchedVtt ||
-            postgisTooShortForMultiDay);
+        const preferDnaDispatcherOverPostgis =
+          isWorldTour ||
+          isLapland ||
+          intent.durationDays > 14 ||
+          hasImplicitDnaWishes ||
+          (Boolean(curatedMeta) &&
+            (['roadtrip', 'vanlife', 'citytrip', 'cultural', 'beach', 'mixed'].includes(intent.activity) ||
+              postgisHasMismatchedVtt ||
+              postgisTooShortForMultiDay));
 
-        let candidateStages: GroundTruthStage[] = preferCuratedOverPostgis
+        let candidateStages: GroundTruthStage[] = preferDnaDispatcherOverPostgis
           ? []
           : rawGroundTruth.candidateStages;
+
+        const dispatchedMeta: DispatchedDayMeta[] = [];
+        const aiStageActivities: AiStageActivitySeed[] = [];
+        let dnaAlignmentSummary: string | null = null;
+
         if (candidateStages.length === 0) {
-          let rawStages: Array<{
-            day: number;
-            place: string;
-            move: string;
-            note: string;
-            seedLat?: number;
-            seedLon?: number;
-            seedStayKind?: 'bivouac' | 'refuge' | 'hebergement';
-          }> = [];
-
-          const curated = curatedMeta?.stops ?? null;
-          if (curated && curated.length > 0) {
-            rawStages = curated.map((s, idx) => ({
-              day: idx + 1,
-              place: s.place,
-              move: s.move,
-              note: s.note,
-              seedLat: s.lat,
-              seedLon: s.lon,
-              seedStayKind: s.stayKind,
-            }));
-          } else {
-            const aiStagesRes = await askAI({
-              feature: 'compas-autofill',
-              tier: COMPAS_AUTOFILL_SPEC.tier,
-              dataClass: 'public',
-              system: buildCompasStagesSystem('fr'),
-              prompt: buildCompasStagesPrompt({
-                destination: intent.destination,
-                country: countryCode,
-                days: intent.durationDays,
-                activity: intent.activity,
-                partySize: intent.partySize,
-                month: intent.startDate.slice(0, 7),
-                pace: intent.pace,
-                wishes: intent.wishes,
-                avoid: intent.avoid,
-                level: intent.level,
-              }),
-              maxTokens: 1400,
-              userId,
-              json: true,
-              signal: AbortSignal.timeout(14_000),
-            }).catch(() => null);
-
-            if (aiStagesRes && !aiStagesRes.degraded && aiStagesRes.provider !== 'fallback') {
-              rawStages = parseAiStages(aiStagesRes.text, intent.durationDays);
-              if (rawStages.length > 0) usedAi = true;
-            }
-          }
-
-          if (rawStages.length === 0) {
-            rawStages = Array.from({ length: intent.durationDays }, (_, i) => ({
-              day: i + 1,
-              place:
-                i === 0
-                  ? `${intent.destination} — Arrivée`
-                  : i === intent.durationDays - 1
-                    ? `${intent.destination} — Retour`
-                    : `${intent.destination} — Secteur ${i + 1}`,
-              move: intent.activity === 'cycling' ? 'velo' : isOutdoor ? 'marche' : 'transport',
-              note: i === 0 ? 'Approche & installation' : 'Étape itinérante',
-            }));
-          }
-
-          const stageGeos = await Promise.all(
-            rawStages.slice(0, 21).map(async (s) => {
-              if (typeof s.seedLat === 'number' && typeof s.seedLon === 'number') {
-                return { lat: s.seedLat, lon: s.seedLon };
-              }
-              if (s.place.includes('— Secteur') || s.place.includes('— Arrivée') || s.place.includes('— Retour')) {
-                return null;
-              }
-              const g = await lookupDestination(`${s.place}, ${intent.destination}`).catch(() => null);
-              if (!g) return null;
-              const sameCountry =
-                countryCode && g.countryCode && g.countryCode.toUpperCase() === countryCode.toUpperCase();
-              const distFromAnchor = straightLineKm(destLat, destLon, g.lat, g.lon);
-              return sameCountry || distFromAnchor <= 700 ? { lat: g.lat, lon: g.lon } : null;
-            })
-          );
+          // Base paramétrique pilotée par l'ADN Voyageur (0 "Secteur 2", 100 % divergent entre 2 profils)
+          const dnaFallbackStages = buildDnaParameterizedStages({
+            intent,
+            fusion,
+            destLat,
+            destLon,
+            countryCode,
+          });
 
           const contract = resolveActivityContract(intent.activity, intent.nights);
           const defaultKm = contract.maxDailyKmByLevel[intent.level] * 0.72;
           const defaultDplus = Math.round(contract.maxDailyDplusByLevel[intent.level] * 0.6);
 
-          // Ancres réelles sur terre (refuges + échappatoires + POIs) pour ne JAMAIS poser un point dans l'eau
-          const realLandAnchors = [
-            ...rawGroundTruth.escapeAnchors,
-            ...rawGroundTruth.refuges.map((r) => ({ lat: r.lat, lon: r.lon, label: r.name })),
-            ...rawGroundTruth.waterPoints,
-          ];
+          // Appel au Dispatcheur Stratégique IA (OpenCode Go ZDR `glm-5.3-flash`, dataClass: 'personal')
+          const aiDispatchRes = await askAI({
+            feature: COMPAS_STRATEGIC_DISPATCHER_SPEC.feature,
+            tier: COMPAS_STRATEGIC_DISPATCHER_SPEC.tier,
+            dataClass: 'personal',
+            system: buildStrategicDispatcherSystem('fr'),
+            prompt: buildStrategicDispatcherPrompt({
+              destination: intent.destination,
+              countryCode,
+              originLabel: intent.origin,
+              durationDays: intent.durationDays,
+              season: seasonForIsoDate(intent.startDate),
+              startDate: intent.startDate,
+              activity: intent.activity,
+              budgetEur: intent.budgetEur,
+              partySize: intent.partySize,
+              locale: 'fr',
+              travelerDna: {
+                archetype: fusion.dna?.archetype ?? fusion.inferredProfile,
+                summary: fusion.dna?.summaryLine ?? null,
+                practicedSports: (fusion.dna?.practicedSports ?? fusion.favoriteActivities).slice(0, 6),
+                implicitWishes: (fusion.dna?.implicitWishes ?? []).slice(0, 6).map((w) => ({
+                  keyword: w.keyword,
+                  label: w.label,
+                  source: w.source,
+                  excerpt: w.excerpt,
+                })),
+                pokedexAffinities: [
+                  ...(fusion.dna?.pokedexAffinities.kingdoms ?? []),
+                  ...(fusion.dna?.pokedexAffinities.recentSpecies ?? []).slice(0, 5),
+                ],
+                gearHighlights: fusion.inventory.slice(0, 6).map((g) => g.name),
+              },
+              physicalCapacity: {
+                level: intent.level,
+                maxDailyKm: contract.maxDailyKmByLevel[intent.level],
+                maxDailyElevationM: contract.maxDailyDplusByLevel[intent.level],
+                kalmanFlatKmh: fusion.dna?.kalmanPace?.flatKmh ?? null,
+                kalmanClimbMPerHour: fusion.dna?.kalmanPace?.climbMPerHour ?? null,
+                enduranceIndex: fusion.dna?.kalmanPace?.enduranceIndex ?? null,
+              },
+              groundTruthAnchors: dnaFallbackStages.slice(0, 10).map((s) => ({
+                name: s.place,
+                lat: s.lat,
+                lon: s.lon,
+                kind: s.stayKind,
+                note: s.note,
+              })),
+              wishes: intent.wishes,
+              avoid: intent.avoid,
+            }),
+            maxTokens: intent.durationDays > 21 ? 3600 : 2200,
+            userId,
+            json: true,
+            signal: AbortSignal.timeout(16_000),
+          }).catch(() => null);
 
-          candidateStages = rawStages.map((s, idx) => {
-            const geo = stageGeos[idx] ?? null;
-            const landAnchor = realLandAnchors[idx % Math.max(1, realLandAnchors.length)] ?? null;
-            const lat = geo?.lat ?? landAnchor?.lat ?? destLat;
-            const lon = geo?.lon ?? landAnchor?.lon ?? destLon;
-            const prevPt =
-              idx > 0
-                ? stageGeos[idx - 1] ??
-                  realLandAnchors[(idx - 1) % Math.max(1, realLandAnchors.length)] ?? { lat: destLat, lon: destLon }
-                : { lat, lon };
-            const legKm = idx > 0 ? Math.round(straightLineKm(prevPt.lat, prevPt.lon, lat, lon)) : null;
-            const distKm = legKm != null && legKm > 1 && legKm <= 220 ? legKm : Number(defaultKm.toFixed(1));
+          const blueprint =
+            aiDispatchRes && !aiDispatchRes.degraded && aiDispatchRes.provider !== 'fallback'
+              ? parseStrategicDispatcherOutput(aiDispatchRes.text)
+              : null;
+
+          if (blueprint && blueprint.stages.length > 0) {
+            usedAi = true;
+            dnaAlignmentSummary = blueprint.dnaAlignmentSummary || null;
+          }
+
+          const aiStageByDay = new Map<number, NonNullable<typeof blueprint>['stages'][number]>();
+          if (blueprint) {
+            for (const st of blueprint.stages) {
+              aiStageByDay.set(st.day, st);
+            }
+            for (const tp of blueprint.transitPleasures) {
+              const targetDay = Math.max(1, Math.min(intent.durationDays, tp.day ?? 1));
+              aiStageActivities.push({
+                day: targetDay,
+                title: tp.title,
+                badge: 'Petit plaisir · Confort',
+                whyChosen: `${tp.trigger} — ${tp.description}`,
+                costDeltaEur: tp.estimatedCostEur,
+                provenanceBadge: blueprint.dnaSourceTag ?? 'Attention de parcours Compas',
+              });
+            }
+          }
+
+          // Si destination curée existante ET pas de tour du monde / Laponie / blueprint IA, enrichir avec les arrêts curés
+          const useCuratedStops =
+            !isWorldTour &&
+            !isLapland &&
+            !blueprint &&
+            Boolean(curatedMeta?.stops?.length) &&
+            intent.durationDays <= 14;
+
+          const mergedSeeds = Array.from({ length: intent.durationDays }, (_, idx) => {
+            const dayNum = idx + 1;
+            const dnaSeed = dnaFallbackStages[idx] ?? dnaFallbackStages[dnaFallbackStages.length - 1];
+            const aiSt = aiStageByDay.get(dayNum);
+            const curatedStop = useCuratedStops
+              ? curatedMeta?.stops?.[idx % (curatedMeta.stops.length || 1)]
+              : null;
+
+            const place = aiSt?.location || curatedStop?.place || dnaSeed.place;
+            const lat =
+              typeof aiSt?.lat === 'number' && Number.isFinite(aiSt.lat) && Math.abs(aiSt.lat) <= 90
+                ? aiSt.lat
+                : curatedStop?.lat ?? dnaSeed.lat;
+            const lon =
+              typeof aiSt?.lon === 'number' && Number.isFinite(aiSt.lon) && Math.abs(aiSt.lon) <= 180
+                ? aiSt.lon
+                : curatedStop?.lon ?? dnaSeed.lon;
+            const move = aiSt?.transportMode || curatedStop?.move || dnaSeed.move;
+            const stageCountry = aiSt?.countryCode || dnaSeed.countryCode || countryCode;
+            const bestNight =
+              aiSt?.nightOptions.find((o) =>
+                intent.nights === 'bivouac' ? o.tier === 'eco_bivouac' : o.tier === 'calibrated'
+              ) ?? aiSt?.nightOptions[0];
+            const resolvedStayKind =
+              bestNight?.stayKind ?? curatedStop?.stayKind ?? dnaSeed.stayKind ?? stayKind;
+            const resolvedStayName = bestNight?.title ?? dnaSeed.stayName ?? null;
+            const resolvedStayPrice =
+              typeof bestNight?.estimatedCostEur === 'number' && bestNight.estimatedCostEur >= 0
+                ? bestNight.estimatedCostEur
+                : null;
+            const note = aiSt?.summary || curatedStop?.note || dnaSeed.note;
+            const dnaSourceTag = aiSt?.dnaSourceTag ?? dnaSeed.dnaSourceTag ?? null;
+            const dnaReason = aiSt?.seasonalWindow
+              ? `${aiSt.seasonalWindow} · ${dnaSeed.dnaReason}`
+              : dnaSeed.dnaReason;
+
+            dispatchedMeta.push({
+              day: dayNum,
+              countryCode: stageCountry,
+              dnaReason,
+              dnaSourceTag,
+              petitPlaisir: dnaSeed.petitPlaisir,
+              move,
+            });
+
+            if (aiSt && aiSt.activities.length > 0) {
+              for (const act of aiSt.activities.slice(0, 4)) {
+                aiStageActivities.push({
+                  day: dayNum,
+                  title: act.title,
+                  badge:
+                    act.kind === 'aurora_window'
+                      ? 'Fenêtre aurores boréales'
+                      : act.kind === 'wildlife_pokedex'
+                        ? 'Faune & Pokédex'
+                        : act.kind === 'petit_plaisir'
+                          ? 'Petit plaisir'
+                          : 'Expérience ciblée',
+                  whyChosen: act.lowCostTactic
+                    ? `${act.description} · Astuce budget : ${act.lowCostTactic}`
+                    : act.description,
+                  costDeltaEur: act.estimatedCostEur,
+                  provenanceBadge: act.dnaSourceTag ?? dnaSourceTag,
+                });
+              }
+            } else if (dnaSeed.suggestedActivities.length > 0) {
+              for (const act of dnaSeed.suggestedActivities.slice(0, 3)) {
+                aiStageActivities.push({
+                  day: dayNum,
+                  title: act.title,
+                  badge: act.badge,
+                  whyChosen: act.whyChosen,
+                  timeSlot: act.timeSlot ?? null,
+                  costDeltaEur: act.costEur,
+                  provenanceBadge: dnaSourceTag,
+                });
+              }
+            }
+
             return {
-              id: `open-stage-${idx + 1}`,
-              name: geo ? s.place : landAnchor?.label || s.place,
-              startLat: prevPt.lat,
-              startLon: prevPt.lon,
+              day: dayNum,
+              place,
               lat,
               lon,
-              distanceKm: distKm,
-              elevationGainM: defaultDplus,
-              elevationLossM: Math.round(defaultDplus * 0.92),
+              move,
+              distanceKm: aiSt?.targetKm ?? dnaSeed.distanceKm ?? Number(defaultKm.toFixed(1)),
+              elevationGainM: aiSt?.targetElevationM ?? dnaSeed.elevationGainM ?? defaultDplus,
+              stayKind: resolvedStayKind,
+              stayName: resolvedStayName,
+              stayPriceEur: resolvedStayPrice,
+              note,
+            };
+          });
+
+          candidateStages = mergedSeeds.map((s, idx) => {
+            const prevPt =
+              idx > 0
+                ? { lat: mergedSeeds[idx - 1].lat, lon: mergedSeeds[idx - 1].lon }
+                : { lat: s.lat, lon: s.lon };
+            return {
+              id: `dna-stage-${idx + 1}`,
+              name: s.place,
+              startLat: prevPt.lat,
+              startLon: prevPt.lon,
+              lat: s.lat,
+              lon: s.lon,
+              distanceKm: s.distanceKm,
+              elevationGainM: s.elevationGainM,
+              elevationLossM: Math.round(s.elevationGainM * 0.92),
               maxAltitudeM: isOutdoor ? 1650 : 220,
               sacGrade: intent.level === 'aguerri' ? 3 : intent.level === 'debut' ? 1 : 2,
               surface: isOutdoor ? 'trail' : 'paved',
               waterPointsCount: rawGroundTruth.waterPoints.length > 0 ? 1 : 0,
-              maxDryStretchKm: Math.min(distKm, 8),
+              maxDryStretchKm: Math.min(s.distanceKm, 8),
               shelterAvailable: true,
               bivouacAllowed: intent.nights === 'bivouac' || intent.nights === 'mixte',
               resupplyAvailable: idx % 2 === 1,
-              stayName: null,
-              stayKind: s.seedStayKind ?? stayKind,
-              stayPriceEur: null,
+              stayName: s.stayName,
+              stayKind: s.stayKind,
+              stayPriceEur: s.stayPriceEur,
               description: s.note || null,
               source: 'seed_verified',
             };
@@ -479,8 +558,8 @@ export async function POST(req: NextRequest) {
         const originAirport = nearestAirport(originLat, originLon, { country: fusion.homeCountryCode ?? 'FR' });
         const destAirport = nearestAirport(destLat, destLon, { country: countryCode ?? undefined });
 
-        // Source de vérité unique : `days` est produit directement par Compas Brain V6
-        const days: CompasV6Day[] = verifiedPlan.days.map((vd) => ({
+        // Source de vérité unique : `days` est produit par Compas Brain V6 + métadonnées ADN & Chapitres
+        const rawVerifiedDays: CompasV6Day[] = verifiedPlan.days.map((vd) => ({
           day: vd.day,
           date: vd.date,
           title: vd.title,
@@ -497,13 +576,23 @@ export async function POST(req: NextRequest) {
           notes: vd.notes,
         }));
 
-        // En parallèle : altitude réelle DEM, taux FX live, alertes officielles, vrai routage géométrique (si étapes terrestres) & vrais POIs/hébergements OSM
+        const enrichedDays = mergeDispatchedMetadataIntoDays(rawVerifiedDays, dispatchedMeta);
+        const {
+          chapters,
+          daysWithChapters: days,
+          prolongation,
+        } = buildChaptersAndProlongation({
+          intent,
+          days: enrichedDays,
+          fusion,
+        });
+
+        // En parallèle : altitude réelle DEM, taux FX live, alertes officielles, routage hybride (terrestre + arcs géodésiques) & POIs OSM distribués sur tous les chapitres
         const localCur = currencyOfCountry(countryCode);
         const stagePoints = days
           .filter((d) => d.lat != null && d.lon != null)
           .map((d) => ({ lat: d.lat as number, lon: d.lon as number }));
 
-        // Calcul de la plus longue étape entre 2 points pour choisir le vrai profil réseau (pieton / velo / voiture)
         const maxLegKm = stagePoints.reduce((max, pt, i) => {
           if (i === 0) return max;
           const prev = stagePoints[i - 1];
@@ -518,14 +607,11 @@ export async function POST(req: NextRequest) {
               ? 'voiture'
               : 'pieton';
 
-        const groundRoutable =
-          stagePoints.length >= 2 &&
-          ((routeMode === 'pieton' && maxLegKm <= 95) ||
-            (routeMode === 'velo' && maxLegKm <= 250) ||
-            (routeMode === 'voiture' && maxLegKm <= 950));
+        const poiSampleIndices = sampleStageIndices(days.length, 14);
+        const demSamplePoints = sampleStageIndices(stagePoints.length, 24).map((i) => stagePoints[i]);
 
-        const [demMaxAlt, fxRes, alertsRes, routedRes, poisPerDay] = await Promise.all([
-          pointsMaxAltitudeM(stagePoints).catch(() => null),
+        const [demMaxAlt, fxRes, alertsRes, routeGeojson, poisPerSample] = await Promise.all([
+          pointsMaxAltitudeM(demSamplePoints).catch(() => null),
           localCur && localCur !== 'EUR' ? getEurRate(localCur).catch(() => null) : Promise.resolve(null),
           getOfficialAlerts({
             point: { lat: destLat, lon: destLon },
@@ -533,77 +619,33 @@ export async function POST(req: NextRequest) {
             to: intent.endDate,
             timeZone: 'Europe/Paris',
           }).catch(() => null),
-          groundRoutable
-            ? routeAttempt(
-                stagePoints,
-                routeMode,
-                AbortSignal.timeout(10_000),
-                undefined,
-                undefined,
-                { snap: true }
-              ).catch(() => null)
-            : Promise.resolve(null),
-          Promise.all(
-            days.slice(0, 6).map((d) =>
-              d.lat != null && d.lon != null
-                ? referentialPoisAround({ lat: d.lat, lon: d.lon, name: d.to }).catch(() => null)
-                : Promise.resolve(null)
-            )
-          ),
-        ]);
-
-        // Construire la vraie géométrie routée (appel global, sinon routage tronçon par tronçon pour suivre les vraies routes/chemins)
-        let routeGeojson: { type: 'LineString'; coordinates: [number, number][] } | null = null;
-        if (routedRes?.legs && routedRes.legs.length > 0) {
-          const allCoords: [number, number][] = [];
-          for (const leg of routedRes.legs) {
-            if (Array.isArray(leg.geometry)) {
-              for (const pt of leg.geometry) {
-                if (Array.isArray(pt) && pt.length >= 2) allCoords.push([pt[0], pt[1]]);
-              }
-            }
-          }
-          if (allCoords.length >= 2) {
-            routeGeojson = { type: 'LineString', coordinates: allCoords };
-          }
-        }
-        if (!routeGeojson && stagePoints.length >= 2 && stagePoints.length <= 16) {
-          // Fallback tronçon par tronçon en parallèle : si 1 segment traverse la mer ou échoue, tous les autres suivent quand même la vraie route/sentier !
-          const legResults = await Promise.all(
-            stagePoints.slice(0, -1).map(async (fromPt, idx) => {
-              const toPt = stagePoints[idx + 1];
-              const legKm = straightLineKm(fromPt.lat, fromPt.lon, toPt.lat, toPt.lon);
-              if (legKm < 0.2 || legKm > 900) return [[fromPt.lon, fromPt.lat], [toPt.lon, toPt.lat]] as [number, number][];
-              const legMode: 'pieton' | 'velo' | 'voiture' = legKm > 35 ? 'voiture' : routeMode;
+          buildHybridRouteGeometry({
+            days,
+            routeMode,
+            routeLegFn: async (pts, mode) => {
               const attempt = await routeAttempt(
-                [fromPt, toPt],
-                legMode,
+                pts,
+                mode,
                 AbortSignal.timeout(5_000),
                 undefined,
                 undefined,
                 { snap: true }
               ).catch(() => null);
               const geom = attempt?.legs?.[0]?.geometry;
-              if (Array.isArray(geom) && geom.length >= 2) {
-                return geom.map((pt) => [pt[0], pt[1]] as [number, number]);
-              }
-              return buildSmoothTransferPolyline([
-                [fromPt.lon, fromPt.lat],
-                [toPt.lon, toPt.lat],
-              ]);
+              return Array.isArray(geom) && geom.length >= 2
+                ? geom.map((pt) => [pt[0], pt[1]] as [number, number])
+                : null;
+            },
+          }),
+          Promise.all(
+            poiSampleIndices.map((dayIdx) => {
+              const d = days[dayIdx];
+              return d && d.lat != null && d.lon != null
+                ? referentialPoisAround({ lat: d.lat, lon: d.lon, name: d.to }).catch(() => null)
+                : Promise.resolve(null);
             })
-          );
-          const mergedCoords = legResults.flat();
-          if (mergedCoords.length >= 2) {
-            routeGeojson = { type: 'LineString', coordinates: mergedCoords };
-          }
-        }
-        if (!routeGeojson && stagePoints.length >= 2) {
-          routeGeojson = {
-            type: 'LineString',
-            coordinates: buildSmoothTransferPolyline(stagePoints.map((p) => [p.lon, p.lat])),
-          };
-        }
+          ),
+        ]);
 
         // Événement précoce pour lancer le tracé live point par point en caméra POV pendant le calcul budget/kit
         send({
@@ -613,21 +655,23 @@ export async function POST(req: NextRequest) {
           routeGeojson,
         });
 
-        // Extraire vrais hébergements & POIs terrain (eau, refuges, hébergements, transports)
+        // Extraire vrais hébergements & POIs terrain (eau, refuges, hébergements, transports — plafond levé à 80)
         const mapPois: CompasV6MapPoi[] = [];
         const seenPoiIds = new Set<string>();
-        poisPerDay.forEach((pois, idx) => {
-          if (!pois || !days[idx]) return;
+        poisPerSample.forEach((pois, samplePos) => {
+          const dayIdx = poiSampleIndices[samplePos];
+          const dayObj = days[dayIdx];
+          if (!pois || !dayObj) return;
           const lodgingNames: string[] = [];
           for (const p of pois) {
             const cat = (p.category ?? '').toLowerCase();
             const isStay = /(refuge|shelter|hotel|hostel|gite|camp|bivouac|lodging|hebergement)/.test(cat);
             const isWater = /(water|eau|spring|source|fountain)/.test(cat);
             const isTransit = /(train|station|bus|transport|gare)/.test(cat);
-            if (isStay && p.name && !lodgingNames.includes(p.name) && lodgingNames.length < 3) {
+            if (isStay && p.name && !lodgingNames.includes(p.name) && lodgingNames.length < 4) {
               lodgingNames.push(p.name);
             }
-            if ((isStay || isWater || isTransit) && p.name && !seenPoiIds.has(p.id) && mapPois.length < 32) {
+            if ((isStay || isWater || isTransit) && p.name && !seenPoiIds.has(p.id) && mapPois.length < 80) {
               seenPoiIds.add(p.id);
               mapPois.push({
                 id: p.id,
@@ -638,9 +682,8 @@ export async function POST(req: NextRequest) {
               });
             }
           }
-          if (lodgingNames.length > 0 && days[idx].stayName) {
-            days[idx].stayName = lodgingNames[0];
-            days[idx].stayAlternatives = lodgingNames;
+          if (lodgingNames.length > 0 && dayObj.stayName) {
+            dayObj.stayAlternatives = lodgingNames;
           }
         });
 
@@ -799,9 +842,9 @@ export async function POST(req: NextRequest) {
 
         // Enrichissement copilote IA « Guide Complet » (1 appel JSON ZDR + curateur POIs réels + pièges locaux)
         const verifiedPoisForCopilot = (mapPois ?? []).slice(0, 14).map((p) => ({
-          day: p.day ?? 1,
+          day: 1,
           name: p.name,
-          kind: p.kind,
+          kind: p.category,
         }));
         const wornGearLabels = brainGear.wornOutItems.map((i) => i.label);
 
@@ -822,33 +865,50 @@ export async function POST(req: NextRequest) {
             days,
             dayStates: verifiedPlan.days.map((d) => d.state),
             mapPois: mapPois ?? [],
+            aiStageActivities,
           }).catch(() => []),
         ]);
 
-        // Centraliser TOUTES les activités réservables & sorties Club LKDV dans l'onglet Réservations
+        // Centraliser TOUTES les activités réservables, sorties Club & attentions de parcours dans l'onglet Réservations (zéro plafond)
+        const existingBookingIds = new Set(econ.bookings.map((b) => b.id));
         const activityBookings = decisionNodes
-          .filter((n) => n.kind === 'activity_gem' || n.kind === 'club_outing')
+          .filter(
+            (n) =>
+              n.kind === 'activity_gem' ||
+              n.kind === 'club_outing' ||
+              n.kind === 'petit_plaisir'
+          )
           .map((n) => {
             const dayObj = days.find((d) => d.day === n.day);
             const isClub = n.kind === 'club_outing';
-            const estPrice = isClub
-              ? 0
-              : fusion.inferredProfile === 'aventurier'
-                ? 55 * Math.max(1, intent.partySize)
-                : 28 * Math.max(1, intent.partySize);
+            const isPleasure = n.kind === 'petit_plaisir';
+            const estPrice =
+              typeof n.costDeltaEur === 'number' && Number.isFinite(n.costDeltaEur) && n.costDeltaEur >= 0
+                ? Math.round(n.costDeltaEur * Math.max(1, intent.partySize))
+                : isClub
+                  ? 0
+                  : isPleasure
+                    ? 18 * Math.max(1, intent.partySize)
+                    : fusion.inferredProfile === 'aventurier'
+                      ? 45 * Math.max(1, intent.partySize)
+                      : 28 * Math.max(1, intent.partySize);
             return {
               id: `offer-${n.id}`,
               vertical: 'activity' as const,
-              provider: isClub ? 'lkdv-club' : 'lkdv-activities',
+              provider: isClub ? 'lkdv-club' : isPleasure ? 'lkdv-attentions' : 'lkdv-activities',
               title: n.title,
-              subtitle: `J${n.day} (${dayObj?.date ?? intent.startDate}) · ${n.badge}`,
+              subtitle: `J${n.day} (${dayObj?.date ?? intent.startDate}) · ${n.badge}${n.timeSlot ? ` · ${n.timeSlot}` : ''}`,
               amountEur: estPrice,
               currency: 'EUR',
               date: dayObj?.date ?? intent.startDate,
+              dayNumber: n.day,
+              chapterId: dayObj?.chapterId ?? null,
+              provenanceBadge: n.provenanceBadge ?? null,
               bookableInApp: !n.externalUrl,
               externalUrl: n.externalUrl ?? null,
             };
-          });
+          })
+          .filter((b) => !existingBookingIds.has(b.id));
         if (activityBookings.length > 0) {
           econ.bookings.push(...activityBookings);
         }
@@ -870,6 +930,11 @@ export async function POST(req: NextRequest) {
         };
 
         const highlights: string[] = [];
+        if (dnaAlignmentSummary) {
+          highlights.push(dnaAlignmentSummary);
+        } else if (fusion.dna?.summaryLine) {
+          highlights.push(fusion.dna.summaryLine);
+        }
         if (brainMeta?.copilotBriefing.summary) {
           highlights.push(brainMeta.copilotBriefing.summary);
         }
@@ -878,7 +943,7 @@ export async function POST(req: NextRequest) {
           if (firstAlert?.explicitRecommendation) highlights.push(firstAlert.explicitRecommendation);
         }
         highlights.push(
-          `Calibré automatiquement pour un profil ${fusion.inferredProfile} (${intent.level}) · ${intent.durationDays} jours.`,
+          `Calibré automatiquement pour ton ADN ${fusion.dna?.archetype ?? fusion.inferredProfile} (${intent.level}) · ${intent.durationDays} jours.`,
           `${ownedCount}/${kit.length} équipements déjà prêts dans ton inventaire LKDV.`
         );
 
@@ -909,10 +974,21 @@ export async function POST(req: NextRequest) {
           deductions: intent.deductions,
           highlights,
           days,
+          chapters,
+          prolongation,
+          dnaDigest: fusion.dna
+            ? {
+                archetype: fusion.dna.archetype,
+                implicitWishes: fusion.dna.implicitWishes.slice(0, 6),
+                practicedSports: fusion.dna.practicedSports.slice(0, 6),
+                summaryLine: fusion.dna.summaryLine,
+              }
+            : null,
           kit,
           budgetLines: econ.budgetLines,
           totalBudgetEur: econ.totalBudgetEur,
           budgetPerPersonEur: econ.budgetPerPersonEur,
+          targetBudgetEur: intent.budgetEur ?? econ.totalBudgetEur,
           budgetAlert: econ.budgetAlert,
           bookings: econ.bookings,
           weatherSummary,
@@ -983,8 +1059,12 @@ export async function POST(req: NextRequest) {
           if (persisted && tripId) {
             await supabase.from('trip_steps').delete().eq('trip_id', tripId);
             if (days.length > 0) {
+              const stepsToPersist =
+                days.length <= 180
+                  ? days
+                  : sampleStageIndices(days.length, 180).map((idx) => days[idx]);
               await supabase.from('trip_steps').insert(
-                days.map((d, i) => ({
+                stepsToPersist.map((d, i) => ({
                   trip_id: tripId,
                   day_number: d.day,
                   order_index: i,
