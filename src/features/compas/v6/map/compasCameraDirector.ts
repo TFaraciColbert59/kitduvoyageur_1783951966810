@@ -20,23 +20,23 @@ export const COMPAS_ZOOM_TIER_META: Record<
   very_close: {
     label: 'Très rapproché',
     badge: 'Zoom · Très rapproché',
-    zoomDelta: 3.2,
-    pitchBias: 50,
-    durationMs: 920,
+    zoomDelta: 2.3,
+    pitchBias: 48,
+    durationMs: 900,
   },
   close: {
     label: 'Rapproché',
     badge: 'Zoom · Rapproché',
-    zoomDelta: 1.6,
-    pitchBias: 34,
-    durationMs: 880,
+    zoomDelta: 1.15,
+    pitchBias: 32,
+    durationMs: 860,
   },
   far: {
     label: 'Vue globale',
     badge: 'Zoom · Vue globale',
     zoomDelta: 0,
-    pitchBias: 16,
-    durationMs: 960,
+    pitchBias: 14,
+    durationMs: 920,
   },
 };
 
@@ -162,6 +162,38 @@ export function computeAdaptiveOverviewCamera(params: {
 }
 
 /**
+ * Calcul Mercator pur (indépendant du pitch courant de MapLibre) du zoom idéal
+ * pour que toute la boîte `[minLon..maxLon, minLat..maxLat]` remplisse proprement
+ * la fenêtre carte visible au-dessus du drawer, sans dézoom excessif.
+ */
+export function computeMercatorFitZoom(params: {
+  minLon: number;
+  maxLon: number;
+  minLat: number;
+  maxLat: number;
+  viewportWidthPx: number;
+  viewportHeightPx: number;
+}): number {
+  const { minLon, maxLon, minLat, maxLat, viewportWidthPx, viewportHeightPx } = params;
+  const w = Math.max(140, viewportWidthPx);
+  const h = Math.max(140, viewportHeightPx);
+  const dLon = Math.max(0.002, Math.abs(maxLon - minLon));
+
+  const mercY = (latDeg: number) => {
+    const clamped = Math.max(-85, Math.min(85, latDeg));
+    const sin = Math.sin((clamped * Math.PI) / 180);
+    return 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI);
+  };
+  const dMercY = Math.max(0.00001, Math.abs(mercY(minLat) - mercY(maxLat)));
+  const dMercX = dLon / 360;
+
+  // MapLibre utilise des tuiles 512 px à zoom 0
+  const zoomX = Math.log2(w / (512 * dMercX));
+  const zoomY = Math.log2(h / (512 * dMercY));
+  return Math.min(zoomX, zoomY);
+}
+
+/**
  * Calcule le `fitZoom` exact du parcours complet pour une instance MapLibre + padding donnés,
  * afin que tous les mouvements (Vue globale, Focus étape, Moment POI, Orbite) partagent
  * exactement les MÊMES 3 paliers de zoom adaptés à la taille du parcours complet.
@@ -188,29 +220,29 @@ function measureFullRouteFit(
     Math.abs(ne.lng - sw.lng) * 111.32 * Math.max(0.2, Math.cos(midLat))
   );
 
-  const fitPadding: PaddingOptions =
+  const container = map.getContainer();
+  const totalW = container.clientWidth || 390;
+  const totalH = container.clientHeight || 844;
+  const padTop = spanKm > 3500 ? 44 : Math.max(58, padding.top ?? 68);
+  const padBottom =
     spanKm > 3500
-      ? {
-          top: 44,
-          bottom: Math.max(40, Math.round((padding.bottom ?? 160) * 0.65)),
-          left: 14,
-          right: 14,
-        }
-      : {
-          top: Math.max(54, padding.top ?? 68),
-          bottom: Math.max(24, padding.bottom ?? 160),
-          left: 28,
-          right: 28,
-        };
+      ? Math.max(40, Math.round((padding.bottom ?? 160) * 0.65))
+      : Math.max(24, padding.bottom ?? 160);
+  const visibleW = Math.max(160, totalW - 64);
+  const visibleH = Math.max(160, totalH - padTop - padBottom - 24);
 
-  const cam = map.cameraForBounds(bounds, {
-    padding: fitPadding,
-    maxZoom: 14.8,
+  const mercatorZoom = computeMercatorFitZoom({
+    minLon: sw.lng,
+    maxLon: ne.lng,
+    minLat: sw.lat,
+    maxLat: ne.lat,
+    viewportWidthPx: visibleW,
+    viewportHeightPx: visibleH,
   });
 
   const base = computeAdaptiveOverviewCamera({
     spanKm,
-    boundsCamZoom: cam?.zoom,
+    boundsCamZoom: mercatorZoom,
     zoomTier: 'far',
     detent: 'peek',
   });

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { computeAdaptiveOverviewCamera } from '../map/compasCameraDirector';
+import {
+  computeAdaptiveOverviewCamera,
+  computeMercatorFitZoom,
+} from '../map/compasCameraDirector';
 
 describe('computeAdaptiveOverviewCamera — Uniform 3-tier Compas zoom relative to full route fitBounds', () => {
-  it('keeps the exact same +0 / +1.6 / +3.2 zoom steps across any route scale', () => {
+  it('keeps the exact same +0 / +1.15 / +2.3 zoom steps across any route scale', () => {
     for (const [spanKm, fitZoom] of [
       [12, 12.1],
       [108, 9.4],
@@ -29,9 +32,22 @@ describe('computeAdaptiveOverviewCamera — Uniform 3-tier Compas zoom relative 
       });
 
       expect(far.zoom).toBeCloseTo(fitZoom, 2);
-      expect(close.zoom - far.zoom).toBeCloseTo(1.6, 2);
-      expect(veryClose.zoom - far.zoom).toBeCloseTo(3.2, 2);
+      expect(close.zoom - far.zoom).toBeCloseTo(1.15, 2);
+      expect(veryClose.zoom - far.zoom).toBeCloseTo(2.3, 2);
     }
+  });
+
+  it('computes tight Mercator fit zoom for a ~25km regional loop on 390x844 mobile (around zoom 9.3..10.2, never zoomed out to 7.x)', () => {
+    const z = computeMercatorFitZoom({
+      minLon: 1.78,
+      maxLon: 2.08,
+      minLat: 46.48,
+      maxLat: 46.68,
+      viewportWidthPx: 326,
+      viewportHeightPx: 310,
+    });
+    expect(z).toBeGreaterThanOrEqual(9.2);
+    expect(z).toBeLessThanOrEqual(10.5);
   });
 
   it('frames multi-continent World Tours at Globe scale (never clamped to 4.6)', () => {
