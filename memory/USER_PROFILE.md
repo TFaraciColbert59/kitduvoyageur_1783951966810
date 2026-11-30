@@ -10,6 +10,7 @@
 - **Zéro page inutile** : si une route fait doublon (`/carnets` hub, `/itineraire`), on fusionne ou on supprime proprement.
 - **Zéro double saisie & flux fluide** : les données récoltées (ex. sortie GPS) doivent pré-remplir parfaitement les formulaires, et un drawer existant doit s'ouvrir **sur place** quand ça reste dans le même flux.
 - **Sobriété & Discernement** : jamais de fonction en double (pas de `×` quand l'encoche contrôle déjà le drawer), jamais d'interconnexion rajoutée par automatisme — uniquement quand c'est **nécessaire, pratique ou utile**.
+- **Zéro fond plein foncé hors drawer** : tous les boutons flottants sur la carte ou hors drawer (chrome, FAB, lanceurs) doivent être en **pilule Liquid Glass translucide** (verre clair/menthe + icône vert forêt), jamais en fond plein opaque.
 - **Image de marque** : sur GitHub, `README.md` est une vitrine produit App Store / investisseur, jamais un manuel technique `npm install`.
 
 ## Ce qu'il aime vs ce qui l'agace chez BillyBoy

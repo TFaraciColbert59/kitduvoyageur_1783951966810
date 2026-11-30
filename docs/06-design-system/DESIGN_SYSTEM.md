@@ -28,6 +28,7 @@
 ## 2. Identité Visuelle : 100 % Mode Clair Liquid Glass — Pure Palette Verte LKDV
 
 > **INTERDIT ABSOLU : ZÉRO NOIR PUR** (`#000000`, `#101010`, `#121815` et gris froids neutres bannis).
+> **INTERDIT ABSOLU HORS DRAWER : ZÉRO FOND PLEIN FONCÉ** — tout bouton flottant hors drawer (carte 3D, chrome, FAB, barres flottantes) doit être une **pilule Liquid Glass translucide** (`gc`/`g2`, flou `20px`, bordure spéculaire blanche, icône vert forêt `#17402C`, teinte menthe verre `rgba(211, 235, 217, 0.82)` à l'état actif). Les fonds pleins vert forêt sont réservés exclusivement à l'intérieur des drawers/sheets.
 > Toute encre, bordure, ombre et surface est ancrée dans la **palette verte forêt & papier ivoire LKDV**.
 
 ### Surfaces & Fonds (`src/design/bank.ts`)

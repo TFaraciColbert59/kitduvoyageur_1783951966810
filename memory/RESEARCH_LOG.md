@@ -12,3 +12,8 @@
 - **Waymarked Trails / OSM** : API publique gratuite (`hiking`, `cycling`, `mtb`, `slopes`) branchée sur `/api/explorer/v2/outdoor-routes` avec polylignes GeoJSON live.
 - **AWS Terrarium DEM** : tuiles RGB PNG publiques (`0 €`) décodées en pur JS (compatible Cloudflare Workers, 0 binaire natif).
 - **Cloudflare Workers + Next.js 15 (`vinext`)** : `@vinext/cloudflare` + `empty-stub.js` remplace Vercel sans coût serverless supplémentaire.
+
+## Génération d'itinéraire (2026-11-29)
+- **LLM seul = 4,4 % de plans valides** (TravelPlanner, arXiv 2402.01622) ; LLM-Modulo (critiques + réparation) → 20,6 % ; LLM→SMT/solveur → 94–97 % (NAACL 2025). Règle : le LLM extrait et raconte, un solveur décide.
+- **Formulation outdoor** : Orienteering multi-jours à nœuds-nuitée (refuges/campings) avec budget/jour et continuité fin(j)=début(j+1) ; DP sur tracé fixe, beam search/ILS sinon (HutHop, TREK sur GitHub).
+- **Effort/jour** : SAC 4 km/h · 400 m/h D+ · 800 m/h D− (DIN 300/500), temps = max + min/2 ; Munter effort-km = d + |dh|/100 ; WMS : nuit +500 m max au-dessus de 3 000 m, repos tous les 3–4 j.
