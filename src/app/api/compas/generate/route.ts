@@ -63,6 +63,9 @@ import {
   resolveNamedTrailCorridor,
   untangleRegionalStages,
 } from '@/features/compas/v6/brain/unifiedTrailAndConformal';
+import { fetchTransitousPlan } from '@/features/compas/v6/server/transitousClient';
+import { fetchRefugesInfoBbox } from '@/features/compas/v6/server/refugesInfoClient';
+import { evaluateBivouacRegulation } from '@/features/compas/v6/engine/bivouacRegulations';
 import type { CompasBrainPlanMetadata, GroundTruthStage } from '@/features/compas/v6/brain/types';
 import type {
   CompasHardSettings,
@@ -669,43 +672,73 @@ export async function POST(req: NextRequest) {
 
         const poiSampleIndices = sampleStageIndices(days.length, 14);
         const demSamplePoints = sampleStageIndices(stagePoints.length, 24).map((i) => stagePoints[i]);
+        const firstValidDay = days.find((d) => d.lat != null && d.lon != null);
+        const midValidDay = days[Math.floor(days.length / 2)];
+        const approachStraightKm = straightLineKm(
+          originLat,
+          originLon,
+          firstValidDay?.lat ?? destLat,
+          firstValidDay?.lon ?? destLon
+        );
+        const wantsTransitGtfs = intent.carFree || approachStraightKm <= 1_100;
+        const refugesSampleDays = Array.from(
+          new Set([firstValidDay, midValidDay].filter((d): d is CompasV6Day => Boolean(d && d.lat != null && d.lon != null)))
+        ).slice(0, 2);
 
-        const [demMaxAlt, fxRes, alertsRes, routeGeojson, poisPerSample] = await Promise.all([
-          pointsMaxAltitudeM(demSamplePoints).catch(() => null),
-          localCur && localCur !== 'EUR' ? getEurRate(localCur).catch(() => null) : Promise.resolve(null),
-          getOfficialAlerts({
-            point: { lat: destLat, lon: destLon },
-            from: intent.startDate,
-            to: intent.endDate,
-            timeZone: 'Europe/Paris',
-          }).catch(() => null),
-          buildHybridRouteGeometry({
-            days,
-            routeMode,
-            routeLegFn: async (pts, mode) => {
-              const attempt = await routeAttempt(
-                pts,
-                mode,
-                AbortSignal.timeout(5_000),
-                undefined,
-                undefined,
-                { snap: true }
-              ).catch(() => null);
-              const geom = attempt?.legs?.[0]?.geometry;
-              return Array.isArray(geom) && geom.length >= 2
-                ? geom.map((pt) => [pt[0], pt[1]] as [number, number])
-                : null;
-            },
-          }),
-          Promise.all(
-            poiSampleIndices.map((dayIdx) => {
-              const d = days[dayIdx];
-              return d && d.lat != null && d.lon != null
-                ? referentialPoisAround({ lat: d.lat, lon: d.lon, name: d.to }).catch(() => null)
-                : Promise.resolve(null);
-            })
-          ),
-        ]);
+        const [demMaxAlt, fxRes, alertsRes, routeGeojson, poisPerSample, transitousPlan, refugesPerSample] =
+          await Promise.all([
+            pointsMaxAltitudeM(demSamplePoints).catch(() => null),
+            localCur && localCur !== 'EUR' ? getEurRate(localCur).catch(() => null) : Promise.resolve(null),
+            getOfficialAlerts({
+              point: { lat: destLat, lon: destLon },
+              from: intent.startDate,
+              to: intent.endDate,
+              timeZone: 'Europe/Paris',
+            }).catch(() => null),
+            buildHybridRouteGeometry({
+              days,
+              routeMode,
+              routeLegFn: async (pts, mode) => {
+                const attempt = await routeAttempt(
+                  pts,
+                  mode,
+                  AbortSignal.timeout(5_000),
+                  undefined,
+                  undefined,
+                  { snap: true }
+                ).catch(() => null);
+                const geom = attempt?.legs?.[0]?.geometry;
+                return Array.isArray(geom) && geom.length >= 2
+                  ? geom.map((pt) => [pt[0], pt[1]] as [number, number])
+                  : null;
+              },
+            }),
+            Promise.all(
+              poiSampleIndices.map((dayIdx) => {
+                const d = days[dayIdx];
+                return d && d.lat != null && d.lon != null
+                  ? referentialPoisAround({ lat: d.lat, lon: d.lon, name: d.to }).catch(() => null)
+                  : Promise.resolve(null);
+              })
+            ),
+            wantsTransitGtfs && firstValidDay?.lat != null && firstValidDay?.lon != null
+              ? fetchTransitousPlan({
+                  fromLat: originLat,
+                  fromLon: originLon,
+                  toLat: firstValidDay.lat,
+                  toLon: firstValidDay.lon,
+                  dateIso: intent.startDate,
+                }).catch(() => null)
+              : Promise.resolve(null),
+            Promise.all(
+              refugesSampleDays.map((d) =>
+                fetchRefugesInfoBbox({
+                  lat: d.lat as number,
+                  lon: d.lon as number,
+                }).catch(() => [])
+              )
+            ),
+          ]);
 
         // Événement précoce pour lancer le tracé live point par point en caméra POV pendant le calcul budget/kit
         send({
@@ -744,6 +777,34 @@ export async function POST(req: NextRequest) {
           }
           if (lodgingNames.length > 0 && dayObj.stayName) {
             dayObj.stayAlternatives = lodgingNames;
+          }
+        });
+
+        // Chantier 3A : fusionner les vrais refuges / cabanes / gîtes issus de refuges.info (0 €)
+        refugesPerSample.forEach((huts, idx) => {
+          const targetDay = refugesSampleDays[idx];
+          if (!huts || huts.length === 0) return;
+          for (const hut of huts.slice(0, 6)) {
+            if (!seenPoiIds.has(hut.id) && mapPois.length < 90) {
+              seenPoiIds.add(hut.id);
+              mapPois.push({
+                id: hut.id,
+                name: hut.label,
+                category: 'shelter',
+                lat: hut.lat,
+                lon: hut.lon,
+              });
+            }
+          }
+          if (targetDay) {
+            const existingAlts = targetDay.stayAlternatives ?? [];
+            const refugeLabels = huts
+              .slice(0, 4)
+              .map((h) => h.label)
+              .filter((lbl) => !existingAlts.includes(lbl));
+            if (refugeLabels.length > 0) {
+              targetDay.stayAlternatives = [...refugeLabels, ...existingAlts].slice(0, 6);
+            }
           }
         });
 
@@ -884,6 +945,30 @@ export async function POST(req: NextRequest) {
           fxRateToLocal: fxRes ? { currency: fxRes.currency, rate: fxRes.rate } : null,
           officialAlerts: officialAlertLabels,
         });
+
+        // Chantier 3A : injection Open-Data Terrain Pro (Réglementation bivouac + horaires GTFS Transitous)
+        const bivouacRegulation = evaluateBivouacRegulation({
+          lat: firstDayLat,
+          lon: firstDayLon,
+          countryCode,
+          destination: intent.destination,
+        });
+        const bivouacNotePrefix =
+          bivouacRegulation.forcesShelter && intent.nights === 'bivouac'
+            ? `ALERTE RÉGLEMENTATION (${bivouacRegulation.legalBadge}) : ${bivouacRegulation.summary}`
+            : `Réglementation bivouac (${bivouacRegulation.legalBadge}) : ${bivouacRegulation.summary}`;
+        econ.safetyNotes = [bivouacNotePrefix, ...econ.safetyNotes];
+
+        if (transitousPlan) {
+          econ.formalities = [
+            `Accès sans voiture vérifié (Transitous GTFS) : ${transitousPlan.summary}`,
+            ...econ.formalities,
+          ];
+          const primaryTransport = econ.bookings.find((b) => b.vertical === 'transport');
+          if (primaryTransport && intent.carFree) {
+            primaryTransport.subtitle = `${transitousPlan.summary} · ${primaryTransport.subtitle}`;
+          }
+        }
 
         // Mettre à jour le prix estimé par nuit dans les jours
         const nightsCount = Math.max(1, intent.durationDays - 1);
