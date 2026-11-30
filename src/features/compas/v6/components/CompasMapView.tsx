@@ -388,6 +388,21 @@ export function CompasMapView({
         });
         applySmoothMapPhysics(map);
         applyExplorerSilkyPhysics(map);
+        map.on('error', (ev: { error?: { status?: number; name?: string; message?: string } }) => {
+          const err = ev?.error;
+          const status = err?.status;
+          if (
+            status === 0 ||
+            status === 404 ||
+            status === 429 ||
+            (typeof status === 'number' && status >= 500) ||
+            err?.name === 'AbortError' ||
+            /AJAXError|Failed to fetch|terrarium|elevation-tiles/i.test(err?.message ?? '')
+          ) {
+            return;
+          }
+          if (err) console.warn('[CompasMapView] map error:', err.message ?? err);
+        });
         mapRef.current = map;
       } catch (err) {
         console.error('[CompasMapView] MapLibre creation failed:', err);
