@@ -1,7 +1,9 @@
 'use client';
 
 import { useActionState, useEffect, useId, useRef, useState } from 'react';
+import Link from 'next/link';
 import { liveQuery } from 'dexie';
+import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasInspirationBridge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { createClient } from '@/lib/supabase/client';
@@ -164,6 +166,17 @@ export default function ClubEventRouteProposal({
           {mapRevision === revision ? 'Masquer le tracé' : 'Voir le tracé'}
         </button>
       )}
+      <Link
+        href={buildCompasInspirationUrl({
+          source: 'club_event',
+          title: routeName || 'Sortie club',
+          distanceKm: distanceM != null ? distanceM / 1000 : null,
+          elevGainM: elevationGainM ?? null,
+        })}
+        className="lkdv-event-secondary"
+      >
+        Je veux vivre ça · Compas
+      </Link>
       {(isOnline ? previousRevision : offlineRevision) != null && (
         <button type="button" className="lkdv-event-secondary" aria-expanded={mapRevision === myRevision}
           aria-controls={geometryId} disabled={!currentViewer || myRevision == null}

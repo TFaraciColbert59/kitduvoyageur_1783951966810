@@ -130,6 +130,10 @@ export interface ExplorerCompasHudProps {
   initialPrompt?: string | null;
   initialTripId?: string | null;
   forceNewPrompt?: boolean;
+  /** Lance automatiquement la génération dès l'ouverture (pont « Je veux vivre ça ») */
+  autoStart?: boolean;
+  /** Origine d'inspiration (post, story, carnet, club_event, pokedex) */
+  inspirationSource?: string | null;
   onClose: () => void;
 }
 
@@ -138,6 +142,8 @@ export function ExplorerCompasHud({
   initialPrompt = null,
   initialTripId = null,
   forceNewPrompt = false,
+  autoStart = false,
+  inspirationSource = null,
   onClose,
 }: ExplorerCompasHudProps) {
   const [initialBoot] = useState<{ view: HudView; plan: CompasV6Plan | null }>(() => {
@@ -649,6 +655,24 @@ export function ExplorerCompasHud({
     },
     [hardSettings, plan, commitFinalPlan]
   );
+
+  // Auto-démarrage immédiat depuis le pont d'inspiration « Je veux vivre ça » (autostart=1)
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (!autoStart || !initialPrompt || autoStartedRef.current) return;
+    const trimmed = initialPrompt.trim();
+    if (trimmed.length < 2) return;
+    autoStartedRef.current = true;
+    setPromptText(trimmed);
+    if (inspirationSource) {
+      setLivePhase((prev) => ({
+        ...prev,
+        badge: 'Je veux vivre ça',
+        title: 'Création de ton voyage inspiré…',
+      }));
+    }
+    void runLiveGeneration(trimmed);
+  }, [autoStart, initialPrompt, inspirationSource, runLiveGeneration]);
 
   const handleSkipCinematic = () => {
     skippedRef.current = true;

@@ -61,6 +61,10 @@ import {
 import { buildGpxXml, downloadGpxFile, parseGpxXml } from './redesign/routing/gpxExport';
 import { parseExplorerDeepLink, resolveCountryCenter } from './deepLink';
 import {
+  parseCompasUrlInspiration,
+  type CompasInspirationSource,
+} from '@/features/compas/v6/engine/compasInspirationBridge';
+import {
   selectExplorerMapContext,
   type ExplorerCategory,
   type ExplorerDetent,
@@ -1430,18 +1434,21 @@ function ExplorerV2Inner({
     tripId: string | null;
     prompt: string | null;
     forceNew: boolean;
-  }>({ tripId: null, prompt: null, forceNew: false });
+    autoStart: boolean;
+    source: CompasInspirationSource | null;
+  }>({ tripId: null, prompt: null, forceNew: false, autoStart: false, source: null });
 
-  // Ouverture automatique du HUD Compas si on arrive via `/explorer?compas=1` (ou redirection `/compas`)
+  // Ouverture automatique du HUD Compas si on arrive via `/explorer?compas=1` (ou redirection `/compas` ou « Je veux vivre ça »)
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const sp = new URLSearchParams(window.location.search);
-    if (sp.get('compas') === '1') {
-      const nouvelle = sp.get('nouvelle');
+    const parsed = parseCompasUrlInspiration(window.location.search);
+    if (parsed.isCompas) {
       setCompasUrlInit({
-        tripId: sp.get('tripId'),
-        prompt: sp.get('prompt'),
-        forceNew: nouvelle === '1' || nouvelle === 'true' || nouvelle === 'oui',
+        tripId: parsed.tripId,
+        prompt: parsed.prompt,
+        forceNew: parsed.forceNew,
+        autoStart: parsed.autoStart,
+        source: parsed.source,
       });
       useExplorerStore.getState().patch({ mode: 'COMPAS', plannerMapPick: false });
     }
@@ -7190,6 +7197,8 @@ function ExplorerV2Inner({
                 initialPrompt={compasUrlInit.prompt}
                 initialTripId={compasUrlInit.tripId}
                 forceNewPrompt={compasUrlInit.forceNew}
+                autoStart={compasUrlInit.autoStart}
+                inspirationSource={compasUrlInit.source}
                 onClose={handleToggleCompasMode}
               />
             ) : null}

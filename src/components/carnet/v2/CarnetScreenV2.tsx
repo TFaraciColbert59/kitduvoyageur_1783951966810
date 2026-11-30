@@ -13,6 +13,7 @@ import type {
   CarnetMomentItem,
 } from '@/features/carnet/detail/types';
 import { CarnetTopBarV2 } from './CarnetTopBarV2';
+import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasInspirationBridge';
 import { CarnetCardV2 } from './CarnetCardV2';
 import { CarnetDrawerV2, type CarnetSlotId } from './CarnetDrawerV2';
 import { CarnetIsland, type CarnetIslandToast } from './CarnetIsland';
@@ -990,6 +991,12 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
           onCopyLink={handleCopyLink}
           onFollow={() => void follow.toggle()}
           isFollowing={follow.following}
+          compasInspirationHref={buildCompasInspirationUrl({
+            source: 'carnet',
+            title: detail.title,
+            location: detail.destination,
+            durationDays: detail.days.length > 0 ? detail.days.length : null,
+          })}
         />
 
         <CarnetCardV2

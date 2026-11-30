@@ -34,6 +34,7 @@ import type {
   PokedexSpeciesItem,
 } from '../../data/unifiedLayersHooks';
 import { formatIconicTaxonFr } from '../../poiTaxonomy';
+import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasInspirationBridge';
 
 export const POKEDEX_CATEGORY_LENSES: SlotLens[] = [
   { id: 'all', label: 'Tout', icon: <Leaf size={15} aria-hidden="true" /> },
@@ -962,7 +963,7 @@ export function ExplorerPokedexLens({
     return (
       <>
         <StackSlideView stackKey={`pokedex-species-${selectedSpecies.taxonId}`}>
-          <div className="lkdv-carnet-pokedex-detail" style={{ paddingBottom: 92 }}>
+          <div className="lkdv-carnet-pokedex-detail" style={{ paddingBottom: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <button
                 type="button"
@@ -1055,6 +1056,19 @@ export function ExplorerPokedexLens({
                     <span>Voir sur la carte</span>
                   </button>
                 ) : null}
+                <a
+                  href={buildCompasInspirationUrl({
+                    source: 'pokedex',
+                    speciesName: displayName,
+                    scientificName: selectedSpecies.scientificName,
+                    coords: detailCoords,
+                  })}
+                  style={{ ...MAP_FOCUS_PILL_STYLE, textDecoration: 'none' }}
+                  aria-label={`Partir observer ${displayName} avec Compas`}
+                >
+                  <Compass size={13} aria-hidden="true" />
+                  <span>Partir observer</span>
+                </a>
               </div>
             </div>
 

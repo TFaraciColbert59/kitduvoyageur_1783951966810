@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
+  Compass,
   Plus,
   Bell,
   SlidersHorizontal,
@@ -52,6 +53,8 @@ export interface CarnetTopBarV2Props {
   /** Visiteur : suivre (ou ne plus suivre) l'auteur du carnet. */
   onFollow?: () => void;
   isFollowing?: boolean;
+  /** Pont d'inspiration « Je veux vivre ça » vers Compas (Chantier 2A). */
+  compasInspirationHref?: string;
 }
 
 /**
@@ -74,6 +77,7 @@ export function CarnetTopBarV2({
   onCopyLink,
   onFollow,
   isFollowing = false,
+  compasInspirationHref,
 }: CarnetTopBarV2Props) {
   const { haptic } = useHapticFeedback();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -184,6 +188,20 @@ export function CarnetTopBarV2({
             </>
           )}
 
+          {compasInspirationHref ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="lkdv-menu-item"
+              onClick={() => {
+                closeMenu();
+                window.location.assign(compasInspirationHref);
+              }}
+            >
+              <Compass size={15} aria-hidden="true" />
+              <span>Je veux vivre ça (Compas)</span>
+            </button>
+          ) : null}
           <button
             type="button"
             role="menuitem"

@@ -7,7 +7,8 @@ import { PostAuthorPill } from './PostAuthorPill';
 import { lkvConfirm } from '@/components/ui/dialogs';
 import { authorName, firstMedia, isVideoMedia } from './feed-utils';
 import { deletePost } from '@/features/community/posts/mutations';
-import { Bookmark, Flag, Link2, MoreHorizontal, Repeat2, Trash2 } from 'lucide-react';
+import { Bookmark, Compass, Flag, Link2, MoreHorizontal, Repeat2, Trash2 } from 'lucide-react';
+import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasInspirationBridge';
 import { useToast } from '@/contexts/ToastContext';
 import { EngagementBar } from '@/components/social-kit';
 import { isHorizontalSwipe, isVerticalDismiss, useTouchSwipe } from '@/hooks/gestures';
@@ -732,6 +733,26 @@ export function CommunityFeedPost({
           >
             <Repeat2 size={19} aria-hidden="true" />
           </button> : null}
+          <button
+            type="button"
+            role="menuitem"
+            style={{ '--i': 3 } as React.CSSProperties}
+            aria-label="Je veux vivre ça dans Compas"
+            title="Je veux vivre ça (Compas)"
+            onClick={(event) =>
+              tapItem(event, () => {
+                const href = buildCompasInspirationUrl({
+                  source: 'post',
+                  location: post.location ?? null,
+                  title: post.title ?? post.content ?? null,
+                  authorName: post.author?.full_name ?? null,
+                });
+                window.location.assign(href);
+              })
+            }
+          >
+            <Compass size={19} aria-hidden="true" />
+          </button>
           {!source || source.onReport ? <button
             type="button"
             role="menuitem"

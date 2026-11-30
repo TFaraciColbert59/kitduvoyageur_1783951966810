@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { CloudSun, Compass, Link2, MapPin, Mountain } from 'lucide-react';
 import Icon from '@/components/ui/AppIcon';
 import { PostReplyComposer } from '@/features/posts/ui/PostReplyComposer';
+import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasInspirationBridge';
 
 export type StoryOverlay =
   | {
@@ -634,14 +635,29 @@ export default function StoriesViewer({
               {slide.overlays.map((overlay, i) => {
                 if (overlay.type === 'sticker') {
                   if (overlay.kind === 'lieu' && overlay.label) {
+                    const compasHref = buildCompasInspirationUrl({
+                      source: 'story',
+                      location: overlay.label,
+                      title: slide.caption ?? null,
+                      authorName: user.name,
+                    });
                     return (
-                      <span
-                        key={`st-lieu-${userIndex}-${slideIndex}-${i}`}
-                        className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md"
-                      >
-                        <MapPin size={11} aria-hidden="true" />
-                        {overlay.label}
-                      </span>
+                      <React.Fragment key={`st-lieu-${userIndex}-${slideIndex}-${i}`}>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                          <MapPin size={11} aria-hidden="true" />
+                          {overlay.label}
+                        </span>
+                        <Link
+                          href={compasHref}
+                          onClick={(e) => e.stopPropagation()}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-1 text-[11px] font-semibold text-[#17402C] shadow-sm backdrop-blur-md"
+                          aria-label={`Je veux vivre ça à ${overlay.label} dans Compas`}
+                        >
+                          <Compass size={11} aria-hidden="true" />
+                          Je veux vivre ça
+                        </Link>
+                      </React.Fragment>
                     );
                   }
                   if (overlay.kind === 'meteo' && overlay.label) {
