@@ -1,11 +1,14 @@
 /**
- * Projection & placement exact sur le tracé Compas (`routeLineCoords`).
+ * Projection & distribution harmonieuse des POIs Compas STRICTEMENT SUR le tracé (`routeLineCoords`).
  *
- * Garantit deux invariants visuels stricts en mode Compas :
+ * Garantit trois invariants visuels stricts en mode Compas :
  * 1. Chaque POI / nœud de décision affiché est ancré À 0 m DU TRACÉ (interpolé
  *    directement sur la polyligne `routeLineCoords`, jamais flottant dans les champs).
- * 2. Les éléments d'une même étape sont espacés régulièrement le long du tronçon
- *    du jour (jamais empilés sur le même pixel ni éjectés hors du tracé).
+ * 2. Tous les POIs du tracé (Stories, Posts, Pokédex, Activités, Panoramas, Bivouac,
+ *    Ravitaillement, Eau, Petits plaisirs) sont répartis sur TOUTE la boucle/traversée
+ *    dans l'ordre chronologique des étapes, sans jamais laisser la moitié du tracé vide.
+ * 3. Aucun chevauchement écran (ni entre POIs, ni sur les pastilles `J1..Jn`), sans jamais
+ *    dériver hors du tracé.
  */
 
 import type { CompasV6Day } from '../types';
@@ -25,16 +28,16 @@ export interface SnappedDecisionNode {
 
 const NODE_PRIORITY: Record<RouteDecisionNode['kind'], number> = {
   social_story: 100,
-  pokedex_spotted: 92,
-  bivouac_spot: 88,
-  scenic_detour: 84,
-  water_point: 80,
-  grocery_resupply: 76,
-  club_outing: 72,
-  social_post: 68,
+  pokedex_spotted: 94,
+  bivouac_spot: 90,
+  scenic_detour: 86,
+  water_point: 82,
+  grocery_resupply: 78,
+  club_outing: 74,
+  social_post: 70,
+  activity_gem: 66,
   plan_b: 62,
-  activity_gem: 58,
-  petit_plaisir: 48,
+  petit_plaisir: 58,
 };
 
 function segDistApprox(a: [number, number], b: [number, number]): number {
@@ -44,9 +47,6 @@ function segDistApprox(a: [number, number], b: [number, number]): number {
   return Math.hypot(dx, dy);
 }
 
-/**
- * Construit les longueurs cumulées normalisées le long de `routeCoords`.
- */
 function buildCumulativeLengths(routeCoords: readonly [number, number][]): number[] {
   const cum: number[] = [0];
   for (let i = 1; i < routeCoords.length; i += 1) {
@@ -68,7 +68,6 @@ export function pointAtRouteDistance(
   if (routeCoords.length === 1 || total <= 1e-12) return routeCoords[0];
 
   const clamped = Math.max(0, Math.min(total, targetS));
-  // Recherche binaire du segment contenant `clamped`
   let lo = 0;
   let hi = cum.length - 1;
   while (lo + 1 < hi) {
@@ -85,10 +84,6 @@ export function pointAtRouteDistance(
   return [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
 }
 
-/**
- * Projete un point `[lon, lat]` orthogonalement sur la portion `[minIdx..maxIdx]`
- * de la polyligne et renvoie sa distance cumulée `s`.
- */
 function projectOntoPolylineRange(
   point: [number, number],
   routeCoords: readonly [number, number][],
@@ -133,10 +128,6 @@ function projectOntoPolylineRange(
   return { s: bestS, dist: bestDist, idx: bestIdx };
 }
 
-/**
- * Associe chaque jour `J1..Jn` à sa position monotone le long du tracé `routeCoords`
- * (fonctionne aussi pour les boucles où J1 et Jn partagent les mêmes coordonnées).
- */
 function resolveMonotonicStageDistances(
   days: readonly CompasV6Day[],
   routeCoords: readonly [number, number][],
@@ -160,7 +151,6 @@ function resolveMonotonicStageDistances(
       result.set(day.day, total);
       return;
     }
-    // Fenêtre progressive le long de la polyligne pour ne jamais sauter en arrière sur une boucle
     const maxLookIdx = Math.min(
       routeCoords.length - 1,
       Math.max(cursorIdx + 2, Math.ceil(((idx + 1.5) / validDays.length) * (routeCoords.length - 1)))
@@ -180,12 +170,26 @@ function resolveMonotonicStageDistances(
 }
 
 /**
- * Projette et espace proprement les nœuds Compas STRICTEMENT SUR le tracé `routeCoords`.
- *
- * - En mode par défaut (`showAllPois = false`) : conserve uniquement l'essentiel
- *   (1 à 2 éléments prioritaires par tronçon d'étape, tous ancrés exactement sur le tracé).
- * - En mode complet (`showAllPois = true`) ou sur l'étape sélectionnée (`activeDay`) :
- *   affiche tous les nœuds de l'étape, espacés harmonieusement sur le tronçon.
+ * Éloigne doucement une position normalisée `frac` (`0..1`) de toute pastille d'étape `J1..Jn`
+ * afin que le POI reste visible sur le tracé entre deux étapes et non caché sous un badge `Jk`.
+ */
+function nudgeAwayFromStages(frac: number, stageFracs: readonly number[], margin: number): number {
+  let f = Math.max(0.03, Math.min(0.97, frac));
+  for (const sf of stageFracs) {
+    const diff = f - sf;
+    if (Math.abs(diff) < margin) {
+      f = diff >= 0 ? Math.min(0.97, sf + margin) : Math.max(0.03, sf - margin);
+    }
+  }
+  return f;
+}
+
+/**
+ * Projette et répartit TOUS les POIs du tracé Compas STRICTEMENT SUR `routeCoords` :
+ * - Ordre chronologique respecté (`J1 -> Jn`),
+ * - Répartition harmonieuse sur 100 % du parcours (aucune grande portion vide),
+ * - Aucun point hors-tracé (`distance === 0 m`),
+ * - Évitement automatique des pastilles `J1..Jn`.
  */
 export function snapDecisionNodesToRoute(params: {
   nodes: readonly RouteDecisionNode[];
@@ -195,17 +199,16 @@ export function snapDecisionNodesToRoute(params: {
   activeDay?: number | null;
   activeDecisionId?: string | null;
 }): SnappedDecisionNode[] {
-  const { nodes, days, routeCoords, showAllPois, activeDay = null, activeDecisionId = null } = params;
+  const { nodes, days, routeCoords, activeDay = null, activeDecisionId = null } = params;
   if (nodes.length === 0) return [];
 
-  // Fallback si pas encore de tracé multi-points
   if (routeCoords.length < 2) {
     return nodes.map((node) => ({
       node,
       snappedLon: node.lon,
       snappedLat: node.lat,
       routeFraction: 0.5,
-      priority: NODE_PRIORITY[node.kind] ?? 50,
+      priority: node.id === activeDecisionId ? 999 : (NODE_PRIORITY[node.kind] ?? 50),
     }));
   }
 
@@ -217,99 +220,66 @@ export function snapDecisionNodesToRoute(params: {
       snappedLon: routeCoords[0][0],
       snappedLat: routeCoords[0][1],
       routeFraction: 0,
-      priority: NODE_PRIORITY[node.kind] ?? 50,
+      priority: node.id === activeDecisionId ? 999 : (NODE_PRIORITY[node.kind] ?? 50),
     }));
   }
 
   const stageDistances = resolveMonotonicStageDistances(days, routeCoords, cum);
-  const sortedDayNums = Array.from(stageDistances.keys()).sort((a, b) => a - b);
+  const stageFracs = Array.from(stageDistances.values()).map((s) => s / total);
+  const maxDayNum = Math.max(1, days.length, ...nodes.map((n) => n.day));
 
-  // Regrouper par jour pour un placement propre sur chaque tronçon J(k-1) -> J(k)
-  const byDay = new Map<number, RouteDecisionNode[]>();
-  for (const node of nodes) {
-    const arr = byDay.get(node.day) ?? [];
-    arr.push(node);
-    byDay.set(node.day, arr);
-  }
+  // Tri chronologique (par jour, puis diversité de type pour alterner Stories / Pokédex / Activités / Bivouac)
+  const ordered = [...nodes].sort((a, b) => {
+    if (a.day !== b.day) return a.day - b.day;
+    return (NODE_PRIORITY[b.kind] ?? 50) - (NODE_PRIORITY[a.kind] ?? 50);
+  });
 
-  const snapped: SnappedDecisionNode[] = [];
+  // Calcul d'une fraction souhaitée qui marie l'ancrage au jour réel + la répartition équilibrée
+  // sur TOUTE la longueur du parcours (évite 6 pins entassés sur J1 et 0 pin sur J4..J7).
+  const count = ordered.length;
+  const stageMargin = Math.min(0.032, 0.35 / Math.max(4, count * 1.4));
+  const minSpacing = Math.min(0.085, 0.86 / Math.max(1, count));
 
-  for (const [dayNum, dayNodes] of byDay.entries()) {
-    // Trier par priorité descendante (en gardant toujours le nœud actif en tête)
-    const ranked = [...dayNodes].sort((a, b) => {
-      if (a.id === activeDecisionId) return -1;
-      if (b.id === activeDecisionId) return 1;
-      return (NODE_PRIORITY[b.kind] ?? 50) - (NODE_PRIORITY[a.kind] ?? 50);
-    });
+  const targetFracs: number[] = ordered.map((node, idx) => {
+    const evenFrac = count === 1 ? 0.5 : 0.05 + ((idx + 0.5) / count) * 0.9;
+    const stageS = stageDistances.get(node.day);
+    const dayFrac =
+      typeof stageS === 'number'
+        ? stageS / total
+        : Math.max(0.05, Math.min(0.95, (node.day - 0.5) / maxDayNum));
+    // 65 % répartition fluide sur tout le tracé + 35 % ancrage à l'étape du jour
+    return 0.65 * evenFrac + 0.35 * dayFrac;
+  });
 
-    // Mode "Essentiel sur le tracé" : max 1 POI par tronçon (ou 3 sur le jour sélectionné)
-    const maxForThisDay = showAllPois
-      ? ranked.length
-      : activeDay != null && activeDay === dayNum
-        ? Math.min(4, ranked.length)
-        : 1;
-
-    const selected = ranked.slice(0, maxForThisDay);
-    if (activeDecisionId) {
-      const activeMissing = ranked.find(
-        (n) => n.id === activeDecisionId && !selected.some((s) => s.id === n.id)
-      );
-      if (activeMissing) selected.push(activeMissing);
-    }
-
-    // Calculer la borne [sStart, sEnd] du tronçon appartenant à `dayNum`
-    const idxInDays = sortedDayNums.indexOf(dayNum);
-    let sStart: number;
-    let sEnd: number;
-
-    if (sortedDayNums.length <= 1) {
-      sStart = total * 0.14;
-      sEnd = total * 0.86;
-    } else if (idxInDays <= 0) {
-      const s0 = stageDistances.get(sortedDayNums[0]) ?? 0;
-      const s1 = stageDistances.get(sortedDayNums[1]) ?? total;
-      sStart = s0 + (s1 - s0) * 0.18;
-      sEnd = s0 + (s1 - s0) * 0.82;
-    } else {
-      const sPrev = stageDistances.get(sortedDayNums[idxInDays - 1]) ?? 0;
-      const sCurr = stageDistances.get(sortedDayNums[idxInDays]) ?? total;
-      if (sCurr - sPrev > total * 0.015) {
-        sStart = sPrev + (sCurr - sPrev) * 0.18;
-        sEnd = sPrev + (sCurr - sPrev) * 0.82;
-      } else {
-        // Jour sur la même coordonnée que le précédent : répartir sur le segment suivant si dispo
-        const sNext =
-          idxInDays + 1 < sortedDayNums.length
-            ? (stageDistances.get(sortedDayNums[idxInDays + 1]) ?? total)
-            : total;
-        sStart = sCurr + (sNext - sCurr) * 0.22;
-        sEnd = sCurr + (sNext - sCurr) * 0.78;
+  // Relaxation 1D monotone pour garantir un espacement propre entre chaque POI le long du tracé
+  for (let pass = 0; pass < 4; pass += 1) {
+    for (let i = 1; i < targetFracs.length; i += 1) {
+      if (targetFracs[i] - targetFracs[i - 1] < minSpacing) {
+        const mid = (targetFracs[i] + targetFracs[i - 1]) / 2;
+        targetFracs[i - 1] = Math.max(0.03, mid - minSpacing / 2);
+        targetFracs[i] = Math.min(0.97, mid + minSpacing / 2);
       }
     }
-
-    const legSpan = Math.max(0, sEnd - sStart);
-    selected.forEach((node, idx) => {
-      const frac = selected.length === 1 ? 0.5 : (idx + 0.5) / selected.length;
-      const targetS =
-        legSpan > 1e-12
-          ? sStart + legSpan * frac
-          : projectOntoPolylineRange(
-              [node.lon, node.lat],
-              routeCoords,
-              cum,
-              0,
-              routeCoords.length - 1
-            ).s;
-      const [snappedLon, snappedLat] = pointAtRouteDistance(routeCoords, cum, targetS);
-      snapped.push({
-        node,
-        snappedLon,
-        snappedLat,
-        routeFraction: Math.max(0, Math.min(1, targetS / total)),
-        priority: node.id === activeDecisionId ? 999 : (NODE_PRIORITY[node.kind] ?? 50),
-      });
-    });
   }
+
+  const snapped: SnappedDecisionNode[] = ordered.map((node, idx) => {
+    const frac = nudgeAwayFromStages(targetFracs[idx], stageFracs, stageMargin);
+    const [snappedLon, snappedLat] = pointAtRouteDistance(routeCoords, cum, frac * total);
+    const isActiveDay = activeDay != null && node.day === activeDay;
+    const basePriority = NODE_PRIORITY[node.kind] ?? 50;
+    return {
+      node,
+      snappedLon,
+      snappedLat,
+      routeFraction: frac,
+      priority:
+        node.id === activeDecisionId
+          ? 999
+          : isActiveDay
+            ? basePriority + 30
+            : basePriority,
+    };
+  });
 
   return snapped.sort((a, b) => b.priority - a.priority);
 }
@@ -317,8 +287,8 @@ export function snapDecisionNodesToRoute(params: {
 /**
  * Filtre écran SANS DÉCALAGE HORS-TRACÉ :
  * Chaque pastille reste PILE sur son pixel projeté `(x, y)` du tracé.
- * Si une pastille secondaire chevauche une pastille prioritaire ou un marqueur J1..Jn
- * au zoom courant, elle est masquée proprement jusqu'au zoom suivant (0 % de dérive hors-piste).
+ * Seuils compacts (`20px` étape / `24px` entre POIs) pour garder le tracé riche et vivant
+ * sans jamais superposer deux pastilles ni dériver hors-piste.
  */
 export function filterNonOverlappingOnRoutePins<
   T extends { node: RouteDecisionNode; x: number; y: number; priority: number },
@@ -327,8 +297,8 @@ export function filterNonOverlappingOnRoutePins<
   stagePins: ReadonlyArray<{ x: number; y: number }>,
   options?: { minStageDistPx?: number; minPinDistPx?: number; activeDecisionId?: string | null }
 ): T[] {
-  const minStageDist = options?.minStageDistPx ?? 28;
-  const minPinDist = options?.minPinDistPx ?? 32;
+  const minStageDist = options?.minStageDistPx ?? 20;
+  const minPinDist = options?.minPinDistPx ?? 24;
   const activeId = options?.activeDecisionId ?? null;
 
   const sorted = [...raw].sort((a, b) => {

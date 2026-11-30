@@ -21,13 +21,13 @@ function distToPolyline(pt: [number, number], line: [number, number][]): number 
   return min;
 }
 
-describe('snapNodesToRoute — exact on-route placement & essential filtering', () => {
+describe('snapNodesToRoute — rich full-route placement at 0m off-trail', () => {
   const routeCoords: [number, number][] = [
     [1.8, 46.6],
     [1.9, 46.65],
     [2.0, 46.6],
     [1.95, 46.5],
-    [1.8, 46.6], // loop back to J1
+    [1.8, 46.6],
   ];
 
   const days = [
@@ -38,54 +38,45 @@ describe('snapNodesToRoute — exact on-route placement & essential filtering', 
   ] as CompasV6Day[];
 
   const offRouteNodes = [
-    { id: 'n1', day: 2, kind: 'activity_gem', title: 'Activité', lon: 2.3, lat: 46.9 },
+    { id: 'n1', day: 1, kind: 'activity_gem', title: 'Activité', lon: 2.3, lat: 46.9 },
     { id: 'n2', day: 2, kind: 'social_story', title: 'Story', lon: 2.4, lat: 46.8 },
     { id: 'n3', day: 2, kind: 'petit_plaisir', title: 'Café', lon: 2.5, lat: 46.7 },
     { id: 'n4', day: 3, kind: 'pokedex_spotted', title: 'Faune', lon: 1.4, lat: 46.2 },
     { id: 'n5', day: 4, kind: 'grocery_resupply', title: 'Courses', lon: 1.2, lat: 46.1 },
+    { id: 'n6', day: 4, kind: 'bivouac_spot', title: 'Bivouac', lon: 1.1, lat: 46.0 },
   ] as RouteDecisionNode[];
 
-  it('snaps every single node to 0.000 distance on the route polyline', () => {
+  it('snaps ALL route POIs to 0.000 distance on the polyline and spreads them across the full loop', () => {
     const snapped = snapDecisionNodesToRoute({
-      nodes: offRouteNodes,
-      days,
-      routeCoords,
-      showAllPois: true,
-    });
-
-    expect(snapped).toHaveLength(5);
-    for (const s of snapped) {
-      const dist = distToPolyline([s.snappedLon, s.snappedLat], routeCoords);
-      expect(dist).toBeLessThan(1e-6);
-    }
-  });
-
-  it('shows only 1 essential highest-priority node per day leg when showAllPois=false', () => {
-    const essential = snapDecisionNodesToRoute({
       nodes: offRouteNodes,
       days,
       routeCoords,
       showAllPois: false,
     });
 
-    // Day 2 had 3 nodes -> only highest priority (social_story) kept
-    const day2 = essential.filter((s) => s.node.day === 2);
-    expect(day2).toHaveLength(1);
-    expect(day2[0].node.id).toBe('n2');
-    expect(essential).toHaveLength(3);
+    // Keeps all 6 rich route POIs instead of leaving the map empty
+    expect(snapped).toHaveLength(6);
+    for (const s of snapped) {
+      const dist = distToPolyline([s.snappedLon, s.snappedLat], routeCoords);
+      expect(dist).toBeLessThan(1e-6);
+    }
+
+    // Covers both first half and second half of the loop cleanly
+    const fracs = snapped.map((s) => s.routeFraction);
+    expect(Math.min(...fracs)).toBeLessThan(0.3);
+    expect(Math.max(...fracs)).toBeGreaterThan(0.7);
   });
 
   it('filters overlapping on-route screen pins without shifting them off the line', () => {
     const raw = [
       { node: offRouteNodes[1], x: 100, y: 100, priority: 100 },
-      { node: offRouteNodes[0], x: 106, y: 104, priority: 58 }, // collides with n2
-      { node: offRouteNodes[3], x: 220, y: 180, priority: 92 }, // clean
-      { node: offRouteNodes[4], x: 50, y: 50, priority: 76 }, // collides with stage pin at (55, 52)
+      { node: offRouteNodes[0], x: 106, y: 104, priority: 66 }, // collides with n2 (< 24px)
+      { node: offRouteNodes[3], x: 220, y: 180, priority: 94 }, // clean
+      { node: offRouteNodes[4], x: 50, y: 50, priority: 78 }, // collides with stage pin at (55, 52) (< 20px)
     ];
 
     const kept = filterNonOverlappingOnRoutePins(raw, [{ x: 55, y: 52 }]);
     expect(kept.map((k) => k.node.id)).toEqual(['n2', 'n4']);
-    // Coordinates are NEVER drifted off the route!
     expect(kept[0].x).toBe(100);
     expect(kept[0].y).toBe(100);
   });

@@ -1535,23 +1535,6 @@ export function CompasLivingWorkspace({
             <button
               type="button"
               className="cp6-icon-btn cp6-glass-capsule"
-              aria-label="Partager ce voyage"
-              title="Partager"
-              onClick={() => void handleShareTrip()}
-            >
-              <Share2 size={15} />
-            </button>
-            <button
-              type="button"
-              className="cp6-icon-btn cp6-glass-capsule"
-              aria-label={sheetDetent === 'closed' ? 'Rouvrir le panneau' : 'Plein écran carte'}
-              onClick={() => stepDetent(sheetDetent === 'closed' ? 'peek' : 'closed')}
-            >
-              {sheetDetent === 'closed' ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            </button>
-            <button
-              type="button"
-              className="cp6-icon-btn cp6-glass-capsule"
               aria-label="Nouveau voyage"
               onClick={onNewTrip}
             >
