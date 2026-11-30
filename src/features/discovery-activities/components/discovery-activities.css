@@ -1,0 +1,344 @@
+/* ============================================================================
+   LKDV Discovery Activities — Wiki × Reddit Liquid Glass UI
+   100% Pure LKDV Green Light Palette (#FBFAF6, #172B24, #17402C, #226148)
+   ZERO pure black (#000 / #101010 / #121815)
+   ============================================================================ */
+
+.lkdv-disc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(23, 43, 36, 0.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.lkdv-disc-sheet {
+  width: 100%;
+  max-width: 540px;
+  min-height: 62dvh;
+  max-height: 88dvh;
+  background: #fbfaf6;
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  border: 1px solid rgba(23, 64, 44, 0.14);
+  border-bottom: 0;
+  box-shadow: 0 -16px 48px rgba(23, 43, 36, 0.2);
+  color: #172b24;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lkdv-disc-grabber-hit {
+  width: 100%;
+  padding: 10px 0 6px;
+  display: flex;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.lkdv-disc-grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(23, 64, 44, 0.22);
+}
+
+.lkdv-disc-header {
+  padding: 4px 16px 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(23, 64, 44, 0.08);
+}
+
+.lkdv-disc-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #172b24;
+}
+
+.lkdv-disc-sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: #496057;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lkdv-disc-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px;
+  background: rgba(235, 242, 236, 0.72);
+  border-bottom: 1px solid rgba(23, 64, 44, 0.08);
+}
+
+.lkdv-disc-tab {
+  flex: 1;
+  min-height: 36px;
+  border-radius: 9999px;
+  border: 1px solid rgba(23, 64, 44, 0.1);
+  background: rgba(255, 255, 255, 0.75);
+  color: #17402c;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.lkdv-disc-tab[data-active='true'] {
+  background: #17402c;
+  color: #fbfaf6;
+  border-color: #17402c;
+}
+
+.lkdv-disc-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lkdv-disc-vote-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 9999px;
+  background: rgba(235, 242, 236, 0.92);
+  border: 1px solid rgba(23, 64, 44, 0.14);
+}
+
+.lkdv-disc-vote-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: #17402c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.lkdv-disc-vote-btn[data-active='up'] {
+  background: #17402c;
+  color: #fbfaf6;
+}
+
+.lkdv-disc-vote-btn[data-active='down'] {
+  background: #b45309;
+  color: #fbfaf6;
+}
+
+.lkdv-disc-vote-score {
+  min-width: 24px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #172b24;
+}
+
+.lkdv-disc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(23, 64, 44, 0.09);
+  color: #17402c;
+}
+
+.lkdv-disc-badge[data-tone='verified'] {
+  background: rgba(34, 97, 72, 0.14);
+  color: #17402c;
+}
+
+.lkdv-disc-badge[data-tone='warn'] {
+  background: rgba(180, 83, 9, 0.14);
+  color: #92400e;
+}
+
+.lkdv-disc-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lkdv-disc-info-cell {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(23, 64, 44, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.lkdv-disc-info-cell:hover {
+  border-color: rgba(34, 97, 72, 0.36);
+}
+
+.lkdv-disc-info-cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #496057;
+}
+
+.lkdv-disc-info-cell-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: #172b24;
+  word-break: break-word;
+}
+
+.lkdv-disc-card {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(23, 64, 44, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lkdv-disc-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #17402c;
+  margin-bottom: 5px;
+}
+
+.lkdv-disc-input,
+.lkdv-disc-textarea,
+.lkdv-disc-select {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid rgba(23, 64, 44, 0.18);
+  background: #ffffff;
+  color: #172b24;
+  font-size: 13.5px;
+  padding: 10px 12px;
+  outline: none;
+}
+
+.lkdv-disc-input:focus,
+.lkdv-disc-textarea:focus,
+.lkdv-disc-select:focus {
+  border-color: #226148;
+  box-shadow: 0 0 0 3px rgba(34, 97, 72, 0.14);
+}
+
+.lkdv-disc-btn-primary {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 0;
+  background: #17402c;
+  color: #fbfaf6;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.lkdv-disc-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lkdv-disc-btn-ghost {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(23, 64, 44, 0.16);
+  background: rgba(255, 255, 255, 0.88);
+  color: #17402c;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.lkdv-disc-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lkdv-disc-chip {
+  padding: 6px 11px;
+  border-radius: 9999px;
+  border: 1px solid rgba(23, 64, 44, 0.14);
+  background: rgba(255, 255, 255, 0.85);
+  color: #172b24;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lkdv-disc-chip[data-selected='true'] {
+  background: #17402c;
+  color: #fbfaf6;
+  border-color: #17402c;
+}
+
+.lkdv-disc-rev-item {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(23, 64, 44, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lkdv-disc-feed-card {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(251, 250, 246, 0.96) 0%, rgba(235, 242, 236, 0.92) 100%);
+  border: 1px solid rgba(23, 64, 44, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #172b24;
+}

@@ -16,6 +16,7 @@ import {
   MapPin,
   Pencil,
   Play,
+  Sparkles,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -67,6 +68,8 @@ export interface ExplorerMapChromeProps {
   /** En mode Compas : false = POIs essentiels du tracé uniquement, true = tous les POIs de la carte. */
   compasShowAllPois?: boolean;
   onToggleCompasShowAllPois?: () => void;
+  /** Ouvre le tiroir collaboratif Wikipédia × Reddit des activités découverte hors parcours. */
+  onOpenDiscoveryActivities?: () => void;
   plannerStats?: {
     pointsCount: number;
     distanceKm: number | null;
@@ -111,6 +114,7 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
   onToggleCompas,
   compasShowAllPois = false,
   onToggleCompasShowAllPois,
+  onOpenDiscoveryActivities,
   plannerStats = null,
   onOpenSportLaunch,
 }: ExplorerMapChromeProps) {
@@ -437,6 +441,22 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
                 ) : (
                   <EyeOff size={16} strokeWidth={2.1} aria-hidden="true" />
                 )}
+              </button>
+            </>
+          ) : null}
+
+          {!compactLive && onOpenDiscoveryActivities ? (
+            <>
+              <span className="xp20-map-stack-sep" aria-hidden="true" />
+              <button
+                type="button"
+                className="xp20-map-stack-btn xp20-tactile"
+                data-testid="xp20-discovery-activities-btn"
+                onClick={onOpenDiscoveryActivities}
+                aria-label="Activités découverte collaboratives (Wiki & votes)"
+                title="Activités découverte · Ajouter / Voter (Wiki)"
+              >
+                <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
               </button>
             </>
           ) : null}

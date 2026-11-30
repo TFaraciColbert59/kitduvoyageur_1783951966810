@@ -78,11 +78,30 @@ export interface CorridorBivouacPlace {
   author: CorridorAuthor | null;
 }
 
+export interface CorridorDiscoveryActivity {
+  id: string;
+  name: string;
+  activityType: string;
+  description: string | null;
+  lat: number;
+  lon: number;
+  day: number;
+  distKm: number;
+  priceLabel: string;
+  priceEur: number | null;
+  openingHours: string;
+  websiteUrl: string | null;
+  durationMin: number | null;
+  score: number;
+  trustStatus: string;
+}
+
 export interface CorridorEcosystemBundle {
   posts: CorridorSocialPost[];
   stories: CorridorSocialStory[];
   pokedex: CorridorPokedexSighting[];
   bivouacPlaces: CorridorBivouacPlace[];
+  discoveryActivities?: CorridorDiscoveryActivity[];
 }
 
 export function emptyCorridorEcosystemBundle(): CorridorEcosystemBundle {
@@ -91,6 +110,7 @@ export function emptyCorridorEcosystemBundle(): CorridorEcosystemBundle {
     stories: [],
     pokedex: [],
     bivouacPlaces: [],
+    discoveryActivities: [],
   };
 }
 
@@ -392,8 +412,8 @@ export async function loadCorridorEcosystemItems(params: {
   const nowIso = new Date().toISOString();
   const maxCorridorDistKm = 85;
 
-  // 4 requêtes parallèles blindées : un schéma partiel ou un mock minimal ne plante jamais le pipeline
-  const [rawPosts, rawStories, rawPokedex, rawPlaces] = await Promise.all([
+  // 5 requêtes parallèles blindées : un schéma partiel ou un mock minimal ne plante jamais le pipeline
+  const [rawPosts, rawStories, rawPokedex, rawPlaces, rawDiscoveries] = await Promise.all([
     (async () => {
       const fullRows = await safeQueryRows(() =>
         supabase
@@ -474,6 +494,36 @@ export async function loadCorridorEcosystemItems(params: {
           .select('id, name, category, latitude, longitude, altitude_m, description, sensitivity, author_id')
           .in('category', ['bivouac', 'refuge', 'viewpoint', 'campground', 'summit'])
           .limit(60),
+      );
+    })(),
+
+    (async () => {
+      if (bbox.isRegional) {
+        const regionalDisc = await safeQueryRows(() =>
+          supabase
+            .from('discovery_activities')
+            .select(
+              'id, name, activity_type, description, lat, lon, price_label, price_eur, opening_hours, website_url, duration_min, score, trust_status'
+            )
+            .neq('trust_status', 'ferme')
+            .gte('lat', bbox.south)
+            .lte('lat', bbox.north)
+            .gte('lon', bbox.west)
+            .lte('lon', bbox.east)
+            .order('score', { ascending: false })
+            .limit(30),
+        );
+        if (regionalDisc.length > 0) return regionalDisc;
+      }
+      return safeQueryRows(() =>
+        supabase
+          .from('discovery_activities')
+          .select(
+            'id, name, activity_type, description, lat, lon, price_label, price_eur, opening_hours, website_url, duration_min, score, trust_status'
+          )
+          .neq('trust_status', 'ferme')
+          .order('score', { ascending: false })
+          .limit(40),
       );
     })(),
   ]);
@@ -836,10 +886,41 @@ export async function loadCorridorEcosystemItems(params: {
     return a.distKm - b.distKm;
   });
 
+  // 5. Activités découverte collaboratives (Wikipédia × Reddit) le long du corridor
+  const discoveryActivities: CorridorDiscoveryActivity[] = [];
+  for (const row of rawDiscoveries) {
+    const id = asStr(row.id);
+    const name = asStr(row.name);
+    const lat = asNum(row.lat);
+    const lon = asNum(row.lon);
+    if (!id || !name || lat === null || lon === null) continue;
+    const nearest = findNearestDay(validDays, lat, lon);
+    if (nearest.distKm > maxCorridorDistKm) continue;
+    discoveryActivities.push({
+      id,
+      name,
+      activityType: asStr(row.activity_type) ?? 'insolite',
+      description: asStr(row.description),
+      lat,
+      lon,
+      day: nearest.day.day,
+      distKm: nearest.distKm,
+      priceLabel: asStr(row.price_label) ?? 'Gratuit',
+      priceEur: asNum(row.price_eur),
+      openingHours: asStr(row.opening_hours) ?? 'Accès libre',
+      websiteUrl: asStr(row.website_url),
+      durationMin: asNum(row.duration_min),
+      score: Math.round(asNum(row.score) ?? 0),
+      trustStatus: asStr(row.trust_status) ?? 'nouveau',
+    });
+  }
+  discoveryActivities.sort((a, b) => b.score - a.score || a.distKm - b.distKm);
+
   return {
     posts: posts.slice(0, 8),
     stories: stories.slice(0, 6),
     pokedex: pokedex.slice(0, 8),
     bivouacPlaces: bivouacPlaces.slice(0, 6),
+    discoveryActivities: discoveryActivities.slice(0, 8),
   };
 }

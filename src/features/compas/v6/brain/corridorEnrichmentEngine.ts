@@ -610,8 +610,40 @@ export async function buildCorridorDecisionNodes(params: {
     });
   }
 
-  // 6. Activités multiples ciblées sur toutes les étapes (AI seeds + DNA tailored)
+  // 6. Activités découverte collaboratives vérifiées (Wikipédia × Reddit) + activités AI/DNA
   const emittedActivityTitles = new Set<string>();
+  for (const disc of (ecosystem.discoveryActivities ?? []).slice(0, 6)) {
+    const title = disc.name.trim();
+    if (!title || emittedActivityTitles.has(title.toLowerCase())) continue;
+    emittedActivityTitles.add(title.toLowerCase());
+    const costEur = disc.priceEur != null ? Math.round(disc.priceEur) : 0;
+    nodes.push({
+      id: `discovery-wiki-${disc.id}`,
+      day: disc.day,
+      lat: disc.lat,
+      lon: disc.lon,
+      kind: 'activity_gem',
+      title,
+      badge: `${disc.priceLabel} · ${disc.openingHours}`,
+      whyChosen: disc.description
+        ? `${disc.description} (À ${disc.distKm.toFixed(1)} km du tracé · ${disc.openingHours})`
+        : `Activité découverte hors parcours recommandée par la communauté LKDV à ${disc.distKm.toFixed(1)} km de l’étape J${disc.day}.`,
+      impactLabel: `${disc.priceLabel}${disc.durationMin ? ` · ~${disc.durationMin} min` : ''}`,
+      alternative: {
+        label: 'Garder ce créneau libre / récupération (0 €)',
+        deltaKm: 0,
+        deltaDplusM: 0,
+        deltaMin: -(disc.durationMin ?? 60),
+      },
+      provenanceBadge:
+        disc.trustStatus === 'verifie_communaute'
+          ? `Wiki LKDV vérifié · +${disc.score} votes`
+          : `Activité Wiki communauté · +${disc.score} votes`,
+      costDeltaEur: costEur,
+      externalUrl: disc.websiteUrl,
+    });
+  }
+
   if (Array.isArray(aiStageActivities) && aiStageActivities.length > 0) {
     for (const [idx, act] of aiStageActivities.slice(0, 6).entries()) {
       const targetDay = validDays.find((d) => d.day === act.day) ?? validDays[idx % validDays.length];

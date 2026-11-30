@@ -32,6 +32,13 @@ const ExplorerCompasHud = dynamic(
     ),
   { ssr: false }
 );
+const DiscoveryActivitiesHubDrawer = dynamic(
+  () =>
+    import('@/features/discovery-activities/components/DiscoveryActivitiesHubDrawer').then(
+      (m) => m.DiscoveryActivitiesHubDrawer
+    ),
+  { ssr: false }
+);
 import { ExplorerSportLaunchSheet } from './redesign/ExplorerSportLaunchSheet';
 import { createRouteDraft, type RouteDraft } from '@/features/adventure-prep/routeRevision';
 import { saveRouteToLibrary } from '@/features/routes/library/routeLibrary';
@@ -1433,6 +1440,8 @@ function ExplorerV2Inner({
   const [compasShowAllPois, setCompasShowAllPois] = useState(false);
   const suppressExplorerMapPois = isCompasMode && !compasShowAllPois;
   const [liveMapInstance, setLiveMapInstance] = useState<MapLibreMap | null>(null);
+  const [discoveryHubOpen, setDiscoveryHubOpen] = useState(false);
+  const [deepLinkDiscoveryId, setDeepLinkDiscoveryId] = useState<string | null>(null);
   const [compasUrlInit, setCompasUrlInit] = useState<{
     tripId: string | null;
     prompt: string | null;
@@ -1444,6 +1453,11 @@ function ExplorerV2Inner({
   // Ouverture automatique du HUD Compas si on arrive via `/explorer?compas=1` (ou redirection `/compas` ou « Je veux vivre ça »)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const daId = sp.get('discoveryActivity');
+    if (daId) {
+      setDeepLinkDiscoveryId(daId);
+    }
     const parsed = parseCompasUrlInspiration(window.location.search);
     if (parsed.isCompas) {
       setCompasUrlInit({
@@ -7133,6 +7147,11 @@ function ExplorerV2Inner({
             loadingLabel={loadingSummary.label}
             islandToast={islandToast}
             onDismissIsland={state.dismissToast}
+            onOpenDiscoveryActivities={() => {
+              haptic('sheet-open');
+              setHasInteracted(true);
+              setDiscoveryHubOpen(true);
+            }}
             onOpenSavedPlaces={() => {
               haptic('sheet-open');
               setHasInteracted(true);
@@ -7214,6 +7233,35 @@ function ExplorerV2Inner({
               />
             ) : null}
           </AnimatePresence>
+
+          <DiscoveryActivitiesHubDrawer
+            open={discoveryHubOpen}
+            initialActivityId={deepLinkDiscoveryId}
+            mapCenter={
+              liveMapInstance
+                ? {
+                    lat: liveMapInstance.getCenter().lat,
+                    lon: liveMapInstance.getCenter().lng,
+                    label: locationLabel,
+                  }
+                : Array.isArray(state.camera?.center)
+                  ? {
+                      lat: state.camera.center[1],
+                      lon: state.camera.center[0],
+                      label: locationLabel,
+                    }
+                  : null
+            }
+            onClose={() => {
+              setDiscoveryHubOpen(false);
+              setDeepLinkDiscoveryId(null);
+            }}
+            onSelectCoordinates={({ lat, lon }) => {
+              useExplorerStore
+                .getState()
+                .setCamera({ type: 'reveal', center: [lon, lat], zoom: 13 });
+            }}
+          />
         </>
       ) : null}
 

@@ -28,6 +28,7 @@ Avant de concevoir ou modifier quoi que ce soit (UX, carte, social, matériel, b
 | **Analyser une sortie (20+ moteurs)** | `summaryAnalysisEngine.ts` + `SummaryExpertAnalysisSubDrawer` | **OUI** (`.xp20-exp-scope`) | `DATA_FLOWS_AND_ENGINES.md` |
 | **Drawer standard (haut + bas-droite)** | `SlotShell` (`CapsuleTabs 56px` + `lkdv-lens-tabs` + `bottomRightFilter`) | **OUI** | `docs/06-design-system/DRAWERS_AND_NAVIGATION.md` |
 | **Matériel, Vêtements, Outils & Nécessités (IA / Kits / Boutique)** | `LKDV_GEAR_TAXONOMY` (`src/lib/materiel/taxonomy`) : `queryGearItems`, `resolveCanonicalGearItem`, `buildAiTaxonomyPromptCompact`, `SHOP_CATEGORIES` | **OUI** (source unique) | `docs/05-modules-produit/GEAR_TAXONOMY.md` |
+| **Activités Découverte Collaboratives (Wiki × Reddit)** | `DiscoveryActivitiesHubDrawer`, `DiscoveryActivityDrawer`, `DiscoveryActivityCreateDrawer`, `DiscoveryFeedCard` + `/api/discovery-activities` (enrichit aussi Compas V6 & Fil Communauté) | **OUI** (lazy `dynamic` + portal) | `src/features/discovery-activities/` |
 
 ---
 

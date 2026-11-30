@@ -1,10 +1,20 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase/client';
 import { canShowCommunityReproduction } from '@/lib/community/media';
 import { useToast } from '@/contexts/ToastContext';
+import type { DiscoveryFeedSnapshot } from '@/features/discovery-activities/types';
 import type { FeedPost } from './useCommunityFeed';
+
+const DiscoveryFeedCard = dynamic(
+  () =>
+    import('@/features/discovery-activities/components/DiscoveryFeedCard').then(
+      (m) => m.DiscoveryFeedCard
+    ),
+  { ssr: false }
+);
 
 /**
  * Pièces jointes d'un post du fil, sous la carte :
@@ -90,7 +100,12 @@ export function PostAttachments({ post, userId }: { post: FeedPost; userId?: str
           ) : null}
         </div>
       ) : null}
-      {snapshot ? (
+      {snapshot && snapshot.kind === 'discovery_activity' && snapshot.activity_id ? (
+        <DiscoveryFeedCard
+          snapshot={snapshot as unknown as DiscoveryFeedSnapshot}
+          userId={userId}
+        />
+      ) : snapshot ? (
         <div className="lkdv-post-snapshot">
           {snapshot.cover_image ? (
             // eslint-disable-next-line @next/next/no-img-element -- couverture distante figée
