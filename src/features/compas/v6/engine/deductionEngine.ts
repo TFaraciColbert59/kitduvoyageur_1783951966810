@@ -1,6 +1,11 @@
-import type { CompasActivity } from '../../engine/compasModel';
+import type { CompasActivity, CompasNights } from '../../engine/compasModel';
 import type { CompasIntentAction } from '../../engine/intent';
-import type { CompasDeduction, CompasHardSettings, UserFusionContext } from '../types';
+import type {
+  CompasDeduction,
+  CompasHardSettings,
+  TravelerImplicitWish,
+  UserFusionContext,
+} from '../types';
 
 export interface ResolvedTripIntent {
   origin: string;
@@ -38,7 +43,7 @@ function nextSaturdayIso(todayIso: string): string {
 function daysBetweenInclusive(startIso: string, endIso: string): number {
   const ms = Date.parse(`${endIso}T12:00:00Z`) - Date.parse(`${startIso}T12:00:00Z`);
   if (!Number.isFinite(ms) || ms < 0) return 1;
-  return Math.max(1, Math.min(30, Math.round(ms / 86_400_000) + 1));
+  return Math.max(1, Math.min(365, Math.round(ms / 86_400_000) + 1));
 }
 
 function normalizePrompt(text: string): string {
@@ -46,6 +51,84 @@ function normalizePrompt(text: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
+}
+
+const WORLD_TOUR_RE = /\b(tour\s+du\s+monde|world\s+tour|autour\s+du\s+monde|round\s+the\s+world)\b/i;
+const LAPLAND_RE = /\b(laponie|lapland|rovaniemi|inari|abisko|kiruna|troms[øo])\b/i;
+
+/** Extrait une durée explicite en jours (1..365) depuis la demande : jours, semaines, mois, 1 an. */
+export function extractExplicitDurationFromPrompt(prompt: string): number | null {
+  const q = normalizePrompt(prompt);
+
+  // Année(s) : "1 an", "un an", "d'un an", "une année", "1 year"
+  if (/\b(?:1|un)\s+an\b|\bune\s+annee\b|\b(?:1|one)\s+year\b/i.test(q)) {
+    return 365;
+  }
+  const yearsMatch = q.match(/\b(\d{1,2})\s*(?:ans|years)\b/i);
+  if (yearsMatch) {
+    const yrs = Number(yearsMatch[1]);
+    if (Number.isFinite(yrs) && yrs >= 1) return Math.min(365, yrs * 365);
+  }
+
+  // Mois : "6 mois" -> 180, "3 mois" -> 90, "2 mois" -> 60, "1 mois" -> 30
+  const numericMonthsMatch = q.match(/\b(\d{1,2})\s*(?:mois|months?)\b/i);
+  if (numericMonthsMatch) {
+    const m = Number(numericMonthsMatch[1]);
+    if (Number.isFinite(m) && m >= 1) return Math.max(1, Math.min(365, m * 30));
+  }
+  const wordMonths: Array<[RegExp, number]> = [
+    [/\b(?:un|one)\s+(?:mois|month)\b/i, 30],
+    [/\bdeux\s+mois\b/i, 60],
+    [/\btrois\s+mois\b/i, 90],
+    [/\bquatre\s+mois\b/i, 120],
+    [/\bcinq\s+mois\b/i, 150],
+    [/\bsix\s+mois\b/i, 180],
+    [/\bsept\s+mois\b/i, 210],
+    [/\bhuit\s+mois\b/i, 240],
+    [/\bneuf\s+mois\b/i, 270],
+    [/\bdix\s+mois\b/i, 300],
+    [/\bdouze\s+mois\b/i, 365],
+  ];
+  for (const [re, days] of wordMonths) {
+    if (re.test(q)) return days;
+  }
+
+  // Semaines : "3 semaines" -> 21, "4 semaines" -> 28, "une semaine" -> 7
+  const weeksMatch = q.match(/\b(\d{1,2})\s*(?:semaines?|weeks?)\b/i);
+  if (weeksMatch) {
+    const w = Number(weeksMatch[1]);
+    if (Number.isFinite(w) && w >= 1) return Math.max(1, Math.min(365, w * 7));
+  }
+  if (/\bune\s+semaine\b|\bone\s+week\b/i.test(q)) return 7;
+  if (/\bdeux\s+semaines\b/i.test(q)) return 14;
+  if (/\btrois\s+semaines\b/i.test(q)) return 21;
+  if (/\bquatre\s+semaines\b/i.test(q)) return 28;
+
+  // Jours (1..365)
+  const daysMatch = q.match(/\b(\d{1,3})\s*(?:jours?|j\b|days?)/i);
+  if (daysMatch) {
+    const d = Number(daysMatch[1]);
+    if (Number.isFinite(d) && d >= 1) return Math.max(1, Math.min(365, d));
+  }
+
+  // Nuits
+  const nightsMatch = q.match(/\b(\d{1,3})\s*(?:nuits?|nights?)\b/i);
+  if (nightsMatch) {
+    const n = Number(nightsMatch[1]);
+    if (Number.isFinite(n) && n >= 1) return Math.max(1, Math.min(365, n + 1));
+  }
+
+  // Week-end
+  if (/\blong\s+week[- ]?end\b/i.test(q)) return 3;
+  if (/\bweek[- ]?end\b/i.test(q)) return 2;
+
+  return null;
+}
+
+function normalizeWishToken(input: string): string {
+  return normalizePrompt(input)
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
 }
 
 /**
@@ -92,6 +175,36 @@ export function sanitizeDestinationLabel(raw: string): string {
 
 /** Extrait un lieu spécifique nommé dans la phrase quand le parseur ne remonte que le pays. */
 function extractSpecificPlaceFromPrompt(prompt: string, fallbackPlace: string | null): string | null {
+  const normP = normalizePrompt(prompt);
+
+  // 1. Tour du monde prioritaire sur toute heuristique régionale
+  if (WORLD_TOUR_RE.test(normP)) {
+    return 'Tour du monde';
+  }
+
+  // 2. Laponie / arc arctique prioritaire sur Suède / Finlande / Norvège
+  if (LAPLAND_RE.test(normP)) {
+    const normFallback = fallbackPlace ? normalizePrompt(fallbackPlace) : '';
+    if (
+      !fallbackPlace ||
+      [
+        'suede',
+        'sweden',
+        'finlande',
+        'finland',
+        'norvege',
+        'norway',
+        'scandinavie',
+        'laponie',
+        'laponie suedoise',
+        'laponie finlandaise',
+        'lapland',
+      ].includes(normFallback)
+    ) {
+      return 'Laponie';
+    }
+  }
+
   const specificSpots = [
     'Atacama',
     'Utah',
@@ -115,7 +228,6 @@ function extractSpecificPlaceFromPrompt(prompt: string, fallbackPlace: string | 
     'Écrins',
     'Fontainebleau',
   ];
-  const normP = normalizePrompt(prompt);
   for (const spot of specificSpots) {
     if (normP.includes(normalizePrompt(spot))) {
       // Ne remplace le pays que si le parseur avait juste renvoyé un pays large ou rien
@@ -133,14 +245,16 @@ function extractSpecificPlaceFromPrompt(prompt: string, fallbackPlace: string | 
 
   // Reconnaissance directe des pays, régions et massifs majeurs (évite tout faux repli vers Vercors)
   const knownDestinations: Array<{ match: RegExp; label: string }> = [
+    { match: WORLD_TOUR_RE, label: 'Tour du monde' },
+    { match: LAPLAND_RE, label: 'Laponie' },
     { match: /\b(allemagne|germany|deutschland|foret[- ]?noire|baviere|berlin|munich)\b/i, label: 'Allemagne' },
     { match: /\b(italie|italy|toscane|sicile|sardaigne|rome|venise|milan)\b/i, label: 'Italie' },
     { match: /\b(espagne|spain|andalousie|catalogne|barcelone|madrid|picos de europa)\b/i, label: 'Espagne' },
     { match: /\b(portugal|lisbonne|porto|madere|acores|algarve)\b/i, label: 'Portugal' },
     { match: /\b(suisse|switzerland|valais|grisons|engadine|oberland)\b/i, label: 'Suisse' },
     { match: /\b(autriche|austria|tyrol|vienne|salzbourg)\b/i, label: 'Autriche' },
-    { match: /\b(norvege|norway|bergen|oslo|tromso)\b/i, label: 'Norvège' },
-    { match: /\b(suede|sweden|stockholm|laponie|kungsleden)\b/i, label: 'Suède' },
+    { match: /\b(norvege|norway|bergen|oslo)\b/i, label: 'Norvège' },
+    { match: /\b(suede|sweden|stockholm|kungsleden)\b/i, label: 'Suède' },
     { match: /\b(islande|iceland|reykjavik|laugavegur)\b/i, label: 'Islande' },
     { match: /\b(ecosse|scotland|highlands|skye|edimbourg)\b/i, label: 'Écosse' },
     { match: /\b(irlande|ireland|dublin|connemara)\b/i, label: 'Irlande' },
@@ -272,14 +386,7 @@ export function resolveIntentWithDeductions(input: {
   const actFromAction = findAction('set_activity')?.activity ?? null;
   const actFromPrompt = inferActivityFromPrompt(prompt);
   const explicitDurationHint =
-    hardSettings.durationDays ??
-    (prompt.match(/\b(\d{1,2})\s*(?:jours?|j\b)/i)
-      ? Number(prompt.match(/\b(\d{1,2})\s*(?:jours?|j\b)/i)![1])
-      : prompt.match(/\b(\d{1,2})\s*semaines?\b/i)
-        ? Number(prompt.match(/\b(\d{1,2})\s*semaines?\b/i)![1]) * 7
-        : /\bune\s+semaine\b/i.test(prompt)
-          ? 7
-          : null);
+    hardSettings.durationDays ?? extractExplicitDurationFromPrompt(prompt);
 
   const CITY_TRIP_DESTINATION_RE =
     /\b(lisbonne|lisbon|prague|amsterdam|vienne|istanbul|new york|barcelone|madrid|rome|venise|florence|berlin|munich|dublin|edimbourg|stockholm|copenhague|bruges|bruxelles|montreal|tokyo|kyoto)\b/i;
@@ -395,24 +502,15 @@ export function resolveIntentWithDeductions(input: {
     });
   }
 
-  // 4. Dates & Durée (jamais bloquées)
+  // 4. Dates & Durée (jamais bloquées, multi-échelles 1..365 jours)
   const datesFromAction = findAction('set_dates');
   const durationFromAction = findAction('set_duration');
-  const promptDaysMatch = prompt.match(/\b(\d{1,2})\s*(?:jours?|j\b)/i);
-  const promptWeeksMatch = prompt.match(/\b(\d{1,2})\s*semaines?\b/i);
-  const promptNightsMatch = prompt.match(/\b(\d{1,2})\s*nuits?\b/i);
-  const promptWeek = /\bune\s+semaine\b/i.test(prompt);
-  const promptWeekend = /\bweek[- ]?end\b/i.test(prompt);
-  const promptLongWeekend = /\blong\s+week[- ]?end\b/i.test(prompt);
+  const isWorldTourPrompt =
+    WORLD_TOUR_RE.test(normPrompt) || normalizePrompt(destination) === 'tour du monde';
 
   let startDate = hardSettings.startDate ?? datesFromAction?.start ?? null;
   let endDate = hardSettings.endDate ?? datesFromAction?.end ?? null;
-  const explicitPromptDays =
-    (promptDaysMatch ? Number(promptDaysMatch[1]) : null) ??
-    (promptWeeksMatch ? Number(promptWeeksMatch[1]) * 7 : null) ??
-    (promptNightsMatch ? Number(promptNightsMatch[1]) + 1 : null) ??
-    (promptWeek ? 7 : null) ??
-    (promptLongWeekend ? 3 : promptWeekend ? 2 : null);
+  const explicitPromptDays = extractExplicitDurationFromPrompt(prompt);
 
   let durationDays =
     hardSettings.durationDays ??
@@ -423,10 +521,12 @@ export function resolveIntentWithDeductions(input: {
   if (startDate && endDate) {
     durationDays = daysBetweenInclusive(startDate, endDate);
   } else if (startDate && durationDays) {
-    endDate = addDaysIso(startDate, Math.max(1, durationDays) - 1);
+    durationDays = Math.max(1, Math.min(365, durationDays));
+    endDate = addDaysIso(startDate, durationDays - 1);
   } else if (!startDate && durationDays) {
+    durationDays = Math.max(1, Math.min(365, durationDays));
     startDate = nextSaturdayIso(todayIso);
-    endDate = addDaysIso(startDate, Math.max(1, durationDays) - 1);
+    endDate = addDaysIso(startDate, durationDays - 1);
     deductions.push({
       key: 'dates',
       label: 'Dates',
@@ -434,26 +534,37 @@ export function resolveIntentWithDeductions(input: {
       reason: 'Prochain week-end disponible (modifiable en 1 tap)',
     });
   } else if (startDate && !durationDays) {
-    durationDays = 3;
-    endDate = addDaysIso(startDate, 2);
+    durationDays = isWorldTourPrompt ? 90 : 3;
+    endDate = addDaysIso(startDate, durationDays - 1);
     deductions.push({
       key: 'duration',
       label: 'Durée',
-      value: '3 jours',
-      reason: 'Durée idéale par défaut pour une escapade complète',
+      value: `${durationDays} jours`,
+      reason: isWorldTourPrompt
+        ? 'Durée multi-continents par défaut pour un Tour du monde (ajustable jusqu’à 365 j)'
+        : 'Durée idéale par défaut pour une escapade complète',
     });
   } else {
-    durationDays = activity === 'trekking' || activity === 'roadtrip' ? 4 : 3;
+    durationDays = isWorldTourPrompt
+      ? 90
+      : activity === 'trekking' || activity === 'roadtrip'
+        ? 4
+        : 3;
     startDate = nextSaturdayIso(todayIso);
     endDate = addDaysIso(startDate, durationDays - 1);
     deductions.push({
       key: 'dates',
       label: 'Dates & durée',
       value: `${durationDays} jours dès le ${startDate}`,
-      reason: 'Fenêtre optimale déduite automatiquement',
+      reason: isWorldTourPrompt
+        ? 'Fenêtre multi-continents par défaut pour un Tour du monde (modifiable jusqu’à 365 j)'
+        : 'Fenêtre optimale déduite automatiquement',
     });
   }
-  durationDays = Math.max(1, Math.min(21, durationDays ?? 3));
+  durationDays = Math.max(1, Math.min(365, durationDays ?? 3));
+  if (startDate) {
+    endDate = addDaysIso(startDate, durationDays - 1);
+  }
 
   // 5. Groupe
   const partyFromAction = findAction('set_party_size')?.count ?? null;
@@ -553,7 +664,11 @@ export function resolveIntentWithDeductions(input: {
 
   // 7. Budget, Sans voiture (inclut "en train", "tgv", "eurostar", "transports en commun"), Envies
   const budgetFromAction = findAction('set_budget')?.amount ?? null;
-  const budgetEur = hardSettings.budgetEur ?? budgetFromAction ?? null;
+  const promptBudgetMatch =
+    prompt.match(/\b(\d{2,6})\s*(?:€|euros?)\b/i) ??
+    prompt.match(/\bbudget\s*(?:max|de|d['’])?\s*(\d{2,6})\b/i);
+  const budgetFromPrompt = promptBudgetMatch ? Number(promptBudgetMatch[1]) : null;
+  const budgetEur = hardSettings.budgetEur ?? budgetFromAction ?? budgetFromPrompt ?? null;
 
   const carFreeFromPrompt = /\b(sans voiture|en train|en tgv|eurostar|transports en commun|en bus)\b/.test(
     normPrompt
@@ -569,6 +684,46 @@ export function resolveIntentWithDeductions(input: {
       .filter((a): a is Extract<CompasIntentAction, { type: 'wish' }> => a.type === 'wish')
       .map((a) => a.label),
   ];
+
+  // Injection des envies implicites majeures de l'ADN Voyageur sans dupliquer les envies explicites
+  const explicitWishTokens = new Set(wishes.map(normalizeWishToken));
+  const topImplicitWishes = (fusion.dna?.implicitWishes ?? []).slice(0, 4);
+  const injectedDnaWishes: TravelerImplicitWish[] = [];
+
+  for (const implicit of topImplicitWishes) {
+    const keyToken = normalizeWishToken(implicit.keyword);
+    const labelToken = normalizeWishToken(implicit.label);
+    const alreadyPresent =
+      explicitWishTokens.has(keyToken) ||
+      explicitWishTokens.has(labelToken) ||
+      [...explicitWishTokens].some(
+        (tok) => tok.length >= 4 && (keyToken.includes(tok) || tok.includes(keyToken))
+      );
+    if (!alreadyPresent) {
+      wishes.push(implicit.keyword);
+      explicitWishTokens.add(keyToken);
+      injectedDnaWishes.push(implicit);
+    }
+  }
+
+  if (injectedDnaWishes.length > 0) {
+    const SOURCE_REASONS: Record<TravelerImplicitWish['source'], string> = {
+      community_post: "d'après ton post communauté",
+      comment: "d'après ton commentaire communauté",
+      saved_post: "d'après un post enregistré",
+      carnet: "d'après ton carnet LKDV",
+      pokedex: "d'après ton Pokédex",
+    };
+    const primaryWish = injectedDnaWishes[0];
+    const sourceText = SOURCE_REASONS[primaryWish.source] ?? "d'après ton profil LKDV";
+    deductions.push({
+      key: 'activity',
+      label: 'Envies ADN Voyageur',
+      value: injectedDnaWishes.map((w) => w.label).join(' · '),
+      reason: `Envies intégrées automatiquement (${sourceText})`,
+    });
+  }
+
   const avoid = [
     ...(hardSettings.avoid ?? []),
     ...extractedActions

@@ -60,6 +60,8 @@ const NIGHTS_OPTIONS: Array<{
   { value: 'mixte', label: 'Mixte', Icon: Layers },
 ];
 
+const DURATION_PRESETS = [4, 7, 14, 30, 90, 365] as const;
+
 const PACE_OPTIONS: Array<{
   value: NonNullable<CompasHardSettings['pace']>;
   label: string;
@@ -292,9 +294,9 @@ export function HardSettingsDrawer({
                 value={settings.durationDays}
                 unit="j"
                 min={1}
-                max={21}
+                max={365}
                 step={1}
-                initialValue={3}
+                initialValue={4}
                 onChange={(v) => set('durationDays', v)}
               />
               <NumberStepper
@@ -317,6 +319,31 @@ export function HardSettingsDrawer({
                 initialValue={10}
                 onChange={(v) => set('maxPackKg', v)}
               />
+            </div>
+
+            <div className="cp6-field">
+              <span className="cp6-section-label">Durée rapide (1 j → 1 an)</span>
+              <div
+                className="cp6-seg-group"
+                role="group"
+                aria-label="Durée rapide"
+                style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}
+              >
+                {DURATION_PRESETS.map((days) => {
+                  const selected = settings.durationDays === days;
+                  return (
+                    <button
+                      key={days}
+                      type="button"
+                      className="cp6-seg-pill"
+                      aria-pressed={selected}
+                      onClick={() => set('durationDays', selected ? null : days)}
+                    >
+                      <span>{days}j</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="cp6-field">
