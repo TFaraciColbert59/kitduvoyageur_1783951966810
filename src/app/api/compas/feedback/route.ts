@@ -13,7 +13,7 @@ export const runtime = 'nodejs';
 const feedbackSchema = z.object({
   tripId: z.string().uuid().optional().nullable(),
   hikeSessionId: z.string().uuid().optional().nullable(),
-  dayNumber: z.number().int().min(1).max(31).optional(),
+  dayNumber: z.number().int().min(1).max(365).optional(),
   eventType: z.enum([
     'step_completed',
     'step_edited',
@@ -37,6 +37,17 @@ const feedbackSchema = z.object({
   slopeBucket: z.enum(['up', 'down', 'mixed']).optional(),
   packKg: z.number().min(0).max(40).optional(),
   gpsNoiseFiltered: z.boolean().optional(),
+  outingMetrics: z
+    .object({
+      distanceKm: z.number().min(0).max(500),
+      elevGainM: z.number().min(0).max(20000),
+      movingS: z.number().int().positive().max(86400 * 7),
+      rpe: z.number().min(1).max(10).optional(),
+      sport: z.string().max(40).optional(),
+      gearWearPoints: z.number().min(0).max(100).optional(),
+      equivalentKm: z.number().min(0).max(1000).optional(),
+    })
+    .optional(),
   payload: z.record(z.string(), z.unknown()).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
@@ -100,6 +111,11 @@ export async function POST(req: NextRequest) {
 
   const { nextState, driftRollbackTriggered } = applyBrainFeedback(currentState, parsed.data);
 
+  const mergedMetadata: Record<string, unknown> = {
+    ...(parsed.data.metadata ?? {}),
+    ...(parsed.data.outingMetrics ? { outingMetrics: parsed.data.outingMetrics } : {}),
+  };
+
   // Persistance atomique tolérante (si la migration n'est pas encore appliquée en local)
   await Promise.all([
     supabase
@@ -134,14 +150,23 @@ export async function POST(req: NextRequest) {
         reward: parsed.data.reward,
         predicted_duration_sec: parsed.data.predictedDurationSec ?? null,
         observed_duration_sec: parsed.data.observedDurationSec ?? null,
-        metadata: parsed.data.metadata ?? {},
+        metadata: mergedMetadata,
       })
       .then(() => undefined, () => undefined),
+    // Boucle retour Chantier 2B : synchronise aussi la fraîcheur du profil de performance
+    parsed.data.outingMetrics && parsed.data.outingMetrics.distanceKm >= 0.5
+      ? supabase
+          .from('user_performance_profiles')
+          .update({ updated_at: new Date().toISOString() })
+          .eq('user_id', user.id)
+          .then(() => undefined, () => undefined)
+      : Promise.resolve(),
   ]);
 
   return NextResponse.json({
     ok: true,
     driftRollbackTriggered,
+    gearWearPoints: parsed.data.outingMetrics?.gearWearPoints ?? null,
     learningState: {
       paceUpFactor: nextState.paceUpFactor,
       paceDownFactor: nextState.paceDownFactor,

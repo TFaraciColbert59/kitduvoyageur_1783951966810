@@ -18,6 +18,49 @@ import type {
   SortieLevelV2,
 } from '@/features/community/v2/create/engine/createSchemasV2';
 import type { Sport } from './state/types';
+import {
+  buildOutingFeedbackPayload,
+  enrichCarnetPrefillWithCompasTrip,
+} from '@/features/compas/v6/engine/outingToCompasFeedback';
+import type { CompasV6Plan } from '@/features/compas/v6/types';
+
+const COMPAS_OFFLINE_PLAN_KEY = 'lkdv.compas.v6.offline_plan';
+
+function readActiveCompasPlanSafe(): CompasV6Plan | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(COMPAS_OFFLINE_PLAN_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CompasV6Plan;
+    if (parsed && Array.isArray(parsed.days)) return parsed;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/**
+ * Chantier 2B — Envoie automatiquement la télémétrie de sortie GPS terminée
+ * vers `POST /api/compas/feedback` pour calibrer l'ADN Kalman/LinUCB et l'usure Kit.
+ * Strictement non-bloquant (tolérant hors ligne / non connecté).
+ */
+export function dispatchOutingCompasFeedback(handoff: ExplorerOutingHandoff): void {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  const activePlan = readActiveCompasPlanSafe();
+  const payload = buildOutingFeedbackPayload(handoff, activePlan);
+  if (!payload) return;
+  try {
+    void fetch('/api/compas/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    /* silencieux */
+  }
+}
 
 export const OUTING_HANDOFF_STORAGE_KEY = 'lkdv.explorer.outingHandoff.v1';
 const OUTING_HANDOFF_TTL_MS = 2 * 60 * 60_000;
@@ -95,6 +138,7 @@ export function saveExplorerOutingHandoff(handoff: ExplorerOutingHandoff): void 
       // ignore storage errors
     }
   }
+  dispatchOutingCompasFeedback(handoff);
 }
 
 export function readExplorerOutingHandoff(): ExplorerOutingHandoff | null {
@@ -306,8 +350,9 @@ export function buildAllFormPrefillsFromOuting(
   const todayIso = isoDateFromMs(Date.now());
   const sortieDate = dateIso >= todayIso ? dateIso : todayIso;
 
-  return {
-    carnet: {
+  const activeCompasPlan = readActiveCompasPlanSafe();
+  const carnetPrefill = enrichCarnetPrefillWithCompasTrip(
+    {
       title: safeTitle.slice(0, 100),
       destination: safeLocation.slice(0, 120),
       startDate: dateIso,
@@ -323,6 +368,11 @@ export function buildAllFormPrefillsFromOuting(
       postEnabled: true,
       postContent: `${safeTitle} — ${metricsLine}`.slice(0, 500),
     },
+    activeCompasPlan
+  );
+
+  return {
+    carnet: carnetPrefill,
 
     post: {
       format: 'billet',
