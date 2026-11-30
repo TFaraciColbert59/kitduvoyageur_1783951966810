@@ -395,7 +395,9 @@ export function CompasMapView({
       }
     }
 
-    const syncPinPositions = () => {
+    let pinSyncRafId: number | null = null;
+    const runSyncPinPositions = () => {
+      pinSyncRafId = null;
       const list = coordsRef.current;
       const rawStage: Array<{ day: number; title: string; x: number; y: number }> = [];
       for (const c of list) {
@@ -432,6 +434,10 @@ export function CompasMapView({
           })
         );
       }
+    };
+    const syncPinPositions = () => {
+      if (pinSyncRafId != null) return;
+      pinSyncRafId = requestAnimationFrame(runSyncPinPositions);
     };
 
     map.on('load', () => {
@@ -664,6 +670,10 @@ export function CompasMapView({
     ro?.observe(el);
 
     return () => {
+      if (pinSyncRafId != null) {
+        cancelAnimationFrame(pinSyncRafId);
+        pinSyncRafId = null;
+      }
       ro?.disconnect();
       map.off('move', syncPinPositions);
       map.off('zoom', syncPinPositions);
@@ -1100,9 +1110,16 @@ export function CompasMapView({
     let rafId = 0;
     const cycleMs = 8500;
     const t0 = performance.now();
+    let lastDraw = 0;
     const totalPts = routeLineCoords.length - 1;
 
     const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      // Cadence 20 FPS (48 ms) pour éviter de saturer le worker MapLibre / GPU sur Mac 8 Go
+      if (now - lastDraw < 48) return;
+      lastDraw = now;
+
       const progress = ((now - t0) % cycleMs) / cycleMs;
       const exactIdx = progress * totalPts;
       const i0 = Math.min(totalPts - 1, Math.floor(exactIdx));
@@ -1122,7 +1139,6 @@ export function CompasMapView({
           features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lon, lat] } }],
         } as never);
       }
-      rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
