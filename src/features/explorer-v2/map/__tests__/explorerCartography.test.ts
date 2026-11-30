@@ -32,6 +32,7 @@ import {
   normalize3DEntityKind,
 } from '../explorerThree3DLayer';
 import { GLB_ASSET_BY_KIND } from '../glbModelRegistry';
+import { applySmoothMapPhysics } from '@/components/map/engine/createMapStyle';
 import {
   HYSTERESIS_ENTER_PX,
   HYSTERESIS_EXIT_PX,
@@ -542,5 +543,36 @@ describe('collision3D & cinematic camera physics', () => {
     });
     expect(runawayPanBy).not.toHaveBeenCalled();
     expect(runawayEaseTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('guards MapLibre v5 stale _renderFrameCallback when _onEaseFrame has been deleted by _stop()', () => {
+    const rawCallback = vi.fn(() => {
+      throw new TypeError('this._onEaseFrame is not a function');
+    });
+    const fakeCamera: {
+      _renderFrameCallback: () => void;
+      _onEaseFrame?: () => void;
+      _easeFrameId?: number;
+    } = {
+      _renderFrameCallback: rawCallback,
+      _easeFrameId: 42,
+    };
+    const fakeMap = { _camera: fakeCamera };
+    applySmoothMapPhysics(fakeMap as never);
+
+    // Calling stale _renderFrameCallback with missing _onEaseFrame must NOT throw
+    expect(() => fakeCamera._renderFrameCallback()).not.toThrow();
+    expect(rawCallback).not.toHaveBeenCalled();
+    expect(fakeCamera._easeFrameId).toBeUndefined();
+
+    // When _onEaseFrame IS present, original callback executes normally
+    const healthyRaw = vi.fn();
+    const healthyCam = {
+      _renderFrameCallback: healthyRaw,
+      _onEaseFrame: vi.fn(),
+    };
+    applySmoothMapPhysics({ _camera: healthyCam } as never);
+    healthyCam._renderFrameCallback();
+    expect(healthyRaw).toHaveBeenCalledTimes(1);
   });
 });

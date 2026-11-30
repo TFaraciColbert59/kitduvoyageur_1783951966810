@@ -163,6 +163,35 @@ export function applySmoothMapPhysics(
 ): void {
   if (!map) return;
   const { lockRotation = false } = options;
+
+  // Garde MapLibre GL JS v5 : `_renderFrameCallback` ne vérifie pas `typeof this._onEaseFrame === 'function'`
+  // avant de l'appeler ; si une animation est interrompue (`_stop()` supprime `_onEaseFrame`) dans la même
+  // frame que `_renderTaskQueue.run()`, MapLibre lève `TypeError: this._onEaseFrame is not a function`.
+  try {
+    const cam = (
+      map as unknown as {
+        _camera?: {
+          _renderFrameCallback?: () => void;
+          _onEaseFrame?: unknown;
+          _easeFrameId?: unknown;
+          _lkdvEaseGuard?: boolean;
+        };
+      }
+    )._camera;
+    if (cam && typeof cam._renderFrameCallback === 'function' && !cam._lkdvEaseGuard) {
+      const originalRenderFrame = cam._renderFrameCallback;
+      cam._lkdvEaseGuard = true;
+      cam._renderFrameCallback = () => {
+        if (typeof cam._onEaseFrame !== 'function') {
+          delete cam._easeFrameId;
+          return;
+        }
+        originalRenderFrame();
+      };
+    }
+  } catch {
+    /* ignore */
+  }
   try {
     map.dragPan?.enable?.({
       linearity: 0.15,

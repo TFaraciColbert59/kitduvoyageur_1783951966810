@@ -234,6 +234,36 @@ export function cinematicStartupZoom(
   });
 }
 
+/** Annule toute boucle fermée `moveend` précédente attachée à cette instance MapLibre. */
+const activeCameraLockCancels = new WeakMap<object, () => void>();
+
+function cancelPreviousCameraLock(map: MapLibreMap): void {
+  const prev = activeCameraLockCancels.get(map as unknown as object);
+  if (prev) {
+    activeCameraLockCancels.delete(map as unknown as object);
+    try {
+      prev();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/**
+ * Sur une vraie instance MapLibre (`_camera` présent), diffère un enchaînement `panBy`/`easeTo`
+ * déclenché depuis `moveend` à la macrotask suivante pour ne jamais ré-entrer dans `Camera._stop()`.
+ */
+function schedulePostMoveEnd(map: MapLibreMap, fn: () => void): number | null {
+  const isRealMapLibre =
+    typeof window !== 'undefined' &&
+    Boolean(map && typeof map === 'object' && '_camera' in (map as unknown as Record<string, unknown>));
+  if (!isRealMapLibre) {
+    fn();
+    return null;
+  }
+  return window.setTimeout(fn, 0);
+}
+
 /**
  * Centrage doux sur un point touché de la carte (garde toujours le point visé au centre
  * du cadre visible au-dessus du tiroir, avec compensation automatique du relief 3D).
@@ -257,18 +287,22 @@ export function centerAt(
   const padding = focusTargetPadding(sheetH, vh);
   const frame = visibleMapFrame(vw, vh, sheetH);
 
-  let cancelled = false;
-  const cancel = () => {
-    cancelled = true;
-    map.off('dragstart', cancel);
-    map.off('wheel', cancel);
-  };
-  map.on('dragstart', cancel);
-  map.on('wheel', cancel);
+  cancelPreviousCameraLock(map);
 
+  let cancelled = false;
+  let deferredTimer: number | null = null;
+  const clearTimer = () => {
+    if (deferredTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(deferredTimer);
+      deferredTimer = null;
+    }
+  };
   const lockOnce = () => {
     map.off('dragstart', cancel);
     map.off('wheel', cancel);
+    if (activeCameraLockCancels.get(map as unknown as object) === cancel) {
+      activeCameraLockCancels.delete(map as unknown as object);
+    }
     if (cancelled) return;
     try {
       const pt = map.project(center);
@@ -299,6 +333,21 @@ export function centerAt(
       /* ignore */
     }
   };
+  const onMoveEnd = () => {
+    if (cancelled) return;
+    clearTimer();
+    deferredTimer = schedulePostMoveEnd(map, lockOnce);
+  };
+  const cancel = () => {
+    cancelled = true;
+    clearTimer();
+    map.off('dragstart', cancel);
+    map.off('wheel', cancel);
+    map.off('moveend', onMoveEnd);
+  };
+  activeCameraLockCancels.set(map as unknown as object, cancel);
+  map.on('dragstart', cancel);
+  map.on('wheel', cancel);
 
   if (reducedMotion) {
     map.jumpTo({
@@ -309,7 +358,7 @@ export function centerAt(
     lockOnce();
     return;
   }
-  map.once('moveend', lockOnce);
+  map.once('moveend', onMoveEnd);
   map.easeTo({
     center,
     ...(typeof options.zoom === 'number' ? { zoom: options.zoom } : {}),
@@ -358,6 +407,10 @@ export function revealAt(
   const padding = focusTargetPadding(sheetH, vh);
   const frame = visibleMapFrame(vw, vh, sheetH);
 
+  // Annule toute boucle fermée précédente AVANT `map.stop()` pour qu'un ancien `moveend`
+  // ne relance jamais un `panBy` fantôme de façon ré-entrante dans `Camera._stop()`.
+  cancelPreviousCameraLock(map);
+
   // Arrête proprement toute glisse ou transition de padding en cours pour ne pas entrer en conflit
   try {
     map.stop();
@@ -366,17 +419,46 @@ export function revealAt(
   }
 
   let cancelledByUser = false;
-  const onUserInterrupt = () => {
-    cancelledByUser = true;
+  let deferredTimer: number | null = null;
+  let pendingMoveEndCb: (() => void) | null = null;
+
+  const clearTimer = () => {
+    if (deferredTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(deferredTimer);
+      deferredTimer = null;
+    }
+  };
+
+  const cleanupInterrupt = () => {
+    clearTimer();
     map.off('dragstart', onUserInterrupt);
     map.off('wheel', onUserInterrupt);
+    if (pendingMoveEndCb) {
+      map.off('moveend', pendingMoveEndCb);
+      pendingMoveEndCb = null;
+    }
+    if (activeCameraLockCancels.get(map as unknown as object) === onUserInterrupt) {
+      activeCameraLockCancels.delete(map as unknown as object);
+    }
   };
+
+  const onUserInterrupt = () => {
+    cancelledByUser = true;
+    cleanupInterrupt();
+  };
+  activeCameraLockCancels.set(map as unknown as object, onUserInterrupt);
   map.on('dragstart', onUserInterrupt);
   map.on('wheel', onUserInterrupt);
 
-  const cleanupInterrupt = () => {
-    map.off('dragstart', onUserInterrupt);
-    map.off('wheel', onUserInterrupt);
+  const scheduleNextPass = (nextPass: number) => {
+    const handler = () => {
+      pendingMoveEndCb = null;
+      if (cancelledByUser) return;
+      clearTimer();
+      deferredTimer = schedulePostMoveEnd(map, () => lockProjectedCenter(nextPass));
+    };
+    pendingMoveEndCb = handler;
+    map.once('moveend', handler);
   };
 
   // Boucle fermée écran : compense la hauteur réelle du DEM 3D (montagnes/sommets)
@@ -400,7 +482,7 @@ export function revealAt(
       // via `easeTo` à pitch réduit (36°) au lieu d'un `panBy` géant.
       if (Math.abs(errX) > vw * 1.1 || Math.abs(errY) > vh * 1.1) {
         if (pass === 0) {
-          map.once('moveend', () => lockProjectedCenter(1));
+          scheduleNextPass(1);
           map.easeTo({
             center,
             zoom: Math.min(desiredZoom, 14.2),
@@ -419,7 +501,7 @@ export function revealAt(
       if (Math.hypot(errX, errY) > 10 && pass < 2) {
         const maxPanX = Math.round(vw * 0.65);
         const maxPanY = Math.round(vh * 0.55);
-        map.once('moveend', () => lockProjectedCenter(pass + 1));
+        scheduleNextPass(pass + 1);
         map.panBy(
           [
             Math.max(-maxPanX, Math.min(maxPanX, errX)),
@@ -447,7 +529,7 @@ export function revealAt(
   const curr = map.getCenter();
   const distKm = approxKmBetween([curr.lng, curr.lat], center);
 
-  map.once('moveend', () => lockProjectedCenter(0));
+  scheduleNextPass(0);
 
   if (distKm < 4) {
     map.easeTo({
