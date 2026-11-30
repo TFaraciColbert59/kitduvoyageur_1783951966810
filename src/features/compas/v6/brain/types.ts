@@ -208,6 +208,11 @@ export interface DayCoupledState {
   readonly endCoord: GeoCoord;
   readonly startTimeMin: number;
   readonly arrivalTimeMin: number;
+  /** Intervalle conforme asymétrique [P10, P90] (minutes depuis minuit, Lot P6 unifié). */
+  readonly etaP10Min?: number;
+  readonly etaP90Min?: number;
+  /** Heure limite de demi-tour / point de non-retour avant la nuit (minutes depuis minuit). */
+  readonly turnaroundTimeMin?: number;
   readonly sunsetTimeMin: number;
   readonly availableWindowMin: number;
   readonly estimatedDurationMin: number;

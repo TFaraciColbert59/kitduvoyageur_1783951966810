@@ -11,6 +11,7 @@ import {
 import { verifySevenInvariants } from './invariantsVerifier';
 import { BRAIN_SOLVER_VERSION, LINUCB_DIM, scoreVariantLinUcb } from './onlineLearner';
 import { buildDayPlanB } from './planBGenerator';
+import { computeConformalEtaWindow } from './unifiedTrailAndConformal';
 import type {
   ActivityContract,
   DayCoupledState,
@@ -496,6 +497,22 @@ function simulateCoupledSchedule(params: {
         ? { lat: seed.startLat, lon: seed.startLon, label: prevEndCoord?.label ?? input.intent.origin }
         : prevEndCoord ?? { lat: seed.lat, lon: seed.lon, label: input.intent.origin };
 
+    const conformalEta = computeConformalEtaWindow({
+      startTimeMin: approachStartMin,
+      estimatedDurationMin: estDurationMin,
+      sunsetTimeMin: weather.sunsetMin,
+      sunsetSafetyMarginMin: contract.sunsetSafetyMarginMin,
+      sessionCount: input.physiology.sessionCount,
+      hasHeartRate: input.physiology.source === 'explorer_v2',
+      routeType:
+        seed.maxAltitudeM >= 2200
+          ? 'alpine'
+          : isOutdoor
+            ? 'mountain'
+            : 'flat',
+      recentEtaMaeRatio: input.learningState.recentEtaMaeRatio,
+    });
+
     const state: DayCoupledState = {
       dayIndex,
       dateIso,
@@ -503,6 +520,9 @@ function simulateCoupledSchedule(params: {
       endCoord: { lat: seed.lat, lon: seed.lon, label: seed.name },
       startTimeMin: approachStartMin,
       arrivalTimeMin,
+      etaP10Min: conformalEta.etaP10Min,
+      etaP90Min: conformalEta.etaP90Min,
+      turnaroundTimeMin: conformalEta.turnaroundTimeMin,
       sunsetTimeMin: weather.sunsetMin,
       availableWindowMin,
       estimatedDurationMin: estDurationMin,

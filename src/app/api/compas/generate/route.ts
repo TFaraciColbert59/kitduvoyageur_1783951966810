@@ -59,6 +59,10 @@ import {
   buildCorridorDecisionNodes,
   type AiStageActivitySeed,
 } from '@/features/compas/v6/brain/corridorEnrichmentEngine';
+import {
+  resolveNamedTrailCorridor,
+  untangleRegionalStages,
+} from '@/features/compas/v6/brain/unifiedTrailAndConformal';
 import type { CompasBrainPlanMetadata, GroundTruthStage } from '@/features/compas/v6/brain/types';
 import type {
   CompasHardSettings,
@@ -245,6 +249,7 @@ export async function POST(req: NextRequest) {
         const isLapland = /\b(laponie|lapland|rovaniemi|inari|abisko|kiruna)\b/i.test(
           `${intent.destination} ${prompt}`
         );
+        const namedTrail = resolveNamedTrailCorridor(intent.destination, prompt);
         const hasImplicitDnaWishes = (fusion.dna?.implicitWishes?.length ?? 0) > 0;
 
         // 2. Filtrage sécurité des sentiers PostGIS (jamais de piste VTT sur du ski, ni de micro-boucle <15 km sur 3+j vélo/ski)
@@ -266,13 +271,61 @@ export async function POST(req: NextRequest) {
               postgisHasMismatchedVtt ||
               postgisTooShortForMultiDay));
 
-        let candidateStages: GroundTruthStage[] = preferDnaDispatcherOverPostgis
-          ? []
-          : rawGroundTruth.candidateStages;
+        let candidateStages: GroundTruthStage[] =
+          preferDnaDispatcherOverPostgis || Boolean(namedTrail)
+            ? []
+            : rawGroundTruth.candidateStages;
 
         const dispatchedMeta: DispatchedDayMeta[] = [];
         const aiStageActivities: AiStageActivitySeed[] = [];
         let dnaAlignmentSummary: string | null = null;
+
+        // Si un grand sentier linéaire nommé (GR20, TMB, GR10, Kungsleden, Laugavegur) est demandé, ancrer sur ses vraies étapes linéaires
+        if (namedTrail) {
+          const wps = namedTrail.waypoints;
+          const totalTarget = intent.durationDays;
+          candidateStages = Array.from({ length: totalTarget }, (_, idx) => {
+            const wpIdx =
+              totalTarget <= 1
+                ? 0
+                : Math.min(wps.length - 1, Math.round((idx * (wps.length - 1)) / (totalTarget - 1)));
+            const wp = wps[wpIdx];
+            const prevWp = idx > 0 ? wps[Math.max(0, wpIdx - 1)] : wp;
+            const legKm = Math.max(8, Math.round(straightLineKm(prevWp.lat, prevWp.lon, wp.lat, wp.lon) * 1.35));
+            dispatchedMeta.push({
+              day: idx + 1,
+              countryCode: namedTrail.countryCode,
+              dnaReason: `${namedTrail.label} · ${wp.note}`,
+              dnaSourceTag: `Sentier linéaire ${namedTrail.canonicalRef}`,
+              petitPlaisir: null,
+              move: 'marche',
+            });
+            return {
+              id: `trail-${namedTrail.canonicalRef.toLowerCase()}-${idx + 1}`,
+              name: wp.place,
+              startLat: prevWp.lat,
+              startLon: prevWp.lon,
+              lat: wp.lat,
+              lon: wp.lon,
+              distanceKm: legKm,
+              elevationGainM: Math.max(350, Math.round(wp.elevationM * 0.42)),
+              elevationLossM: Math.max(300, Math.round(wp.elevationM * 0.38)),
+              maxAltitudeM: wp.elevationM,
+              sacGrade: namedTrail.canonicalRef === 'GR20' ? 3 : 2,
+              surface: 'trail',
+              waterPointsCount: 2,
+              maxDryStretchKm: 8,
+              shelterAvailable: true,
+              bivouacAllowed: intent.nights === 'bivouac' || wp.stayKind === 'bivouac',
+              resupplyAvailable: idx % 2 === 1,
+              stayName: wp.place,
+              stayKind: intent.nights === 'bivouac' ? 'bivouac' : wp.stayKind,
+              stayPriceEur: null,
+              description: wp.note,
+              source: 'seed_verified',
+            };
+          });
+        }
 
         if (candidateStages.length === 0) {
           // Base paramétrique pilotée par l'ADN Voyageur (0 "Secteur 2", 100 % divergent entre 2 profils)
@@ -506,6 +559,13 @@ export async function POST(req: NextRequest) {
             };
           });
         }
+
+        // Anti-zigzag déterministe (`untangleStages`) sur les circuits régionaux (jamais sur GR linéaire ni Tour du monde)
+        const untangled = untangleRegionalStages(candidateStages, {
+          isWorldTour,
+          isNamedLinearTrail: Boolean(namedTrail),
+        });
+        candidateStages = untangled.stages;
 
         // 3. Solveur Compas Brain V6 AUX COMMANDES AVANT carte 3D, sac et budget
         const brainContract = resolveActivityContract(intent.activity, intent.nights);
