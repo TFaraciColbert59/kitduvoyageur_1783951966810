@@ -189,6 +189,33 @@ export function applySmoothMapPhysics(
         originalRenderFrame();
       };
     }
+
+    // Garde MapLibre GL JS v5 : `TaskQueue.run()` ne possède pas de bloc `finally`, donc toute
+    // exception dans un callback laisse `_currentlyRunning` bloqué à `true` et provoque ensuite
+    // `Error: Attempting to run(), but is already running.` à 60 FPS jusqu'au rechargement.
+    const rtq = (
+      map as unknown as {
+        _renderTaskQueue?: {
+          run?: (timeStamp?: number) => void;
+          _currentlyRunning?: unknown;
+          _cleared?: boolean;
+          _lkdvRunGuard?: boolean;
+        };
+      }
+    )._renderTaskQueue;
+    if (rtq && typeof rtq.run === 'function' && !rtq._lkdvRunGuard) {
+      const originalRun = rtq.run.bind(rtq);
+      rtq._lkdvRunGuard = true;
+      rtq.run = (timeStamp?: number) => {
+        if (rtq._currentlyRunning) return;
+        try {
+          originalRun(timeStamp);
+        } finally {
+          rtq._cleared = false;
+          rtq._currentlyRunning = false;
+        }
+      };
+    }
   } catch {
     /* ignore */
   }

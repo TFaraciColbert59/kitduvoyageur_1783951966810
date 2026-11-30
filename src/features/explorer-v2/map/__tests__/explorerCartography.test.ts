@@ -574,5 +574,27 @@ describe('collision3D & cinematic camera physics', () => {
     applySmoothMapPhysics({ _camera: healthyCam } as never);
     healthyCam._renderFrameCallback();
     expect(healthyRaw).toHaveBeenCalledTimes(1);
+
+    // Guard against MapLibre v5 TaskQueue.run() permanent lock when a task throws
+    const fakeQueue: {
+      _currentlyRunning: boolean | unknown[];
+      _cleared: boolean;
+      run: (ts?: number) => void;
+    } = {
+      _currentlyRunning: false,
+      _cleared: false,
+      run() {
+        if (this._currentlyRunning) {
+          throw new Error('Attempting to run(), but is already running.');
+        }
+        this._currentlyRunning = [{}];
+        throw new Error('Transient callback boom');
+      },
+    };
+    applySmoothMapPhysics({ _renderTaskQueue: fakeQueue } as never);
+    expect(() => fakeQueue.run(1)).toThrow('Transient callback boom');
+    // Crucial: _currentlyRunning must be reset by `finally` so the next frame does NOT lock forever!
+    expect(fakeQueue._currentlyRunning).toBe(false);
+    expect(fakeQueue._cleared).toBe(false);
   });
 });
