@@ -386,6 +386,10 @@ export function CompasLivingWorkspace({
   const [activeChapterId, setActiveChapterId] = useState<string | null>(null);
   const [activeStoryUser, setActiveStoryUser] = useState<StoryUser | null>(null);
   const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
+  const [selectedTimelineNode, setSelectedTimelineNode] = useState<
+    NonNullable<CompasV6Plan['brain']>['decisionNodes'][number] | null
+  >(null);
+  const handleCheckoutRef = useRef<((booking: CompasV6BookingOffer) => void) | null>(null);
 
   useEffect(() => {
     setActiveChapterId(null);
@@ -501,9 +505,35 @@ export function CompasLivingWorkspace({
       const endLabel = dayState ? fmtMin(dayState.arrivalTimeMin) : '17h30';
 
       const focusDay = () => {
+        setFocusedDecisionId(null);
         setExpandedDay(d.day);
-        const el = document.getElementById(`cp6-timeline-day-${d.day}`);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      };
+
+      const openBookingForOffer = (booking: CompasV6BookingOffer) => {
+        setExpandedDay(d.day);
+        setFocusedDecisionId(null);
+        handleCheckoutRef.current?.(booking);
+      };
+
+      const openDecisionTarget = (
+        dn: NonNullable<CompasV6Plan['brain']>['decisionNodes'][number]
+      ) => {
+        setExpandedDay(dn.day);
+        setFocusedDecisionId(dn.id);
+        if (dn.kind === 'social_story' && dn.storyUser && dn.storyUser.slides.length > 0) {
+          setActiveStoryUser(dn.storyUser);
+          return;
+        }
+        if (dn.postId) {
+          setCommentsPostId(dn.postId);
+          return;
+        }
+        const matchedBooking = plan.bookings.find((b) => b.id === `offer-${dn.id}`);
+        if (matchedBooking) {
+          handleCheckoutRef.current?.(matchedBooking);
+          return;
+        }
+        setSelectedTimelineNode(dn);
       };
 
       const events: HorizontalTimelineEvent[] = [
@@ -547,27 +577,56 @@ export function CompasLivingWorkspace({
           title: dn.title,
           subtitle: dn.provenanceBadge ?? dn.impactLabel,
           incidentType: dn.kind === 'plan_b' ? 'meteo' : null,
-          onClick: () => {
-            if (dn.kind === 'social_story' && dn.storyUser && dn.storyUser.slides.length > 0) {
-              setActiveStoryUser(dn.storyUser);
-              return;
-            }
-            setFocusedDecisionId(dn.id);
-            focusDay();
-          },
+          onClick: () => openDecisionTarget(dn),
         });
       });
 
+      const dayLodgingBooking = plan.bookings.find(
+        (b) => b.id === `stay-day-${d.day}` || (b.vertical === 'lodging' && d.date && b.date === d.date)
+      );
       if (d.stayName) {
         events.push({
           id: `cp6-h-night-${d.day}`,
           day: d.day,
           kind: 'night',
-          badge: d.stayKind === 'bivouac' ? 'Bivouac' : d.stayKind === 'refuge' ? 'Refuge' : 'Nuitée',
+          badge: d.stayKind === 'bivouac' ? 'Bivouac' : d.stayKind === 'refuge' ? 'Refuge' : 'Réservation',
           timeLabel: endLabel,
           title: d.stayName,
-          subtitle: d.stayPriceEur ? `~${d.stayPriceEur} €/pers` : 'Étape du soir',
-          onClick: focusDay,
+          subtitle: dayLodgingBooking
+            ? `${dayLodgingBooking.amountEur} € · Ouvrir la fiche`
+            : d.stayPriceEur
+              ? `~${d.stayPriceEur} €/pers`
+              : 'Étape du soir',
+          onClick: () => {
+            if (dayLodgingBooking) {
+              openBookingForOffer(dayLodgingBooking);
+            } else {
+              focusDay();
+              setTab('logistique');
+            }
+          },
+        });
+      }
+
+      const daySpendEur =
+        (d.stayPriceEur ?? 0) * Math.max(1, plan.partySize) +
+        Math.round(
+          (plan.budgetLines.find((b) => b.id === 'b-food')?.amountEur ?? 0) /
+            Math.max(1, plan.days.length)
+        );
+      if (daySpendEur > 0) {
+        events.push({
+          id: `cp6-h-spend-${d.day}`,
+          day: d.day,
+          kind: 'spend',
+          badge: 'Budget jour',
+          timeLabel: 'Soir',
+          title: `Dépenses estimées J${d.day}`,
+          subtitle: `~${daySpendEur} € · Voir & imputer`,
+          onClick: () => {
+            focusDay();
+            setTab('budget');
+          },
         });
       }
 
@@ -582,7 +641,7 @@ export function CompasLivingWorkspace({
         events,
       };
     });
-  }, [visibleDays, plan.brain?.dayStates, plan.brain?.decisionNodes, plan.dayWeather]);
+  }, [visibleDays, plan.brain?.dayStates, plan.brain?.decisionNodes, plan.dayWeather, plan.bookings, plan.budgetLines, plan.days.length, plan.partySize]);
 
   // Bloc Kit canonique LKDV (`KitCard` + sous-volets produits + fiche produit `KitProductSheetV2`)
   const compasKitEntry = useMemo<KitEntry>(() => {
@@ -1307,6 +1366,25 @@ export function CompasLivingWorkspace({
     }
   };
 
+  handleCheckoutRef.current = (booking: CompasV6BookingOffer) => {
+    void handleIntegratedCheckout({
+      offerId: booking.id,
+      vertical: booking.vertical,
+      provider: booking.provider,
+      providerReference: booking.providerReference,
+      externalUrl: booking.externalUrl,
+      title: booking.title,
+      subtitle: booking.subtitle,
+      date: booking.date,
+      amountEur: booking.amountEur,
+      currency: booking.currency,
+      imageUrl: booking.imageUrl,
+      stars: booking.stars,
+      rating: booking.rating,
+      morLabel: booking.morLabel,
+    });
+  };
+
   const renderGearStatusChip = (item: FusionKitItem) => {
     if (item.status === 'owned_ok') return <span className="cp6-chip" data-tone="good">En stock</span>;
     if (item.status === 'owned_worn') return <span className="cp6-chip" data-tone="bad">Usé</span>;
@@ -1521,20 +1599,22 @@ export function CompasLivingWorkspace({
             }, 90);
           }}
           onSelectDecisionNode={(node) => {
+            setExpandedDay(node.day);
+            setFocusedDecisionId(node.id);
             if (node.kind === 'social_story' && node.storyUser && node.storyUser.slides.length > 0) {
               setActiveStoryUser(node.storyUser);
               return;
             }
-            setFocusedDecisionId((prev) => (prev === node.id ? null : node.id));
-            setTab('jours');
-            setExpandedDay(node.day);
-            if (sheetDetent === 'closed') stepDetent('peek');
-            window.setTimeout(() => {
-              const target =
-                document.getElementById(`cp6-decision-card-${node.id}`) ??
-                document.getElementById(`cp6-timeline-day-${node.day}`);
-              target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }, 120);
+            if (node.postId) {
+              setCommentsPostId(node.postId);
+              return;
+            }
+            const matchedBooking = plan.bookings.find((b) => b.id === `offer-${node.id}`);
+            if (matchedBooking) {
+              handleCheckoutRef.current?.(matchedBooking);
+              return;
+            }
+            setSelectedTimelineNode(node);
           }}
           onApplyDecisionAlternative={applyDecisionAlternative}
         />
@@ -2007,270 +2087,6 @@ export function CompasLivingWorkspace({
               groups={horizontalTimelineGroups}
               ariaLabel={`Frise chronologique ${plan.title}`}
             />
-
-            {expandedDay != null && (() => {
-              const d = plan.days.find((day) => day.day === expandedDay);
-              if (!d) return null;
-              const dayState = plan.brain?.dayStates?.find((s) => s.dayIndex === d.day) ?? null;
-              const dayDecisions = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day);
-              const fmtMin = (m: number) => {
-                const h = Math.floor(m / 60) % 24;
-                const mm = Math.round(m % 60);
-                return `${String(h).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
-              };
-              return (
-                <div
-                  id={`cp6-timeline-day-${d.day}`}
-                  className="cp6-panel cp6-animate-in"
-                  style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-                      <span className="cp6-day-pill">J{d.day}</span>
-                      <strong style={{ fontSize: 13.5, color: '#172920', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {d.title}
-                      </strong>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExpandedDay(null);
-                        setFocusedDecisionId(null);
-                      }}
-                      aria-label="Fermer le détail du jour"
-                      style={{
-                        border: 0,
-                        background: 'rgba(23, 64, 44, 0.08)',
-                        color: '#17402C',
-                        width: 24,
-                        height: 24,
-                        borderRadius: 9999,
-                        fontSize: 14,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        flexShrink: 0,
-                      }}
-                    >
-                      ×
-                    </button>
-                  </div>
-
-                  {d.dnaSourceTag && (
-                    <span className="cp6-chip" data-tone="good" style={{ alignSelf: 'flex-start' }}>
-                      <Sparkles size={11} aria-hidden="true" />
-                      {d.dnaSourceTag}
-                    </span>
-                  )}
-
-                  {dayDecisions.map((dn) => {
-                    const isDecFocused = focusedDecisionId === dn.id;
-                    const cardImg = dn.mediaUrl || dn.pokedex?.photoUrl || null;
-                    return (
-                      <div
-                        key={`card-${dn.id}`}
-                        id={`cp6-decision-card-${dn.id}`}
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: 14,
-                          background: isDecFocused ? 'rgba(23, 64, 44, 0.08)' : 'rgba(23, 64, 44, 0.04)',
-                          border: isDecFocused ? '1.5px solid rgba(23, 64, 44, 0.36)' : '1px solid rgba(23, 64, 44, 0.1)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 6,
-                        }}
-                      >
-                        {dn.author && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            {dn.author.avatarUrl ? (
-                              <img
-                                src={dn.author.avatarUrl}
-                                alt={dn.author.name}
-                                style={{ width: 20, height: 20, borderRadius: 9999, objectFit: 'cover' }}
-                              />
-                            ) : (
-                              <span
-                                style={{
-                                  width: 20,
-                                  height: 20,
-                                  borderRadius: 9999,
-                                  background: 'rgba(23, 64, 44, 0.14)',
-                                  color: '#17402C',
-                                  fontSize: 10,
-                                  fontWeight: 800,
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                }}
-                              >
-                                {dn.author.name.slice(0, 1).toUpperCase()}
-                              </span>
-                            )}
-                            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#172920' }}>
-                              {dn.author.name}
-                            </span>
-                            <span className="cp6-chip" style={{ fontSize: 10, padding: '1px 7px' }}>
-                              {dn.author.relation === 'ami'
-                                ? 'Abonné'
-                                : dn.author.relation === 'club'
-                                  ? 'Club'
-                                  : 'Communauté'}
-                            </span>
-                          </div>
-                        )}
-
-                        {cardImg && (
-                          <img
-                            src={cardImg}
-                            alt={dn.title}
-                            loading="lazy"
-                            style={{
-                              width: '100%',
-                              height: 118,
-                              borderRadius: 11,
-                              objectFit: 'cover',
-                            }}
-                          />
-                        )}
-
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                          <strong style={{ fontSize: 12.5, color: '#172920' }}>{dn.title}</strong>
-                          <span style={{ fontSize: 11, fontWeight: 700, color: '#226148', whiteSpace: 'nowrap' }}>
-                            {dn.impactLabel}
-                          </span>
-                        </div>
-
-                        {dn.pokedex && (
-                          <span style={{ fontSize: 11, fontStyle: 'italic', color: '#394D43' }}>
-                            Pokédex · {dn.pokedex.commonName}
-                            {dn.pokedex.scientificName ? ` (${dn.pokedex.scientificName})` : ''}
-                          </span>
-                        )}
-
-                        {dn.provenanceBadge && (
-                          <span className="cp6-chip" data-tone="good" style={{ alignSelf: 'flex-start', fontSize: 10 }}>
-                            <Sparkles size={10} aria-hidden="true" />
-                            {dn.provenanceBadge}
-                          </span>
-                        )}
-
-                        <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.4, color: '#394D43' }}>{dn.whyChosen}</p>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          {dn.kind === 'social_story' && dn.storyUser && dn.storyUser.slides.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setActiveStoryUser(dn.storyUser!)}
-                              style={{
-                                border: 0,
-                                borderRadius: 10,
-                                padding: '7px 11px',
-                                background: '#226148',
-                                color: '#ffffff',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              Voir la Story
-                            </button>
-                          )}
-                          {dn.postId && (
-                            <button
-                              type="button"
-                              onClick={() => setCommentsPostId(dn.postId!)}
-                              style={{
-                                border: 0,
-                                borderRadius: 10,
-                                padding: '7px 10px',
-                                background: 'rgba(23, 64, 44, 0.1)',
-                                color: '#17402C',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                              }}
-                            >
-                              <MessageCircle size={12} aria-hidden="true" />
-                              Commentaires
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => applyDecisionAlternative(dn)}
-                            style={{
-                              flex: '1 1 auto',
-                              border: 0,
-                              borderRadius: 10,
-                              padding: '7px 10px',
-                              background: '#17402C',
-                              color: '#ffffff',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                            }}
-                          >
-                            ↪ {dn.alternative.label}
-                          </button>
-                          {dn.externalUrl && (
-                            <a
-                              href={dn.externalUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{
-                                padding: '7px 10px',
-                                borderRadius: 10,
-                                background: 'rgba(23, 64, 44, 0.1)',
-                                color: '#17402C',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                textDecoration: 'none',
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              Ouvrir ↗
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  <div style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--cp6-ink)' }}>
-                    {d.notes || `Découverte et traversée vers ${d.title}.`}
-                  </div>
-
-                  {d.petitPlaisir && (
-                    <div
-                      style={{
-                        padding: '7px 10px',
-                        borderRadius: 12,
-                        background: 'rgba(166, 94, 34, 0.08)',
-                        color: '#6E3B10',
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                      }}
-                    >
-                      ☕ Petit plaisir prévu : {d.petitPlaisir}
-                    </div>
-                  )}
-
-                  {dayState && (
-                    <div className="cp6-highlight-pills">
-                      <span className="cp6-chip" data-tone="neutral">
-                        <Clock size={11} aria-hidden="true" />
-                        {fmtMin(dayState.startTimeMin)} → {fmtMin(dayState.arrivalTimeMin)}
-                      </span>
-                      <span className="cp6-chip" data-tone="neutral">
-                        <Backpack size={11} aria-hidden="true" />
-                        Sac {dayState.packWeightKg} kg
-                      </span>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
 
             {/* Carte Prolongation d'Aventure automatique au terme du voyage */}
             {plan.prolongation && (
@@ -3480,6 +3296,127 @@ export function CompasLivingWorkspace({
           onClose={() => setCommentsPostId(null)}
         />
       )}
+      {selectedTimelineNode &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedTimelineNode.title}
+            onClick={() => setSelectedTimelineNode(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 62,
+              background: 'rgba(23, 43, 36, 0.28)',
+              backdropFilter: 'blur(6px)',
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              padding: 12,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: 440,
+                borderRadius: 24,
+                background: 'rgba(251, 250, 246, 0.96)',
+                border: '1px solid rgba(23, 64, 44, 0.14)',
+                boxShadow: '0 20px 50px rgba(17, 41, 29, 0.24)',
+                padding: '16px 16px 18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                color: '#172b24',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span className="cp6-chip" data-tone="good">
+                  J{selectedTimelineNode.day} · {selectedTimelineNode.badge}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTimelineNode(null)}
+                  aria-label="Fermer la fiche"
+                  style={{
+                    border: 0,
+                    width: 28,
+                    height: 28,
+                    borderRadius: 9999,
+                    background: 'rgba(23, 64, 44, 0.08)',
+                    color: '#17402C',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+              {(selectedTimelineNode.mediaUrl || selectedTimelineNode.pokedex?.photoUrl) && (
+                <img
+                  src={(selectedTimelineNode.mediaUrl || selectedTimelineNode.pokedex?.photoUrl) as string}
+                  alt={selectedTimelineNode.title}
+                  style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: 14 }}
+                />
+              )}
+              <strong style={{ fontSize: 16, lineHeight: 1.25 }}>{selectedTimelineNode.title}</strong>
+              {selectedTimelineNode.pokedex && (
+                <span style={{ fontSize: 12, fontStyle: 'italic', color: '#394D43' }}>
+                  Pokédex · {selectedTimelineNode.pokedex.commonName}
+                  {selectedTimelineNode.pokedex.scientificName
+                    ? ` (${selectedTimelineNode.pokedex.scientificName})`
+                    : ''}
+                </span>
+              )}
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: '#394D43' }}>
+                {selectedTimelineNode.whyChosen}
+              </p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    applyDecisionAlternative(selectedTimelineNode);
+                    setSelectedTimelineNode(null);
+                  }}
+                  style={{
+                    flex: '1 1 auto',
+                    border: 0,
+                    borderRadius: 12,
+                    padding: '10px 14px',
+                    background: '#17402C',
+                    color: '#ffffff',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ↪ {selectedTimelineNode.alternative.label}
+                </button>
+                {selectedTimelineNode.externalUrl && (
+                  <a
+                    href={selectedTimelineNode.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      borderRadius: 12,
+                      padding: '10px 14px',
+                      background: 'rgba(23, 64, 44, 0.1)',
+                      color: '#17402C',
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Ouvrir ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
       {activeCheckoutSession && (
         <CompasInAppCheckoutSheet
           key={activeCheckoutSession.offerId}
