@@ -8,7 +8,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { CompasBrainPanel } from './CompasBrainPanel';
-import { selectEssentialBookings } from '../brain/bookingAutoSelector';
+import { mergeStageLiveOffers } from '../engine/realPlanAssembler';
+import {
+  applyBookingAlternativeSelection,
+  filterWorkspaceBookings,
+} from '../engine/workspaceStateHelpers';
+import type { StoryUser } from '@/components/communaute/StoriesViewer';
 import {
   KitCard,
   KIT_CARD_CSS,
@@ -104,6 +109,14 @@ import { rebalancePlanForGroup, type GroupWeakestLevel } from '../engine/groupEn
 
 const KitProductSheetV2 = dynamic(
   () => import('@/features/community/v2/create/kit/KitProductSheetV2').then((m) => m.KitProductSheetV2),
+  { ssr: false }
+);
+const StoriesViewer = dynamic(
+  () => import('@/components/communaute/StoriesViewer'),
+  { ssr: false }
+);
+const FreedomCommentsDrawer = dynamic(
+  () => import('@/features/community/reels/FreedomCommentsDrawer').then((m) => m.FreedomCommentsDrawer),
   { ssr: false }
 );
 
@@ -367,21 +380,22 @@ export function CompasLivingWorkspace({
   const [followUp, setFollowUp] = useState('');
   const [listening, setListening] = useState(false);
   const [offersRefreshing, setOffersRefreshing] = useState(false);
-  const [selectedBookingIds, setSelectedBookingIds] = useState<string[]>(() =>
-    plan.bookings.map((b) => b.id)
-  );
+  const [activeChapterId, setActiveChapterId] = useState<string | null>(null);
+  const [activeStoryUser, setActiveStoryUser] = useState<StoryUser | null>(null);
+  const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
 
-  // Sélectionne automatiquement toutes les réservations du voyage dès que le plan ou les offres live changent
   useEffect(() => {
-    const essential = selectEssentialBookings(plan).selectedIds;
-    const allIds = plan.bookings.map((b) => b.id);
-    setSelectedBookingIds(allIds.length > 0 ? allIds : essential);
-  }, [plan]);
+    setActiveChapterId(null);
+  }, [plan.tripId, plan.destination]);
 
-  const selectedBookings = useMemo(
-    () => plan.bookings.filter((b) => selectedBookingIds.includes(b.id)),
-    [plan.bookings, selectedBookingIds]
-  );
+  const chapters = useMemo(() => plan.chapters ?? [], [plan.chapters]);
+  const hasMultipleChapters = chapters.length > 1;
+
+  const visibleDays = useMemo(() => {
+    if (!activeChapterId || !hasMultipleChapters) return plan.days;
+    const matched = plan.days.filter((d) => d.chapterId === activeChapterId);
+    return matched.length > 0 ? matched : plan.days;
+  }, [plan.days, activeChapterId, hasMultipleChapters]);
 
   const [activeCheckoutSession, setActiveCheckoutSession] = useState<CompasInAppCheckoutSession | null>(null);
   const [bookedRefs, setBookedRefs] = useState<Record<string, string>>(savedUi.bookedRefs ?? {});
@@ -458,11 +472,11 @@ export function CompasLivingWorkspace({
       return `${String(h).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
     };
     const weatherMap = new Map<number, { minC: number; maxC: number; code: number }>();
-    for (const w of plan.weather ?? []) {
+    for (const w of plan.dayWeather ?? []) {
       weatherMap.set(w.day, w);
     }
 
-    return plan.days.map((d) => {
+    return visibleDays.map((d) => {
       const dayState = plan.brain?.dayStates?.find((s) => s.dayIndex === d.day) ?? null;
       const dayWeather = weatherMap.get(d.day);
       const dayDecisions = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day);
@@ -490,7 +504,7 @@ export function CompasLivingWorkspace({
           subtitle: [
             d.distanceKm != null ? `${d.distanceKm} km` : null,
             d.elevationGainM != null ? `D+ ${d.elevationGainM} m` : null,
-            d.notes ? d.notes.slice(0, 48) : null,
+            d.dnaSourceTag ?? (d.notes ? d.notes.slice(0, 48) : null),
           ]
             .filter(Boolean)
             .join(' · '),
@@ -502,23 +516,32 @@ export function CompasLivingWorkspace({
         const kind: HorizontalTimelineKind =
           dn.kind === 'plan_b'
             ? 'inc'
-            : dn.kind === 'scenic_detour'
+            : dn.kind === 'scenic_detour' || dn.kind === 'social_post' || dn.kind === 'social_story'
               ? 'moment'
               : dn.kind === 'club_outing'
                 ? 'rencontre'
-                : dn.kind === 'grocery_resupply'
+                : dn.kind === 'grocery_resupply' || dn.kind === 'petit_plaisir'
                   ? 'spend'
-                  : 'pokedex';
+                  : dn.kind === 'bivouac_spot'
+                    ? 'night'
+                    : 'pokedex';
         events.push({
           id: `cp6-h-dec-${d.day}-${dn.id}`,
           day: d.day,
           kind,
           badge: dn.badge,
-          timeLabel: idx === 0 ? midLabel : `${14 + idx}h00`,
+          timeLabel: dn.timeSlot ?? (idx === 0 ? midLabel : `${14 + idx}h00`),
           title: dn.title,
-          subtitle: dn.impactLabel,
+          subtitle: dn.provenanceBadge ?? dn.impactLabel,
           incidentType: dn.kind === 'plan_b' ? 'meteo' : null,
-          onClick: focusDay,
+          onClick: () => {
+            if (dn.kind === 'social_story' && dn.storyUser && dn.storyUser.slides.length > 0) {
+              setActiveStoryUser(dn.storyUser);
+              return;
+            }
+            setFocusedDecisionId(dn.id);
+            focusDay();
+          },
         });
       });
 
@@ -546,7 +569,7 @@ export function CompasLivingWorkspace({
         events,
       };
     });
-  }, [plan.days, plan.brain?.dayStates, plan.brain?.decisionNodes, plan.weather]);
+  }, [visibleDays, plan.brain?.dayStates, plan.brain?.decisionNodes, plan.dayWeather]);
 
   // Bloc Kit canonique LKDV (`KitCard` + sous-volets produits + fiche produit `KitProductSheetV2`)
   const compasKitEntry = useMemo<KitEntry>(() => {
@@ -617,13 +640,10 @@ export function CompasLivingWorkspace({
     return plan.kit;
   }, [plan.kit, sacLens]);
 
-  const filteredBookings = useMemo(() => {
-    if (resaLens === 'all') return selectedBookings;
-    if (resaLens === 'flight') {
-      return selectedBookings.filter((b) => b.vertical === 'flight' || b.vertical === 'car');
-    }
-    return selectedBookings.filter((b) => b.vertical === resaLens);
-  }, [selectedBookings, resaLens]);
+  const filteredBookings = useMemo(
+    () => filterWorkspaceBookings(plan.bookings, resaLens, activeChapterId),
+    [plan.bookings, resaLens, activeChapterId]
+  );
 
   const budgetSegments = useMemo(() => {
     const order: CompasV6BudgetLine['category'][] = [
@@ -1022,6 +1042,16 @@ export function CompasLivingWorkspace({
   const handleRefreshLiveOffers = async () => {
     setOffersRefreshing(true);
     try {
+      const stageRequests = plan.days
+        .filter((d) => Boolean(d.date && (d.to || d.title)))
+        .slice(0, 6)
+        .map((d, idx, arr) => ({
+          day: d.day,
+          destination: (d.to || d.title || plan.destination).slice(0, 100),
+          checkIn: d.date as string,
+          checkOut: arr[idx + 1]?.date ?? plan.endDate,
+        }));
+
       const res = await fetch('/api/compas/offers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1032,6 +1062,7 @@ export function CompasLivingWorkspace({
           endDate: plan.endDate,
           partySize: plan.partySize,
           carFree: plan.carFree,
+          stages: stageRequests.length > 0 ? stageRequests : undefined,
         }),
       });
       const json = (await res.json()) as {
@@ -1040,12 +1071,7 @@ export function CompasLivingWorkspace({
         mode?: string;
       };
       if (res.ok && json.offers && json.offers.length > 0) {
-        const liveVerticals = new Set(json.offers.map((o) => o.vertical));
-        const liveIds = new Set(json.offers.map((o) => o.id));
-        const keptExisting = plan.bookings.filter(
-          (b) => !liveVerticals.has(b.vertical) && !liveIds.has(b.id)
-        );
-        const merged = [...json.offers, ...keptExisting];
+        const merged = mergeStageLiveOffers(plan.bookings, json.offers);
         onPlanChange({ ...plan, bookings: merged });
         setStatusToast({
           message: `${json.offers.length} offre(s) en direct actualisée(s)`,
@@ -1236,32 +1262,57 @@ export function CompasLivingWorkspace({
   const papersChecked = plan.formalities.filter((_, i) => checkedSafety[`f-${i}`]).length;
   const safetyChecked = plan.safetyNotes.filter((_, i) => checkedSafety[`s-${i}`]).length;
 
+  const joursChapterLenses: SlotLens[] = useMemo(() => {
+    if (!hasMultipleChapters) return [{ id: 'main', label: 'Jours' }];
+    return [
+      { id: 'all', label: 'Tous', icon: <Compass size={14} /> },
+      ...chapters.slice(0, 6).map((ch) => ({
+        id: ch.id,
+        label: `Ch.${ch.index}`,
+        icon: <CalendarDays size={14} />,
+      })),
+    ];
+  }, [hasMultipleChapters, chapters]);
+
   const activeTabLabel = TAB_ITEMS.find((t) => t.id === tab)?.label ?? 'Compas';
   const activeLenses: SlotLens[] =
-    tab === 'groupe'
-      ? GROUPE_LENSES
-      : tab === 'sac'
-        ? SAC_LENSES
-        : tab === 'budget'
-          ? BUDGET_LENSES
-          : tab === 'logistique'
-            ? RESA_LENSES
-            : [{ id: 'main', label: activeTabLabel }];
+    tab === 'jours' && hasMultipleChapters
+      ? joursChapterLenses
+      : tab === 'groupe'
+        ? GROUPE_LENSES
+        : tab === 'sac'
+          ? SAC_LENSES
+          : tab === 'budget'
+            ? BUDGET_LENSES
+            : tab === 'logistique'
+              ? RESA_LENSES
+              : [{ id: 'main', label: activeTabLabel }];
 
   const activeLensIndex =
-    tab === 'groupe'
-      ? Math.max(0, GROUPE_LENSES.findIndex((l) => l.id === groupeLens))
-      : tab === 'sac'
-        ? Math.max(0, SAC_LENSES.findIndex((l) => l.id === sacLens))
-        : tab === 'budget'
-          ? Math.max(0, BUDGET_LENSES.findIndex((l) => l.id === budgetLens))
-          : tab === 'logistique'
-            ? Math.max(0, RESA_LENSES.findIndex((l) => l.id === resaLens))
-            : 0;
+    tab === 'jours' && hasMultipleChapters
+      ? Math.max(0, joursChapterLenses.findIndex((l) => l.id === (activeChapterId ?? 'all')))
+      : tab === 'groupe'
+        ? Math.max(0, GROUPE_LENSES.findIndex((l) => l.id === groupeLens))
+        : tab === 'sac'
+          ? Math.max(0, SAC_LENSES.findIndex((l) => l.id === sacLens))
+          : tab === 'budget'
+            ? Math.max(0, BUDGET_LENSES.findIndex((l) => l.id === budgetLens))
+            : tab === 'logistique'
+              ? Math.max(0, RESA_LENSES.findIndex((l) => l.id === resaLens))
+              : 0;
 
   const handleLensChange = (index: number) => {
     triggerHaptic(8);
-    if (tab === 'groupe') {
+    if (tab === 'jours' && hasMultipleChapters) {
+      const next = joursChapterLenses[index]?.id;
+      if (!next || next === 'all') {
+        setActiveChapterId(null);
+      } else {
+        setActiveChapterId(next);
+        const targetCh = chapters.find((c) => c.id === next);
+        if (targetCh) setExpandedDay(targetCh.startDay);
+      }
+    } else if (tab === 'groupe') {
       const next = GROUPE_LENSES[index]?.id;
       if (next === 'members' || next === 'club') setGroupeLens(next);
     } else if (tab === 'sac') {
@@ -1407,6 +1458,10 @@ export function CompasLivingWorkspace({
             }, 90);
           }}
           onSelectDecisionNode={(node) => {
+            if (node.kind === 'social_story' && node.storyUser && node.storyUser.slides.length > 0) {
+              setActiveStoryUser(node.storyUser);
+              return;
+            }
             setFocusedDecisionId((prev) => (prev === node.id ? null : node.id));
             setTab('jours');
             setExpandedDay(node.day);
@@ -1844,9 +1899,65 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 2 : JOURS (FRISE HORIZONTALE CANONIQUE LKDV UNIQUEMENT + FICHE FOCALISÉE SI SÉLECTIONNÉE) */}
+        {/* VOLET 2 : JOURS (FRISE HORIZONTALE CANONIQUE LKDV + CHAPITRES + FICHE FOCALISÉE + PROLONGATION) */}
         {tab === 'jours' && (
-          <div className="cp6-list cp6-animate-in">
+          <div className="cp6-list cp6-animate-in" style={{ paddingBottom: 64 }}>
+            {hasMultipleChapters && (
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 6,
+                  overflowX: 'auto',
+                  paddingBottom: 2,
+                  scrollbarWidth: 'none',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveChapterId(null)}
+                  style={{
+                    border: 0,
+                    borderRadius: 9999,
+                    padding: '5px 11px',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    background: !activeChapterId ? '#17402C' : 'rgba(23, 64, 44, 0.08)',
+                    color: !activeChapterId ? '#ffffff' : '#17402C',
+                  }}
+                >
+                  Tous ({plan.durationDays} j)
+                </button>
+                {chapters.map((ch) => {
+                  const isAct = activeChapterId === ch.id;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveChapterId(ch.id);
+                        setExpandedDay(ch.startDay);
+                      }}
+                      style={{
+                        border: 0,
+                        borderRadius: 9999,
+                        padding: '5px 11px',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        background: isAct ? '#17402C' : 'rgba(23, 64, 44, 0.08)',
+                        color: isAct ? '#ffffff' : '#17402C',
+                      }}
+                    >
+                      Ch.{ch.index} · {ch.title} (J{ch.startDay}–J{ch.endDay})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             <CarnetHorizontalTimeline
               groups={horizontalTimelineGroups}
               ariaLabel={`Frise chronologique ${plan.title}`}
@@ -1899,8 +2010,16 @@ export function CompasLivingWorkspace({
                     </button>
                   </div>
 
+                  {d.dnaSourceTag && (
+                    <span className="cp6-chip" data-tone="good" style={{ alignSelf: 'flex-start' }}>
+                      <Sparkles size={11} aria-hidden="true" />
+                      {d.dnaSourceTag}
+                    </span>
+                  )}
+
                   {dayDecisions.map((dn) => {
                     const isDecFocused = focusedDecisionId === dn.id;
+                    const cardImg = dn.mediaUrl || dn.pokedex?.photoUrl || null;
                     return (
                       <div
                         key={`card-${dn.id}`}
@@ -1915,14 +2034,122 @@ export function CompasLivingWorkspace({
                           gap: 6,
                         }}
                       >
+                        {dn.author && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            {dn.author.avatarUrl ? (
+                              <img
+                                src={dn.author.avatarUrl}
+                                alt={dn.author.name}
+                                style={{ width: 20, height: 20, borderRadius: 9999, objectFit: 'cover' }}
+                              />
+                            ) : (
+                              <span
+                                style={{
+                                  width: 20,
+                                  height: 20,
+                                  borderRadius: 9999,
+                                  background: 'rgba(23, 64, 44, 0.14)',
+                                  color: '#17402C',
+                                  fontSize: 10,
+                                  fontWeight: 800,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                {dn.author.name.slice(0, 1).toUpperCase()}
+                              </span>
+                            )}
+                            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#172920' }}>
+                              {dn.author.name}
+                            </span>
+                            <span className="cp6-chip" style={{ fontSize: 10, padding: '1px 7px' }}>
+                              {dn.author.relation === 'ami'
+                                ? 'Abonné'
+                                : dn.author.relation === 'club'
+                                  ? 'Club'
+                                  : 'Communauté'}
+                            </span>
+                          </div>
+                        )}
+
+                        {cardImg && (
+                          <img
+                            src={cardImg}
+                            alt={dn.title}
+                            loading="lazy"
+                            style={{
+                              width: '100%',
+                              height: 118,
+                              borderRadius: 11,
+                              objectFit: 'cover',
+                            }}
+                          />
+                        )}
+
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                           <strong style={{ fontSize: 12.5, color: '#172920' }}>{dn.title}</strong>
                           <span style={{ fontSize: 11, fontWeight: 700, color: '#226148', whiteSpace: 'nowrap' }}>
                             {dn.impactLabel}
                           </span>
                         </div>
+
+                        {dn.pokedex && (
+                          <span style={{ fontSize: 11, fontStyle: 'italic', color: '#394D43' }}>
+                            Pokédex · {dn.pokedex.commonName}
+                            {dn.pokedex.scientificName ? ` (${dn.pokedex.scientificName})` : ''}
+                          </span>
+                        )}
+
+                        {dn.provenanceBadge && (
+                          <span className="cp6-chip" data-tone="good" style={{ alignSelf: 'flex-start', fontSize: 10 }}>
+                            <Sparkles size={10} aria-hidden="true" />
+                            {dn.provenanceBadge}
+                          </span>
+                        )}
+
                         <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.4, color: '#394D43' }}>{dn.whyChosen}</p>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          {dn.kind === 'social_story' && dn.storyUser && dn.storyUser.slides.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveStoryUser(dn.storyUser!)}
+                              style={{
+                                border: 0,
+                                borderRadius: 10,
+                                padding: '7px 11px',
+                                background: '#226148',
+                                color: '#ffffff',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Voir la Story
+                            </button>
+                          )}
+                          {dn.postId && (
+                            <button
+                              type="button"
+                              onClick={() => setCommentsPostId(dn.postId!)}
+                              style={{
+                                border: 0,
+                                borderRadius: 10,
+                                padding: '7px 10px',
+                                background: 'rgba(23, 64, 44, 0.1)',
+                                color: '#17402C',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                              }}
+                            >
+                              <MessageCircle size={12} aria-hidden="true" />
+                              Commentaires
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => applyDecisionAlternative(dn)}
@@ -1969,6 +2196,21 @@ export function CompasLivingWorkspace({
                     {d.notes || `Découverte et traversée vers ${d.title}.`}
                   </div>
 
+                  {d.petitPlaisir && (
+                    <div
+                      style={{
+                        padding: '7px 10px',
+                        borderRadius: 12,
+                        background: 'rgba(166, 94, 34, 0.08)',
+                        color: '#6E3B10',
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                      }}
+                    >
+                      ☕ Petit plaisir prévu : {d.petitPlaisir}
+                    </div>
+                  )}
+
                   {dayState && (
                     <div className="cp6-highlight-pills">
                       <span className="cp6-chip" data-tone="neutral">
@@ -1984,6 +2226,41 @@ export function CompasLivingWorkspace({
                 </div>
               );
             })()}
+
+            {/* Carte Prolongation d'Aventure automatique au terme du voyage */}
+            {plan.prolongation && (
+              <div
+                className="cp6-panel"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(236, 245, 240, 0.92), rgba(255, 255, 255, 0.96))',
+                  border: '1px solid rgba(23, 64, 44, 0.14)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 7,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <strong style={{ fontSize: 13.5, color: '#17402C', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Sparkles size={14} aria-hidden="true" />
+                    {plan.prolongation.title}
+                  </strong>
+                  <span className="cp6-chip" data-tone="good">
+                    +{plan.prolongation.suggestedDays} j · ~{plan.prolongation.estimatedBudgetEur} €
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4, color: '#394D43' }}>
+                  {plan.prolongation.reason} (départ depuis {plan.prolongation.startFromPlace} le {plan.prolongation.nextStartDate})
+                </p>
+                <button
+                  type="button"
+                  className="cp6-btn-primary"
+                  style={{ minHeight: 36, fontSize: 12, alignSelf: 'flex-start' }}
+                  onClick={() => onRefinePrompt(plan.prolongation!.prompt)}
+                >
+                  Prolonger vers {plan.prolongation.nextDestination} →
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -2625,6 +2902,48 @@ export function CompasLivingWorkspace({
             )}
 
             <div className="cp6-list">
+              {hasMultipleChapters && (
+                <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, scrollbarWidth: 'none' }}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveChapterId(null)}
+                    style={{
+                      border: 0,
+                      borderRadius: 9999,
+                      padding: '4px 10px',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      background: !activeChapterId ? '#17402C' : 'rgba(23, 64, 44, 0.08)',
+                      color: !activeChapterId ? '#ffffff' : '#17402C',
+                    }}
+                  >
+                    Tous chapitres ({plan.bookings.length})
+                  </button>
+                  {chapters.map((ch) => (
+                    <button
+                      key={`resa-ch-${ch.id}`}
+                      type="button"
+                      onClick={() => setActiveChapterId(ch.id)}
+                      style={{
+                        border: 0,
+                        borderRadius: 9999,
+                        padding: '4px 10px',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        background: activeChapterId === ch.id ? '#17402C' : 'rgba(23, 64, 44, 0.08)',
+                        color: activeChapterId === ch.id ? '#ffffff' : '#17402C',
+                      }}
+                    >
+                      Ch.{ch.index} · {ch.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {filteredBookings.map((b) => {
                 const bookedRef = bookedRefs[b.id] ?? null;
                 return (
@@ -2635,6 +2954,10 @@ export function CompasLivingWorkspace({
                     confirmationRef={bookedRef === 'Confirmé' ? null : bookedRef}
                     busy={checkoutBusyId === b.id}
                     onAmountChange={(offerId, amount) => updateBookingAmount(offerId, amount)}
+                    onSelectAlternative={(offerId, altId) => {
+                      triggerHaptic(8);
+                      onPlanChange(applyBookingAlternativeSelection(plan, offerId, altId));
+                    }}
                     onBook={(offer, amountEur) =>
                       void handleIntegratedCheckout({
                         offerId: offer.id,
@@ -3094,6 +3417,20 @@ export function CompasLivingWorkspace({
             <ArrowUp size={17} />
           </button>
         </form>
+      )}
+      {activeStoryUser && (
+        <StoriesViewer
+          users={[activeStoryUser]}
+          startUser={0}
+          onClose={() => setActiveStoryUser(null)}
+        />
+      )}
+      {commentsPostId && (
+        <FreedomCommentsDrawer
+          isOpen={Boolean(commentsPostId)}
+          reelId={commentsPostId}
+          onClose={() => setCommentsPostId(null)}
+        />
       )}
       {activeCheckoutSession && (
         <CompasInAppCheckoutSheet

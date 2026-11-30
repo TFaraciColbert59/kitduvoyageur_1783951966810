@@ -13,7 +13,9 @@ import {
   CreditCard,
   Plane,
   ShieldCheck,
+  Sparkles,
   Star,
+  Tent,
 } from 'lucide-react';
 import type { CompasV6BookingOffer } from '../types';
 
@@ -34,6 +36,7 @@ const MONTHS_FR = [
 
 const FALLBACK_IMAGES: Record<CompasV6BookingOffer['vertical'], string> = {
   hotel: '/assets/images/hero-editorial.jpg',
+  bivouac: '/assets/images/adventure-bivouac.jpg',
   flight: '/assets/images/hero-editorial.jpg',
   car: '/assets/images/mountain-1.jpg',
   activity: '/assets/images/adventure-hiking.jpg',
@@ -56,6 +59,8 @@ function VerticalIcon({ vertical }: { vertical: CompasV6BookingOffer['vertical']
       return <Plane size={14} aria-hidden="true" />;
     case 'hotel':
       return <BedDouble size={14} aria-hidden="true" />;
+    case 'bivouac':
+      return <Tent size={14} aria-hidden="true" />;
     case 'car':
       return <Car size={14} aria-hidden="true" />;
     case 'gear':
@@ -74,6 +79,7 @@ export interface CompasBookingTicketProps {
   defaultExpanded?: boolean;
   onBook: (offer: CompasV6BookingOffer, amountEur: number) => void;
   onAmountChange?: (offerId: string, amountEur: number) => void;
+  onSelectAlternative?: (offerId: string, alternativeId: string) => void;
   className?: string;
 }
 
@@ -85,6 +91,7 @@ export function CompasBookingTicket({
   defaultExpanded = false,
   onBook,
   onAmountChange,
+  onSelectAlternative,
   className,
 }: CompasBookingTicketProps) {
   const amountInputId = useId();
@@ -101,9 +108,12 @@ export function CompasBookingTicket({
 
   const parsedAmount = Number(amountDraft);
   const effectiveAmount =
-    Number.isFinite(parsedAmount) && parsedAmount > 0
-      ? Math.round(parsedAmount)
-      : Math.round(offer.amountEur);
+    offer.amountEur === 0
+      ? 0
+      : Number.isFinite(parsedAmount) && parsedAmount >= 0
+        ? Math.round(parsedAmount)
+        : Math.round(offer.amountEur);
+  const hasAlternatives = Array.isArray(offer.alternatives) && offer.alternatives.length > 1;
 
   const morLabel = offer.morLabel?.trim() || 'Partenaire LKDV';
   const hasStars = typeof offer.stars === 'number' && offer.stars > 0;
@@ -159,7 +169,17 @@ export function CompasBookingTicket({
             ) : (
               <span className="cp6-chip">
                 <ShieldCheck size={12} aria-hidden="true" />
-                {morLabel}
+                {offer.vertical === 'bivouac' ? 'Spot terrain · 0 €' : morLabel}
+              </span>
+            )}
+            {offer.provenanceBadge && (
+              <span
+                className="cp6-chip"
+                data-tone="good"
+                style={{ fontSize: 10, padding: '2px 7px' }}
+              >
+                <Sparkles size={10} aria-hidden="true" />
+                {offer.provenanceBadge}
               </span>
             )}
           </span>
@@ -184,13 +204,62 @@ export function CompasBookingTicket({
           </span>
 
           <span className="cp6-ticket-price-row">
-            <span className="cp6-ticket-price">{effectiveAmount} €</span>
+            <span className="cp6-ticket-price">
+              {effectiveAmount === 0 ? 'Gratuit · 0 €' : `${effectiveAmount} €`}
+            </span>
             <ChevronDown
               size={14}
               aria-hidden="true"
               className={expanded ? 'cp6-ticket-chevron is-open' : 'cp6-ticket-chevron'}
             />
           </span>
+
+          {hasAlternatives && onSelectAlternative && (
+            <span
+              role="group"
+              aria-label={`Alternatives pour ${offer.title}`}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 4,
+                marginTop: 5,
+              }}
+            >
+              {offer.alternatives!.map((alt) => {
+                const isSelected =
+                  offer.selectedAlternativeId === alt.id ||
+                  (!offer.selectedAlternativeId && alt.amountEur === offer.amountEur);
+                return (
+                  <button
+                    key={alt.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setAmountDraft(String(Math.round(alt.amountEur)));
+                      onSelectAlternative(offer.id, alt.id);
+                    }}
+                    style={{
+                      border: isSelected
+                        ? '1px solid #17402C'
+                        : '1px solid rgba(23, 64, 44, 0.16)',
+                      borderRadius: 9999,
+                      padding: '2px 8px',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: isSelected ? '#17402C' : 'rgba(23, 64, 44, 0.06)',
+                      color: isSelected ? '#ffffff' : '#17402C',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {alt.label} · {Math.round(alt.amountEur)} €
+                  </button>
+                );
+              })}
+            </span>
+          )}
         </span>
 
         {/* Right visual thumbnail + slim full-height Framer Motion reveal arrow button */}

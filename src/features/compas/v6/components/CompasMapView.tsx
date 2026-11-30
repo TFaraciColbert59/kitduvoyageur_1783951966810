@@ -73,6 +73,11 @@ const DECISION_VISUAL: Record<
   activity_gem: { emoji: '✨', bg: 'rgba(116, 58, 178, 0.94)', ring: 'rgba(148, 88, 212, 0.34)', label: 'Activité' },
   water_point: { emoji: '💧', bg: 'rgba(14, 116, 144, 0.94)', ring: 'rgba(34, 162, 196, 0.34)', label: 'Eau' },
   plan_b: { emoji: '🛡️', bg: 'rgba(185, 76, 32, 0.94)', ring: 'rgba(224, 102, 54, 0.34)', label: 'Plan B' },
+  social_story: { emoji: '🎬', bg: 'linear-gradient(135deg, #226148, #3D9A72)', ring: 'rgba(61, 154, 114, 0.42)', label: 'Story' },
+  social_post: { emoji: '📸', bg: 'rgba(23, 64, 44, 0.94)', ring: 'rgba(34, 97, 72, 0.36)', label: 'Post' },
+  pokedex_spotted: { emoji: '🦌', bg: 'rgba(21, 128, 61, 0.94)', ring: 'rgba(34, 197, 94, 0.36)', label: 'Pokédex' },
+  bivouac_spot: { emoji: '⛺', bg: 'rgba(30, 86, 58, 0.94)', ring: 'rgba(46, 134, 92, 0.36)', label: 'Bivouac' },
+  petit_plaisir: { emoji: '☕', bg: 'rgba(166, 94, 34, 0.94)', ring: 'rgba(212, 132, 62, 0.36)', label: 'Plaisir' },
 };
 
 /** Regroupe les jours partageant la même ville/coordonnée (ex. J1–J2) pour éviter l'empilement sur la carte. */
@@ -1328,15 +1333,27 @@ export function CompasMapView({
           );
         })}
 
-        {/* Pastilles explicables du tracé (anti-collision 60 FPS : orbes compacts, label au clic) */}
-        {screenDecisionPins.map(({ node, x, y }) => {
-          const visual = DECISION_VISUAL[node.kind];
+        {/* Pastilles explicables du tracé (Posts, Stories, Pokédex, Activités, Bivouac, Plaisirs — 60 FPS, zéro tooltip flottant) */}
+        {screenDecisionPins.slice(0, 28).map(({ node, x, y }) => {
+          const visual = DECISION_VISUAL[node.kind] ?? DECISION_VISUAL.activity_gem;
           const isActive = activeDecisionId === node.id;
+          const isStory = node.kind === 'social_story';
+          const thumbSrc =
+            node.author?.avatarUrl ||
+            node.mediaUrl ||
+            node.pokedex?.photoUrl ||
+            node.storyUser?.avatarUrl ||
+            null;
+          const isRichThumb =
+            Boolean(thumbSrc) &&
+            (node.kind === 'social_story' ||
+              node.kind === 'social_post' ||
+              node.kind === 'pokedex_spotted');
           return (
             <button
               key={node.id}
               type="button"
-                onClick={(e) => {
+              onClick={(e) => {
                 e.stopPropagation();
                 vfxCtrlRef.current?.spawnTapRipple(x, y, '#226148');
                 threeCtrlRef.current?.triggerSelectionJuice(`compas-dec-${node.id}`);
@@ -1349,31 +1366,52 @@ export function CompasMapView({
                 position: 'absolute',
                 left: 0,
                 top: 0,
-                transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${isActive ? 1.12 : 1})`,
+                transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${isActive ? 1.14 : 1})`,
                 pointerEvents: 'auto',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: isActive ? 5 : 0,
-                minWidth: 30,
-                height: 30,
-                padding: isActive ? '0 10px' : '0 6px',
+                minWidth: isStory ? 34 : 30,
+                height: isStory ? 34 : 30,
+                padding: isActive ? '0 10px 0 4px' : isRichThumb ? 2 : '0 6px',
                 borderRadius: 9999,
-                border: '2px solid rgba(255, 255, 255, 0.96)',
+                border: isStory
+                  ? '2.5px solid #3D9A72'
+                  : '2px solid rgba(255, 255, 255, 0.96)',
                 background: visual.bg,
                 color: '#ffffff',
                 fontSize: isActive ? 11 : 13,
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
-                zIndex: isActive ? 14 : 9,
+                zIndex: isActive ? 14 : isStory ? 11 : 9,
                 boxShadow: isActive
-                  ? `0 0 0 5px ${visual.ring}, 0 6px 16px rgba(15, 23, 42, 0.38)`
-                  : '0 3px 10px rgba(15, 23, 42, 0.3)',
+                  ? `0 0 0 5px ${visual.ring}, 0 6px 16px rgba(23, 64, 44, 0.34)`
+                  : isStory
+                    ? '0 0 0 3px rgba(61, 154, 114, 0.28), 0 3px 10px rgba(23, 64, 44, 0.28)'
+                    : '0 3px 10px rgba(23, 64, 44, 0.26)',
                 cursor: 'pointer',
                 transition: 'transform 180ms cubic-bezier(0.32, 0.72, 0, 1), padding 160ms ease',
               }}
             >
-              <span aria-hidden="true">{visual.emoji}</span>
+              {isRichThumb && thumbSrc ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={thumbSrc}
+                  alt=""
+                  aria-hidden="true"
+                  style={{
+                    width: isStory ? 26 : 24,
+                    height: isStory ? 26 : 24,
+                    borderRadius: 9999,
+                    objectFit: 'cover',
+                    border: '1.5px solid #ffffff',
+                    flexShrink: 0,
+                  }}
+                />
+              ) : (
+                <span aria-hidden="true">{visual.emoji}</span>
+              )}
               {isActive && <span>{visual.label}</span>}
             </button>
           );

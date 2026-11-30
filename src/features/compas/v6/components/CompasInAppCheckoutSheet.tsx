@@ -41,7 +41,7 @@ declare global {
 
 export interface CompasInAppCheckoutSession {
   offerId: string;
-  vertical?: 'hotel' | 'flight' | 'car' | 'activity' | 'gear';
+  vertical?: 'hotel' | 'bivouac' | 'flight' | 'car' | 'activity' | 'gear';
   title: string;
   subtitle?: string | null;
   destination?: string | null;
