@@ -71,6 +71,7 @@ export interface CartographyStyleMapLike {
   addLayer(layer: Record<string, unknown>, beforeId?: string): unknown;
   setPaintProperty(layerId: string, name: string, value: unknown): unknown;
   setLayoutProperty(layerId: string, name: string, value: unknown): unknown;
+  getProjection?(): { type?: string } | undefined;
   setProjection?(projection: { type: 'globe' | 'mercator' }): unknown;
   setSky?(sky: Record<string, unknown>): unknown;
 }
@@ -874,17 +875,22 @@ export function syncPresetVectorCartography(
 export function applyZoomResponsiveCartography(
   map: CartographyStyleMapLike,
   zoom: number,
-  options: { showAlpinePeaks?: boolean } = {},
+  options: { showAlpinePeaks?: boolean; skipProjection?: boolean } = {},
 ): { projection: 'globe' | 'mercator'; labelsVisible: boolean } {
   const safeZoom = Number.isFinite(zoom) ? zoom : 2;
   const projection: 'globe' | 'mercator' =
     safeZoom < GLOBE_TO_MERCATOR_ZOOM ? 'globe' : 'mercator';
   const labelsVisible = safeZoom >= LABELS_SHOW_ALL_ZOOM;
 
-  try {
-    map.setProjection?.({ type: projection });
-  } catch {
-    /* ignore */
+  if (!options.skipProjection) {
+    try {
+      const currentProj = map.getProjection?.()?.type;
+      if (currentProj !== projection) {
+        map.setProjection?.({ type: projection });
+      }
+    } catch {
+      /* ignore */
+    }
   }
 
   const layers = map.getStyle?.()?.layers;

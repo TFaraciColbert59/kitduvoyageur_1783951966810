@@ -760,8 +760,16 @@ export function ClubMap({
     });
 
     let lastProjMode: 'globe' | 'mercator' | null = null;
+    let clubProjTimerId: number | null = null;
 
-    const syncDiscreteZoomState = () => {
+    const clearClubProjTimer = () => {
+      if (clubProjTimerId !== null) {
+        window.clearTimeout(clubProjTimerId);
+        clubProjTimerId = null;
+      }
+    };
+
+    const syncDiscreteZoomState = (allowProjectionSwitch: boolean) => {
       const z = instance.getZoom();
       const nextBand = resolveMapZoomConfig(z).band;
       const nextStage = resolveClubZoomStage(z, activeSelectionRef.current);
@@ -769,7 +777,7 @@ export function ClubMap({
       setZoomBand((prev) => (prev === nextBand ? prev : nextBand));
       setZoomStage((prev) => (prev === nextStage ? prev : nextStage));
       setScale((prev) => (prev === nextScale ? prev : nextScale));
-      if (!isCarnet && isMapStyleReady(instance)) {
+      if (allowProjectionSwitch && !isCarnet && isMapStyleReady(instance)) {
         const wantMode: 'globe' | 'mercator' = z < 3.6 ? 'globe' : 'mercator';
         if (lastProjMode !== wantMode) {
           lastProjMode = syncClubProjectionAndTerrain(
@@ -780,6 +788,20 @@ export function ClubMap({
           );
         }
       }
+    };
+
+    const onZoomDuringGesture = () => {
+      clearClubProjTimer();
+      syncDiscreteZoomState(false);
+    };
+
+    const scheduleClubProjectionSync = () => {
+      clearClubProjTimer();
+      clubProjTimerId = window.setTimeout(() => {
+        clubProjTimerId = null;
+        if (instance.isZooming?.() || instance.isRotating?.() || instance.isMoving?.()) return;
+        syncDiscreteZoomState(true);
+      }, 0);
     };
 
     const syncCompassDomOnly = () => {
@@ -793,7 +815,8 @@ export function ClubMap({
     };
 
     const onMoveEnd = () => {
-      syncDiscreteZoomState();
+      syncDiscreteZoomState(false);
+      scheduleClubProjectionSync();
       setBearing((prev) => {
         const next = Math.round(instance.getBearing());
         return prev === next ? prev : next;
@@ -814,9 +837,12 @@ export function ClubMap({
 
     instance.on('dragstart', onUserGestureStart);
     instance.on('zoomstart', onUserGestureStart);
+    instance.on('zoomstart', clearClubProjTimer);
+    instance.on('movestart', clearClubProjTimer);
     instance.on('rotatestart', onUserGestureStart);
     instance.on('pitchstart', onUserGestureStart);
-    instance.on('zoom', syncDiscreteZoomState);
+    instance.on('zoom', onZoomDuringGesture);
+    instance.on('zoomend', scheduleClubProjectionSync);
     instance.on('rotate', syncCompassDomOnly);
     instance.on('moveend', onMoveEnd);
     instance.on('idle', onIdleEnsure);
@@ -835,6 +861,7 @@ export function ClubMap({
     });
 
     return () => {
+      clearClubProjTimer();
       window.clearTimeout(timeout);
       observer?.disconnect();
       demCleanup?.();

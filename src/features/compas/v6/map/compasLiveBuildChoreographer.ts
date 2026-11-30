@@ -282,14 +282,38 @@ export function clearCompasOverlayData(map: MapLibreMap) {
 }
 
 type SkyCapableMap = MapLibreMap & {
+  getProjection?: () => { type?: string } | undefined;
   setProjection?: (p: { type: 'globe' | 'mercator' }) => unknown;
   setSky?: (sky: Record<string, unknown>) => unknown;
 };
 
+function safeSwitchProjection(map: SkyCapableMap, type: 'globe' | 'mercator') {
+  try {
+    if (map.getProjection?.()?.type === type) return;
+    if (map.isZooming?.() || map.isRotating?.()) {
+      map.once('moveend', () => {
+        window.setTimeout(() => {
+          try {
+            if (!map.isZooming?.() && !map.isRotating?.() && map.getProjection?.()?.type !== type) {
+              map.setProjection?.({ type });
+            }
+          } catch {
+            /* ignore */
+          }
+        }, 0);
+      });
+      return;
+    }
+    map.setProjection?.({ type });
+  } catch {
+    /* ignore */
+  }
+}
+
 function applyOrbitalSky(map: MapLibreMap) {
   try {
     const m = map as SkyCapableMap;
-    m.setProjection?.({ type: 'globe' });
+    safeSwitchProjection(m, 'globe');
     m.setSky?.({
       'sky-color': '#091628',
       'horizon-color': '#38BDF8',
@@ -304,7 +328,7 @@ function applyOrbitalSky(map: MapLibreMap) {
 function applyDaylightSky(map: MapLibreMap) {
   try {
     const m = map as SkyCapableMap;
-    m.setProjection?.({ type: 'mercator' });
+    safeSwitchProjection(m, 'mercator');
     m.setSky?.({
       'sky-color': '#7AA8D2',
       'horizon-color': '#E8EFEA',

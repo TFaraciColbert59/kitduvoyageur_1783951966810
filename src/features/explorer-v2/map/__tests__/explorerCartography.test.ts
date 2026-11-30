@@ -187,6 +187,13 @@ describe('explorerCartography — LKDV alpine base, z-order, presets & zoom-driv
     expect(local.labelsVisible).toBe(true);
     expect(projectionSpy).toHaveBeenLastCalledWith({ type: 'mercator' });
     expect(layers.find((l) => l.id === 'place_city')?.layout?.visibility).toBe('visible');
+
+    // Guard against MapLibre v5 `getRayDirectionFromPixel: Not implemented.` mid-gesture crash:
+    // skipProjection must update labels WITHOUT calling setProjection during active zoom gestures.
+    projectionSpy.mockClear();
+    applyZoomResponsiveCartography(map, 1.5, { skipProjection: true });
+    expect(projectionSpy).not.toHaveBeenCalled();
+    expect(layers.find((l) => l.id === 'place_city')?.layout?.visibility).toBe('none');
   });
 
   it('toggles native vector hiking, MTB, nautical, park, and alpine peak layers per preset', () => {

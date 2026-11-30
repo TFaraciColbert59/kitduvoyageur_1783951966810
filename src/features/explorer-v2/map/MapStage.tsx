@@ -1931,22 +1931,41 @@ const MapStage = React.memo(function MapStage({
       );
     }
 
-    // 3. Gardes d'état strictes sur zoom : projection, étiquettes, ombrage relief & DEM 3D.
+    // 3. Gardes d'état strictes sur zoom : projection (différée hors geste MapLibre v5),
+    // étiquettes, ombrage relief & DEM 3D.
+    // CRITIQUE MapLibre GL JS v5 : ne JAMAIS appeler `map.setProjection(...)` de façon synchrone
+    // dans un listener `zoom` pendant que `HandlerManager._handleMapControls` exécute
+    // `handleMapControlsRollPitchBearingZoom`, sinon `VerticalPerspectiveCameraHelper` appelle
+    // `MercatorTransform.getRayDirectionFromPixel()` -> `Runtime Error: Not implemented.`
     let lastTerrain: boolean | null = null;
     let lastHillshade: boolean | null = null;
     let lastGlobe: boolean | null = null;
     let lastLabelsAll: boolean | null = null;
+    let projectionTimerId: number | null = null;
 
-    const updateZoomCartography = () => {
+    const clearProjectionTimer = () => {
+      if (projectionTimerId !== null) {
+        window.clearTimeout(projectionTimerId);
+        projectionTimerId = null;
+      }
+    };
+
+    const updateZoomCartography = (allowProjectionSwitch: boolean) => {
       const z = map.getZoom();
       const shouldBeGlobe = z < GLOBE_TO_MERCATOR_ZOOM;
       const shouldShowAllLabels = z >= LABELS_SHOW_ALL_ZOOM;
 
-      if (cartoMap && (shouldBeGlobe !== lastGlobe || shouldShowAllLabels !== lastLabelsAll)) {
-        lastGlobe = shouldBeGlobe;
+      const projectionNeedsSync = allowProjectionSwitch && shouldBeGlobe !== lastGlobe;
+      const labelsNeedSync = shouldShowAllLabels !== lastLabelsAll;
+
+      if (cartoMap && (projectionNeedsSync || labelsNeedSync)) {
+        if (projectionNeedsSync) {
+          lastGlobe = shouldBeGlobe;
+        }
         lastLabelsAll = shouldShowAllLabels;
         applyZoomResponsiveCartography(cartoMap, z, {
           showAlpinePeaks: presetProfile.showAlpinePeaks,
+          skipProjection: !projectionNeedsSync,
         });
       }
 
@@ -2026,10 +2045,33 @@ const MapStage = React.memo(function MapStage({
       }
     };
 
-    updateZoomCartography();
-    map.on('zoom', updateZoomCartography);
+    const onZoomDuringGesture = () => {
+      clearProjectionTimer();
+      updateZoomCartography(false);
+    };
+
+    const scheduleDeferredProjectionSync = () => {
+      clearProjectionTimer();
+      projectionTimerId = window.setTimeout(() => {
+        projectionTimerId = null;
+        if (map.isZooming?.() || map.isRotating?.() || map.isMoving?.()) return;
+        updateZoomCartography(true);
+      }, 0);
+    };
+
+    updateZoomCartography(!map.isZooming?.() && !map.isMoving?.());
+    map.on('zoomstart', clearProjectionTimer);
+    map.on('movestart', clearProjectionTimer);
+    map.on('zoom', onZoomDuringGesture);
+    map.on('zoomend', scheduleDeferredProjectionSync);
+    map.on('moveend', scheduleDeferredProjectionSync);
     return () => {
-      map.off('zoom', updateZoomCartography);
+      clearProjectionTimer();
+      map.off('zoomstart', clearProjectionTimer);
+      map.off('movestart', clearProjectionTimer);
+      map.off('zoom', onZoomDuringGesture);
+      map.off('zoomend', scheduleDeferredProjectionSync);
+      map.off('moveend', scheduleDeferredProjectionSync);
     };
   }, [
     level,
