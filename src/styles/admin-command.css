@@ -50,7 +50,6 @@
     radial-gradient(58% 52% at 6% 3%, rgba(208, 204, 255, 0.44) 0%, rgba(208, 204, 255, 0) 100%),
     radial-gradient(48% 50% at 95% 12%, rgba(243, 158, 158, 0.15) 0%, rgba(243, 158, 158, 0) 100%),
     radial-gradient(55% 55% at 86% 94%, rgba(251, 239, 229, 0.65) 0%, rgba(251, 239, 229, 0) 100%);
-  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

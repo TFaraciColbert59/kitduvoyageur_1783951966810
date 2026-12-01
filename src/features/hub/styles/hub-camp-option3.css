@@ -985,7 +985,6 @@ body:has([data-testid="kit-studio-view"]) [data-testid="bottom-tab-bar"] {
   background-size: cover !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
-  background-attachment: fixed !important;
 }
 
 @media (min-aspect-ratio: 1 / 1) {

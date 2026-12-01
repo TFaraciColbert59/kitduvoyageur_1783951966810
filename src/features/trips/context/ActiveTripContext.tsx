@@ -93,16 +93,29 @@ export function ActiveTripProvider({ initialTrip = null, children }: ActiveTripP
     }
     previousUserId.current = userId;
   }, [userId]);
-  return <ActiveTripProviderForUser key={userId ?? 'no-auth'} userId={userId} initialTrip={initialTrip}>{children}</ActiveTripProviderForUser>;
+  return <ActiveTripProviderForUser userId={userId} initialTrip={initialTrip}>{children}</ActiveTripProviderForUser>;
 }
 
 function ActiveTripProviderForUser({ userId, initialTrip, children }: ActiveTripProviderProps & { userId: string | null }) {
   const pathname = usePathname();
+  const [trackedUserId, setTrackedUserId] = useState<string | null>(userId);
   const [activeTrip, setActiveTripState] = useState<ActiveTripData | null>(null);
   const [userTrips, setUserTrips] = useState<TripLite[]>([]);
   const [isPending, startTransition] = useTransition();
   const mountedRef = React.useRef(true);
   const initialSelectionResolved = React.useRef(false);
+  const ownerEpochRef = React.useRef(0);
+  const prevUserIdRef = React.useRef<string | null>(userId);
+  if (prevUserIdRef.current !== userId) {
+    prevUserIdRef.current = userId;
+    ownerEpochRef.current += 1;
+    initialSelectionResolved.current = false;
+  }
+  if (trackedUserId !== userId) {
+    setTrackedUserId(userId);
+    setActiveTripState(null);
+    setUserTrips([]);
+  }
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
@@ -131,10 +144,11 @@ function ActiveTripProviderForUser({ userId, initialTrip, children }: ActiveTrip
   // Y3.3 — cache userTrips (localStorage) + premier chargement serveur
   const reloadUserTrips = useCallback(async (): Promise<void> => {
     if (!userId || !tripsKey) return;
+    const epoch = ownerEpochRef.current;
     const generation = getMyTripsSessionGeneration();
     try {
       const data = await fetchMyTripsCached(userId);
-      if (!mountedRef.current || !isMyTripsSessionCurrent(userId, generation)) return;
+      if (!mountedRef.current || ownerEpochRef.current !== epoch || !isMyTripsSessionCurrent(userId, generation)) return;
       const trips = (Array.isArray(data?.trips) ? data.trips : []) as TripLite[];
       setUserTrips(trips);
       if (!initialSelectionResolved.current && initialTrip && trips.some((trip) => trip.id === initialTrip.id)) {
@@ -149,7 +163,7 @@ function ActiveTripProviderForUser({ userId, initialTrip, children }: ActiveTrip
     } catch {
       // fallback sur le cache local
       try {
-        if (!mountedRef.current || !isMyTripsSessionCurrent(userId, generation)) return;
+        if (!mountedRef.current || ownerEpochRef.current !== epoch || !isMyTripsSessionCurrent(userId, generation)) return;
         const cached = localStorage.getItem(tripsKey);
         if (cached) {
           const parsed = JSON.parse(cached);
@@ -246,21 +260,35 @@ function ActiveTripProviderForUser({ userId, initialTrip, children }: ActiveTrip
     }
   }, [sectionsKey]);
 
+  const contextValue = React.useMemo<ActiveTripContextValue>(
+    () => ({
+      activeTrip,
+      setActiveTrip,
+      setActiveTripBySlug,
+      clearActiveTrip,
+      isCurrentTripActive,
+      isPending,
+      userTrips,
+      reloadUserTrips,
+      getLastSection,
+      setLastSection,
+    }),
+    [
+      activeTrip,
+      setActiveTrip,
+      setActiveTripBySlug,
+      clearActiveTrip,
+      isCurrentTripActive,
+      isPending,
+      userTrips,
+      reloadUserTrips,
+      getLastSection,
+      setLastSection,
+    ],
+  );
+
   return (
-    <ActiveTripContext.Provider
-      value={{
-        activeTrip,
-        setActiveTrip,
-        setActiveTripBySlug,
-        clearActiveTrip,
-        isCurrentTripActive,
-        isPending,
-        userTrips,
-        reloadUserTrips,
-        getLastSection,
-        setLastSection,
-      }}
-    >
+    <ActiveTripContext.Provider value={contextValue}>
       {children}
     </ActiveTripContext.Provider>
   );

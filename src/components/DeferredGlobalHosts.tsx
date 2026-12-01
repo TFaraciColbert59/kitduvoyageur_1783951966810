@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { Capacitor } from '@capacitor/core';
 
 const ConfirmHost = dynamic(() => import('@/components/ui/ConfirmHost'), { ssr: false });
 const PromptHost = dynamic(() => import('@/components/ui/PromptHost'), { ssr: false });
@@ -46,19 +47,30 @@ export default function DeferredGlobalHosts() {
   const pathname = usePathname();
   const [hydrated, setHydrated] = useState(false);
   const [idle, setIdle] = useState(false);
+  const [hasFinePointer, setHasFinePointer] = useState(false);
+  const [isNativeApp, setIsNativeApp] = useState(false);
   const isAuthPage = pathname?.startsWith('/connexion') || pathname?.startsWith('/inscription');
 
   useEffect(() => {
     setHydrated(true);
+    setHasFinePointer(
+      typeof window.matchMedia === 'function' &&
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+    );
+    setIsNativeApp(Capacitor.isNativePlatform());
+
+    // Sur iOS WKWebView (pas de requestIdleCallback), un timer trop court (600 ms)
+    // déclenchait 7 chunks JS en pleine phase d'interaction initiale. On diffère
+    // la télémétrie et les scripts tiers après le premier repos réel (3.5 s).
     const w = window as unknown as {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
     if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(() => setIdle(true), { timeout: 1500 });
+      const id = w.requestIdleCallback(() => setIdle(true), { timeout: 3000 });
       return () => w.cancelIdleCallback?.(id);
     }
-    const id = window.setTimeout(() => setIdle(true), 600);
+    const id = window.setTimeout(() => setIdle(true), 3500);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -79,7 +91,7 @@ export default function DeferredGlobalHosts() {
       ) : null}
       {idle ? (
         <>
-          <ConditionalCursor />
+          {hasFinePointer && !isNativeApp ? <ConditionalCursor /> : null}
           {!isAuthPage ? (
             <>
               <PresenceTracker />
@@ -87,7 +99,7 @@ export default function DeferredGlobalHosts() {
               <TravelpayoutsDrive />
             </>
           ) : null}
-          <ServiceWorkerRegistration />
+          {!isNativeApp ? <ServiceWorkerRegistration /> : null}
           <WebVitalsReporter />
           <Suspense fallback={null}>
             <GoogleAnalytics />

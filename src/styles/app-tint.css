@@ -11,25 +11,21 @@
     rgba(204, 223, 197, 0.24) 55%,
     rgba(214, 229, 207, 0.3) 100%
   );
-  --lkdv-bg-tint-blur: blur(6px) saturate(1.08);
+  --lkdv-bg-tint-blur: none;
 }
 
-/* Fond global de l'app. */
+/* Fond global de l'app — voile coloré sans backdrop-filter plein écran (60/120 FPS iOS WKWebView). */
 .lkv-app-background::after {
   content: '';
   position: absolute;
   inset: 0;
   background: var(--lkdv-bg-tint);
-  -webkit-backdrop-filter: var(--lkdv-bg-tint-blur);
-  backdrop-filter: var(--lkdv-bg-tint-blur);
   pointer-events: none;
 }
 
 /* Fil de la Communauté (fond porté par la coquille). */
 html body .lkdv-feed-shell::after {
   background: var(--lkdv-bg-tint);
-  -webkit-backdrop-filter: var(--lkdv-bg-tint-blur);
-  backdrop-filter: var(--lkdv-bg-tint-blur);
 }
 
 /* Compte, Messages, Clubs (fond `.bg` de la maquette iPhone). */
@@ -38,8 +34,6 @@ html body .lkdv-feed-shell::after {
   position: absolute;
   inset: 0;
   background: var(--lkdv-bg-tint);
-  -webkit-backdrop-filter: var(--lkdv-bg-tint-blur);
-  backdrop-filter: var(--lkdv-bg-tint-blur);
   pointer-events: none;
 }
 

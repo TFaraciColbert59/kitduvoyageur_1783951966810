@@ -2071,13 +2071,13 @@ if (rootContainer && rootContainer !== phone) {
   });
 }
 phone.addEventListener("pointermove", e => {
-  if (G.raf) return;
+  if (e.pointerType !== "mouse" || G.raf) return;
   G.raf = requestAnimationFrame(() => {
     G.raf = 0;
     const r = phone.getBoundingClientRect();
     phone.style.setProperty("--la", (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90).toFixed(0) + "deg");
   });
-});
+}, { passive: true });
 
 $("island").addEventListener("click", e => {
   if (e.target.closest("button")) return;
@@ -4477,7 +4477,7 @@ phone.addEventListener('scroll', e => {
       applyShell();
     }
   }
-}, true);
+}, { capture: true, passive: true });
 phone.addEventListener('wheel', e => {
   const target = e.target;
   if (!target || !target.closest) return;
@@ -4517,7 +4517,7 @@ phone.addEventListener('wheel', e => {
   }
 }, { passive: true });
 const storyEl = $('story'); if (storyEl) storyEl.addEventListener('animationend', e => { if (e.animationName === 'stfill' && X.story) EXA.stnext(); }, true);
-if (window.DeviceOrientationEvent) window.addEventListener('deviceorientation', e => { if (e.gamma != null) phone.style.setProperty('--la', (140 + e.gamma * 1.6).toFixed(0) + 'deg'); });
+// Perf iOS 120 Hz : pas de mutation CSS `--la` sur deviceorientation (recalculait les conic-gradient à 60 Hz).
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && X.story) { e.stopImmediatePropagation(); closeStory(); } }, true);
 

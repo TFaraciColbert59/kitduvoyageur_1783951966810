@@ -148,18 +148,36 @@ function dataToEntry(data: ActiveAdventureData): AdventureEntry {
 export function ActiveAdventureProvider({ initialAdventure = null, children }: ActiveAdventureProviderProps) {
   const { user, loading } = useAuth();
   const userId = loading ? null : user?.id ?? null;
-  return <ActiveAdventureProviderForUser key={userId ?? 'no-auth'} userId={userId} initialAdventure={initialAdventure}>{children}</ActiveAdventureProviderForUser>;
+  return <ActiveAdventureProviderForUser userId={userId} initialAdventure={initialAdventure}>{children}</ActiveAdventureProviderForUser>;
 }
 
 function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: ActiveAdventureProviderProps & { userId: string | null }) {
   const pathname = usePathname();
   const { userTrips, reloadUserTrips } = useActiveTrip();
+  const [trackedUserId, setTrackedUserId] = useState<string | null>(userId);
   const [activeAdventure, setActiveAdventureState] = useState<ActiveAdventureData | null>(null);
   const [cache, setCache] = useState<AdventuresCache>(EMPTY_CACHE);
   const [isPending, startTransition] = useTransition();
   const mountedRef = React.useRef(true);
   const initialSelectionResolved = React.useRef(false);
   const userChoseRef = React.useRef(false);
+  const inFlightReloadRef = React.useRef<{ userId: string; epoch: number; promise: Promise<void> } | null>(null);
+  const activeAdventureRef = React.useRef<ActiveAdventureData | null>(null);
+  const ownerEpochRef = React.useRef(0);
+  const prevUserIdRef = React.useRef<string | null>(userId);
+  if (prevUserIdRef.current !== userId) {
+    prevUserIdRef.current = userId;
+    ownerEpochRef.current += 1;
+    initialSelectionResolved.current = false;
+    userChoseRef.current = false;
+    inFlightReloadRef.current = null;
+    activeAdventureRef.current = null;
+  }
+  if (trackedUserId !== userId) {
+    setTrackedUserId(userId);
+    setActiveAdventureState(null);
+    setCache(EMPTY_CACHE);
+  }
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
@@ -192,11 +210,10 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
     return () => { cancelled = true; };
   }, [activeKey]);
 
-  const inFlightReloadRef = React.useRef<{ userId: string; promise: Promise<void> } | null>(null);
-
   const reloadAdventures = useCallback(async (): Promise<void> => {
     if (!userId || !cacheKey || !mountedRef.current) return;
-    if (inFlightReloadRef.current?.userId === userId) {
+    const epoch = ownerEpochRef.current;
+    if (inFlightReloadRef.current?.userId === userId && inFlightReloadRef.current?.epoch === epoch) {
       return inFlightReloadRef.current.promise;
     }
     const run = (async () => {
@@ -207,7 +224,7 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
           if (!res.ok) throw new Error('Adventures unavailable');
           const data = await res.json();
           if (data?.error || data?.tripsUnavailable) throw new Error('Adventures unavailable');
-          if (!mountedRef.current) return;
+          if (!mountedRef.current || ownerEpochRef.current !== epoch) return;
           const next: AdventuresCache = {
             trips: Array.isArray(data?.trips) ? data.trips : [],
             groups: Array.isArray(data?.groups) ? data.groups : [],
@@ -232,7 +249,7 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
           }
         } catch {
           try {
-            if (!mountedRef.current) return;
+            if (!mountedRef.current || ownerEpochRef.current !== epoch) return;
             const cached = localStorage.getItem(cacheKey);
             if (cached) {
               const parsed = JSON.parse(cached);
@@ -254,7 +271,7 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
       })();
       await Promise.all([tripsReload, hubReload]);
     })();
-    const entry = { userId, promise: run };
+    const entry = { userId, epoch, promise: run };
     inFlightReloadRef.current = entry;
     try {
       await run;
@@ -371,13 +388,13 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
     [cache],
   );
 
-  const activeAdventureRef = React.useRef<ActiveAdventureData | null>(null);
   useEffect(() => {
     activeAdventureRef.current = activeAdventure;
   }, [activeAdventure]);
 
   const persist = useCallback(async (data: ActiveAdventureData | null): Promise<boolean> => {
     if (!activeKey || !mountedRef.current) return false;
+    const epoch = ownerEpochRef.current;
     initialSelectionResolved.current = true;
     userChoseRef.current = true;
     const previous = activeAdventureRef.current;
@@ -404,7 +421,7 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
       const done = (ok: boolean) => {
         if (settled) return;
         settled = true;
-        if (!ok && mountedRef.current) applyLocal(previous);
+        if (!ok && mountedRef.current && ownerEpochRef.current === epoch) applyLocal(previous);
         resolve(ok);
       };
       const timer = setTimeout(() => done(false), 15000);
@@ -480,23 +497,39 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
     }
   }, [sectionsKey]);
 
+  const contextValue = useMemo<ActiveAdventureContextValue>(
+    () => ({
+      activeAdventure,
+      setActiveAdventure,
+      setActiveAdventureByKey,
+      clearActiveAdventure,
+      isCurrentAdventure,
+      isPending,
+      groups,
+      reloadAdventures,
+      suggestion,
+      getLastSection,
+      getLastSectionRecord,
+      setLastSection,
+    }),
+    [
+      activeAdventure,
+      setActiveAdventure,
+      setActiveAdventureByKey,
+      clearActiveAdventure,
+      isCurrentAdventure,
+      isPending,
+      groups,
+      reloadAdventures,
+      suggestion,
+      getLastSection,
+      getLastSectionRecord,
+      setLastSection,
+    ],
+  );
+
   return (
-    <ActiveAdventureContext.Provider
-      value={{
-        activeAdventure,
-        setActiveAdventure,
-        setActiveAdventureByKey,
-        clearActiveAdventure,
-        isCurrentAdventure,
-        isPending,
-        groups,
-        reloadAdventures,
-        suggestion,
-        getLastSection,
-        getLastSectionRecord,
-        setLastSection,
-      }}
-    >
+    <ActiveAdventureContext.Provider value={contextValue}>
       {children}
     </ActiveAdventureContext.Provider>
   );

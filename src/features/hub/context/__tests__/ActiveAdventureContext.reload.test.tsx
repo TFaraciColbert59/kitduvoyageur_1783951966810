@@ -118,6 +118,43 @@ describe('adventure reload concurrency and identity', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('never unmounts children when auth resolves or switches user', async () => {
+    let mountCount = 0;
+    function ChildMountCounter() {
+      React.useEffect(() => {
+        mountCount += 1;
+      }, []);
+      return <Probe />;
+    }
+    mocks.auth.user = null;
+    mocks.auth.loading = true;
+    const view = render(
+      <ActiveAdventureProvider>
+        <ChildMountCounter />
+      </ActiveAdventureProvider>,
+    );
+    await act(async () => {});
+    expect(mountCount).toBe(1);
+    mocks.auth.user = { id: 'alice' };
+    mocks.auth.loading = false;
+    view.rerender(
+      <ActiveAdventureProvider>
+        <ChildMountCounter />
+      </ActiveAdventureProvider>,
+    );
+    await act(async () => {});
+    expect(mountCount).toBe(1);
+    mocks.auth.user = { id: 'bob' };
+    view.rerender(
+      <ActiveAdventureProvider>
+        <ChildMountCounter />
+      </ActiveAdventureProvider>,
+    );
+    await act(async () => {});
+    expect(mountCount).toBe(1);
+    view.unmount();
+  });
+
   it.each([false, true])('does not reload private data for guest/loading authentication (loading=%s)', async (loading) => {
     mocks.auth.loading = loading;
     if (!loading) mocks.auth.user = null;

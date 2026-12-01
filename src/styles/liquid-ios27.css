@@ -1219,6 +1219,22 @@ html[data-liquid-ios27] body
   background: #226148 !important;
 }
 
+@media (pointer: coarse) {
+  html[data-liquid-ios27] :is(
+    .hub-content-material,
+    .hub-control-material,
+    .hub-section-control,
+    .hub-chip-control,
+    .hub-map-card__panel,
+    .hub-map-card__cta,
+    .hub-map-card__eyebrow,
+    .hub-map-card__badge
+  ) {
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+  }
+}
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .hub-map-card__panel,
   .hub-map-card__eyebrow,

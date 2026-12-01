@@ -22,6 +22,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'coordonnées invalides' }, { status: 400 });
   }
   const { lat, lng, radius } = parsed.data;
+  // Quantifie sur une grille ~1 km (2 décimales) et 500 m de rayon pour partager le cache LRU
+  // in-process et coalescer les appels répétés pendant les panoramiques carte.
+  const qLat = Math.round(lat * 100) / 100;
+  const qLng = Math.round(lng * 100) / 100;
+  const qRadius = Math.max(500, Math.round(radius / 500) * 500);
   try {
     const rows = await rpc<
       Array<{
@@ -39,10 +44,10 @@ export async function GET(request: Request) {
         distance_m: number;
         created_at: string;
       }>
-    >('a5_terrain_reports_near', { p_lat: lat, p_lng: lng, p_radius_m: radius }, 0);
+    >('a5_terrain_reports_near', { p_lat: qLat, p_lng: qLng, p_radius_m: qRadius }, 30);
     return NextResponse.json(
       { reports: rows },
-      { headers: { 'Cache-Control': 'no-store' } },
+      { headers: { 'Cache-Control': 'public, s-maxage=20, stale-while-revalidate=60' } },
     );
   } catch (error) {
     console.warn('[explorer-v2] reports near degraded:', error instanceof Error ? error.message : String(error));

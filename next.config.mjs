@@ -101,6 +101,12 @@ const nextConfig = {
   },
   experimental: {
     webpackMemoryOptimizations: true,
+    // Next.js 15 met `staleTimes.dynamic` à 0 par défaut : chaque changement d'onglet
+    // sur iPhone refaisait un aller-retour SSR complet. 30 s rend le retour d'onglet instantané.
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
     optimizePackageImports: [
       '@heroicons/react/24/outline',
       '@heroicons/react/24/solid',
