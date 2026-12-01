@@ -10,6 +10,8 @@
  *    angulaire fluide (jamais d'aller-retour en dents de scie).
  */
 
+import type { CompasV6BookingOffer, CompasV6Day, CompasV6Plan } from '../types';
+
 export interface RealStageSeed {
   place: string;
   lat: number;
@@ -502,7 +504,7 @@ const CURATED_CIRCUITS: CuratedCircuit[] = [
     ],
   },
   {
-    match: /\b(islande|iceland|reykjavik|laugavegur)\b/i,
+    match: /\b(islande|iceland|reykjavik|laugavegur)\b|(?:^|[\s,'’-])l['’]islande?\b|\btour\s+d[eu']\s*l['’]?islande?\b/i,
     countryCodes: ['IS'],
     stops: [
       { place: 'Reykjavik', lat: 64.1466, lon: -21.9426, move: 'vol', note: 'Arrivée & prise en main', stayKind: 'hebergement' },
@@ -648,12 +650,12 @@ function sampleCircuitForDuration(stops: RealStageSeed[], durationDays: number):
       spaced.push(stops[idx]);
     }
     const contiguous = stops.slice(0, n);
-    // Sur un séjour court (<= 4j) ou si l'échantillon espacé impose des sauts > 220 km/jour
+    // Sur un séjour court (<= 4j) si l'échantillon espacé impose des sauts > 150 km/jour
     // (ex: Islande 3j : Reykjavik -> Jökulsárlón -> Snæfellsnes = 450 km d'un coup),
-    // on privilégie une boucle régionale contiguë réaliste.
+    // on privilégie une boucle régionale contiguë réaliste. Pour >= 5j, on conserve l'arc complet.
     const spacedMax = maxLegKm(spaced);
     const contiguousMax = maxLegKm(contiguous);
-    if ((n <= 4 && spacedMax > 150 && contiguousMax < spacedMax) || (spacedMax > 220 && contiguousMax < spacedMax)) {
+    if (n <= 4 && spacedMax > 150 && contiguousMax < spacedMax) {
       return contiguous;
     }
     return spaced;
@@ -791,4 +793,190 @@ export function buildSmoothTransferPolyline(
     }
   }
   return out;
+}
+
+const CHARTREUSE_GRENOBLE_TEXT_RE =
+  /\b(chartreuse|sappey|grenoble|chamechaude|saint-pierre-de-chartreuse|is[èe]re)\b/i;
+
+function isAlpineFranceIntent(text: string): boolean {
+  return /\b(chartreuse|vercors|grenoble|is[èe]re|chamonix|belledonne|bauges|alpes|france)\b/i.test(
+    text
+  );
+}
+
+function isNearChartreuseFallback(lat: number | null | undefined, lon: number | null | undefined): boolean {
+  if (typeof lat !== 'number' || typeof lon !== 'number') return false;
+  return lat >= 44.8 && lat <= 45.65 && lon >= 5.4 && lon <= 6.2;
+}
+
+function addDaysIsoSafe(startIso: string, delta: number): string {
+  const parsed = Date.parse(`${startIso}T12:00:00Z`);
+  if (!Number.isFinite(parsed)) return startIso;
+  const d = new Date(parsed);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+export interface TripDestinationContext {
+  title?: string | null;
+  destinationName?: string | null;
+  countryCode?: string | null;
+}
+
+/**
+ * Détecte toute incohérence de destination entre les métadonnées d'un voyage
+ * (`title`, `destination_name`, `countryCode`) et les étapes/réservations du plan
+ * (ex: un voyage « tour de l'island » / Islande qui aurait hérité d'un repli Chartreuse 45.25, 5.85).
+ * Ré-ancre immédiatement le plan sur les vraies étapes géographiques de la destination.
+ */
+export function reconcilePlanDestination(
+  plan: CompasV6Plan,
+  tripMeta?: TripDestinationContext | null
+): CompasV6Plan {
+  const metaDest = tripMeta?.destinationName?.trim() || '';
+  const metaTitle = tripMeta?.title?.trim() || '';
+  const planTitle = plan.title?.trim() || '';
+  const planDest = plan.destination?.trim() || '';
+
+  const combinedMeta = `${metaDest} ${metaTitle}`.trim();
+  const isMetaChartreuse = isAlpineFranceIntent(combinedMeta);
+
+  // Déterminer la vraie destination attendue (priorité : destination_name > titre du voyage > titre du plan > destination du plan)
+  const candidates = [metaDest, metaTitle, planTitle, planDest].filter(Boolean);
+  let resolvedMeta: ReturnType<typeof resolveCuratedCircuitMeta> = null;
+  let authoritativeLabel = metaDest || planDest || metaTitle || planTitle;
+
+  const durationDays = Math.max(1, plan.durationDays || plan.days.length || 3);
+
+  for (const candidate of candidates) {
+    if (!isMetaChartreuse && CHARTREUSE_GRENOBLE_TEXT_RE.test(candidate)) {
+      continue;
+    }
+    const found = resolveCuratedCircuitMeta(
+      candidate,
+      tripMeta?.countryCode ?? plan.countryCode ?? null,
+      durationDays
+    );
+    if (found) {
+      resolvedMeta = found;
+      if (/\b(islande|iceland|reykjavik|laugavegur)\b|(?:^|[\s,'’-])l['’]islande?\b|\btour\s+d[eu']\s*l['’]?islande?\b/i.test(candidate)) {
+        authoritativeLabel = 'Islande';
+      } else if (metaDest && !CHARTREUSE_GRENOBLE_TEXT_RE.test(metaDest)) {
+        authoritativeLabel = metaDest;
+      } else {
+        authoritativeLabel = candidate;
+      }
+      break;
+    }
+  }
+
+  if (!resolvedMeta) {
+    return plan;
+  }
+
+  const firstDay = plan.days[0];
+  const hasChartreuseLeak =
+    !isMetaChartreuse &&
+    (CHARTREUSE_GRENOBLE_TEXT_RE.test(planDest) ||
+      plan.days.some(
+        (d) =>
+          isNearChartreuseFallback(d.lat, d.lon) ||
+          CHARTREUSE_GRENOBLE_TEXT_RE.test(`${d.title} ${d.to} ${d.stayName ?? ''}`)
+      ) ||
+      plan.bookings.some((b) => CHARTREUSE_GRENOBLE_TEXT_RE.test(`${b.title} ${b.subtitle ?? ''}`)));
+
+  const distFromExpectedKm =
+    firstDay && typeof firstDay.lat === 'number' && typeof firstDay.lon === 'number'
+      ? legHaversineKm(
+          { place: '', lat: firstDay.lat, lon: firstDay.lon, move: '', note: '' },
+          { place: '', lat: resolvedMeta.centerLat, lon: resolvedMeta.centerLon, move: '', note: '' }
+        )
+      : Infinity;
+
+  const destContradicts =
+    plan.days.length === 0 ||
+    hasChartreuseLeak ||
+    distFromExpectedKm > 450 ||
+    (resolvedMeta.countryCode &&
+      plan.countryCode &&
+      resolvedMeta.countryCode.toUpperCase() !== plan.countryCode.toUpperCase());
+
+  if (!destContradicts) {
+    return plan;
+  }
+
+  const stops = resolvedMeta.stops;
+  const startIso = plan.startDate || new Date().toISOString().slice(0, 10);
+  const nextDays: CompasV6Day[] = stops.map((stop, idx) => {
+    const prev = idx > 0 ? stops[idx - 1] : null;
+    const date = plan.days[idx]?.date ?? addDaysIsoSafe(startIso, idx);
+    const stayKind = stop.stayKind ?? (plan.nights === 'bivouac' ? 'bivouac' : plan.nights === 'refuge' ? 'refuge' : 'hebergement');
+    const stayName =
+      stayKind === 'bivouac'
+        ? `Bivouac autorisé · ${stop.place}`
+        : stayKind === 'refuge'
+          ? `Refuge d’étape · ${stop.place}`
+          : `Hébergement · ${stop.place}`;
+    return {
+      day: idx + 1,
+      date,
+      title: prev ? `${prev.place} → ${stop.place}` : stop.place,
+      from: prev ? prev.place : plan.origin || null,
+      to: stop.place,
+      lat: stop.lat,
+      lon: stop.lon,
+      distanceKm: prev ? Math.max(8, Math.round(legHaversineKm(prev, stop))) : 12,
+      elevationGainM: stop.move === 'marche' ? 450 : 120,
+      move: stop.move,
+      stayName,
+      stayKind,
+      stayPriceEur: stayKind === 'bivouac' ? 0 : stayKind === 'refuge' ? 45 : 115,
+      notes: stop.note,
+      countryCode: resolvedMeta.countryCode ?? plan.countryCode,
+    };
+  });
+
+  const nonMismatchedBookings = plan.bookings.filter(
+    (b) =>
+      b.vertical !== 'hotel' &&
+      b.vertical !== 'bivouac' &&
+      !CHARTREUSE_GRENOBLE_TEXT_RE.test(`${b.title} ${b.subtitle ?? ''}`)
+  );
+
+  const rebuiltStayBookings: CompasV6BookingOffer[] = nextDays.map((d, idx) => ({
+    id: `offer-stay-reconciled-${d.day}`,
+    vertical: d.stayKind === 'bivouac' ? 'bivouac' : 'hotel',
+    provider: d.stayKind === 'bivouac' ? 'lkdv' : 'nuitee',
+    title: d.stayName ?? `Hébergement · ${d.to}`,
+    subtitle: `${authoritativeLabel} · Jour ${d.day}`,
+    amountEur: d.stayPriceEur ?? 110,
+    currency: 'EUR',
+    date: d.date,
+    bookableInApp: d.stayKind !== 'bivouac',
+    checkoutChannel: d.stayKind === 'bivouac' ? 'in_app_sheet' : 'nuitee_sdk',
+    morLabel: d.stayKind === 'bivouac' ? 'LKDV Terrain' : 'Nuitée Connect',
+    dayNumber: d.day,
+    chapterId: idx === 0 ? null : undefined,
+  }));
+
+  const polyline = buildSmoothTransferPolyline(
+    nextDays
+      .filter((d): d is CompasV6Day & { lat: number; lon: number } =>
+        typeof d.lat === 'number' && typeof d.lon === 'number'
+      )
+      .map((d) => [d.lon, d.lat])
+  );
+
+  return {
+    ...plan,
+    destination: authoritativeLabel,
+    countryCode: resolvedMeta.countryCode ?? plan.countryCode,
+    durationDays: nextDays.length,
+    days: nextDays,
+    bookings: [...rebuiltStayBookings, ...nonMismatchedBookings],
+    routeGeojson:
+      polyline.length >= 2
+        ? { type: 'LineString', coordinates: polyline }
+        : plan.routeGeojson,
+  };
 }

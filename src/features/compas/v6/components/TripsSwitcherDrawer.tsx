@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, Check, Plus, Trash2 } from 'lucide-react';
 import type { CompasTripChoice } from '../../server/myTrips';
+import { getSharedActiveTripId, setSharedActiveTripId } from '../engine/activeTripSync';
 
 const TRIP_COVER_POOL = [
   '/assets/images/club-alpin.jpg',
@@ -151,7 +152,7 @@ export function TripsSwitcherDrawer({
             ) : (
               <div className="cp6-list">
                 {trips.map((tr) => {
-                  const isActive = tr.id === activeTripId;
+                  const isActive = tr.id === (activeTripId ?? getSharedActiveTripId());
                   const isLoading = tr.id === loadingId;
                   const coverSrc = resolveTripCoverImage(tr.title, tr.slug);
                   const visaLabel = formatVisaDates(tr.startDate, tr.endDate);
@@ -165,7 +166,10 @@ export function TripsSwitcherDrawer({
                         type="button"
                         className="cp6-trip-card-main"
                         disabled={Boolean(loadingId)}
-                        onClick={() => onSelectTrip(tr.id)}
+                        onClick={() => {
+                          setSharedActiveTripId(tr.id);
+                          onSelectTrip(tr.id);
+                        }}
                       >
                         <div className="cp6-trip-card-cover">
                           {/* eslint-disable-next-line @next/next/no-img-element */}

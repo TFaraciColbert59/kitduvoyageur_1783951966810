@@ -13,6 +13,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { CompasV6Plan } from '@/features/compas/v6/types';
+import { setSharedActiveTripId } from '@/features/compas/v6/engine/activeTripSync';
+import { reconcilePlanDestination } from '@/features/compas/v6/engine/realStagesFallback';
 import {
   applyBudgetMitigation,
   computePointOfNoReturn,
@@ -25,13 +27,18 @@ const OFFLINE_CACHE_KEY = 'lkdv.compas.v6.offline_plan';
 
 type FieldTab = 'terrain' | 'budget' | 'soir';
 
-function readCachedPlan(): CompasV6Plan | null {
+function readCachedPlan(expectedTripId?: string | null): CompasV6Plan | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(OFFLINE_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CompasV6Plan;
-    if (parsed && Array.isArray(parsed.days)) return parsed;
+    if (parsed && Array.isArray(parsed.days)) {
+      if (expectedTripId && parsed.tripId && parsed.tripId !== expectedTripId) {
+        return null;
+      }
+      return reconcilePlanDestination(parsed);
+    }
   } catch {
     /* ignore */
   }
@@ -57,7 +64,7 @@ export function CompasFieldCockpitCard({
   currentHour = 11,
   spentFromHubEur = 0,
 }: CompasFieldCockpitCardProps) {
-  const [plan, setPlan] = useState<CompasV6Plan | null>(() => readCachedPlan());
+  const [plan, setPlan] = useState<CompasV6Plan | null>(() => readCachedPlan(tripId));
   const [tab, setTab] = useState<FieldTab>('terrain');
   const [extraSpentEur, setExtraSpentEur] = useState<number>(0);
   const [quickSpendInput, setQuickSpendInput] = useState<string>('');
@@ -69,14 +76,21 @@ export function CompasFieldCockpitCard({
 
   useEffect(() => {
     if (!tripId) return;
+    setSharedActiveTripId(tripId);
+    setPlan((prev) => (prev && prev.tripId && prev.tripId !== tripId ? null : prev));
     let active = true;
     void fetch(`/api/compas/plan?tripId=${encodeURIComponent(tripId)}&optional=1`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((json: { plan?: CompasV6Plan } | null) => {
-        if (!active || !json?.plan) return;
-        setPlan(json.plan);
+      .then((json: { plan?: CompasV6Plan | null } | null) => {
+        if (!active) return;
+        if (!json?.plan) {
+          setPlan((prev) => (prev && prev.tripId !== tripId ? null : prev));
+          return;
+        }
+        const reconciled = reconcilePlanDestination(json.plan);
+        setPlan(reconciled);
         try {
-          window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(json.plan));
+          window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(reconciled));
         } catch {
           /* ignore */
         }
@@ -140,9 +154,11 @@ export function CompasFieldCockpitCard({
   return (
     <section
       aria-label="Cockpit terrain temps réel Compas"
+      className="pb-24"
       style={{
         marginTop: 12,
         padding: '14px 15px',
+        paddingBottom: 'calc(max(24px, var(--bottom-nav-height, 68px)) + 24px)',
         borderRadius: 22,
         background: 'rgba(255, 255, 255, 0.84)',
         backdropFilter: 'blur(22px) saturate(165%)',

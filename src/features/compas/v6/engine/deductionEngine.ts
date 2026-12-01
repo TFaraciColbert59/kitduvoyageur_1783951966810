@@ -255,7 +255,7 @@ function extractSpecificPlaceFromPrompt(prompt: string, fallbackPlace: string | 
     { match: /\b(autriche|austria|tyrol|vienne|salzbourg)\b/i, label: 'Autriche' },
     { match: /\b(norvege|norway|bergen|oslo)\b/i, label: 'Norvège' },
     { match: /\b(suede|sweden|stockholm|kungsleden)\b/i, label: 'Suède' },
-    { match: /\b(islande|iceland|reykjavik|laugavegur)\b/i, label: 'Islande' },
+    { match: /\b(islande|iceland|reykjavik|laugavegur)\b|(?:^|[\s,'’-])l['’]islande?\b|\btour\s+d[eu']\s*l['’]?islande?\b/i, label: 'Islande' },
     { match: /\b(ecosse|scotland|highlands|skye|edimbourg)\b/i, label: 'Écosse' },
     { match: /\b(irlande|ireland|dublin|connemara)\b/i, label: 'Irlande' },
     { match: /\b(grece|greece|crete|cyclades|athenes)\b/i, label: 'Grèce' },
@@ -374,7 +374,7 @@ export function resolveIntentWithDeductions(input: {
     extractedActions.find((a): a is Extract<CompasIntentAction, { type: T }> => a.type === type);
 
   const COUNTRY_WIDE_DESTINATION_RE =
-    /\b(espagne|spain|italie|italy|portugal|japon|japan|vietnam|thailande|thailand|perou|peru|chili|chile|argentine|argentina|canada|maroc|morocco|grece|greece|ecosse|scotland|islande|iceland|norvege|norway|nouvelle[- ]?zelande|new zealand|costa rica|mexique|mexico|croatie|croatia|irlande|ireland|allemagne|germany|suisse|switzerland|autriche|austria|france)\b/i;
+    /\b(espagne|spain|italie|italy|portugal|japon|japan|vietnam|thailande|thailand|perou|peru|chili|chile|argentine|argentina|canada|maroc|morocco|grece|greece|ecosse|scotland|islande|iceland|norvege|norway|nouvelle[- ]?zelande|new zealand|costa rica|mexique|mexico|croatie|croatia|irlande|ireland|allemagne|germany|suisse|switzerland|autriche|austria|france)\b|(?:^|[\s,'’-])l['’]islande?\b|\btour\s+d[eu']\s*l['’]?islande?\b/i;
 
   const isCountryWidePrompt =
     COUNTRY_WIDE_DESTINATION_RE.test(normPrompt) &&

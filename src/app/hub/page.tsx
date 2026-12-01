@@ -15,7 +15,6 @@ import { resolveStudioPageState } from '@/features/kit-studio/server/studioMode'
 import { loadCockpit } from '@/features/hub/cockpit/loadCockpit';
 import { HubCockpit } from '@/features/hub/cockpit/HubCockpit';
 import { AdventureSwitcher } from '@/features/hub/components/AdventureSwitcher';
-import { TripAffiliateProvider } from '@/features/affiliation/components/TripAffiliateProvider';
 import {
   DynamicCollectifMenu,
   DynamicHubCampShell,
@@ -57,9 +56,7 @@ export default async function HubPage({
       const stats = await getHubTripStats(data.trip.id);
       const details = getTripPhaseDetails(data.trip);
       return (
-        <TripAffiliateProvider value={{ links: data.affiliateLinks, bookingByStepId: data.bookingByStepId }}>
-          <DynamicPhaseLiveView trip={data.trip} stats={stats} dayIndex={details.dayIndex} totalDays={details.totalDays} />
-        </TripAffiliateProvider>
+        <DynamicPhaseLiveView trip={data.trip} stats={stats} dayIndex={details.dayIndex} totalDays={details.totalDays} />
       );
     }
     if (data.trip && phase === 'recount') {

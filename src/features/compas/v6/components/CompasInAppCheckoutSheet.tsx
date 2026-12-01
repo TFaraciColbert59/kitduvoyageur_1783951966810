@@ -568,6 +568,21 @@ export function CompasInAppCheckoutSheet({
                 />
               ) : (
                 <div className="cp6-card" style={{ padding: 12, gap: 10 }}>
+                  {session.checkoutUrl && !safeCheckoutUrl && (
+                    <div
+                      role="alert"
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        background: 'var(--cp6-warn-bg, #fbf1dc)',
+                        color: 'var(--cp6-warn, #8f671e)',
+                        fontSize: 12,
+                        fontWeight: 600,
+                      }}
+                    >
+                      URL partenaire non vérifiée — saisis tes coordonnées ci-dessous pour réserver en sécurité.
+                    </div>
+                  )}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <strong style={{ fontSize: 13, color: '#17402C' }}>Moyen de paiement</strong>
                     <span style={{ fontSize: 11, color: 'var(--cp6-ink2)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -649,16 +664,16 @@ export function CompasInAppCheckoutSheet({
             </div>
 
             <footer className="cp6-checkout-footer">
-              {session.checkoutUrl && (
+              {safeCheckoutUrl && (
                 <a
-                  href={session.checkoutUrl}
+                  href={safeCheckoutUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="cp6-btn-ghost lkdv-carnet-btn-soft"
                   style={{ textDecoration: 'none' }}
                 >
                   <ExternalLink size={14} aria-hidden="true" />
-                  Site partenaire
+                  Ouvrir en plein écran
                 </a>
               )}
               <button

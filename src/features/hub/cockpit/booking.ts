@@ -37,6 +37,9 @@ export function buildCockpitReservations(
   const covered = new Set(rows
     .filter(({ status }) => ['draft', 'pending', 'held', 'confirmed'].includes(status))
     .map(({ metadata }) => metadata.step_id));
+  const seenSuggestionKeys = new Set(
+    bookings.map((b) => `${b.title.trim().toLowerCase()}::${b.status}`)
+  );
   for (const step of trip.steps) {
     if (covered.has(step.id) || step.metadata?.booking_status === 'confirmed' || step.metadata?.booking_required === false) continue;
     const required = step.metadata?.booking_required === true;
@@ -47,10 +50,15 @@ export function buildCockpitReservations(
       transportMode: step.transport_mode,
       dayNumber: step.day_number,
     }, { destinationName: step.location_name ?? trip.destination_name ?? '' });
+    const title = suggestion?.label ?? step.title;
+    const status = required ? 'À réserver' : 'À vérifier';
+    const dedupKey = `${title.trim().toLowerCase()}::${status}`;
+    if (seenSuggestionKeys.has(dedupKey)) continue;
+    seenSuggestionKeys.add(dedupKey);
     bookings.push({
       id: `step-${step.id}`,
-      title: suggestion?.label ?? step.title,
-      status: required ? 'À réserver' : 'À vérifier',
+      title,
+      status,
       due: dateField(step.metadata?.booking_due_at),
       stepId: step.id,
       partnerSlug: bookingByStepId[step.id]?.slug,

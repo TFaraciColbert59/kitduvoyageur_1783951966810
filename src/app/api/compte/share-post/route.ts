@@ -18,22 +18,31 @@ function firstUsableMedia(mediaUrls: unknown, imageUrl: unknown): string | null 
 }
 
 export async function GET() {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth?.user) return NextResponse.json({ conversations: [] });
-  const { data: memberships } = await supabase
-    .from('conversation_members')
-    .select('conversation_id')
-    .eq('user_id', auth.user.id)
-    .limit(50);
-  const ids = (memberships ?? []).map((m) => m.conversation_id);
-  if (!ids.length) return NextResponse.json({ conversations: [] });
-  const { data: conversations } = await supabase
-    .from('conversations')
-    .select('id,title,name,type,avatar_url,last_message_at')
-    .in('id', ids)
-    .order('last_message_at', { ascending: false })
-    .limit(50);
+  try {
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth?.user) {
+      return NextResponse.json({ error: 'unauthenticated', conversations: [] }, { status: 401 });
+    }
+    const { data: memberships, error: memErr } = await supabase
+      .from('conversation_members')
+      .select('conversation_id')
+      .eq('user_id', auth.user.id)
+      .limit(50);
+    if (memErr) {
+      return NextResponse.json({ error: 'conversations_unavailable', conversations: [] }, { status: 500 });
+    }
+    const ids = (memberships ?? []).map((m) => m.conversation_id);
+    if (!ids.length) return NextResponse.json({ conversations: [] });
+    const { data: conversations, error: convErr } = await supabase
+      .from('conversations')
+      .select('id,title,name,type,avatar_url,last_message_at')
+      .in('id', ids)
+      .order('last_message_at', { ascending: false })
+      .limit(50);
+    if (convErr) {
+      return NextResponse.json({ error: 'conversations_unavailable', conversations: [] }, { status: 500 });
+    }
   const rows = (conversations ?? []) as Array<{
     id: string;
     title: string | null;
@@ -77,7 +86,10 @@ export async function GET() {
       }
     }
   }
-  return NextResponse.json({ conversations: rows });
+    return NextResponse.json({ conversations: rows });
+  } catch {
+    return NextResponse.json({ error: 'share_targets_failed', conversations: [] }, { status: 500 });
+  }
 }
 
 export async function POST(req: Request) {

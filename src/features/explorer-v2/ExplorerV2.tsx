@@ -5,6 +5,7 @@ import { QueryClient, QueryClientContext, QueryClientProvider } from '@tanstack/
 import { AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   CloudDownload,
@@ -792,6 +793,7 @@ function ExplorerV2Inner({
   initialZoom,
   hasExplicitUrlLocation = false,
 }: ExplorerV2Props) {
+  const router = useRouter();
   const state = useExplorerStore();
   const { user } = useAuth();
   const savedPlacesUserKey = user?.id ?? null;
@@ -2869,13 +2871,34 @@ function ExplorerV2Inner({
     if (currentlyCompas) {
       haptic('tab');
       store.patch({ mode: 'EXPLORE', plannerMapPick: false });
+      setCompasUrlInit({ tripId: null, prompt: null, forceNew: false, autoStart: false, source: null });
+      if (typeof window !== 'undefined') {
+        const sp = new URLSearchParams(window.location.search);
+        const hadCompasParams =
+          sp.has('compas') ||
+          sp.has('tripId') ||
+          sp.has('nouvelle') ||
+          sp.has('autostart') ||
+          sp.has('prompt') ||
+          sp.has('source');
+        if (hadCompasParams) {
+          sp.delete('compas');
+          sp.delete('tripId');
+          sp.delete('nouvelle');
+          sp.delete('autostart');
+          sp.delete('prompt');
+          sp.delete('source');
+          const qs = sp.toString();
+          router.replace(qs ? `/explorer?${qs}` : '/explorer', { scroll: false });
+        }
+      }
       return;
     }
     haptic('sheet-open');
     setHasInteracted(true);
     setOverlayMode('none');
     store.patch({ mode: 'COMPAS', plannerMapPick: false });
-  }, []);
+  }, [router]);
 
   const handleTogglePlannerMode = useCallback(() => {
     const store = useExplorerStore.getState();

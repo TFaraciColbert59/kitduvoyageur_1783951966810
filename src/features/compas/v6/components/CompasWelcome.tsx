@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { ArrowUp, Compass, SlidersHorizontal, Sparkles, FolderOpen } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowUp, Compass, SlidersHorizontal, Sparkles, FolderOpen, X } from 'lucide-react';
 import type { CompasHardSettings, PersonalizedRecommendation } from '../types';
 import { countHardSettings } from './HardSettingsDrawer';
 
@@ -21,6 +21,7 @@ export function CompasWelcome({
   onOpenSettings,
   onSubmitPrompt,
   onResumeSaved,
+  onClose,
 }: {
   displayName: string | null;
   profileLabel: string;
@@ -30,10 +31,37 @@ export function CompasWelcome({
   onOpenSettings: () => void;
   onSubmitPrompt: (prompt: string) => void;
   onResumeSaved?: () => void;
+  onClose?: () => void;
 }) {
   const [text, setText] = useState('');
   const settingsCount = countHardSettings(hardSettings);
   const canSend = text.trim().length >= 2 || Boolean(hardSettings.destination?.trim());
+
+  const handleClose = useCallback(() => {
+    if (onClose) {
+      onClose();
+      return;
+    }
+    if (hasSavedPlan && onResumeSaved) {
+      onResumeSaved();
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      if (window.history.length > 1) window.history.back();
+      else window.location.assign('/explorer');
+    }
+  }, [onClose, hasSavedPlan, onResumeSaved]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      handleClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleClose]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,12 +79,35 @@ export function CompasWelcome({
           <Compass size={16} />
           Compas · {profileLabel}
         </span>
-        {hasSavedPlan && onResumeSaved && (
-          <button type="button" className="cp6-btn-ghost" onClick={onResumeSaved}>
-            <FolderOpen size={15} />
-            Reprendre mon voyage
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {hasSavedPlan && onResumeSaved && (
+            <button type="button" className="cp6-btn-ghost" onClick={onResumeSaved}>
+              <FolderOpen size={15} />
+              Reprendre mon voyage
+            </button>
+          )}
+          <button
+            type="button"
+            className="cp6-icon-btn cp6-glass-capsule"
+            aria-label="Fermer Compas"
+            title="Fermer Compas"
+            onClick={handleClose}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 9999,
+              border: '0.5px solid rgba(23, 43, 36, 0.12)',
+              background: 'rgba(255, 255, 255, 0.84)',
+              color: '#17402C',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <X size={17} aria-hidden="true" />
           </button>
-        )}
+        </div>
       </div>
 
       <section className="cp6-hero">

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import Icon from '@/components/ui/Icon';
 import { useToast } from '@/contexts/ToastContext';
 import { usePostShareTargets } from './usePostShareTargets';
@@ -31,10 +31,21 @@ function Avatar({ url, name }: { url?: string | null; name?: string | null }) {
 
 export function PostSharePanel({ post, user, onClose, onRequireAuth, permalinkOverride }: PostSharePanelProps) {
   const { toast } = useToast();
-  const { conversations, loading, sending, send } = usePostShareTargets(user?.id);
+  const { conversations, loading, error, sending, send } = usePostShareTargets(user?.id);
   const [copied, setCopied] = useState(false);
   const [query, setQuery] = useState('');
   const [sentIds, setSentIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
   const filteredConversations = conversations.filter((conversation) => {
     const text = query.trim().toLowerCase();
     if (!text) return true;
@@ -77,15 +88,18 @@ export function PostSharePanel({ post, user, onClose, onRequireAuth, permalinkOv
     setTopHost(rootRef.current?.closest<HTMLElement>('.lkdv-feed-post') ?? null);
   }, []);
 
-  const topActions = (
-    <div className="lkdv-share-top" role="group" aria-label="Partager ailleurs">
+  const actionButtons = (
+    <div className={topHost ? 'lkdv-share-top' : 'lkdv-share-header-actions'} role="group" aria-label="Partager ailleurs">
       <button type="button" aria-label={copied ? 'Lien copié' : 'Copier le lien'} onClick={() => void copy()}>
-        <Icon name="link" size={20} aria-hidden="true" />
+        <Icon name="link" size={18} aria-hidden="true" />
       </button>
       <button type="button" aria-label="Envoyer vers une autre app" onClick={() => void shareNative()}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 3v12M8 7l4-4 4 4M6 11v9h12v-9" />
         </svg>
+      </button>
+      <button type="button" aria-label="Fermer" onClick={onClose}>
+        <X size={18} aria-hidden="true" />
       </button>
     </div>
   );
@@ -114,6 +128,13 @@ export function PostSharePanel({ post, user, onClose, onRequireAuth, permalinkOv
         swipeStartRef.current = null;
       }}
     >
+      {!topHost && (
+        <div className="lkdv-share-panel-header">
+          <strong className="lkdv-share-panel-title">Partager l’aventure</strong>
+          {actionButtons}
+        </div>
+      )}
+
       <div id={`share-conv-${post.id}`} className="lkdv-post-panel-body lkdv-share-list">
         {!user?.id ? (
           <button type="button" className="lkdv-section-action" aria-label="Se connecter pour envoyer" onClick={() => onRequireAuth?.('comment')}>
@@ -121,6 +142,12 @@ export function PostSharePanel({ post, user, onClose, onRequireAuth, permalinkOv
           </button>
         ) : loading ? (
           <p className="lkdv-section-loading">Chargement des conversations…</p>
+        ) : error ? (
+          <p className="lkdv-section-empty">
+            {error === 'unauthenticated'
+              ? 'Connecte-toi pour envoyer en message privé.'
+              : 'Impossible de charger les conversations. Utilise le lien ci-dessus.'}
+          </p>
         ) : filteredConversations.length === 0 ? (
           <p className="lkdv-section-empty">{query.trim() ? 'Aucun destinataire trouvé.' : 'Aucune conversation pour l’instant.'}</p>
         ) : (
@@ -174,7 +201,7 @@ export function PostSharePanel({ post, user, onClose, onRequireAuth, permalinkOv
         />
       </label>
 
-      {topHost ? createPortal(topActions, topHost) : topActions}
+      {topHost ? createPortal(actionButtons, topHost) : null}
     </div>
   );
 }

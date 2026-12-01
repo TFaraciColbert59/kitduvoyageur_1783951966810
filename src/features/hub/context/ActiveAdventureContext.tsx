@@ -30,6 +30,7 @@ import {
   suggestActiveAdventure,
   type AdventureSuggestion,
 } from '../engine/suggestAdventure';
+import { setSharedActiveTripId } from '@/features/compas/v6/engine/activeTripSync';
 
 /**
  * H2.2 — Contexte d'aventure active du hub (généralisation d'ActiveTripContext).
@@ -305,6 +306,11 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
     const previous = activeAdventureRef.current;
     const applyLocal = (value: ActiveAdventureData | null) => {
       setActiveAdventureState(value);
+      if (value?.nature === 'sortie') {
+        setSharedActiveTripId(value.id);
+      } else if (value === null) {
+        setSharedActiveTripId(null);
+      }
       try {
         if (value) localStorage.setItem(activeKey, JSON.stringify(value));
         else localStorage.removeItem(activeKey);

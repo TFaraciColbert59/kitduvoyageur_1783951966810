@@ -22,6 +22,8 @@ import {
   clearCompasOverlayData,
   type LiveBuildPhaseEvent,
 } from '../map/compasLiveBuildChoreographer';
+import { getSharedActiveTripId, setSharedActiveTripId } from '../engine/activeTripSync';
+import { reconcilePlanDestination } from '../engine/realStagesFallback';
 import { CompasLivingWorkspace } from './CompasLivingWorkspace';
 import { HardSettingsDrawer } from './HardSettingsDrawer';
 import { TripsSwitcherDrawer } from './TripsSwitcherDrawer';
@@ -158,7 +160,13 @@ export function ExplorerCompasHud({
       window.localStorage.getItem(ACTIVE_VIEW_KEY) === 'prompt';
     if (wantsPrompt) return { view: 'prompt', plan: null };
     const cached = readCachedCompasPlan();
-    if (cached) return { view: 'workspace', plan: cached };
+    const sharedTripId = getSharedActiveTripId();
+    if (cached) {
+      if (sharedTripId && cached.tripId && cached.tripId !== sharedTripId) {
+        return { view: 'prompt', plan: null };
+      }
+      return { view: 'workspace', plan: reconcilePlanDestination(cached) };
+    }
     return { view: 'prompt', plan: null };
   });
 
@@ -212,9 +220,35 @@ export function ExplorerCompasHud({
     };
   }, []);
 
-  // Chargement de la liste des voyages sauvegardés + restauration automatique du dernier voyage actif
+  // Chargement de la liste des voyages sauvegardés + synchronisation du voyage actif partagé
   useEffect(() => {
     let active = true;
+    const sharedTripId = getSharedActiveTripId();
+    const applyLoadedPlan = (rawPlan: CompasV6Plan, tripList: CompasTripChoice[] = []) => {
+      const match = tripList.find((t) => t.id === rawPlan.tripId);
+      const reconciled = reconcilePlanDestination(
+        rawPlan,
+        match
+          ? {
+              title: match.title,
+              destinationName: match.destination_name ?? match.destination ?? null,
+              countryCode: match.destination_country_code ?? null,
+            }
+          : undefined
+      );
+      setPlanState(reconciled);
+      if (reconciled.tripId) {
+        setSharedActiveTripId(reconciled.tripId);
+      }
+      setView('workspace');
+      setPersistedActiveView('workspace');
+      try {
+        window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(reconciled));
+      } catch {
+        /* ignore */
+      }
+    };
+
     void fetch('/api/voyages/mine')
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { trips?: CompasTripChoice[]; items?: CompasTripChoice[] } | null) => {
@@ -226,22 +260,38 @@ export function ExplorerCompasHud({
             : [];
         setTrips(list);
 
+        if (initialBoot.plan) {
+          const match = list.find((t) => t.id === initialBoot.plan?.tripId);
+          if (match) {
+            const reconciledCached = reconcilePlanDestination(initialBoot.plan, {
+              title: match.title,
+              destinationName: match.destination_name ?? match.destination ?? null,
+              countryCode: match.destination_country_code ?? null,
+            });
+            setPlanState(reconciledCached);
+          }
+        }
+
         const wantsPrompt =
           typeof window !== 'undefined' &&
           window.localStorage.getItem(ACTIVE_VIEW_KEY) === 'prompt';
-        if (!forceNewPrompt && !initialTripId && !wantsPrompt && !initialBoot.plan && list.length > 0) {
-          void fetch(`/api/compas/plan?tripId=${encodeURIComponent(list[0].id)}`)
+        const targetTripId =
+          initialTripId ??
+          (sharedTripId && list.some((t) => t.id === sharedTripId) ? sharedTripId : null) ??
+          list[0]?.id ??
+          null;
+        const needsLoad =
+          !forceNewPrompt &&
+          !wantsPrompt &&
+          Boolean(targetTripId) &&
+          (!initialBoot.plan || initialBoot.plan.tripId !== targetTripId);
+
+        if (needsLoad && targetTripId) {
+          void fetch(`/api/compas/plan?tripId=${encodeURIComponent(targetTripId)}`)
             .then((r) => (r.ok ? r.json() : null))
             .then((d: { plan?: CompasV6Plan } | null) => {
               if (!active || !d?.plan) return;
-              setPlanState(d.plan);
-              setView('workspace');
-              setPersistedActiveView('workspace');
-              try {
-                window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(d.plan));
-              } catch {
-                /* ignore */
-              }
+              applyLoadedPlan(d.plan, list);
             })
             .catch(() => {
               /* silencieux */
@@ -257,14 +307,7 @@ export function ExplorerCompasHud({
         .then((res) => (res.ok ? res.json() : null))
         .then((json: { plan?: CompasV6Plan } | null) => {
           if (!active || !json?.plan) return;
-          setPlanState(json.plan);
-          setView('workspace');
-          setPersistedActiveView('workspace');
-          try {
-            window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(json.plan));
-          } catch {
-            /* ignore */
-          }
+          applyLoadedPlan(json.plan);
         })
         .catch(() => {
           /* reste sur prompt */
@@ -369,32 +412,54 @@ export function ExplorerCompasHud({
     return () => window.removeEventListener('keydown', onKey);
   }, [handleUndo, undoStack.length]);
 
-  const handleSelectTrip = useCallback(async (tripId: string) => {
-    setLoadingTripId(tripId);
-    setError(null);
-    try {
-      const res = await fetch(`/api/compas/plan?tripId=${encodeURIComponent(tripId)}`);
-      const json = (await res.json()) as { success?: boolean; plan?: CompasV6Plan; error?: string };
-      if (!res.ok || !json.plan) {
-        setError(json.error ?? 'Impossible de charger ce voyage.');
-      } else {
-        setPlanState(json.plan);
-        setUndoStack([]);
-        setView('workspace');
-        setPersistedActiveView('workspace');
-        try {
-          window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(json.plan));
-        } catch {
-          /* ignore */
+  const handleSelectTrip = useCallback(
+    async (tripId: string) => {
+      setLoadingTripId(tripId);
+      setError(null);
+      try {
+        const res = await fetch(`/api/compas/plan?tripId=${encodeURIComponent(tripId)}`);
+        const json = (await res.json()) as { success?: boolean; plan?: CompasV6Plan; error?: string };
+        if (!res.ok || !json.plan) {
+          setError(json.error ?? 'Impossible de charger ce voyage.');
+        } else {
+          const match = trips.find((t) => t.id === tripId);
+          const reconciled = reconcilePlanDestination(
+            json.plan,
+            match
+              ? {
+                  title: match.title,
+                  destinationName: match.destination_name ?? match.destination ?? null,
+                  countryCode: match.destination_country_code ?? null,
+                }
+              : undefined
+          );
+          setPlanState(reconciled);
+          setSharedActiveTripId(tripId);
+          setUndoStack([]);
+          setView('workspace');
+          setPersistedActiveView('workspace');
+          try {
+            window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(reconciled));
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.set('compas', '1');
+              url.searchParams.set('tripId', tripId);
+              url.searchParams.delete('nouvelle');
+              window.history.replaceState(window.history.state, '', url.toString());
+            }
+          } catch {
+            /* ignore */
+          }
+          setTripsOpen(false);
         }
-        setTripsOpen(false);
+      } catch {
+        setError('Erreur réseau lors du chargement du voyage.');
+      } finally {
+        setLoadingTripId(null);
       }
-    } catch {
-      setError('Erreur réseau lors du chargement du voyage.');
-    } finally {
-      setLoadingTripId(null);
-    }
-  }, []);
+    },
+    [trips]
+  );
 
   const handleDeleteTrip = useCallback(
     async (tripId: string) => {
@@ -452,28 +517,33 @@ export function ExplorerCompasHud({
   };
 
   const commitFinalPlan = useCallback((finalPlan: CompasV6Plan) => {
-    setPlanState(finalPlan);
-    setSaveState(finalPlan.persisted ? 'saved' : 'offline');
+    const reconciled = reconcilePlanDestination(finalPlan);
+    setPlanState(reconciled);
+    setSaveState(reconciled.persisted ? 'saved' : 'offline');
     setPersistedActiveView('workspace');
+    if (reconciled.tripId) {
+      setSharedActiveTripId(reconciled.tripId);
+    }
     try {
-      window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(finalPlan));
+      window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(reconciled));
     } catch {
       /* ignore */
     }
-    if (finalPlan.tripId) {
+    if (reconciled.tripId) {
       setTrips((prev) => {
-        const filtered = prev.filter((t) => t.id !== finalPlan.tripId);
+        const filtered = prev.filter((t) => t.id !== reconciled.tripId);
         return [
           {
-            id: finalPlan.tripId as string,
-            slug: finalPlan.tripSlug ?? '',
-            title: finalPlan.title,
-            destination: finalPlan.destination,
-            startDate: finalPlan.startDate,
-            endDate: finalPlan.endDate,
-            daysCount: finalPlan.durationDays,
-            budgetEur: finalPlan.totalBudgetEur,
-            updatedAt: finalPlan.generatedAt,
+            id: reconciled.tripId as string,
+            slug: reconciled.tripSlug ?? '',
+            title: reconciled.title,
+            destination: reconciled.destination,
+            destination_name: reconciled.destination,
+            startDate: reconciled.startDate,
+            endDate: reconciled.endDate,
+            daysCount: reconciled.durationDays,
+            budgetEur: reconciled.totalBudgetEur,
+            updatedAt: reconciled.generatedAt,
           },
           ...filtered,
         ];
@@ -677,6 +747,28 @@ export function ExplorerCompasHud({
     void runLiveGeneration(trimmed);
   }, [autoStart, initialPrompt, inspirationSource, runLiveGeneration]);
 
+  // Échap (Escape) depuis Nouveau voyage (+) : restaure le voyage actif si présent,
+  // sinon ferme proprement Compas (jamais de piège sans issue).
+  const handleDismissPrompt = useCallback(() => {
+    if (plan) {
+      setView('workspace');
+      setPersistedActiveView('workspace');
+      return;
+    }
+    onClose();
+  }, [plan, onClose]);
+
+  useEffect(() => {
+    if (view !== 'prompt' || settingsOpen || tripsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      handleDismissPrompt();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [view, settingsOpen, tripsOpen, handleDismissPrompt]);
+
   const handleSkipCinematic = () => {
     skippedRef.current = true;
     choreographerRef.current?.abort(mapRef.current);
@@ -716,6 +808,60 @@ export function ExplorerCompasHud({
       {/* ÉTAT 1 : INVITE DE COMMANDE FLOTTANTE MINIMALISTE TOUT EN BAS (ZÉRO PAGE D'ACCUEIL, ZÉRO BOTTOM BAR) */}
       {view === 'prompt' && (
         <>
+          <div
+            className="cp6-hud-prompt-top"
+            style={{
+              position: 'fixed',
+              top: 'calc(var(--safe-top, 0px) + 12px)',
+              right: 60,
+              zIndex: 35,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              pointerEvents: 'auto',
+            }}
+          >
+            {plan && (
+              <button
+                type="button"
+                className="cp6-glass-capsule"
+                onClick={handleDismissPrompt}
+                aria-label="Revenir au voyage actif"
+                style={{
+                  height: 38,
+                  padding: '0 12px',
+                  border: '0.5px solid rgba(23, 43, 36, 0.12)',
+                  background: 'rgba(255, 255, 255, 0.88)',
+                  color: '#17402C',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <Compass size={14} aria-hidden="true" />
+                Revenir au voyage
+              </button>
+            )}
+            <button
+              type="button"
+              className="cp6-icon-btn cp6-glass-capsule"
+              aria-label="Fermer Compas"
+              title="Fermer Compas"
+              onClick={onClose}
+              style={{
+                width: 38,
+                height: 38,
+                background: 'rgba(255, 255, 255, 0.88)',
+                color: '#17402C',
+                border: '0.5px solid rgba(23, 43, 36, 0.12)',
+              }}
+            >
+              <X size={17} aria-hidden="true" />
+            </button>
+          </div>
           {error && (
             <div
               role="alert"
@@ -789,7 +935,11 @@ export function ExplorerCompasHud({
               value={promptText}
               onChange={(e) => setPromptText(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') onClose();
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleDismissPrompt();
+                }
               }}
               placeholder="Où veux-tu partir ? (ex. 3j dans les Écrins…)"
               aria-label="Décris ton envie de voyage Compas"

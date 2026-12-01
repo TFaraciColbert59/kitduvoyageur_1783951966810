@@ -316,6 +316,15 @@ export function CompasV6Root({
             if (plan) setView('workspace');
             else setTripsOpen(true);
           }}
+          onClose={() => {
+            if (plan) {
+              setView('workspace');
+              return;
+            }
+            if (typeof window !== 'undefined') {
+              window.location.assign('/explorer');
+            }
+          }}
         />
       )}
 

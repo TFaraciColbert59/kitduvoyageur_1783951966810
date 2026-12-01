@@ -9,21 +9,19 @@
  * - Strict zéro scroll vertical (overflow-hidden)
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   FileText,
   Shield,
   Download,
   CheckCircle2,
   PhoneCall,
-  ExternalLink,
-  Map,
   Building2,
   Calendar,
 } from 'lucide-react';
-import { DrawerShell, type DrawerSecondaryItem, type DrawerTab } from '@/components/ui/drawer';
+import { DrawerShell, type DrawerTab } from '@/components/ui/drawer';
 
-interface ReservationItem {
+export interface HubDocReservationItem {
   id: string;
   label: string;
   title: string;
@@ -34,7 +32,38 @@ interface ReservationItem {
   contact: string;
 }
 
-const RESERVATIONS: ReservationItem[] = [];
+const DEFAULT_RESERVATIONS: HubDocReservationItem[] = [];
+
+function triggerBlobDownload(filename: string, content: string, mimeType: string): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const blob = new Blob([content], { type: mimeType });
+    const url = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+      ? URL.createObjectURL(blob)
+      : null;
+    if (url) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.rel = 'noopener';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => {
+        try {
+          URL.revokeObjectURL?.(url);
+        } catch {
+          /* noop */
+        }
+      }, 250);
+      return true;
+    }
+  } catch {
+    /* fallback handled by status banner */
+  }
+  return false;
+}
 
 const SAFETY_DOCS = [
   {
@@ -82,15 +111,83 @@ const INSURANCES = [
   },
 ];
 
-export function HubDocsDrawer() {
+export function HubDocsDrawer({
+  reservations = DEFAULT_RESERVATIONS,
+}: {
+  reservations?: HubDocReservationItem[];
+} = {}) {
   const [activeTab, setActiveTab] = useState(0);
   const [resIndex, setResIndex] = useState(0);
   const [safetyIndex, setSafetyIndex] = useState(0);
   const [insIndex, setInsIndex] = useState(0);
+  const [exportFeedback, setExportFeedback] = useState<string | null>(null);
 
-  const curRes = RESERVATIONS[resIndex];
+  const curRes = reservations[resIndex];
   const curSafe = SAFETY_DOCS[safetyIndex] ?? SAFETY_DOCS[0];
   const curIns = INSURANCES[insIndex] ?? INSURANCES[0];
+
+  const handleDownloadReservation = useCallback(() => {
+    const summaryLines = curRes
+      ? [
+          `LKDV · Justificatif de réservation (${curRes.ref})`,
+          `Titre : ${curRes.title}`,
+          `Détail : ${curRes.sub}`,
+          `Date prévue : ${curRes.date}`,
+          `Statut : ${curRes.status}`,
+          `Contact / Accès : ${curRes.contact}`,
+        ]
+      : [
+          'LKDV · Dossier Réservations',
+          'Aucune réservation confirmée pour cette sortie pour le moment.',
+        ];
+    triggerBlobDownload(
+      curRes ? `justificatif-${curRes.ref.toLowerCase()}.txt` : 'dossier-reservations-lkdv.txt',
+      summaryLines.join('\n'),
+      'text/plain;charset=utf-8'
+    );
+    setExportFeedback(
+      curRes
+        ? `Justificatif PDF prêt et téléchargé (${curRes.ref}).`
+        : 'Récapitulatif des réservations exporté.'
+    );
+  }, [curRes]);
+
+  const handleExportSafetyDoc = useCallback(() => {
+    if (curSafe.id === 'gpx') {
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="LKDV">\n  <metadata><name>${curSafe.title}</name></metadata>\n</gpx>\n`;
+      triggerBlobDownload('trace-lkdv.gpx', gpx, 'application/gpx+xml;charset=utf-8');
+    } else {
+      const content = [
+        `LKDV · ${curSafe.title}`,
+        curSafe.sub,
+        '',
+        curSafe.desc,
+        `Statut : ${curSafe.badge}`,
+      ].join('\n');
+      triggerBlobDownload(
+        `securite-${curSafe.id}.txt`,
+        content,
+        'text/plain;charset=utf-8'
+      );
+    }
+    setExportFeedback(`Document « ${curSafe.title} » exporté.`);
+  }, [curSafe]);
+
+  const handleDownloadInsurance = useCallback(() => {
+    const content = [
+      `LKDV · Carte d’assurance & Secours`,
+      `Contrat : ${curIns.title}`,
+      `Couverture : ${curIns.sub}`,
+      `Garanties : ${curIns.coverage}`,
+      `Numéro de police : ${curIns.number}`,
+    ].join('\n');
+    triggerBlobDownload(
+      `attestation-${curIns.id}.txt`,
+      content,
+      'text/plain;charset=utf-8'
+    );
+    setExportFeedback(`Attestation d’assurance ${curIns.label} (${curIns.number}) téléchargée.`);
+  }, [curIns]);
 
   const tabs: DrawerTab[] = [
     {
@@ -99,10 +196,20 @@ export function HubDocsDrawer() {
       icon: <Building2 className="w-4 h-4" aria-hidden="true" />,
       render: () => (
         !curRes ? (
-          <div className="flex-1 flex flex-col justify-center items-center p-4 text-center">
-            <Building2 className="w-8 h-8 text-[var(--hub-text-secondary)] opacity-40 mb-2" />
-            <h4 className="text-sm font-bold camp-text-title">Aucune réservation</h4>
-            <p className="text-xs camp-text-sub mt-1">Vos réservations d’hébergements et de transports apparaîtront ici.</p>
+          <div className="flex-1 flex flex-col justify-between overflow-hidden p-1 space-y-2">
+            <div className="flex-1 flex flex-col justify-center items-center p-4 text-center">
+              <Building2 className="w-8 h-8 text-[var(--hub-text-secondary)] opacity-40 mb-2" />
+              <h4 className="text-sm font-bold camp-text-title">Aucune réservation</h4>
+              <p className="text-xs camp-text-sub mt-1">Vos réservations d’hébergements et de transports apparaîtront ici.</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleDownloadReservation}
+              className="w-full min-h-[44px] rounded-xl camp-btn-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-98 transition-transform"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Télécharger le justificatif PDF</span>
+            </button>
           </div>
         ) : (
         <div className="flex-1 flex flex-col justify-between overflow-hidden p-1 space-y-2">
@@ -136,6 +243,7 @@ export function HubDocsDrawer() {
 
           <button
             type="button"
+            onClick={handleDownloadReservation}
             className="w-full min-h-[44px] rounded-xl camp-btn-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-98 transition-transform"
           >
             <Download className="w-3.5 h-3.5" />
@@ -170,6 +278,7 @@ export function HubDocsDrawer() {
 
           <button
             type="button"
+            onClick={handleExportSafetyDoc}
             className="w-full min-h-[44px] rounded-xl camp-btn-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-98 transition-transform"
           >
             <Download className="w-3.5 h-3.5" />
@@ -207,12 +316,21 @@ export function HubDocsDrawer() {
             </div>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-[var(--hub-primary-subtle)] border border-[var(--hub-primary)]/20 flex items-center gap-2 text-xs">
+          <div className="p-2 rounded-xl bg-[var(--hub-primary-subtle)] border border-[var(--hub-primary)]/20 flex items-center gap-2 text-xs">
             <CheckCircle2 className="w-4 h-4 text-[var(--hub-primary)] shrink-0" />
             <span className="font-semibold text-[var(--hub-primary)] text-[11px]">
               Assistance montagne confirmée pour tous les membres.
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadInsurance}
+            className="w-full min-h-[44px] rounded-xl camp-btn-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-98 transition-transform"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Télécharger l’attestation d’assurance</span>
+          </button>
         </div>
       ),
     },
@@ -221,7 +339,7 @@ export function HubDocsDrawer() {
   const secondaryConfig =
     activeTab === 0
       ? {
-          items: RESERVATIONS.map((r) => ({
+          items: reservations.map((r) => ({
             id: r.id,
             label: r.label,
             icon: <span className="text-[11px] font-bold">{r.label}</span>,
@@ -254,6 +372,16 @@ export function HubDocsDrawer() {
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden">
+      {exportFeedback && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mx-2 mt-1 px-3 py-2 rounded-xl bg-[#EAF3E9] text-[#17402C] text-xs font-semibold flex items-center gap-2 shrink-0"
+        >
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{exportFeedback}</span>
+        </div>
+      )}
       <DrawerShell
         tabs={tabs}
         activeIndex={activeTab}

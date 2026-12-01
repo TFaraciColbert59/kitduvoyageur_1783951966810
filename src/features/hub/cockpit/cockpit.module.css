@@ -13,7 +13,7 @@
   padding:
     calc(max(env(safe-area-inset-top, 0px), 8px) + 6px)
     clamp(10px, 2.5vw, 24px)
-    calc(max(var(--page-bottom-inset, 84px), 88px) + env(safe-area-inset-bottom, 0px));
+    calc(max(var(--page-bottom-inset, 96px), 96px) + env(safe-area-inset-bottom, 0px));
   color: #172b24;
   overflow-x: clip;
   box-sizing: border-box;

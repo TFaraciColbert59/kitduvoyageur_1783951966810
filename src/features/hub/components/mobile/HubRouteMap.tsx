@@ -116,9 +116,15 @@ export default function HubRouteMap({
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof window === 'undefined') return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const fallbackTimer = setTimeout(() => setVisible(true), 800);
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
+          clearTimeout(fallbackTimer);
           setVisible(true);
           io.disconnect();
         }
@@ -126,7 +132,10 @@ export default function HubRouteMap({
       { rootMargin: '140px' },
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      clearTimeout(fallbackTimer);
+      io.disconnect();
+    };
   }, []);
 
   useEffect(() => {

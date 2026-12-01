@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Link2, Share2, Send } from 'lucide-react';
+import { Search, Link2, Share2, Send, X } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { useDragDismiss } from '@/hooks/gestures';
@@ -93,12 +93,16 @@ export const FreedomShareDrawer: React.FC<FreedomShareDrawerProps> = ({
 
     const loadContacts = async () => {
       try {
-        const { data } = await supabase
+        const queryPromise = supabase
           .from('public_profiles')
           .select('id, full_name, handle, avatar_url')
           .not('avatar_url', 'is', null)
           .neq('avatar_url', '')
           .limit(10);
+        const timeoutPromise = new Promise<{ data: null }>((resolve) =>
+          setTimeout(() => resolve({ data: null }), 4_000),
+        );
+        const { data } = await Promise.race([queryPromise, timeoutPromise]);
 
         if (!alive) return;
         if (data && data.length > 0) {
@@ -118,10 +122,18 @@ export const FreedomShareDrawer: React.FC<FreedomShareDrawerProps> = ({
 
     void loadContacts();
 
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
     return () => {
       alive = false;
+      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -221,20 +233,30 @@ export const FreedomShareDrawer: React.FC<FreedomShareDrawerProps> = ({
 
         {/* Content Body matching PostSharePanel identically */}
         <div className="flex-1 flex flex-col min-h-0 px-4 pb-2 space-y-2.5">
-          {/* Top Search bar */}
-          <div className="relative shrink-0">
-            <Search
-              size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#56665D]"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              placeholder="Rechercher une personne ou un groupe…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="h-9 w-full rounded-full border border-black/10 bg-white pl-9 pr-4 text-xs text-[#172B24] placeholder:text-[#56665D] focus:border-[#17402C] focus:outline-none"
-            />
+          {/* Top Search bar + Close button (non-overlapping flex row) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="relative flex-1 min-w-0">
+              <Search
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#56665D]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                placeholder="Rechercher une personne ou un groupe…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-9 w-full rounded-full border border-[#172B24]/10 bg-white pl-9 pr-4 text-xs text-[#172B24] placeholder:text-[#56665D] focus:border-[#17402C] focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer"
+              className="grid size-9 shrink-0 place-items-center rounded-full border border-[#172B24]/10 bg-white text-[#17402C] transition active:scale-95"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
           </div>
 
           {/* Contacts List with Real Avatars (no 'Conversation récente' label, right button with icon only) */}

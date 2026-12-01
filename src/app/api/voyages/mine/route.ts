@@ -32,7 +32,7 @@ export async function GET() {
 
     let query = supabase
       .from('trips')
-      .select('id, slug, title, status, primary_activity, start_date, end_date, "group_id"')
+      .select('id, slug, title, destination_name, destination_country_code, status, primary_activity, start_date, end_date, "group_id"')
       .order('start_date', { ascending: false, nullsFirst: true })
       .limit(100);
 

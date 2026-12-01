@@ -432,6 +432,17 @@
   pointer-events: none;
 }
 
+/* Dans Explorer V2, la barre verticale carte (.xp20-map-stack, 38px) vit à right: 12px.
+   On décale le rail Compas (bouton × inclus) à right: 60px pour éviter tout chevauchement avec le bouton Nord. */
+.cp6-explorer-hud .cp6-map-overlay-top,
+.cp6-explorer-hud .cp6-map-overlay-top.xp20-top-chrome {
+  right: 60px;
+}
+
+.cp6-explorer-hud .cp6-brand-pill.xp20-loc-pill {
+  max-width: min(220px, calc(100vw - 260px));
+}
+
 .cp6-map-overlay-top > * {
   pointer-events: auto;
 }

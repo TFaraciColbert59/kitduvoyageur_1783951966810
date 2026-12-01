@@ -5,16 +5,16 @@
   "src/app/compas/error.tsx::CompasError::a::retour-au-hub": {
     "raison_non_testable": "Page d’erreur : exige une panne serveur ; aucune injection de panne possible sur l’aperçu."
   },
-  "src/components/identity/TravellerCard.tsx::TravellerCard::select::select": {
+  "src/components/identity/TravellerCard.tsx::TravellerCardInner::select::select": {
     "raison_non_testable": "Profil voyageur : demandé seulement à un compte non anonyme jamais interrogé ; l’essai sans compte ne le reçoit jamais."
   },
-  "src/components/identity/TravellerCard.tsx::TravellerCard::input::lyon": {
+  "src/components/identity/TravellerCard.tsx::TravellerCardInner::input::lyon": {
     "raison_non_testable": "Profil voyageur : demandé seulement à un compte non anonyme jamais interrogé ; l’essai sans compte ne le reçoit jamais."
   },
-  "src/components/identity/TravellerCard.tsx::TravellerCard::button::compas.traveller.saving": {
+  "src/components/identity/TravellerCard.tsx::TravellerCardInner::button::compas.traveller.saving": {
     "raison_non_testable": "Profil voyageur : demandé seulement à un compte non anonyme jamais interrogé ; l’essai sans compte ne le reçoit jamais."
   },
-  "src/components/identity/TravellerCard.tsx::TravellerCard::button::compas.traveller.skip": {
+  "src/components/identity/TravellerCard.tsx::TravellerCardInner::button::compas.traveller.skip": {
     "raison_non_testable": "Profil voyageur : demandé seulement à un compte non anonyme jamais interrogé ; l’essai sans compte ne le reçoit jamais."
   },
   "src/features/compas/components/AiNotice.tsx::AiNotice::a::compas.ai.privacyLink": {

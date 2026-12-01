@@ -46,15 +46,18 @@ describe('CompasInAppCheckoutSheet', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
 
-    // MoR badge & price
-    expect(screen.getByText(/Paiement sécurisé · RouteStack/i)).toBeTruthy();
+    // MoR badge & price on Infos & Détails tab
+    expect(screen.getAllByText(/RouteStack/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('185 €')).toBeTruthy();
 
-    // Central drag handle pill, NO redundant × close button
+    // Central drag handle pill, NO literal × text button
     const handle = screen.getByRole('button', { name: 'Fermer le paiement' });
     expect(handle.className).toContain('cp6-sheet-handle');
     expect(screen.queryByText('×')).toBeNull();
     expect(screen.queryByText('✕')).toBeNull();
+
+    // Switch to Paiement & Validation tab
+    fireEvent.click(screen.getByRole('button', { name: /Passer au paiement & validation/i }));
 
     // Iframe pointing to verified HTTPS checkoutUrl
     const iframe = dialog.querySelector('iframe.cp6-checkout-frame') as HTMLIFrameElement | null;
@@ -69,9 +72,9 @@ describe('CompasInAppCheckoutSheet', () => {
     expect(fallbackLink.getAttribute('rel')).toContain('noopener');
 
     // Mark booked
-    fireEvent.click(screen.getByRole('button', { name: /J’ai terminé ma réservation/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Valider & confirmer/i }));
     expect(onBooked).toHaveBeenCalledTimes(1);
-    expect(onBooked).toHaveBeenCalledWith('offer-rs-1');
+    expect(onBooked.mock.calls[0][0]).toBe('offer-rs-1');
 
     // Dismiss via handle
     fireEvent.click(handle);
@@ -120,9 +123,13 @@ describe('CompasInAppCheckoutSheet', () => {
       />
     );
 
-    expect(screen.getByText(/Paiement sécurisé · Nuitée Connect/i)).toBeTruthy();
-    expect(document.getElementById('nuitee-payment-sdk-mount')).not.toBeNull();
+    expect(screen.getAllByText(/Nuitée Connect/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText('×')).toBeNull();
+
+    // Switch to Paiement & Validation tab
+    fireEvent.click(screen.getByRole('button', { name: /Passer au paiement & validation/i }));
+
+    expect(document.getElementById('nuitee-payment-sdk-mount')).not.toBeNull();
 
     fireEvent.change(screen.getByLabelText(/Prénom/i), { target: { value: 'Camille' } });
     fireEvent.change(screen.getByLabelText(/^Nom$/i), { target: { value: 'Laurent' } });
@@ -181,6 +188,8 @@ describe('CompasInAppCheckoutSheet', () => {
           onBooked={vi.fn()}
         />
       );
+
+      fireEvent.click(screen.getByRole('button', { name: /Passer au paiement & validation/i }));
 
       const dialog = screen.getByRole('dialog');
       expect(dialog.querySelector('iframe.cp6-checkout-frame')).toBeNull();

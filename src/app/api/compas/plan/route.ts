@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { setActiveAdventureAction } from '@/features/hub/context/activeAdventureServer';
+import { reconcilePlanDestination } from '@/features/compas/v6/engine/realStagesFallback';
 import type { CompasV6Plan } from '@/features/compas/v6/types';
 
 export const dynamic = 'force-dynamic';
@@ -148,7 +149,7 @@ export async function GET(req: NextRequest) {
 
   const { data: row } = await supabase
     .from('trips')
-    .select('id, slug, metadata')
+    .select('id, slug, title, destination_name, destination_country_code, metadata')
     .eq('id', tripId)
     .eq('user_id', user.id)
     .maybeSingle();
@@ -171,11 +172,31 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Ce voyage n’a pas encore été préparé avec Compas V6.' }, { status: 404 });
   }
 
-  await setActiveAdventureAction(tripId).catch(() => undefined);
+  const reconciledPlan = reconcilePlanDestination(
+    {
+      ...savedV6,
+      tripId: String(row.id),
+      tripSlug: String(row.slug),
+      title: savedV6.title || row.title || 'Voyage',
+      persisted: true,
+    },
+    {
+      title: row.title,
+      destinationName: row.destination_name,
+      countryCode: row.destination_country_code,
+    }
+  );
+
+  await setActiveAdventureAction({
+    nature: 'sortie',
+    id: String(row.id),
+    slug: String(row.slug),
+    title: String(row.title || reconciledPlan.title || 'Voyage'),
+  }).catch(() => undefined);
 
   return NextResponse.json({
     success: true,
-    plan: { ...savedV6, tripId: String(row.id), tripSlug: String(row.slug), persisted: true },
+    plan: reconciledPlan,
   });
 }
 

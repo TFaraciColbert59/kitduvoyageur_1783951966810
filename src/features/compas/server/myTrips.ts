@@ -8,9 +8,15 @@ export interface CompasTripChoice {
   id: string;
   slug: string;
   title: string;
+  destination?: string | null;
+  destination_name?: string | null;
+  destination_country_code?: string | null;
   startDate: string | null;
   endDate: string | null;
-  role: 'owner' | 'collaborator' | 'participant';
+  daysCount?: number;
+  budgetEur?: number;
+  updatedAt?: string;
+  role?: 'owner' | 'collaborator' | 'participant';
 }
 
 export async function listCompasTrips(): Promise<CompasTripChoice[]> {
@@ -23,6 +29,8 @@ export async function listCompasTrips(): Promise<CompasTripChoice[]> {
     id: row.id,
     slug: row.slug,
     title: row.title?.trim() || 'Voyage sans titre',
+    destination: (row as { destination_name?: string | null }).destination_name ?? null,
+    destination_name: (row as { destination_name?: string | null }).destination_name ?? null,
     startDate: row.start_date,
     endDate: row.end_date,
     role: row.affiliation,
