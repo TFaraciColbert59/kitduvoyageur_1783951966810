@@ -18,6 +18,8 @@ export interface CarnetComment {
 export interface UseCarnetCommentsArgs {
   carnetId: string;
   user: { id: string; is_anonymous?: boolean } | null | undefined;
+  /** Permet de différer la lecture réseau jusqu'à l'ouverture de la feuille commentaires. */
+  enabled?: boolean;
 }
 
 /**
@@ -57,13 +59,14 @@ async function toComments(
 }
 
 /** Commentaires réels du carnet : lecture, envoi, suppression du sien. */
-export function useCarnetComments({ carnetId, user }: UseCarnetCommentsArgs) {
+export function useCarnetComments({ carnetId, user, enabled = true }: UseCarnetCommentsArgs) {
   const supabase = useMemo(() => createClient(), []);
   const [comments, setComments] = useState<CarnetComment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     setLoading(true);
     supabase
@@ -89,7 +92,7 @@ export function useCarnetComments({ carnetId, user }: UseCarnetCommentsArgs) {
     return () => {
       active = false;
     };
-  }, [carnetId, supabase]);
+  }, [carnetId, enabled, supabase]);
 
   const send = useCallback(
     async (raw: string) => {

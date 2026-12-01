@@ -220,7 +220,8 @@ export function CarnetCardV2({
                 <img
                   src={detail.coverImage}
                   alt={detail.title}
-                  loading="lazy"
+                  loading="eager"
+                  fetchPriority="high"
                   decoding="async"
                   onError={() => setFailedCoverUrl(detail.coverImage ?? null)}
                 />
@@ -292,7 +293,7 @@ export function CarnetCardV2({
         </div>
 
         <div className="lkdv-ig-bio">
-          <span className="lkdv-ig-name">{detail.title}</span>
+          <h1 className="lkdv-ig-name">{detail.title}</h1>
           <span className="lkdv-ig-handle-sub">
             {[
               detail.destination,

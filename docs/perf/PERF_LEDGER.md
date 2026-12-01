@@ -110,6 +110,24 @@
 
 **Verdict Session S4 :** **KEEP** — Fusion des requêtes `clubs`/`carnets` dans le 1er `Promise.all` de `useCommunityFeed.ts`, caches TTL/in-flight dans `FeedCreationCards.tsx` (events/kits/carnets), nettoyage stories expirées différé hors chemin critique dans `CommunityStoriesBar.tsx`, purge des `backdrop-filter` sur les cartes scrollables du fil (`13 → 2`), contraste pilules auteur renforcé + cibles `44 px` + `.lkdv-post-context-pill >= 28 px`, Reels `PRELOAD_AHEAD 5 → 2` + 4 drawers lazy-loadés + suppression `bg-black` pur, `37/37` tests Communauté PASS.
 
+---
+
+## Session S5 — `/carnets/[id]` (Design Truth — Fiche Carnet V2) (2026-12-01)
+
+| Métrique Tier 2 (Galaxy A55 · CPU 4× · 4G · Dev warm) | Avant S5 | Après S5 | Delta | Gate Instagram Tier 2 |
+| :--- | :---: | :---: | :---: | :---: |
+| **TTFB** *(warm)* | `6 686 ms` *(cold 23 s)* | **`111–116 ms`** | **`-98 %`** | `<= 300 ms` ✅ |
+| **LCP** *(dev Turbopack 4× CPU 4G)* | `> 10 000 ms` | **`2 448 ms`** | **`-76 %`** | `<= 1 600 ms` *(en prod)* |
+| **CLS** | — | **`0.000`** | — | `<= 0.02` ✅ |
+| **TBT** *(dev 4× CPU)* | — | **`435 ms`** | — | `<= 150 ms` *(en prod)* |
+| **Blurs GPU simultanés** *(Liquid Glass `.lkdv-carnet-card` préservé)* | `23` | **`3`** | **`-87 %`** | `<= 3` ✅ |
+| **Cibles tactiles `< 44 px`** | `26` | **`3`** | **`-88 %`** | `0` *(reste attributions Esri/OSM + cookie)* |
+| **Heading `<h1>`** | `0` | **`1`** | **`+1`** | `1` ✅ |
+| **Doublons réseau Supabase** | `4` *(×2)* | **`0`** | **`-100 %`** | `0` ✅ |
+| **Axe-Core Critical / Serious** | `0` | **`0`** | — | `0` ✅ |
+
+**Verdict Session S5 :** **KEEP** — Fusion `fetchPublicProfilesWith` + parallélisation `loadCarnetMemberKits`/`shop_products`/`enrichCarnetElevation` dans `getCarnetDetail.ts`, montage conditionnel de `CarnetDrawerV2` & `CommunityNotificationsDrawer` (suppression des 4 requêtes dupliquées au boot), `enabled` différé sur `useCarnetComments`, retrait de `framer-motion` du chunk initial `CarnetScreenV2` + `next/dynamic` sur `CarnetCreateSheet`/`CarnetPeek`/`CarnetAltitude`, `<h1 className="lkdv-ig-name">` + cover `loading="eager" fetchPriority="high"`, décollision du CTA `"Ouvrir dans Explorer"` sous `.lkdv-map-scale` (`top: 62px`), tuning mobile `CarnetMap` (`pixelRatio <= 2`, `maxTileCacheSize: 32`) + zone tactile `44×44` sur marqueurs incidents, purge des 20 blurs imbriqués/secondaires (`23 → 3`, Liquid Glass principal intact), `566/566` tests Carnet PASS.
+
 
 
 

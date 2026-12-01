@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Compass } from 'lucide-react';
@@ -17,10 +16,8 @@ import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasIns
 import { CarnetCardV2 } from './CarnetCardV2';
 import { CarnetDrawerV2, type CarnetSlotId } from './CarnetDrawerV2';
 import { CarnetIsland, type CarnetIslandToast } from './CarnetIsland';
-import { CarnetPeek } from './CarnetPeek';
 import { CarnetHighlightEditSheet } from './CarnetHighlightEditSheet';
 import type { CarnetEditTarget } from './CarnetEditSheet';
-import { CarnetAltitude } from './CarnetAltitude';
 import { CarnetMapBadge } from './CarnetMapBadge';
 import { DRAWER_V2_CSS } from '@/components/compte/drawer/SlotShell';
 import { parsePositions } from '@/features/compte/map/geometry';
@@ -49,7 +46,18 @@ const CommunityCreateKitSheetV2 = dynamic(
   () => import('@/features/community/v2/create/CreateSheetV2'),
   { ssr: false }
 );
-import { CarnetCreateSheet } from './CarnetCreateSheet';
+const CarnetCreateSheet = dynamic(
+  () => import('./CarnetCreateSheet').then((m) => m.CarnetCreateSheet),
+  { ssr: false }
+);
+const CarnetPeek = dynamic(
+  () => import('./CarnetPeek').then((m) => m.CarnetPeek),
+  { ssr: false }
+);
+const CarnetAltitude = dynamic(
+  () => import('./CarnetAltitude').then((m) => m.CarnetAltitude),
+  { ssr: false }
+);
 const CarnetMap = dynamic(
   () => import('@/components/carnet/map/CarnetMap').then((m) => m.CarnetMap),
   { ssr: false }
@@ -325,7 +333,11 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
     onRequireAuth: requireAuth,
   });
 
-  const comments = useCarnetComments({ carnetId: detail.id, user });
+  const comments = useCarnetComments({
+    carnetId: detail.id,
+    user,
+    enabled: postMomentId !== null,
+  });
 
   const edits = useCarnetEdits({
     carnetId: detail.id,
@@ -1145,7 +1157,7 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
             className="lkdv-ig-open"
             style={{
               position: 'absolute',
-              top: 10,
+              top: 62,
               left: 10,
               zIndex: 5,
               textDecoration: 'none',
@@ -1199,11 +1211,9 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
         </button>
       </section>
 
-      {/* Accessoire altimétrique — réduit en pilule icône par défaut, extensible via Framer Motion */}
+      {/* Accessoire altimétrique — réduit en pilule icône par défaut, extensible sans Framer Motion */}
       {hasElevationProfile && !overlayOpen ? (
-        <motion.div
-          layout
-          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+        <div
           className={`lkdv-carnet-acc${altitudeExpanded ? '' : ' is-collapsed'}`}
           role="group"
           aria-label="Profil d’altitude du parcours"
@@ -1221,71 +1231,68 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
           >
             D+
           </button>
-          <AnimatePresence initial={false}>
-            {altitudeExpanded ? (
-              <motion.div
-                key="altitude-expanded-content"
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: 'auto' }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 9,
-                  flex: '1 1 auto',
-                  minWidth: 0,
-                  overflow: 'hidden',
-                }}
-              >
-                <span className="lkdv-acc-ro">
-                  <b>
-                    {scrubPoint
-                      ? `${Math.round(scrubPoint.elevationM)} m`
-                      : profileGain !== null
-                        ? `+${profileGain} m`
-                        : '—'}
-                  </b>
-                  <span>
-                    {scrubPoint
-                      ? `${scrubPoint.distanceKm.toFixed(1)} km`
-                      : profileDistance !== null
-                        ? `Profil · ${profileDistance.toFixed(1)} km`
-                        : 'Dénivelé non renseigné'}
-                  </span>
+          {altitudeExpanded ? (
+            <div
+              key="altitude-expanded-content"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 9,
+                flex: '1 1 auto',
+                minWidth: 0,
+                overflow: 'hidden',
+              }}
+            >
+              <span className="lkdv-acc-ro">
+                <b>
+                  {scrubPoint
+                    ? `${Math.round(scrubPoint.elevationM)} m`
+                    : profileGain !== null
+                      ? `+${profileGain} m`
+                      : '—'}
+                </b>
+                <span>
+                  {scrubPoint
+                    ? `${scrubPoint.distanceKm.toFixed(1)} km`
+                    : profileDistance !== null
+                      ? `Profil · ${profileDistance.toFixed(1)} km`
+                      : 'Dénivelé non renseigné'}
                 </span>
-                <CarnetAltitude
-                  points={elevationProfile}
-                  interactive
-                  onScrub={(point) =>
-                    setScrubPoint(
-                      point
-                        ? {
-                            elevationM: point.elevationM,
-                            distanceKm: point.distanceKm,
-                            lat: point.lat,
-                            lng: point.lng,
-                          }
-                        : null
-                    )
-                  }
-                  label="Profil d’altitude du parcours"
-                />
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
-        </motion.div>
+              </span>
+              <CarnetAltitude
+                points={elevationProfile}
+                interactive
+                onScrub={(point) =>
+                  setScrubPoint(
+                    point
+                      ? {
+                          elevationM: point.elevationM,
+                          distanceKm: point.distanceKm,
+                          lat: point.lat,
+                          lng: point.lng,
+                        }
+                      : null
+                  )
+                }
+                label="Profil d’altitude du parcours"
+              />
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {/* Notifications drawer (remplace Affichage dans la barre du haut) */}
-      <CommunityNotificationsDrawer
-        open={notificationsOpen}
-        onClose={() => setNotificationsOpen(false)}
-        user={currentUserId ? ({ id: currentUserId } as never) : null}
-      />
+      {notificationsOpen ? (
+        <CommunityNotificationsDrawer
+          open={notificationsOpen}
+          onClose={() => setNotificationsOpen(false)}
+          user={currentUserId ? ({ id: currentUserId } as never) : null}
+        />
+      ) : null}
 
-      {/* 5-Slot Drawer (Fil, Route, Sac, Chiffres, Équipage) */}
-      <CarnetDrawerV2
+      {/* 5-Slot Drawer (Fil, Route, Sac, Chiffres, Équipage) — monté uniquement à l'ouverture */}
+      {drawerOpen ? (
+        <CarnetDrawerV2
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         detail={detail}
@@ -1334,19 +1341,20 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
           }))
         }
         onDeleted={() => router.push('/compte')}
-        onObserveSpecies={(sp) => {
-          if (!isParticipant) {
-            requireAuth();
-            return;
-          }
-          setDrawerOpen(false);
-          setCreateSheet({
-            type: 'species',
-            speciesName: sp.name,
-            speciesLatin: sp.latin,
-          });
-        }}
-      />
+          onObserveSpecies={(sp) => {
+            if (!isParticipant) {
+              requireAuth();
+              return;
+            }
+            setDrawerOpen(false);
+            setCreateSheet({
+              type: 'species',
+              speciesName: sp.name,
+              speciesLatin: sp.latin,
+            });
+          }}
+        />
+      ) : null}
 
       {/* Peek & Pop d'un moment (appui long 460 ms) */}
       {peekMoment ? (

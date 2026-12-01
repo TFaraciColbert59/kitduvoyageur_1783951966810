@@ -520,10 +520,16 @@ export async function getCarnetDetail(id: string) {
   const momentRows = ((momentsResult.data ?? []) as MomentRow[]) ?? [];
   const momentIds = momentRows.map((m) => m.id);
 
-  /* Les jointures de profils et requêtes de niveau 2 : moments, live et budget. */
+  /* Les jointures de profils et requêtes de niveau 2 : moments, live et budget.
+     Une seule lecture `public_profiles` pour les likers et les participants. */
+  const allProfileIds = [
+    ...likeRows.map((row) => row.user_id),
+    ...collabRows.map((row) => row.user_id),
+    ...sessionParticipantRows.map((row) => row.user_id),
+  ];
+
   const [
-    likeProfiles,
-    participantProfiles,
+    mergedProfiles,
     momentLikesRes,
     momentCommentsRes,
     momentSavesRes,
@@ -532,11 +538,7 @@ export async function getCarnetDetail(id: string) {
     tripMetaRes,
     budgetRes,
   ] = await Promise.all([
-    fetchPublicProfilesWith(supabase as never, likeRows.map((row) => row.user_id)),
-    fetchPublicProfilesWith(supabase as never, [
-      ...collabRows.map((row) => row.user_id),
-      ...sessionParticipantRows.map((row) => row.user_id),
-    ]),
+    fetchPublicProfilesWith(supabase as never, allProfileIds),
     momentIds.length > 0
       ? supabase.from('carnet_moment_likes').select('moment_id, user_id').in('moment_id', momentIds)
       : Promise.resolve({ data: [] }),
@@ -572,6 +574,9 @@ export async function getCarnetDetail(id: string) {
           .eq('trip_id', carnet.trip_id)
       : Promise.resolve({ data: [] }),
   ]);
+
+  const likeProfiles = mergedProfiles;
+  const participantProfiles = mergedProfiles;
 
   const likers = likeRows.map((row) => ({
     user_id: row.user_id,
@@ -803,43 +808,44 @@ export async function getCarnetDetail(id: string) {
     budgetPublic: isBudgetPublic,
   });
 
-  const memberKits = await loadCarnetMemberKits({
-    client: sessionClient,
-    participantIds: detail.participants.map((p) => p.userId),
-    authorId: detail.author?.id ?? carnet.author_id ?? null,
-    authorCarnetKit: detail.kit,
-    sessions,
-    viewerId,
-    isCarnetParticipant,
-  });
+  const kitItemNames =
+    detail.kit.items.length > 0
+      ? [...new Set(detail.kit.items.map((it) => it.name.trim()).filter(Boolean))]
+      : [];
+
+  /* Parallélisation des kits membres, images boutique et profil altimétrique
+     pour éviter trois allers-retours séquentiels sur le chemin critique SSR. */
+  const [memberKits, prodImgsRes, enrichedDetail] = await Promise.all([
+    loadCarnetMemberKits({
+      client: sessionClient,
+      participantIds: detail.participants.map((p) => p.userId),
+      authorId: detail.author?.id ?? carnet.author_id ?? null,
+      authorCarnetKit: detail.kit,
+      sessions,
+      viewerId,
+      isCarnetParticipant,
+    }),
+    kitItemNames.length > 0
+      ? sessionClient.from('shop_products').select('name, image').in('name', kitItemNames)
+      : Promise.resolve({ data: null }),
+    enrichCarnetElevation(detail),
+  ]);
 
   if (memberKits) {
-    detail.memberKits = memberKits;
+    enrichedDetail.memberKits = memberKits;
   }
 
-  if (detail.kit.items.length > 0) {
-    const names = [...new Set(detail.kit.items.map((it) => it.name.trim()).filter(Boolean))];
-    if (names.length > 0) {
-      const { data: prodImgs } = await sessionClient
-        .from('shop_products')
-        .select('name, image')
-        .in('name', names);
-      const imgMap = new Map<string, string>();
-      for (const p of (prodImgs ?? []) as Array<{ name: string; image?: string | null }>) {
-        if (p.image && p.name) imgMap.set(p.name.trim().toLowerCase(), p.image);
-      }
-      for (const it of detail.kit.items) {
-        if (!it.image) {
-          it.image = imgMap.get(it.name.trim().toLowerCase()) ?? null;
-        }
+  if (kitItemNames.length > 0 && enrichedDetail.kit.items.length > 0) {
+    const imgMap = new Map<string, string>();
+    for (const p of (prodImgsRes?.data ?? []) as Array<{ name: string; image?: string | null }>) {
+      if (p.image && p.name) imgMap.set(p.name.trim().toLowerCase(), p.image);
+    }
+    for (const it of enrichedDetail.kit.items) {
+      if (!it.image) {
+        it.image = imgMap.get(it.name.trim().toLowerCase()) ?? null;
       }
     }
   }
 
-  /* Le profil altimétrique manque partout en production : `elevationM` n'est
-     renseigné par aucune sortie. `enrichCarnetElevation` demande l'altitude des
-     points du tracé au MNT d'Open-Meteo (cache 1 h, 3 s de délai maximum) et
-     rend la fiche inchangée si l'API ne répond pas : jamais une altitude
-     inventée, jamais une exception. */
-  return enrichCarnetElevation(detail);
+  return enrichedDetail;
 }

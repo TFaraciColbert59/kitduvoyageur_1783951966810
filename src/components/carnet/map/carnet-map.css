@@ -138,14 +138,12 @@
   z-index: 7;
   display: flex;
   align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 2px;
+  gap: 0;
+  height: 44px;
+  padding: 0;
   border: 0.5px solid rgba(23, 43, 36, 0.14);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.76);
-  -webkit-backdrop-filter: blur(14px) saturate(1.8);
-  backdrop-filter: blur(14px) saturate(1.8);
+  background: rgba(251, 250, 246, 0.92);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 2px 8px rgba(23, 43, 36, 0.12);
@@ -153,8 +151,8 @@
 
 .lkdv-map-scale button {
   position: relative;
-  width: 30px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -185,17 +183,9 @@
   flex-direction: column;
   width: 44px;
   overflow: hidden;
-  border: 0.5px solid rgba(255, 255, 255, 0.8);
-  border-radius: 21px;
-  background: rgba(255, 255, 255, 0.65);
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.72),
-    rgba(255, 255, 255, 0.42) 55%,
-    rgba(255, 255, 255, 0.52)
-  );
-  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
-  backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  background: rgba(251, 250, 246, 0.92);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 -1px 1px rgba(255, 255, 255, 0.45),
@@ -236,20 +226,12 @@
   display: inline-flex;
   align-items: center;
   font: 500 10px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
-  opacity: 0.78;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.486),
-    rgba(255, 255, 255, 0.325) 55%,
-    rgba(255, 255, 255, 0.404)
-  );
-  -webkit-backdrop-filter: blur(4px) saturate(1.9) brightness(1.07);
-  backdrop-filter: blur(4px) saturate(1.9) brightness(1.07);
+  opacity: 0.88;
+  background: rgba(251, 250, 246, 0.88);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.45),
     0 0 0 0.5px rgba(23, 43, 36, 0.14),
-    0 8px 22px rgba(23, 43, 36, 0.12);
+    0 4px 12px rgba(23, 43, 36, 0.08);
   color: #172b24;
 }
 

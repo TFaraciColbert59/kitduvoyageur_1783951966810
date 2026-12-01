@@ -432,6 +432,7 @@ export function CarnetMap({
     }
 
     setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
     const instance = new MapLibreMap({
       container: containerRef.current,
       style: createMapStyle('satellite'),
@@ -444,6 +445,12 @@ export function CarnetMap({
       renderWorldCopies: false,
       locale: { 'Map.Title': 'Carte du compte' },
       ...SMOOTH_MAPLIBRE_OPTIONS,
+      ...(isMobileViewport
+        ? {
+            pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+            maxTileCacheSize: 32,
+          }
+        : {}),
     });
     applySmoothMapPhysics(instance);
     mapRef.current = instance;
@@ -1181,9 +1188,11 @@ export function CarnetMap({
       if (marker.type === 'inc') {
         const incMeta = getIncidentMeta(marker.incidentType);
         el.classList.add('is-incident');
-        el.style.color = incMeta.color;
-        el.style.borderColor = incMeta.color;
-        el.style.background = '#ffffff';
+        const dot = document.createElement('span');
+        dot.className = 'lkdv-carnet-map-marker-dot';
+        dot.style.color = incMeta.color;
+        dot.style.borderColor = incMeta.color;
+        dot.style.background = '#ffffff';
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
         svg.setAttribute('width', '13');
@@ -1197,7 +1206,8 @@ export function CarnetMap({
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', incMeta.svgPath);
         svg.appendChild(path);
-        el.appendChild(svg);
+        dot.appendChild(svg);
+        el.appendChild(dot);
         el.setAttribute('aria-label', `Incident · ${incMeta.label} · ${marker.title}`);
       } else if (marker.badge) {
         el.classList.add('has-badge');
