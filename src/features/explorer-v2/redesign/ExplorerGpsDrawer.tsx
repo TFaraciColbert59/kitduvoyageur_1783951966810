@@ -576,7 +576,7 @@ export function ExplorerGpsDrawer({
   const isNightRed = contrast === 'night-red';
   const isSunlight = contrast === 'sunlight';
 
-  const inkPrimary = isNightRed ? '#FCA5A5' : isSunlight ? '#0B1F17' : '#172B24';
+  const inkPrimary = isNightRed ? '#FCA5A5' : isSunlight ? 'var(--lkv-forest-950)' : '#172B24';
   const inkSecondary = isNightRed ? '#F87171' : isSunlight ? '#172B24' : '#56665D';
 
   const hasActiveGuidance = Boolean(
@@ -786,7 +786,7 @@ export function ExplorerGpsDrawer({
     border: isNightRed
       ? '1px solid rgba(248, 113, 113, 0.36)'
       : isSunlight
-        ? '1.5px solid #0B1F17'
+        ? '1.5px solid var(--lkv-forest-950)'
         : '0.5px solid rgba(23, 64, 44, 0.16)',
     background: isNightRed ? '#220606' : isSunlight ? '#FFFFFF' : 'rgba(255, 255, 255, 0.88)',
     color: inkPrimary,
@@ -846,7 +846,7 @@ export function ExplorerGpsDrawer({
           border: isNightRed
             ? '1px solid rgba(220, 38, 38, 0.5)'
             : isSunlight
-              ? '1.5px solid #0B1F17'
+              ? '1.5px solid var(--lkv-forest-950)'
               : '0.5px solid rgba(23, 64, 44, 0.14)',
           boxShadow: isNightRed
             ? '0 14px 36px rgba(0, 0, 0, 0.72)'
@@ -897,11 +897,11 @@ export function ExplorerGpsDrawer({
               background: isNightRed
                 ? 'rgba(248, 113, 113, 0.55)'
                 : isSunlight
-                  ? '#0B1F17'
+                  ? 'var(--lkv-forest-950)'
                   : dragging
                     ? 'rgba(23, 64, 44, 0.44)'
                     : 'rgba(23, 43, 36, 0.24)',
-              transition: 'width 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 160ms ease',
+              transition: 'width 180ms var(--ease-spring), background-color 160ms ease',
             }}
           />
         </button>
@@ -1374,7 +1374,7 @@ export function ExplorerGpsDrawer({
               border: isNightRed
                 ? '1px solid rgba(248, 113, 113, 0.35)'
                 : isSunlight
-                  ? '1px solid #0B1F17'
+                  ? '1px solid var(--lkv-forest-950)'
                   : '0.5px solid rgba(23, 64, 44, 0.14)',
             }}
           >
@@ -1996,12 +1996,12 @@ export function ExplorerGpsDrawer({
               border: isNightRed
                 ? '1px solid rgba(248, 113, 113, 0.45)'
                 : isSunlight
-                  ? '1.5px solid #0B1F17'
+                  ? '1.5px solid var(--lkv-forest-950)'
                   : '0.5px solid rgba(255, 255, 255, 0.24)',
               background: isNightRed
                 ? '#7F1D1D'
                 : isSunlight
-                  ? '#0B1F17'
+                  ? 'var(--lkv-forest-950)'
                   : 'linear-gradient(180deg, #1f543a, #17402c)',
               color: isNightRed ? '#FECACA' : '#FBFAF6',
               fontSize: 13,
@@ -2036,7 +2036,7 @@ export function ExplorerGpsDrawer({
               border: isNightRed
                 ? '1px solid rgba(248, 113, 113, 0.36)'
                 : isSunlight
-                  ? '1.5px solid #0B1F17'
+                  ? '1.5px solid var(--lkv-forest-950)'
                   : waypointPopoverOpen
                     ? '1px solid #17402C'
                     : '0.5px solid rgba(23, 64, 44, 0.16)',

@@ -92,7 +92,7 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--accent, var(--lkv-secondary)), var(--tint, var(--lkv-primary)));
-  transition: width var(--motion-control-duration, 220ms) var(--motion-ease-standard, cubic-bezier(0.32, 0.72, 0, 1));
+  transition: width var(--motion-control-duration, 220ms) var(--motion-ease-standard);
 }
 
 .lkdv-suivi-prog-metrics {
@@ -317,7 +317,7 @@
   color: var(--tint, var(--lkv-primary));
   font: 600 12.5px var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
   cursor: pointer;
-  transition: transform var(--motion-press-duration, 110ms) var(--motion-ease-standard, cubic-bezier(0.32, 0.72, 0, 1));
+  transition: transform var(--motion-press-duration, 110ms) var(--motion-ease-standard);
 }
 
 .lkdv-suivi-evening-cta:active {

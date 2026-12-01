@@ -163,11 +163,6 @@ export function SortMenuButton({
     }
   };
 
-  const selectOption = (option: SortOption) => {
-    if (option.value !== value) onChange(option.value);
-    close(true);
-  };
-
   return (
     <div className="lkdv-sort-anchor">
       <style dangerouslySetInnerHTML={{ __html: SORT_MENU_CSS }} />
@@ -185,7 +180,8 @@ export function SortMenuButton({
         title={label}
         data-testid="cv2-sort-button"
         disabled={disabled}
-        onClick={() => {
+        onClick={(event) => {
+          event.stopPropagation();
           if (disabled) return;
           setOpen((current) => !current);
         }}
@@ -236,8 +232,11 @@ export function SortMenuButton({
                       role="menuitemradio"
                       aria-checked={checked}
                       tabIndex={-1}
-                      onClick={() => {
-                        group.onChange(option.value);
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (option.value !== group.value) {
+                          group.onChange(option.value);
+                        }
                         close(true);
                       }}
                     >

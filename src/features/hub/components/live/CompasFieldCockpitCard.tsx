@@ -15,6 +15,7 @@ import {
 import type { CompasV6Plan } from '@/features/compas/v6/types';
 import { setSharedActiveTripId } from '@/features/compas/v6/engine/activeTripSync';
 import { reconcilePlanDestination } from '@/features/compas/v6/engine/realStagesFallback';
+import { useHubStore } from '../../stores/useHubStore';
 import {
   applyBudgetMitigation,
   computePointOfNoReturn,
@@ -111,7 +112,7 @@ export function CompasFieldCockpitCard({
     } catch {
       /* ignore */
     }
-    if (next.tripId && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+    if (next.tripId && useHubStore.getState().isOnline !== false) {
       void fetch('/api/compas/plan', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -165,7 +166,7 @@ export function CompasFieldCockpitCard({
         WebkitBackdropFilter: 'blur(22px) saturate(165%)',
         border: '1px solid rgba(23, 64, 44, 0.12)',
         boxShadow: '0 10px 28px rgba(23, 64, 44, 0.08)',
-        color: '#172B24',
+        color: 'var(--lkv-text-primary)',
         display: 'flex',
         flexDirection: 'column',
         gap: 10,
@@ -179,7 +180,7 @@ export function CompasFieldCockpitCard({
               height: 28,
               borderRadius: 9999,
               background: 'rgba(23, 64, 44, 0.1)',
-              color: '#17402C',
+              color: 'var(--lkv-primary)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -189,10 +190,10 @@ export function CompasFieldCockpitCard({
             <Compass size={15} aria-hidden="true" />
           </span>
           <div style={{ minWidth: 0 }}>
-            <strong style={{ fontSize: 13.5, color: '#17402C', display: 'block' }}>
+            <strong style={{ fontSize: 13.5, color: 'var(--lkv-primary)', display: 'block' }}>
               Cockpit terrain · {plan.title}
             </strong>
-            <span style={{ fontSize: 11, color: '#56665D' }}>
+            <span style={{ fontSize: 11, color: 'var(--lkv-text-secondary)' }}>
               J{currentDay}/{plan.durationDays} · Offline prêt
             </span>
           </div>
@@ -202,7 +203,7 @@ export function CompasFieldCockpitCard({
           style={{
             fontSize: 11,
             fontWeight: 700,
-            color: '#17402C',
+            color: 'var(--lkv-primary)',
             background: 'rgba(23, 64, 44, 0.08)',
             padding: '5px 10px',
             borderRadius: 9999,
@@ -252,8 +253,8 @@ export function CompasFieldCockpitCard({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 5,
-                background: active ? '#17402C' : 'transparent',
-                color: active ? '#ffffff' : '#394D43',
+                background: active ? 'var(--lkv-primary)' : 'transparent',
+                color: active ? 'var(--lkv-surface-card)' : 'var(--lkv-text-muted)',
               }}
             >
               {item.icon}
@@ -270,7 +271,7 @@ export function CompasFieldCockpitCard({
             padding: '7px 10px',
             borderRadius: 12,
             background: 'rgba(34, 97, 72, 0.1)',
-            color: '#17402C',
+            color: 'var(--lkv-primary)',
             fontSize: 11.5,
             fontWeight: 600,
             display: 'flex',
@@ -288,23 +289,23 @@ export function CompasFieldCockpitCard({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
             <div style={{ padding: '8px 10px', borderRadius: 14, background: 'rgba(23, 64, 44, 0.05)' }}>
-              <span style={{ fontSize: 10, color: '#56665D', display: 'block' }}>Non-retour</span>
-              <strong style={{ fontSize: 14, color: pnr.status === 'turnaround_now' ? '#B94C20' : '#17402C' }}>
+              <span style={{ fontSize: 10, color: 'var(--lkv-text-secondary)', display: 'block' }}>Non-retour</span>
+              <strong style={{ fontSize: 14, color: pnr.status === 'turnaround_now' ? 'var(--lkv-danger)' : 'var(--lkv-primary)' }}>
                 {pnr.turnaroundLabel}
               </strong>
             </div>
             <div style={{ padding: '8px 10px', borderRadius: 14, background: 'rgba(23, 64, 44, 0.05)' }}>
-              <span style={{ fontSize: 10, color: '#56665D', display: 'block' }}>ETA P10–P90</span>
-              <strong style={{ fontSize: 12.5, color: '#17402C' }}>
+              <span style={{ fontSize: 10, color: 'var(--lkv-text-secondary)', display: 'block' }}>ETA P10–P90</span>
+              <strong style={{ fontSize: 12.5, color: 'var(--lkv-primary)' }}>
                 {pnr.etaP10Label}–{pnr.etaP90Label}
               </strong>
             </div>
             <div style={{ padding: '8px 10px', borderRadius: 14, background: 'rgba(23, 64, 44, 0.05)' }}>
-              <span style={{ fontSize: 10, color: '#56665D', display: 'block' }}>Coucher</span>
-              <strong style={{ fontSize: 14, color: '#17402C' }}>{pnr.sunsetLabel}</strong>
+              <span style={{ fontSize: 10, color: 'var(--lkv-text-secondary)', display: 'block' }}>Coucher</span>
+              <strong style={{ fontSize: 14, color: 'var(--lkv-primary)' }}>{pnr.sunsetLabel}</strong>
             </div>
           </div>
-          <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4, color: '#394D43' }}>{pnr.advisory}</p>
+          <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4, color: 'var(--lkv-text-muted)' }}>{pnr.advisory}</p>
           <button
             type="button"
             onClick={() => {
@@ -321,8 +322,8 @@ export function CompasFieldCockpitCard({
               border: 0,
               borderRadius: 9999,
               padding: '7px 12px',
-              background: pnr.status === 'turnaround_now' ? '#B94C20' : 'rgba(23, 64, 44, 0.1)',
-              color: pnr.status === 'turnaround_now' ? '#ffffff' : '#17402C',
+              background: pnr.status === 'turnaround_now' ? 'var(--lkv-danger)' : 'rgba(23, 64, 44, 0.1)',
+              color: pnr.status === 'turnaround_now' ? 'var(--lkv-surface-card)' : 'var(--lkv-primary)',
               fontSize: 11.5,
               fontWeight: 700,
               cursor: 'pointer',
@@ -342,10 +343,10 @@ export function CompasFieldCockpitCard({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <div>
-              <strong style={{ fontSize: 17, color: budgetConsequences.severity === 'overrun' ? '#B94C20' : '#17402C' }}>
+              <strong style={{ fontSize: 17, color: budgetConsequences.severity === 'overrun' ? 'var(--lkv-danger)' : 'var(--lkv-primary)' }}>
                 {budgetConsequences.spentEur} € / {budgetConsequences.targetEur} €
               </strong>
-              <span style={{ fontSize: 11, color: '#56665D', display: 'block' }}>
+              <span style={{ fontSize: 11, color: 'var(--lkv-text-secondary)', display: 'block' }}>
                 Projection fin de séjour : {budgetConsequences.projectedEndEur} € (~{budgetConsequences.remainingDailyAllowanceEur} €/j restant)
               </span>
             </div>
@@ -364,8 +365,8 @@ export function CompasFieldCockpitCard({
                   border: '1px solid rgba(23, 64, 44, 0.18)',
                   padding: '0 8px',
                   fontSize: 12,
-                  background: '#ffffff',
-                  color: '#172B24',
+                  background: 'var(--lkv-surface-card)',
+                  color: 'var(--lkv-text-primary)',
                 }}
               />
               <button
@@ -382,8 +383,8 @@ export function CompasFieldCockpitCard({
                   borderRadius: 10,
                   padding: '0 10px',
                   height: 30,
-                  background: '#17402C',
-                  color: '#ffffff',
+                  background: 'var(--lkv-primary)',
+                  color: 'var(--lkv-surface-card)',
                   fontSize: 11.5,
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -402,7 +403,7 @@ export function CompasFieldCockpitCard({
                 budgetConsequences.severity === 'overrun'
                   ? 'rgba(185, 76, 32, 0.1)'
                   : 'rgba(23, 64, 44, 0.05)',
-              color: budgetConsequences.severity === 'overrun' ? '#8C3514' : '#394D43',
+              color: budgetConsequences.severity === 'overrun' ? 'var(--lkv-danger-dark)' : 'var(--lkv-text-muted)',
               fontSize: 11.5,
               lineHeight: 1.4,
               display: 'flex',
@@ -430,7 +431,7 @@ export function CompasFieldCockpitCard({
                     borderRadius: 9999,
                     padding: '5px 10px',
                     background: 'rgba(255, 255, 255, 0.9)',
-                    color: '#17402C',
+                    color: 'var(--lkv-primary)',
                     fontSize: 11,
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -447,9 +448,9 @@ export function CompasFieldCockpitCard({
       {/* Onglet 3 : Briefing du Soir (Replanification offline de demain) */}
       {tab === 'soir' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <label style={{ fontSize: 12, fontWeight: 600, color: '#172B24', display: 'flex', justifyContent: 'space-between' }}>
+          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--lkv-text-primary)', display: 'flex', justifyContent: 'space-between' }}>
             <span>Fatigue ressentie aujourd’hui (RPE)</span>
-            <strong style={{ color: '#17402C' }}>{rpe} / 10</strong>
+            <strong style={{ color: 'var(--lkv-primary)' }}>{rpe} / 10</strong>
           </label>
           <input
             type="range"
@@ -458,15 +459,15 @@ export function CompasFieldCockpitCard({
             value={rpe}
             onChange={(e) => setRpe(Number(e.target.value))}
             aria-label="Fatigue ressentie RPE"
-            style={{ accentColor: '#17402C' }}
+            style={{ accentColor: 'var(--lkv-primary)' }}
           />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, cursor: 'pointer' }}>
-              <input type="checkbox" checked={tomorrowStorm} onChange={(e) => setTomorrowStorm(e.target.checked)} />
+              <input type="checkbox" className="h-4 w-4 accent-[var(--lkv-primary)]" checked={tomorrowStorm} onChange={(e) => setTomorrowStorm(e.target.checked)} />
               Orage / vent annoncé demain
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, cursor: 'pointer' }}>
-              <input type="checkbox" checked={painReported} onChange={(e) => setPainReported(e.target.checked)} />
+              <input type="checkbox" className="h-4 w-4 accent-[var(--lkv-primary)]" checked={painReported} onChange={(e) => setPainReported(e.target.checked)} />
               Douleur / alerte physique
             </label>
           </div>
@@ -490,8 +491,8 @@ export function CompasFieldCockpitCard({
               border: 0,
               borderRadius: 9999,
               padding: '7px 13px',
-              background: '#17402C',
-              color: '#ffffff',
+              background: 'var(--lkv-primary)',
+              color: 'var(--lkv-surface-card)',
               fontSize: 11.5,
               fontWeight: 700,
               cursor: 'pointer',
@@ -513,7 +514,7 @@ export function CompasFieldCockpitCard({
                 lineHeight: 1.4,
               }}
             >
-              <strong style={{ display: 'block', color: '#17402C' }}>{briefing.headline}</strong>
+              <strong style={{ display: 'block', color: 'var(--lkv-primary)' }}>{briefing.headline}</strong>
               <span>{briefing.details}</span>
             </div>
           )}

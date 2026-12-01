@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function DeveloppeursPage() {
   return (
-    <main id="main-content" className="min-h-screen w-full bg-white text-slate-900">
+    <main id="main-content" className="min-h-screen w-full bg-surface-canvas text-lkv-text-primary">
       <DeveloperConsole />
     </main>
   );

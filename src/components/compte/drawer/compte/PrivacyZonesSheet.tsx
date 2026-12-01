@@ -378,7 +378,7 @@ export function PrivacyZonesSheet({ onClose }: { onClose: () => void }) {
               maxLength={60}
               onChange={(event) => setLabel(event.target.value)}
               placeholder="Ex. Domicile"
-              className="h-9 rounded-[10px] border border-[color:var(--glass-border)] bg-white/80 px-2.5 text-[13px] text-[color:var(--label)]"
+              className="h-9 rounded-[var(--lkv-radius-xs)] border border-[color:var(--glass-border)] bg-white/80 px-2.5 text-[13px] text-[color:var(--label)]"
               required
             />
           </label>
@@ -390,7 +390,7 @@ export function PrivacyZonesSheet({ onClose }: { onClose: () => void }) {
                 type="text"
                 value={latStr}
                 onChange={(event) => setLatStr(event.target.value)}
-                className="h-9 rounded-[10px] border border-[color:var(--glass-border)] bg-white/80 px-2.5 text-[12.5px] text-[color:var(--label)]"
+                className="h-9 rounded-[var(--lkv-radius-xs)] border border-[color:var(--glass-border)] bg-white/80 px-2.5 text-[12.5px] text-[color:var(--label)]"
                 required
               />
             </label>
@@ -400,7 +400,7 @@ export function PrivacyZonesSheet({ onClose }: { onClose: () => void }) {
                 type="text"
                 value={lngStr}
                 onChange={(event) => setLngStr(event.target.value)}
-                className="h-9 rounded-[10px] border border-[color:var(--glass-border)] bg-white/80 px-2.5 text-[12.5px] text-[color:var(--label)]"
+                className="h-9 rounded-[var(--lkv-radius-xs)] border border-[color:var(--glass-border)] bg-white/80 px-2.5 text-[12.5px] text-[color:var(--label)]"
                 required
               />
             </label>

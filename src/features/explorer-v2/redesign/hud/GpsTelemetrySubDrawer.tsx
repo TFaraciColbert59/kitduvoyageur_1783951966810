@@ -174,7 +174,7 @@ function RadialGauge({
 
   return (
     <div
-      className="xp20-card-press flex flex-col items-center rounded-[22px] p-3"
+      className="xp20-card-press flex flex-col items-center rounded-[var(--cv2-radius-tile-lg)] p-3"
       style={{
         background: 'var(--lkv-surface-elevated, rgba(255, 255, 255, 0.94))',
         border: '0.5px solid var(--xp-hud-border)',
@@ -210,7 +210,7 @@ function RadialGauge({
               strokeLinecap="round"
               strokeDasharray={`${totalArc} ${circumference}`}
               strokeDashoffset={dashOffset}
-              style={{ transition: 'stroke-dashoffset 420ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+              style={{ transition: 'stroke-dashoffset 420ms var(--ease-glass)' }}
             />
           </g>
         </svg>
@@ -543,12 +543,12 @@ export function GpsTelemetrySubDrawer({
           ].map((tile) => (
             <div
               key={tile.label}
-              className="xp20-card-press flex items-center gap-2.5 rounded-[18px] px-3 py-2.5"
+              className="xp20-card-press flex items-center gap-2.5 rounded-control px-3 py-2.5"
               style={cardSurface}
             >
               <span
                 aria-hidden="true"
-                className="grid shrink-0 place-items-center rounded-[12px]"
+                className="grid shrink-0 place-items-center rounded-sm"
                 style={{ width: 34, height: 34, background: tile.bg, color: tile.color }}
               >
                 {tile.icon}
@@ -576,7 +576,7 @@ export function GpsTelemetrySubDrawer({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 32, delay: 0.08 }}
-          className="rounded-[22px] p-3"
+          className="rounded-[var(--cv2-radius-tile-lg)] p-3"
           style={cardSurface}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -655,7 +655,7 @@ export function GpsTelemetrySubDrawer({
           className="grid grid-cols-2 gap-2.5"
         >
           {/* Visual Slope Clinometer */}
-          <div className="flex flex-col justify-between rounded-[20px] p-3" style={cardSurface}>
+          <div className="flex flex-col justify-between rounded-button p-3" style={cardSurface}>
             <div className="flex items-center justify-between gap-1">
               <span className="text-[11px] font-bold" style={{ color: 'var(--xp-hud-ink-muted)' }}>
                 Pente
@@ -672,7 +672,7 @@ export function GpsTelemetrySubDrawer({
               <svg viewBox="0 0 64 38" width={64} height={38} aria-hidden="true">
                 <g
                   transform={`rotate(${slopeInfo.angleDeg.toFixed(1)} 32 24)`}
-                  style={{ transition: 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  style={{ transition: 'transform 320ms var(--ease-glass)' }}
                 >
                   <line
                     x1="6"
@@ -699,7 +699,7 @@ export function GpsTelemetrySubDrawer({
           </div>
 
           {/* Visual GPS Signal Bars + Altitude */}
-          <div className="flex flex-col justify-between rounded-[20px] p-3" style={cardSurface}>
+          <div className="flex flex-col justify-between rounded-button p-3" style={cardSurface}>
             <div className="flex items-center justify-between gap-1">
               <span
                 className="inline-flex items-center gap-1 text-[11px] font-bold"
@@ -753,7 +753,7 @@ export function GpsTelemetrySubDrawer({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 32, delay: 0.16 }}
-          className="rounded-[22px] p-3"
+          className="rounded-[var(--cv2-radius-tile-lg)] p-3"
           style={cardSurface}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -790,7 +790,7 @@ export function GpsTelemetrySubDrawer({
                     width: `${pct}%`,
                     minWidth: pct > 0 ? 6 : 0,
                     background: zone.color,
-                    transition: 'width 360ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    transition: 'width 360ms var(--ease-glass)',
                   }}
                 />
               );
@@ -805,7 +805,7 @@ export function GpsTelemetrySubDrawer({
               return (
                 <div
                   key={zone.id}
-                  className="rounded-[12px] py-1"
+                  className="rounded-sm py-1"
                   style={{
                     background: isCurrent ? zone.bg : 'transparent',
                     transition: 'background-color 200ms ease',
@@ -838,7 +838,7 @@ export function GpsTelemetrySubDrawer({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 32, delay: 0.2 }}
-          className="rounded-[22px] p-3"
+          className="rounded-[var(--cv2-radius-tile-lg)] p-3"
           style={cardSurface}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -868,7 +868,7 @@ export function GpsTelemetrySubDrawer({
                   style={{
                     width: `${Math.max(4, nextKmProgressPct)}%`,
                     background: 'linear-gradient(90deg, #17402C, #34D399)',
-                    transition: 'width 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    transition: 'width 320ms var(--ease-glass)',
                   }}
                 />
               </div>

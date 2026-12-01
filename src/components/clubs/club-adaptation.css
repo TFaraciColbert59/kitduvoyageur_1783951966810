@@ -923,7 +923,7 @@
   transform-origin: 50% 82% !important;
   will-change: transform, opacity;
   transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s var(--ease-glass),
     opacity 0.2s ease !important;
 }
 
@@ -1020,7 +1020,7 @@
   transform-origin: 50% 0% !important;
   will-change: transform, opacity;
   transition:
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.26s var(--ease-glass),
     opacity 0.2s ease !important;
 }
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/ui/Icon';
 import { newId } from '@/lib/uuid';
 import { enqueueOfflineOp, type StepExecutionPayload } from './offlineQueue';
+import { useHubStore } from '../stores/useHubStore';
 import { recordStepExecution } from './stepExecutionActions';
 import { stepActionLabels, stepStatusLabels, stepTransitions, type StepExecution, type StepStatus } from './stepExecution';
 import { DrawerRow, DrawerSection, StatusBadge, type BadgeTone } from './DrawerPrimitives';
@@ -86,7 +87,7 @@ export function StepExecutionDetails({ tripId, stepId, execution, canSave, isOnl
         const payload: StepExecutionPayload = {
           tripId, stepId, planUpdatedAt, expectedVersion: version, status: action, note: text,
         };
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        if (!isOnline || !useHubStore.getState().isOnline) {
           await enqueueOfflineOp({ operationId, tripId, kind: 'step_execution', payload });
           onQueued?.(payload, operationId);
           setNote('');

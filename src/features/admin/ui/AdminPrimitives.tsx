@@ -317,7 +317,7 @@ export function AdminSlideOver({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative flex h-full w-full max-w-[660px] flex-col border-l border-white bg-[rgba(252,251,255,0.96)] shadow-[0_24px_80px_rgba(36,36,36,0.14)] backdrop-blur-2xl"
+        className="relative flex h-full w-full max-w-[660px] flex-col border-l border-white bg-[rgba(252,251,255,0.96)] shadow-2xl backdrop-blur-2xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-[rgba(36,36,36,0.06)] px-7 py-5">
           <div>

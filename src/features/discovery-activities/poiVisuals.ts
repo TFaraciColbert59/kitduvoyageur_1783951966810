@@ -294,7 +294,7 @@ export function createDiscoveryPoiMarkerElement(
     boxShadow: selected
       ? `0 0 0 5px ${visual.ring}, 0 6px 16px rgba(23, 43, 36, 0.34)`
       : `0 0 0 2px ${visual.ring}, 0 3px 10px rgba(23, 43, 36, 0.24)`,
-    transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease',
+    transition: 'transform 160ms var(--ease-glass), box-shadow 160ms ease',
     transform: selected ? 'scale(1.14)' : 'scale(1)',
   });
 

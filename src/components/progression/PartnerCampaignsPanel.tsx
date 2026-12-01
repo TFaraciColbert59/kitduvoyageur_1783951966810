@@ -160,7 +160,7 @@ export default function PartnerCampaignsPanel() {
           {campaigns.map((camp) => (
             <li
               key={camp.campaignId}
-              className="rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(36,36,36,0.03)]"
+              className="rounded-2xl bg-white p-4 shadow-sm"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>

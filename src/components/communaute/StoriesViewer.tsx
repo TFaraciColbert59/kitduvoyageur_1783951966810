@@ -616,7 +616,7 @@ export default function StoriesViewer({
             return (
               <span
                 key={`pos-overlay-${userIndex}-${slideIndex}-${i}`}
-                className={`pointer-events-none absolute z-[var(--z-sticky)] max-w-[78%] rounded-[14px] px-3.5 py-1.5 text-center text-[15px] font-bold leading-snug shadow-lg backdrop-blur-md ${toneClass}`}
+                className={`pointer-events-none absolute z-[var(--z-sticky)] max-w-[78%] rounded-[var(--lkv-radius-sm)] px-3.5 py-1.5 text-center text-[15px] font-bold leading-snug shadow-lg backdrop-blur-md ${toneClass}`}
                 style={{
                   left: `${Math.round((overlay.x ?? 0.5) * 100)}%`,
                   top: `${Math.round((overlay.y ?? 0.5) * 100)}%`,

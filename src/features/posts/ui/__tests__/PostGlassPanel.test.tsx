@@ -167,6 +167,19 @@ describe('PostGlassPanel — gestes', () => {
     });
   });
 
+  it('le clic dans le panneau ne se propage pas au conteneur parent', () => {
+    const onParentClick = vi.fn();
+    const { container } = render(
+      <div onClick={onParentClick}>
+        <PostGlassPanel side="comments" onClose={() => {}}>
+          <button type="button">Action panneau</button>
+        </PostGlassPanel>
+      </div>,
+    );
+    fireEvent.click(container.querySelector('button') as HTMLElement);
+    expect(onParentClick).not.toHaveBeenCalled();
+  });
+
   it('le contenu du panneau commence sous la pastille de l\'auteur (premier commentaire jamais masqué)', () => {
     const css = readFileSync(join(process.cwd(), 'src/components/social-kit/social-kit.css'), 'utf8');
     expect(css).toMatch(/\.lkdv-feed-post \.lkdv-post-panel-slot \.lkdv-post-panel\s*\{[^}]*padding-top:\s*var\(--post-panel-top, 64px\)/);

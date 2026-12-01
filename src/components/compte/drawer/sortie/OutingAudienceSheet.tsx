@@ -444,7 +444,7 @@ export function OutingAudienceSheet({
                   onChange={(e) =>
                     void saveTracePrivacy({ ...tracePrivacy, hideStartM: Number(e.target.value) })
                   }
-                  className="h-8 rounded-[10px] border border-[color:var(--glass-border)] bg-[rgba(255,255,255,0.85)] px-2 text-[12px] text-[color:var(--label)]"
+                  className="h-8 rounded-[var(--lkv-radius-xs)] border border-[color:var(--glass-border)] bg-[rgba(255,255,255,0.85)] px-2 text-[12px] text-[color:var(--label)]"
                 >
                   {TRIM_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -462,7 +462,7 @@ export function OutingAudienceSheet({
                   onChange={(e) =>
                     void saveTracePrivacy({ ...tracePrivacy, hideEndM: Number(e.target.value) })
                   }
-                  className="h-8 rounded-[10px] border border-[color:var(--glass-border)] bg-[rgba(255,255,255,0.85)] px-2 text-[12px] text-[color:var(--label)]"
+                  className="h-8 rounded-[var(--lkv-radius-xs)] border border-[color:var(--glass-border)] bg-[rgba(255,255,255,0.85)] px-2 text-[12px] text-[color:var(--label)]"
                 >
                   {TRIM_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -579,7 +579,7 @@ export function OutingAudienceSheet({
                   value={shareClubId}
                   onChange={(e) => setShareClubId(e.target.value)}
                   disabled={shareBusy}
-                  className="rounded-[10px] border border-[color:var(--glass-border)] bg-white/80 px-2.5 py-1.5 text-[12px] text-[color:var(--label)]"
+                  className="rounded-[var(--lkv-radius-xs)] border border-[color:var(--glass-border)] bg-white/80 px-2.5 py-1.5 text-[12px] text-[color:var(--label)]"
                 >
                   {shareClubs.map((club) => (
                     <option key={club.id} value={club.id}>
@@ -602,7 +602,7 @@ export function OutingAudienceSheet({
               maxLength={300}
               placeholder="Ajouter un mot sur ta sortie (optionnel)"
               aria-label="Légende du partage"
-              className="rounded-[10px] border border-[color:var(--glass-border)] bg-white/80 px-2.5 py-1.5 text-[12px] text-[color:var(--label)]"
+              className="rounded-[var(--lkv-radius-xs)] border border-[color:var(--glass-border)] bg-white/80 px-2.5 py-1.5 text-[12px] text-[color:var(--label)]"
             />
 
             <div className="flex flex-wrap gap-3 text-[11.5px] text-[color:var(--label2)]">

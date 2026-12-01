@@ -27,7 +27,8 @@ export function useClubDialog(active: boolean, onClose: () => void) {
           element.tabIndex >= 0,
       );
 
-    const first = focusables()[0];
+    const preferred = currentContainer()?.querySelector<HTMLElement>('[data-autofocus]');
+    const first = preferred ?? focusables()[0];
     (first ?? currentContainer())?.focus?.({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {

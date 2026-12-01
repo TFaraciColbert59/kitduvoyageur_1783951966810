@@ -224,7 +224,7 @@ export function IosToggleSwitch({
             background: '#FFFFFF',
             boxShadow: '0 2px 6px rgba(16, 32, 25, 0.22)',
             transform: checked ? 'translateX(18px)' : 'translateX(0px)',
-            transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transition: 'transform 180ms var(--ease-glass)',
           }}
         />
       </span>

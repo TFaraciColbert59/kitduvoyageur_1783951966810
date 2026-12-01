@@ -16,6 +16,8 @@ export interface G01VideoPlayerProps {
   /** La carte est-elle autorisée ? `false` ne monte aucun média. */
   audienceAllowed: boolean;
   ariaLabel?: string;
+  /** Masque les boutons lecture/son en mode vignette de fil (défaut : true). */
+  showControls?: boolean;
 }
 
 /**
@@ -29,6 +31,7 @@ export function G01VideoPlayer({
   preferences,
   audienceAllowed,
   ariaLabel = 'Vidéo de la sortie',
+  showControls = true,
 }: G01VideoPlayerProps) {
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const frameRef = React.useRef<HTMLDivElement | null>(null);
@@ -126,7 +129,7 @@ export function G01VideoPlayer({
           <p role="alert" className={styles.videoNotice}>
             Vidéo indisponible. Réessayez plus tard.
           </p>
-        ) : (
+        ) : showControls ? (
           <div className={styles.videoControls}>
             <button
               type="button"
@@ -161,7 +164,7 @@ export function G01VideoPlayer({
               )}
             </button>
           </div>
-        )}
+        ) : null}
       </div>
       {showDataSaverNotice ? (
         <p className={styles.videoNotice}>{videoPlaybackReasonLabel(decision.reason)}</p>

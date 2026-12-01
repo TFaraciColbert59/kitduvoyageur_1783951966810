@@ -95,7 +95,7 @@
   border-radius: 9999px;
   background: var(--xp-hud-border);
   margin: 8px auto 6px;
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease;
+  transition: transform 220ms var(--ease-spring), background-color 180ms ease;
 }
 
 .xp20-hud-grabber-hit:active .xp20-hud-grabber,
@@ -108,7 +108,7 @@
 
 .xp20-nested-backdrop {
   opacity: 1;
-  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 260ms var(--ease-glass);
   will-change: opacity;
 }
 
@@ -123,8 +123,8 @@
   transform-origin: bottom center;
   will-change: transform, opacity;
   transition:
-    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 360ms var(--ease-glass),
+    opacity 220ms var(--ease-glass);
 }
 
 .xp20-nested-popup[data-starting-style] {
@@ -150,7 +150,7 @@
 
 .xp20-tactile {
   transition:
-    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 180ms var(--ease-spring),
     box-shadow 180ms ease,
     background-color 160ms ease,
     border-color 160ms ease;
@@ -163,7 +163,7 @@
 
 .xp20-card-press {
   transition:
-    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 200ms var(--ease-spring),
     box-shadow 200ms ease,
     border-color 180ms ease;
   will-change: transform;
@@ -174,7 +174,7 @@
 }
 
 .xp20-card-press .xp20-chevron-nudge {
-  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 200ms var(--ease-spring);
 }
 
 .xp20-card-press:hover .xp20-chevron-nudge,
@@ -193,7 +193,7 @@
   border-radius: 9999px;
   background: currentColor;
   opacity: 0.35;
-  animation: xp20-dot-pulse 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: xp20-dot-pulse 1.9s var(--ease-glass) infinite;
   pointer-events: none;
 }
 

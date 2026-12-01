@@ -5,7 +5,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .lkdv-admin-root {
-  --adm-font: var(--font-admin-urbanist), -apple-system, BlinkMacSystemFont, sans-serif;
+  --adm-font: var(--font-admin-urbanist, 'Urbanist'), -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* 4 Couleurs Mères Ron Design */
   --adm-lavender: #D0CCFF;
@@ -40,7 +40,7 @@
   --adm-shadow-card: 0 12px 36px rgba(36, 36, 36, 0.028), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --adm-shadow-pill: 0 2px 10px rgba(36, 36, 36, 0.045);
   --adm-shadow-float: 0 22px 60px rgba(36, 36, 36, 0.09);
-  --adm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --adm-ease: var(--ease-glass);
 
   font-family: var(--adm-font);
   color: var(--adm-ink);

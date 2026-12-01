@@ -76,14 +76,10 @@ export function PostGlassPanel({
     }, SHEET_EXIT_MS);
   }, [onClosed]);
 
-  /* Tactile : retour à la photo par balayage horizontal (gauche ou droite). */
+  /* Tactile : retour à la photo par balayage vers la gauche uniquement. */
   useTouchSwipe(rootRef, {
     ignore: (target) => Boolean((target as HTMLElement | null)?.closest?.('input,textarea,select')),
     onSwipeLeft: () => {
-      swipedRef.current = true;
-      onClose();
-    },
-    onSwipeRight: () => {
       swipedRef.current = true;
       onClose();
     },
@@ -178,6 +174,9 @@ export function PostGlassPanel({
       data-armed={armed ? 'true' : 'false'}
       tabIndex={-1}
       style={{ top: 0 }}
+      onClick={(event) => {
+        event.stopPropagation();
+      }}
       onClickCapture={(event) => {
         // Un balayage qui démarre sur un bouton ne doit pas le déclencher au relâchement.
         if (swipedRef.current) {
@@ -207,7 +206,7 @@ export function PostGlassPanel({
         if (!start) return;
         const dx = event.clientX - start.x;
         const dy = event.clientY - start.y;
-        if (isHorizontalSwipe(dx, dy) && Math.abs(dx) > 40) {
+        if (isHorizontalSwipe(dx, dy) && dx < 0) {
           pointerStart.current = null;
           swipedRef.current = true;
           setGesture(false);

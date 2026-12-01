@@ -89,7 +89,7 @@ export function AdminLiveRightPanel({
             onClick={() => setTab('flux')}
             className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] transition-all ${
               tab === 'flux'
-                ? 'bg-white font-medium text-[#242424] shadow-[0_2px_10px_rgba(36,36,36,0.05)]'
+                ? 'bg-white font-medium text-[#242424] shadow-sm'
                 : 'text-[#8D8D9B] hover:text-[#242424]'
             }`}
           >
@@ -104,7 +104,7 @@ export function AdminLiveRightPanel({
             onClick={() => setTab('prefill')}
             className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] transition-all ${
               tab === 'prefill'
-                ? 'bg-white font-medium text-[#242424] shadow-[0_2px_10px_rgba(36,36,36,0.05)]'
+                ? 'bg-white font-medium text-[#242424] shadow-sm'
                 : 'text-[#8D8D9B] hover:text-[#242424]'
             }`}
           >
@@ -152,7 +152,7 @@ export function AdminLiveRightPanel({
         <button
           type="button"
           onClick={() => onOpenNewProduct()}
-          className="group relative flex h-[102px] flex-col justify-between overflow-hidden rounded-[18px] p-2.5 text-left transition-transform hover:-translate-y-0.5"
+          className="group relative flex h-[102px] flex-col justify-between overflow-hidden rounded-control p-2.5 text-left transition-transform hover:-translate-y-0.5"
           style={{
             background: 'linear-gradient(150deg, #CEC9FF 0%, #DFDCFF 65%, #F0EEFF 100%)',
           }}
@@ -176,7 +176,7 @@ export function AdminLiveRightPanel({
         <button
           type="button"
           onClick={onOpenNewKit}
-          className="group relative flex h-[102px] flex-col justify-between overflow-hidden rounded-[18px] p-2.5 text-left transition-transform hover:-translate-y-0.5"
+          className="group relative flex h-[102px] flex-col justify-between overflow-hidden rounded-control p-2.5 text-left transition-transform hover:-translate-y-0.5"
           style={{
             background: 'linear-gradient(150deg, #F39E9E 0%, #F8BCB4 65%, #FCE8E4 100%)',
           }}
@@ -200,7 +200,7 @@ export function AdminLiveRightPanel({
         <button
           type="button"
           onClick={() => onNavigateHub('contenu')}
-          className="group relative flex h-[102px] flex-col justify-between overflow-hidden rounded-[18px] p-2.5 text-left transition-transform hover:-translate-y-0.5"
+          className="group relative flex h-[102px] flex-col justify-between overflow-hidden rounded-control p-2.5 text-left transition-transform hover:-translate-y-0.5"
           style={{
             background: 'linear-gradient(150deg, #E2CFF7 0%, #F3D6E4 65%, #FCF1F6 100%)',
           }}
@@ -316,7 +316,7 @@ export function AdminLiveRightPanel({
               return (
                 <div
                   key={country.id}
-                  className="flex items-center justify-between gap-2 rounded-[16px] bg-white/85 px-3.5 py-2.5 shadow-[0_2px_8px_rgba(36,36,36,0.03)]"
+                  className="flex items-center justify-between gap-2 rounded-md bg-white/85 px-3.5 py-2.5 shadow-sm"
                 >
                   <div>
                     <p className="text-[13px] font-medium text-[#242424]">
@@ -354,7 +354,7 @@ export function AdminLiveRightPanel({
           <button
             type="button"
             onClick={onImportCsvClick}
-            className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1.5 text-[11px] text-[#242424] shadow-[0_1px_4px_rgba(36,36,36,0.04)] hover:bg-white"
+            className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1.5 text-[11px] text-[#242424] shadow-xs hover:bg-white"
           >
             <FileSpreadsheet size={12} strokeWidth={1.8} />
             <span>CSV</span>
@@ -362,7 +362,7 @@ export function AdminLiveRightPanel({
           <button
             type="button"
             onClick={() => onOpenNewProduct()}
-            className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1.5 text-[11px] text-[#242424] shadow-[0_1px_4px_rgba(36,36,36,0.04)] hover:bg-white"
+            className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1.5 text-[11px] text-[#242424] shadow-xs hover:bg-white"
           >
             <ImageIcon size={12} strokeWidth={1.8} />
             <span>Produit</span>
@@ -370,7 +370,7 @@ export function AdminLiveRightPanel({
           <button
             type="button"
             onClick={onOpenNewKit}
-            className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1.5 text-[11px] text-[#242424] shadow-[0_1px_4px_rgba(36,36,36,0.04)] hover:bg-white"
+            className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1.5 text-[11px] text-[#242424] shadow-xs hover:bg-white"
           >
             <Sparkles size={12} strokeWidth={1.8} />
             <span>Kit auto</span>
@@ -378,7 +378,7 @@ export function AdminLiveRightPanel({
           <button
             type="button"
             onClick={() => setTab(tab === 'flux' ? 'prefill' : 'flux')}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/85 text-[#242424] shadow-[0_1px_4px_rgba(36,36,36,0.04)] hover:bg-white"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/85 text-[#242424] shadow-xs hover:bg-white"
             aria-label="Basculer vers les ponts de préremplissage"
           >
             <Plus size={12.5} />
@@ -391,7 +391,7 @@ export function AdminLiveRightPanel({
             value={quickPrompt}
             onChange={(e) => setQuickPrompt(e.target.value)}
             placeholder="Créer et préremplir ex: Osprey Exos 58…"
-            className="w-full rounded-full border border-white bg-white/92 py-2.5 pr-10 pl-4 text-[12.5px] text-[#242424] placeholder:text-[#8D8D9B] shadow-[0_2px_10px_rgba(36,36,36,0.04)] focus:outline-none focus:ring-2 focus:ring-[#D0CCFF]"
+            className="w-full rounded-full border border-white bg-white/92 py-2.5 pr-10 pl-4 text-[12.5px] text-[#242424] placeholder:text-[#8D8D9B] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#D0CCFF]"
           />
           <button
             type="submit"

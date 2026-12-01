@@ -15,6 +15,7 @@ import { stepStatusLabels, type StepExecution } from './stepExecution';
 import type { CockpitData, CockpitExpense, CockpitReservation, CockpitStep, CockpitWeatherDay } from './model';
 import type { CockpitWidgetKey } from './cockpitReadiness';
 import type { OfflineMapPack } from './offlineMapPack';
+import { hubSectionHref } from '../registry/hubSectionRegistry';
 import styles from './cockpit.module.css';
 
 const Map = dynamic(() => import('./HubCockpitMap').then((mod) => mod.HubCockpitMap), {
@@ -356,7 +357,7 @@ export function HubCockpitTiles({
                         : `Aucune étape prévue le jour ${day}`}
                     </p>
                     {!fixture && (
-                      <Link href={`/hub/itineraire?jour=${day}`} className={styles.softActionBtn}>
+                      <Link href={`${hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'itinerary')}?jour=${day}`} className={styles.softActionBtn}>
                         Planifier <Icon name="chevron-right" size={14} />
                       </Link>
                     )}

@@ -318,21 +318,21 @@ function ProductDrawerContent({
 
         {/* Bandeau de métriques calculées en direct */}
         <div className="grid grid-cols-4 gap-2.5">
-          <div className="rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(36,36,36,0.03)]">
+          <div className="rounded-2xl bg-white p-3 shadow-sm">
             <p className="text-[10.5px] text-[#8D8D9B]">Prix HT</p>
             <p className="mt-0.5 text-[16px] font-medium text-[#242424]">{computed.priceHtEur} €</p>
           </div>
-          <div className="rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(36,36,36,0.03)]">
+          <div className="rounded-2xl bg-white p-3 shadow-sm">
             <p className="text-[10.5px] text-[#8D8D9B]">Marge nette</p>
             <p className="mt-0.5 text-[16px] font-medium text-[#3E378B]">
               {computed.marginEur} € ({computed.marginPct}%)
             </p>
           </div>
-          <div className="rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(36,36,36,0.03)]">
+          <div className="rounded-2xl bg-white p-3 shadow-sm">
             <p className="text-[10.5px] text-[#8D8D9B]">Économie client</p>
             <p className="mt-0.5 text-[16px] font-medium text-[#242424]">{computed.draft.savings ?? 0} €</p>
           </div>
-          <div className="rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(36,36,36,0.03)]">
+          <div className="rounded-2xl bg-white p-3 shadow-sm">
             <p className="text-[10.5px] text-[#8D8D9B]">Format bagage</p>
             <p className="mt-0.5 text-[14px] font-medium text-[#242424]">
               {computed.draft.cabin_compatible ? 'Cabine OK' : 'Soute / Trek'}

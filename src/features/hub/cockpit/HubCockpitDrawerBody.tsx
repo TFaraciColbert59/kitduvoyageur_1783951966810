@@ -27,6 +27,7 @@ import { clearCarnetDraft, saveCarnetDraft, type CarnetLocalDraft } from './Carn
 import type { CockpitData, CockpitExpense, CockpitReservation, CockpitStep, CockpitWeatherDay } from './model';
 import type { CockpitOfflineOperation, ExpenseCreatePayload, StepExecutionPayload } from './offlineQueue';
 import type { CockpitWidgetKey } from './cockpitReadiness';
+import { hubSectionHref } from '../registry/hubSectionRegistry';
 import styles from './cockpit.module.css';
 import ds from './cockpitDrawers.module.css';
 
@@ -596,7 +597,7 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
           )}
 
           {!fixture && (
-            <Link href={`/hub/itineraire?jour=${day}`} className={ds.btnSecondary}>
+            <Link href={`${hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'itinerary')}?jour=${day}`} className={ds.btnSecondary}>
               Ouvrir l’itinéraire complet <Icon name="chevron-right" size={16} />
             </Link>
           )}
@@ -679,7 +680,7 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
           )}
 
           {!fixture && (
-            <Link href={`/hub/itineraire?jour=${day}`} className={ds.btnSecondary}>
+            <Link href={`${hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'itinerary')}?jour=${day}`} className={ds.btnSecondary}>
               Gérer les étapes dans l’itinéraire <Icon name="chevron-right" size={16} />
             </Link>
           )}
@@ -831,7 +832,7 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
           )}
 
           {!fixture && (
-            <Link href={carnet ? `/carnets/${carnet.id}` : '/hub/journal'} className={ds.btnSecondary}>
+            <Link href={carnet ? `/carnets/${carnet.id}` : hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'journal')} className={ds.btnSecondary}>
               Ouvrir le carnet complet <Icon name="chevron-right" size={16} />
             </Link>
           )}
@@ -1215,7 +1216,7 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
               )}
 
               {!fixture && data.trip && (
-                <Link href="/hub/securite" className={ds.btnSecondary}>
+                <Link href={hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'safety')} className={ds.btnSecondary}>
                   Ouvrir le centre sécurité <Icon name="chevron-right" size={16} />
                 </Link>
               )}
@@ -1414,7 +1415,7 @@ export function renderHubDrawerDetail(
               onQueued={onStepQueued}
             />
           )}
-          {!fixture && step && <Link href={`/hub/itineraire?jour=${stepDay}`} className={ds.btnSecondary}>Ouvrir dans l’itinéraire</Link>}
+          {!fixture && step && <Link href={`${hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'itinerary')}?jour=${stepDay}`} className={ds.btnSecondary}>Ouvrir dans l’itinéraire</Link>}
         </div>
       ),
     };
@@ -1534,7 +1535,7 @@ export function renderHubDrawerDetail(
                 Voir les options de réservation
               </a>
             )}
-            {!fixture && entry.stepId && <Link href="/hub/itineraire" className={ds.btnSecondary}>Voir dans le voyage</Link>}
+            {!fixture && entry.stepId && <Link href={hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'itinerary')} className={ds.btnSecondary}>Voir dans le voyage</Link>}
           </div>
         ),
       };

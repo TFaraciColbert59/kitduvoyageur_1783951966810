@@ -143,7 +143,7 @@ export default function RuleSimulator() {
       </div>
 
       {report ? (
-        <div className="rounded-2xl bg-white p-5 shadow-[0_4px_16px_rgba(36,36,36,0.03)]">
+        <div className="rounded-2xl bg-white p-5 shadow-md">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[14.5px] font-medium text-[#242424]">
               Rapport projeté — registre {report.version}

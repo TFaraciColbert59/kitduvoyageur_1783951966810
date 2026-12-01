@@ -142,7 +142,7 @@ export function AdminCommandPalette({
         role="dialog"
         aria-modal="true"
         aria-label="Palette de recherche globale Admin"
-        className="relative z-10 w-full max-w-[620px] overflow-hidden rounded-[26px] border border-white bg-[rgba(255,255,255,0.95)] shadow-[0_28px_90px_rgba(36,36,36,0.16)] backdrop-blur-2xl"
+        className="relative z-10 w-full max-w-[620px] overflow-hidden rounded-card border border-white bg-[rgba(255,255,255,0.95)] shadow-2xl backdrop-blur-2xl"
       >
         <div className="flex items-center gap-3 border-b border-[rgba(36,36,36,0.06)] px-5 py-4">
           <Search size={18} className="text-[#8D8D9B]" />

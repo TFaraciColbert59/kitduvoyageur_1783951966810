@@ -264,6 +264,7 @@ export function CommunityPostMedia({
               preferences={videoPreferences}
               audienceAllowed
               ariaLabel={mediaLabel}
+              showControls={false}
             />
           ) : (
             // Même rendu, mais l'optimiseur sert une largeur adaptée (AVIF/WebP)

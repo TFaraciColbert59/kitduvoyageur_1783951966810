@@ -88,10 +88,10 @@ import {
 } from '@/components/carnet/v2/CarnetHorizontalTimeline';
 import { DRAWER_V2_CSS, SlotShell, type SlotLens } from '@/components/compte/drawer/SlotShell';
 import { CapsuleTabs } from '@/components/ui/CapsuleTabs';
-import { resolveGearProductImage } from '@/components/clubs/drawer/ClubGearProductCard';
+import { resolveGearProductImage } from '@/lib/materiel/gearProductImage';
 import { WearBar } from '@/features/community/create/kit/WearBar';
 import '@/styles/carnet-v2.css';
-import '@/components/clubs/drawer/club-drawers-v2.css';
+import '@/styles/lkdv-drawer-v2.css';
 import '@/styles/explorer-glass.css';
 import type {
   CompasRouteSegment,

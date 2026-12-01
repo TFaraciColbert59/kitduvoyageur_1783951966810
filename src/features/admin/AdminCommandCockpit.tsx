@@ -356,8 +356,8 @@ export function AdminCommandCockpit() {
         </div>
         <div className="mt-8 h-10 w-64 animate-pulse rounded-2xl bg-white/70" />
         <div className="mt-8 grid grid-cols-12 gap-5">
-          <div className="col-span-8 h-[320px] animate-pulse rounded-[26px] bg-white/65" />
-          <div className="col-span-4 h-[320px] animate-pulse rounded-[26px] bg-white/65" />
+          <div className="col-span-8 h-[320px] animate-pulse rounded-card bg-white/65" />
+          <div className="col-span-4 h-[320px] animate-pulse rounded-card bg-white/65" />
         </div>
       </div>
     );
@@ -371,7 +371,7 @@ export function AdminCommandCockpit() {
       {toastMsg && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-white bg-white/95 px-5 py-2.5 text-[13px] font-medium text-[#242424] shadow-[0_14px_40px_rgba(36,36,36,0.12)] backdrop-blur-xl"
+          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-white bg-white/95 px-5 py-2.5 text-[13px] font-medium text-[#242424] shadow-lg backdrop-blur-xl"
         >
           <span
             className={`h-2.5 w-2.5 rounded-full ${

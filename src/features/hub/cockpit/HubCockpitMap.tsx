@@ -5,6 +5,7 @@ import Link from 'next/link';
 import HubRouteMap, { type HubRoutePoint } from '../components/mobile/HubRouteMap';
 import { maplibreTokens } from '@/design/tokens.generated';
 import type { CockpitData, CockpitStep } from './model';
+import { hubSectionHref } from '../registry/hubSectionRegistry';
 import styles from './cockpit.module.css';
 
 const EMPTY_ROUTE: [number, number][] = [];
@@ -168,7 +169,7 @@ export function HubCockpitMap({ data, onStep, fixture }: {
         </div>}
       </> : <div className={styles.mapStatus}>
         Aucun repère géolocalisé
-        {onStep && !fixture && <Link className="lkdv-cv2-chip" href="/hub/itineraire">Ouvrir l’itinéraire</Link>}
+        {onStep && !fixture && <Link className="lkdv-cv2-chip" href={hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'itinerary')}>Ouvrir l’itinéraire</Link>}
       </div>}
     </div>
   );

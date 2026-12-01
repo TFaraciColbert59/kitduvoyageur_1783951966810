@@ -346,7 +346,7 @@ export function SortieDrawer({ outingId = '' }: { outingId?: string }) {
           return (
             <div className="flex flex-col gap-2">
               {!detail.canEdit && organizer ? (
-                <div className="flex items-center justify-between gap-2 rounded-[14px] bg-[color:var(--card-tint-strong)] px-3 py-2">
+                <div className="flex items-center justify-between gap-2 rounded-[var(--lkv-radius-sm)] bg-[color:var(--card-tint-strong)] px-3 py-2">
                   <span className="text-[11.5px] text-[color:var(--label2)]">
                     Gérer les interactions avec {organizer.name}
                   </span>

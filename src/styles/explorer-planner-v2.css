@@ -32,8 +32,8 @@
   color: var(--label, #172b24);
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif);
   transition:
-    max-height var(--dur-med, 300ms) var(--ease-glass, cubic-bezier(0.22, 1, 0.36, 1)),
-    bottom var(--dur-fast, 200ms) var(--ease-glass, cubic-bezier(0.22, 1, 0.36, 1));
+    max-height var(--dur-med, 300ms) var(--ease-glass),
+    bottom var(--dur-fast, 200ms) var(--ease-glass);
 }
 
 .xp20-root .xp20-planner-hud[data-detent='peek'] {
@@ -691,7 +691,7 @@
   width: 4px;
   height: 74px;
   pointer-events: none;
-  transition: transform var(--dur-med, 300ms) var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform var(--dur-med, 300ms) var(--ease-spring);
 }
 
 .xp20-root .xp20-planner-hud .xp20-rp-compass-tip {
@@ -929,7 +929,7 @@
   border-radius: 9999px;
   background: var(--surface-elevated, #ffffff);
   box-shadow: 0 2px 6px rgba(23, 43, 36, 0.22);
-  transition: transform var(--dur-fast, 200ms) var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform var(--dur-fast, 200ms) var(--ease-spring);
 }
 
 .xp20-root .xp20-planner-hud .xp20-rp-switch.is-on {

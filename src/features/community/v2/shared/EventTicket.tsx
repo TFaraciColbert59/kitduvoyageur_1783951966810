@@ -71,7 +71,7 @@ function TicketTopo({
   return (
     <span className="lkdv-cv2-ticket-side lkdv-cv2-ticket-topo lkdv-cv2-ticket-minimap" aria-hidden="true">
       <svg viewBox="0 0 100 60" preserveAspectRatio="xMidYMid slice" focusable="false">
-        <rect x="0" y="0" width="100" height="60" fill="#eef4ee" />
+        <rect x="0" y="0" width="100" height="60" fill="var(--lkv-forest-50)" />
         <path className="lkdv-cv2-ticket-topo-line" d={`M-8 ${14 + shift} C 18 ${4 + shift}, 58 ${
           30 + shift
         }, 108 ${10 + shift}`} />
@@ -81,7 +81,7 @@ function TicketTopo({
         <path className="lkdv-cv2-ticket-topo-line" d={`M-8 ${52 + shift} C 26 ${40 + shift}, 66 ${
           60 + shift
         }, 108 ${44 + shift}`} />
-        <path d={route} fill="none" stroke="#ffffff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={route} fill="none" stroke="var(--lkv-surface-card)" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
         <path className="lkdv-cv2-ticket-route" d={route} />
         <circle className="lkdv-cv2-ticket-dot" cx={startPt[0]} cy={startPt[1]} r="2.8" />
         <circle className="lkdv-cv2-ticket-dot lkdv-cv2-ticket-dot--end" cx={endPt[0]} cy={endPt[1]} r="2.8" />

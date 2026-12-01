@@ -187,6 +187,26 @@ describe('SortMenuButton', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
+  it('ne propage pas les clics du déclencheur et des options au conteneur parent', () => {
+    const onParentClick = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <div onClick={onParentClick}>
+        <SortMenuButton
+          value="recent"
+          defaultValue="recent"
+          options={options}
+          onChange={onChange}
+        />
+      </div>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Trier' }));
+    expect(onParentClick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('menuitemradio')[1]);
+    expect(onChange).toHaveBeenCalledWith('popular');
+    expect(onParentClick).not.toHaveBeenCalled();
+  });
+
   it('expose la CSS du menu et la place réservée à la mini-capsule', () => {
     expect(SORT_MENU_CSS).toContain('.lkdv-sort-menu');
     expect(SORT_MENU_CSS).toContain('has-sort');

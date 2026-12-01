@@ -132,6 +132,8 @@ export function RoutePlannerPanel({ ctx }: { ctx: SheetContext }) {
   const [routingError, setRoutingError] = useState<string | null>(null);
   const [libraryItems, setLibraryItems] = useState<SavedRouteItem[]>(() => loadSavedRoutes());
   const [showLibrary, setShowLibrary] = useState(() => state.plannerLibraryId === '__open__');
+  const [renamingRouteId, setRenamingRouteId] = useState<string | null>(null);
+  const [renamingRouteName, setRenamingRouteName] = useState('');
 
   // Boucle personnalisée (S3.09)
   const [loopKm, setLoopKm] = useState<number>(12);
@@ -553,46 +555,80 @@ export function RoutePlannerPanel({ ctx }: { ctx: SheetContext }) {
                   background: '#fff',
                 }}
               >
-                <button
-                  type="button"
-                  style={{ flex: 1, textAlign: 'left', background: 'none', border: 0, cursor: 'pointer' }}
-                  onClick={() => {
-                    setLibraryId(item.id);
-                    setTitle(item.name);
-                    setSport(item.draft.sport);
-                    setPoints(item.draft.points);
-                    setSections(item.draft.sections);
-                    setGeometry(item.draft.geometry);
-                    setDistanceKm(item.draft.distanceKm);
-                    setDurationMin(item.draft.durationMin);
-                    setProvider(item.draft.provider);
-                    if (item.routingOptions) setOptions(item.routingOptions);
-                    if (item.shapeMode) setShapeMode(item.shapeMode);
-                    if (item.speedKmH) setSpeedKmH(item.speedKmH);
-                    setShowLibrary(false);
-                  }}
-                >
-                  <div style={{ fontSize: 12.5, fontWeight: 600 }}>{item.name}</div>
-                  <div style={{ fontSize: 11, color: 'var(--xp-mut)' }}>
-                    {SPORT_LABELS[item.draft.sport]} ·{' '}
-                    {item.draft.distanceKm != null ? `${item.draft.distanceKm.toFixed(1)} km` : '—'} ·{' '}
-                    {item.sourceType === 'converted_outing'
-                      ? 'Depuis sortie'
-                      : item.sourceType === 'copied'
-                        ? 'Copie'
-                        : 'Créé'}
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  className="xp-chip"
-                  onClick={() => {
-                    const nextName = window.prompt('Nouveau nom :', item.name);
-                    if (nextName) setLibraryItems(renameSavedRoute(item.id, nextName));
-                  }}
-                >
-                  Renommer
-                </button>
+                {renamingRouteId === item.id ? (
+                  <form
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1 }}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const trimmed = renamingRouteName.trim();
+                      if (trimmed) {
+                        setLibraryItems(renameSavedRoute(item.id, trimmed));
+                      }
+                      setRenamingRouteId(null);
+                    }}
+                  >
+                    <input
+                      type="text"
+                      value={renamingRouteName}
+                      onChange={(e) => setRenamingRouteName(e.target.value)}
+                      aria-label={`Nouveau nom pour ${item.name}`}
+                      style={{ flex: 1, minWidth: 0, fontSize: 12.5, padding: '4px 8px', borderRadius: 6, border: '1px solid var(--lkv-border)' }}
+                    />
+                    <button type="submit" className="xp-chip">
+                      Valider
+                    </button>
+                    <button
+                      type="button"
+                      className="xp-chip"
+                      onClick={() => setRenamingRouteId(null)}
+                    >
+                      Annuler
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      style={{ flex: 1, textAlign: 'left', background: 'none', border: 0, cursor: 'pointer' }}
+                      onClick={() => {
+                        setLibraryId(item.id);
+                        setTitle(item.name);
+                        setSport(item.draft.sport);
+                        setPoints(item.draft.points);
+                        setSections(item.draft.sections);
+                        setGeometry(item.draft.geometry);
+                        setDistanceKm(item.draft.distanceKm);
+                        setDurationMin(item.draft.durationMin);
+                        setProvider(item.draft.provider);
+                        if (item.routingOptions) setOptions(item.routingOptions);
+                        if (item.shapeMode) setShapeMode(item.shapeMode);
+                        if (item.speedKmH) setSpeedKmH(item.speedKmH);
+                        setShowLibrary(false);
+                      }}
+                    >
+                      <div style={{ fontSize: 12.5, fontWeight: 600 }}>{item.name}</div>
+                      <div style={{ fontSize: 11, color: 'var(--xp-mut)' }}>
+                        {SPORT_LABELS[item.draft.sport]} ·{' '}
+                        {item.draft.distanceKm != null ? `${item.draft.distanceKm.toFixed(1)} km` : '—'} ·{' '}
+                        {item.sourceType === 'converted_outing'
+                          ? 'Depuis sortie'
+                          : item.sourceType === 'copied'
+                            ? 'Copie'
+                            : 'Créé'}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      className="xp-chip"
+                      onClick={() => {
+                        setRenamingRouteId(item.id);
+                        setRenamingRouteName(item.name);
+                      }}
+                    >
+                      Renommer
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   className="xp-chip"

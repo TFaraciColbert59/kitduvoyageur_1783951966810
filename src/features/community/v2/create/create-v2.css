@@ -1203,7 +1203,7 @@
 }
 
 .lkdv-cv2c-map.is-focused {
-  box-shadow: 0 0 0 2px var(--cv2-accent), var(--elevation-1);
+  box-shadow: 0 0 0 2px var(--lkv-action), var(--elevation-1);
 }
 
 .lkdv-cv2c-day-tabs.is-jiggle {
@@ -6275,7 +6275,7 @@
 /* ── Refonte V2.4 : Post Hero aligné /communaute, collapse 35px au scroll, pilule icônes verre ── */
 
 .lkdv-cv2c-post-hero-preview {
-  transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  transition: max-height 0.28s var(--ease-glass), opacity 0.22s ease;
   max-height: 460px;
   overflow: hidden;
   border-radius: 22px;
@@ -6521,11 +6521,11 @@
 }
 
 .lkdv-cv2c-stack-backdrop {
-  animation: lkdvBackdropFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: lkdvBackdropFadeIn 0.28s var(--ease-glass) both;
 }
 
 .lkdv-cv2c-stack-overlay {
-  animation: lkdvSpringSheetIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: lkdvSpringSheetIn 0.26s var(--ease-glass) both;
   will-change: transform;
 }
 
@@ -6945,7 +6945,7 @@
   opacity: 0;
   transform-origin: center;
   will-change: transform, opacity;
-  animation: lkdvStoryRailUnroll 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: lkdvStoryRailUnroll 0.44s var(--ease-glass) forwards;
   animation-delay: calc(var(--i, 0) * 38ms);
 }
 
@@ -6965,12 +6965,12 @@
 
 .lkdv-story-preview-options-rail.is-closing > .lkdv-story-preview-rail-btn {
   opacity: 1;
-  animation: lkdvStoryRailRollup 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: lkdvStoryRailRollup 0.24s var(--lkv-ease) forwards;
   animation-delay: calc((4 - var(--i, 0)) * 22ms);
 }
 
 .lkdv-story-preview-options-rail.is-closing > .lkdv-story-preview-rail-btn.is-tapped {
-  animation: lkdvStoryRailTap 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: lkdvStoryRailTap 0.24s var(--lkv-ease) forwards;
   animation-delay: 0ms;
 }
 

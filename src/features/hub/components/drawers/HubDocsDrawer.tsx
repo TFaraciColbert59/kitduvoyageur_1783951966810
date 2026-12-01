@@ -376,7 +376,7 @@ export function HubDocsDrawer({
         <div
           role="status"
           aria-live="polite"
-          className="mx-2 mt-1 px-3 py-2 rounded-xl bg-[#EAF3E9] text-[#17402C] text-xs font-semibold flex items-center gap-2 shrink-0"
+          className="mx-2 mt-1 px-3 py-2 rounded-xl bg-status-success-bg text-lkv-primary text-xs font-semibold flex items-center gap-2 shrink-0"
         >
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{exportFeedback}</span>

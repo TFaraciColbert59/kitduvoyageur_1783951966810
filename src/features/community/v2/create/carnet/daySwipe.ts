@@ -84,7 +84,7 @@ export function useDaySwipe({ panelRef, onSwipe, enabled }: SwipeOptions): Swipe
     if (panel) {
       panel.style.transition = prefersReducedMotion()
         ? 'none'
-        : 'transform .28s cubic-bezier(.16, 1, .3, 1)';
+        : 'transform .28s var(--ease-smooth)';
       panel.style.transform = '';
     }
   }, [panelRef]);

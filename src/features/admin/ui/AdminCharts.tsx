@@ -25,7 +25,7 @@ export function AdminPairedBarChart({ points }: { points: AdminMonthlyPoint[] })
       {/* Tooltip flottant givré au-dessus du graphe */}
       {activePoint && (
         <div
-          className="pointer-events-none absolute top-1 z-10 rounded-2xl border border-white bg-white/92 px-3.5 py-2.5 shadow-[0_8px_24px_rgba(36,36,36,0.06)] backdrop-blur-md transition-all duration-150"
+          className="pointer-events-none absolute top-1 z-10 rounded-2xl border border-white bg-white/92 px-3.5 py-2.5 shadow-md backdrop-blur-md transition-all duration-150"
           style={{
             left: `calc(${Math.min(78, Math.max(12, ((hoverIdx + 0.5) / Math.max(1, points.length)) * 100))}% - 52px)`,
           }}
@@ -157,7 +157,7 @@ export function AdminStepperRowsCard({
         {rows.map((row) => (
           <div
             key={row.id}
-            className="flex items-center justify-between gap-2 rounded-[14px] bg-[#F8F8FC] px-3.5 py-2.5"
+            className="flex items-center justify-between gap-2 rounded-[var(--lkv-radius-sm)] bg-[#F8F8FC] px-3.5 py-2.5"
           >
             <button
               type="button"
@@ -174,7 +174,7 @@ export function AdminStepperRowsCard({
               </span>
 
               {row.onStep && (
-                <div className="flex items-center gap-1 rounded-full bg-white px-1 py-0.5 shadow-[0_1px_4px_rgba(36,36,36,0.04)]">
+                <div className="flex items-center gap-1 rounded-full bg-white px-1 py-0.5 shadow-xs">
                   <button
                     type="button"
                     onClick={() => row.onStep?.(-1)}
@@ -269,7 +269,7 @@ export function AdminSegmentedBarCard({
       {/* 3 mini-tuiles bas */}
       <div className="grid grid-cols-3 gap-2">
         {segments.map((seg, idx) => (
-          <div key={idx} className="rounded-[14px] bg-[#FAFAFD] px-3 py-2.5">
+          <div key={idx} className="rounded-[var(--lkv-radius-sm)] bg-[#FAFAFD] px-3 py-2.5">
             <div className="flex items-center gap-1.5">
               <span className="text-[12px] font-medium text-[#242424]">{seg.pct}%</span>
               <span

@@ -46,6 +46,11 @@
   --ga: 0.19;
   --gb: 7px;
   --la: 140deg;
+  --white: var(--lkv-surface-card);
+  --amber-ink: var(--lkv-warning-dark);
+  --forest-ink: var(--lkv-forest-900);
+  --err-ink: var(--lkv-danger-dark);
+  --switch-on: var(--lkv-action);
 }
 
 .lkdv-carnet-v2-root.mapbig {
@@ -1487,7 +1492,7 @@ body.lkdv-dialog-open .lkdv-floating-tabbar {
     0 0 0 0.5px rgba(23, 43, 36, 0.1),
     0 18px 48px rgba(16, 32, 25, 0.16) !important;
   color: var(--label);
-  animation: lkdv-sheet-up 260ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  animation: lkdv-sheet-up 260ms var(--ease-out);
 }
 
 @keyframes lkdv-sheet-up {

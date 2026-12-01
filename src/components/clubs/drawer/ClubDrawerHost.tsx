@@ -1072,6 +1072,7 @@ export function ClubDrawerHost({
         aria-modal="true"
         aria-label="Espace Club & Cordée"
         tabIndex={-1}
+        data-autofocus="true"
         data-club-tab={tab}
         data-club-lens={activeLensId}
         data-timeline-locked={isTimelineDrawer ? 'true' : undefined}

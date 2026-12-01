@@ -1075,7 +1075,7 @@ export const V1_ACTIVITY_PROFILES: readonly ActivityProfileSpec[] = [
       labelFr: 'Vélotaf & Mobilité douce',
       shortLabelFr: 'Vélotaf',
       sfSymbol: 'bicycle.circle',
-      accentHex: '#2D6B4A',
+      accentHex: '#1B4F3A',
       environment: 'outdoor',
       mappings: {
         healthKitActivityType: 'cycling',

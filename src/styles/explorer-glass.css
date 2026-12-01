@@ -27,9 +27,7 @@
   --lkv-surface-card: #fbfaf6;
   --lkv-text-inverted: #fbfaf6;
   --sage-50: rgba(150, 186, 142, 0.14);
-  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring-bounce: var(--ease-spring);
 
   position: fixed;
   inset: 0;
@@ -86,7 +84,7 @@
   line-height: 1.35;
   opacity: 0.92;
   box-shadow: 0 2px 8px rgba(23, 43, 36, 0.08);
-  transition: bottom 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: bottom 0.34s var(--ease-glass);
 }
 
 .xp20-root[data-detent='mid'] .xp-attribution {
@@ -808,11 +806,11 @@
   transform: translate3d(0, 0, 0);
   opacity: 1;
   transition:
-    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    bottom 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    right 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.36s var(--ease-glass),
+    opacity 0.24s var(--ease-glass),
+    bottom 0.36s var(--ease-glass),
+    left 0.34s var(--ease-glass),
+    right 0.34s var(--ease-glass);
 }
 
 .xp20-drawer-wrap[data-hidden='true'] {
@@ -875,11 +873,11 @@
   will-change: transform;
   transform: translate3d(0, var(--xp20-y, 0px), 0);
   transition:
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.38s var(--ease-glass),
+    width 0.36s var(--ease-glass),
+    height 0.36s var(--ease-glass),
+    max-height 0.36s var(--ease-glass),
+    border-radius 0.34s var(--ease-glass),
     background 0.28s ease,
     box-shadow 0.32s ease;
   box-sizing: border-box;
@@ -1280,7 +1278,7 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
   flex-direction: column;
   min-height: 0;
   background: linear-gradient(180deg, #ffffff 0%, #fbfaf6 100%);
-  animation: xp20-slide-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: xp20-slide-up 0.3s var(--ease-glass) both;
 }
 
 @keyframes xp20-slide-up {
@@ -4395,7 +4393,7 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
     inset 0 1px 0 #ffffff,
     0 2px 8px rgba(16, 32, 25, 0.12);
   pointer-events: none;
-  transition: transform 0.28s var(--ease-glass, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform 0.28s var(--ease-glass);
 }
 
 .xp20-glass-lens-btn {
