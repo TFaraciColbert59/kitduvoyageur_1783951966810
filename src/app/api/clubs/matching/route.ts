@@ -219,14 +219,14 @@ export async function GET(request: NextRequest) {
 
     const thirtyDaysAgoIso = new Date(Date.now() - 30 * 86_400_000).toISOString();
     let sessionsQuery = supabase
-      .from('hike_sessions')
+      .from('hike_sessions_participant')
       .select('id, user_id, started_at, ended_at, distance_km, duration_seconds, elevation_gain_m, positions_geojson, visibility')
       .eq('user_id', user.id)
       .order('started_at', { ascending: false })
       .limit(50);
     if (activityIdParam) {
       sessionsQuery = supabase
-        .from('hike_sessions')
+        .from('hike_sessions_participant')
         .select('id, user_id, started_at, ended_at, distance_km, duration_seconds, elevation_gain_m, positions_geojson, visibility')
         .eq('id', activityIdParam)
         .eq('user_id', user.id)

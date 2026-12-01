@@ -102,7 +102,7 @@ describe('POST /api/explorer/v2/activity/start', () => {
   });
 
   it('refuse une variante bloquée (indoor ou métrique non captée)', async () => {
-    const res = await POST(request({ ...BODY, sport: 'course', variantId: 'course-tapis' }));
+    const res = await POST(request({ ...BODY, sport: 'escalade', variantId: 'escalade-bloc' }));
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({
       error: 'variante non démarrable',

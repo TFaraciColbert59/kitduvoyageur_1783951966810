@@ -189,7 +189,7 @@ function fakeSupabase(
   };
   return {
     from: (table: string) => {
-      if (table === 'hike_sessions') return builder({ data: session, error: null });
+      if (table === 'hike_sessions' || table === 'hike_sessions_participant') return builder({ data: session, error: null });
       if (table === 'hike_session_participants') {
         return builder({ data: options.participants ?? [], error: null });
       }

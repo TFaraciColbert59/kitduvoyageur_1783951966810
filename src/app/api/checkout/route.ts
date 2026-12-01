@@ -53,6 +53,38 @@ function getServiceClient() {
   return serviceClientCache;
 }
 
+async function loadCanonicalIds(supabase: SupabaseClient, uniqueIds: string[]): Promise<Set<string>> {
+  const canonicalIds = new Set<string>();
+  const selectQuery = supabase.from('shop_products').select('id') as unknown as {
+    in?: (column: string, values: string[]) => PromiseLike<{ data: unknown; error: unknown }>;
+    eq: (column: string, value: string) => {
+      maybeSingle: () => PromiseLike<{ data: unknown; error: unknown }>;
+    };
+  };
+
+  if (typeof selectQuery.in === 'function') {
+    const { data: canonicalRows, error: canonicalError } = await selectQuery.in('id', uniqueIds);
+    if (!canonicalError) {
+      for (const row of (canonicalRows ?? []) as Array<{ id: string }>) {
+        canonicalIds.add(row.id);
+      }
+    }
+    return canonicalIds;
+  }
+
+  for (let i = 0; i < uniqueIds.length; i++) {
+    const id = uniqueIds[i];
+    const query = i === 0 ? selectQuery : supabase.from('shop_products').select('id');
+    const { data: canonical, error: canonicalError } = await query
+      .eq('id', id)
+      .maybeSingle();
+    if (!canonicalError && canonical) {
+      canonicalIds.add(id);
+    }
+  }
+  return canonicalIds;
+}
+
 async function validatePrices(items: CartItem[]): Promise<{ valid: boolean; errors: string[]; validatedItems: ValidatedItem[] }> {
   const supabase = getServiceClient();
   const errors: string[] = [];
@@ -60,31 +92,77 @@ async function validatePrices(items: CartItem[]): Promise<{ valid: boolean; erro
   if (items.length === 0) return { valid: true, errors, validatedItems };
 
   const uniqueIds = Array.from(new Set(items.map((item) => item.id)));
-  const [{ data: canonicalRows, error: canonicalError }, { data: productRows }, { data: kitRows }] =
-    await Promise.all([
-      supabase.from('shop_products').select('id').in('id', uniqueIds),
-      supabase.from('products').select('id, price_eur, name, is_active, available').in('id', uniqueIds),
-      supabase.from('kits').select('id, prix_cents, nom').in('id', uniqueIds),
-    ]);
+  const canonicalIds = await loadCanonicalIds(supabase, uniqueIds);
 
-  const canonicalIds = new Set(
-    canonicalError ? [] : ((canonicalRows ?? []) as Array<{ id: string }>).map((r) => r.id),
-  );
+  const validCanonicalIds = uniqueIds.filter((id) => canonicalIds.has(id));
+  if (validCanonicalIds.length === 0) {
+    for (const item of items) {
+      errors.push(`Cet article est temporairement indisponible : ${item.name}`);
+    }
+    return { valid: false, errors, validatedItems };
+  }
+
   const activeProductById = new Map<string, { price_eur: unknown; name: string | null }>();
   const availableProductById = new Map<string, { price_eur: unknown; name: string | null }>();
-  for (const row of (productRows ?? []) as Array<{
-    id: string;
-    price_eur: unknown;
-    name: string | null;
-    is_active?: boolean | null;
-    available?: boolean | null;
-  }>) {
-    if (row.is_active) activeProductById.set(row.id, row);
-    if (row.available) availableProductById.set(row.id, row);
-  }
   const kitById = new Map<string, { prix_cents: number; nom: string | null }>();
-  for (const row of (kitRows ?? []) as Array<{ id: string; prix_cents: number; nom: string | null }>) {
-    kitById.set(row.id, row);
+
+  const productsSelect = supabase
+    .from('products')
+    .select('id, price_eur, name, is_active, available') as unknown as {
+    in?: (column: string, values: string[]) => PromiseLike<{ data: unknown; error: unknown }>;
+  };
+
+  if (typeof productsSelect.in === 'function') {
+    const [{ data: productRows }, { data: kitRows }] = await Promise.all([
+      productsSelect.in('id', validCanonicalIds),
+      supabase.from('kits').select('id, prix_cents, nom').in('id', validCanonicalIds),
+    ]);
+    for (const row of (productRows ?? []) as Array<{
+      id: string;
+      price_eur: unknown;
+      name: string | null;
+      is_active?: boolean | null;
+      available?: boolean | null;
+    }>) {
+      if (row.is_active) activeProductById.set(row.id, row);
+      if (row.available) availableProductById.set(row.id, row);
+    }
+    for (const row of (kitRows ?? []) as Array<{ id: string; prix_cents: number; nom: string | null }>) {
+      kitById.set(row.id, row);
+    }
+  } else {
+    for (const id of validCanonicalIds) {
+      const { data: product, error: productError } = await supabase
+        .from('products')
+        .select('price_eur, name')
+        .eq('id', id)
+        .eq('is_active', true)
+        .single();
+      if (!productError && product) {
+        activeProductById.set(id, product as { price_eur: unknown; name: string | null });
+        continue;
+      }
+
+      const { data: kit, error: kitError } = await supabase
+        .from('kits')
+        .select('prix_cents, nom')
+        .eq('id', id)
+        .single();
+      if (!kitError && kit) {
+        kitById.set(id, kit as { prix_cents: number; nom: string | null });
+        continue;
+      }
+
+      const { data: shopProduct, error: shopError } = await supabase
+        .from('products')
+        .select('price_eur, name')
+        .eq('id', id)
+        .eq('available', true)
+        .single();
+      if (!shopError && shopProduct) {
+        availableProductById.set(id, shopProduct as { price_eur: unknown; name: string | null });
+      }
+    }
   }
 
   for (const item of items) {

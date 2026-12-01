@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { data, error } = await supabase
-      .from('hike_sessions')
+      .from('hike_sessions_participant')
       .select(
         'id, user_id, route_id, started_at, ended_at, distance_km, duration_seconds, elevation_gain_m, max_altitude_m, title, visibility, weather, track_quality, poi_events'
       )

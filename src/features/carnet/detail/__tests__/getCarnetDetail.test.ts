@@ -30,7 +30,11 @@ vi.mock('@/lib/supabase/server', () => ({
             ? { data: STATE.author, error: null }
             : { data: [], error: null };
         }
-        if (table === 'hike_sessions') {
+        if (
+          table === 'hike_sessions' ||
+          table === 'hike_sessions_participant' ||
+          table === 'hike_sessions_public'
+        ) {
           return selected.includes('positions_geojson')
             ? { data: STATE.rlsSessions, error: null }
             : {

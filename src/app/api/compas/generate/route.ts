@@ -25,7 +25,7 @@ import { getCompasWeather, getClimateNormals } from '@/features/compas/server/we
 import { referentialPoisAround } from '@/features/compas/server/geoPois';
 import { routeAttempt } from '@/features/adventure-prep/routingService';
 import { currencyOfCountry } from '@/features/compas/engine/currency';
-import { plugLineFor } from '@/features/compas/engine/plugs';
+import { plugFact } from '@/features/compas/engine/plugs';
 import { setActiveAdventureAction } from '@/features/hub/context/activeAdventureServer';
 import { resolveIntentWithDeductions } from '@/features/compas/v6/engine/deductionEngine';
 import { buildFusionKit } from '@/features/compas/v6/engine/fusionGearEngine';
@@ -861,7 +861,7 @@ export async function POST(req: NextRequest) {
         });
 
         const homeCountry = fusion.homeCountryCode ?? 'FR';
-        const plugLine = plugLineFor(countryCode, intent.destination, homeCountry);
+        const plugLine = countryCode ? plugFact(countryCode, intent.destination) : null;
         const maxAltitudeM = estimateDestinationAltitudeM(intent.destination, demMaxAlt);
 
         const kit = buildFusionKit({
@@ -873,7 +873,7 @@ export async function POST(req: NextRequest) {
           climate: {
             minTempC,
             maxAltitudeM,
-            needsPlugAdapter: Boolean(plugLine && /adaptateur/i.test(plugLine)),
+            needsPlugAdapter: Boolean(plugLine),
             isTropical: isTropicalCountry(countryCode),
           },
         });
@@ -983,7 +983,7 @@ export async function POST(req: NextRequest) {
                 ? ENTRY_LABELS[req.kind] ?? req.kind
                 : 'Passeport valide 6 mois recommandé';
             const cur = currencyOfCountry(entry.cc);
-            const plug = plugLineFor(entry.cc, entry.sampleDay?.to ?? entry.cc, homeCountry);
+            const plug = plugFact(entry.cc, entry.sampleDay?.to ?? entry.cc);
             multiCountryFormalities.push(
               `${entry.cc} (${entry.sampleDay?.to ?? entry.cc}) : ${visaLbl}${cur ? ` · Devise ${cur}` : ''}${plug ? ` · ${plug}` : ''}`
             );

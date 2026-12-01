@@ -54,7 +54,6 @@ export async function loadServerCapabilityManifest(options?: {
     const [
       physRes,
       orientRes,
-      travRes,
       perfRes,
       sportCapsRes,
       locomotionRes,
@@ -72,11 +71,6 @@ export async function loadServerCapabilityManifest(options?: {
       supabase
         .from('user_orientation')
         .select('priority, experience')
-        .eq('user_id', user.id)
-        .maybeSingle(),
-      supabase
-        .from('user_traveller')
-        .select('home_altitude_m')
         .eq('user_id', user.id)
         .maybeSingle(),
       supabase
@@ -164,7 +158,7 @@ export async function loadServerCapabilityManifest(options?: {
       authenticated: true,
       physiology: physRes.error ? null : physRes.data,
       orientation: orientRes.error ? null : orientRes.data,
-      traveller: travRes.error ? null : travRes.data,
+      traveller: null,
       perfProfile: perfRes.error ? null : perfRes.data,
       sportCapabilities: sportCapsRes.error ? [] : (sportCapsRes.data ?? []),
       locomotionAssets: locomotionRes.error ? [] : (locomotionRes.data ?? []),

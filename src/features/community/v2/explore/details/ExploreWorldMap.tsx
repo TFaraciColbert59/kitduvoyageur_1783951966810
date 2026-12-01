@@ -202,7 +202,7 @@ export function ExploreWorldMap({
             ? supabase.from('carnets').select('id, map_points').in('id', ids)
             : Promise.resolve({ data: [] }),
           ids.length > 0
-            ? supabase.from('hike_sessions').select('carnet_id, positions_geojson').in('carnet_id', ids)
+            ? supabase.from('hike_sessions_public').select('carnet_id, positions_geojson').in('carnet_id', ids)
             : Promise.resolve({ data: [] }),
         ]);
         const rawTraceById = new Map<string, Array<[number, number]>>();

@@ -167,6 +167,15 @@ export async function getCarnetDetail(id: string) {
    */
   const serviceClient = createServiceClient();
   const sessionClient = serviceClient ?? supabase;
+  const sessionsSource = serviceClient
+    ? 'hike_sessions'
+    : viewerId
+      ? 'hike_sessions_participant'
+      : 'hike_sessions_public';
+  const sessionsSelect =
+    sessionsSource === 'hike_sessions_public'
+      ? 'id, carnet_id, distance_km, elevation_gain_m, duration_seconds, started_at, positions_geojson, positions_timed'
+      : 'id, user_id, carnet_id, visibility, distance_km, elevation_gain_m, duration_seconds, started_at, positions_geojson, positions_timed';
 
   /* Tout ce qui ne dépend que du carnet part dans le même `Promise.all` :
      auteur, sorties, étapes, moments, kit, collaborateurs,
@@ -216,10 +225,8 @@ export async function getCarnetDetail(id: string) {
       /* Toutes les sorties du carnet : la plus récente porte les statistiques,
          la plus récente *avec une trace* porte le parcours 3D. */
       sessionClient
-        .from('hike_sessions')
-        .select(
-          'id, user_id, carnet_id, visibility, distance_km, elevation_gain_m, duration_seconds, started_at, positions_geojson, positions_timed',
-        )
+        .from(sessionsSource)
+        .select(sessionsSelect)
         .eq('carnet_id', carnet.id)
         .order('started_at', { ascending: false })
         .limit(10),

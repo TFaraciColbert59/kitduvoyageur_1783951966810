@@ -97,7 +97,7 @@ describe('G02 GET /api/clubs/matching & POST /api/clubs/activity-invites', () =>
             },
           ]);
         }
-        if (table === 'hike_sessions') {
+        if (table === 'hike_sessions' || table === 'hike_sessions_participant') {
           return makeChain([
             {
               id: 's1',
@@ -167,7 +167,7 @@ describe('G02 GET /api/clubs/matching & POST /api/clubs/activity-invites', () =>
             }),
           };
         }
-        if (table === 'hike_sessions') {
+        if (table === 'hike_sessions' || table === 'hike_sessions_participant') {
           return makeChain([
             { id: 'outing-1', user_id: '11111111-1111-4111-8111-111111111111' },
           ]);

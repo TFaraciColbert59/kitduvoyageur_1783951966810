@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
  */
 const PER_IP = { limit: 60, windowMs: 10 * 60_000 };
 const SITE_PER_DAY = 2_000;
-const INSERT_TIMEOUT_MS = 2_000;
+const INSERT_TIMEOUT_MS = 1_000;
 
 export async function POST(req: Request) {
   const declared = Number(req.headers.get('content-length') ?? '0');
@@ -41,36 +41,40 @@ export async function POST(req: Request) {
     windowMs: PER_IP.windowMs,
     failMode: 'open',
   });
-  if (!mine.allowed) return new NextResponse(null, { status: 204, headers: rateLimitHeaders(mine) });
+  if (!mine.allowed) return new NextResponse(null, { status: 429, headers: rateLimitHeaders(mine) });
 
   const client = getServiceSupabase();
   if (!client) return new NextResponse(null, { status: 204 });
 
   const day = new Date().toISOString().slice(0, 10);
-  for (const v of violations) {
-    const site = await rateLimit({
-      key: `csp:site:${day}`,
-      limit: SITE_PER_DAY,
-      windowMs: 86_400_000,
-      failMode: 'closed',
-    });
-    if (!site.allowed) break;
-    const row = { ...appErrorRow(CSP_SCOPE, cspMessage(v)), code: v.directive };
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const outcome = await Promise.race([
-        Promise.resolve(client.from('app_errors').insert(row)),
-        new Promise<'timeout'>((resolve) => {
-          timer = setTimeout(() => resolve('timeout'), INSERT_TIMEOUT_MS);
-        }),
-      ]);
-      if (outcome === 'timeout') console.warn('[csp-report] délai dépassé');
-      else if (outcome.error) console.warn('[csp-report]', outcome.error.code);
-    } catch {
-      // Un rapport perdu ne fait pas échouer la réponse.
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
+  const site = await rateLimit({
+    key: `csp:site:${day}`,
+    limit: SITE_PER_DAY,
+    windowMs: 86_400_000,
+    failMode: 'closed',
+  });
+  if (!site.allowed) return new NextResponse(null, { status: 204 });
+
+  const rows = violations.map((v) => ({
+    ...appErrorRow(CSP_SCOPE, cspMessage(v)),
+    code: v.directive,
+  }));
+  const payload = rows.length === 1 ? rows[0] : rows;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const outcome = await Promise.race([
+      Promise.resolve(client.from('app_errors').insert(payload)),
+      new Promise<'timeout'>((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), INSERT_TIMEOUT_MS);
+      }),
+    ]);
+    if (outcome === 'timeout') console.warn('[csp-report] délai dépassé');
+    else if (outcome.error) console.warn('[csp-report]', outcome.error.code);
+  } catch {
+    // Un rapport perdu ne fait pas échouer la réponse.
+  } finally {
+    if (timer) clearTimeout(timer);
   }
   return new NextResponse(null, { status: 204 });
 }

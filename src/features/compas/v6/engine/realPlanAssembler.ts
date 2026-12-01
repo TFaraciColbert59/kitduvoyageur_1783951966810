@@ -1,6 +1,5 @@
 import {
   carRentalPerDay,
-  entryFees,
   flightRoundTrip,
   insurance,
   lodgingPerNight,
@@ -9,7 +8,7 @@ import {
   refugePerNight,
 } from '../../engine/costs';
 import { currencyOfCountry } from '../../engine/currency';
-import { currentLineFor, plugLineFor } from '../../engine/plugs';
+import { describeCurrent, mainsOf, plugFact } from '../../engine/plugs';
 import { vignetteLabel, vignetteRow } from '../../engine/tolls';
 import type { ResolvedTripIntent } from './deductionEngine';
 
@@ -1072,11 +1071,8 @@ export function assembleRealWorldEconomicsAndSafety(input: {
   if (input.entryRequirementSummary) {
     formalities.push(input.entryRequirementSummary);
   } else if (isAbroad) {
-    const fee = entryFees(countryCode);
     formalities.push(
-      fee
-        ? `Autorisation d’entrée : ${fee.detail} (~${fee.eur} €/pers).`
-        : `Passeport / pièce d’identité valide requis pour ${intent.destination} (${countryCode}).`
+      `Passeport / pièce d’identité valide et éventuelle autorisation d’entrée à vérifier pour ${intent.destination} (${countryCode}) selon ta nationalité.`
     );
   } else {
     formalities.push('Carte d’identité valide + carte Vitale / attestation mutuelle.');
@@ -1093,9 +1089,13 @@ export function assembleRealWorldEconomicsAndSafety(input: {
     }
   }
 
-  const plugLine = plugLineFor(countryCode, intent.destination, homeCountry);
-  const currentLine = currentLineFor(countryCode, homeCountry);
-  const needsPlugAdapter = Boolean(plugLine && /adaptateur/i.test(plugLine));
+  const plugLine = countryCode ? plugFact(countryCode, intent.destination) : null;
+  const mains = countryCode ? mainsOf(countryCode) : null;
+  const currentLine =
+    mains && mains.volts.some((v) => v < 160)
+      ? `Réseau électrique (${intent.destination}) : ${describeCurrent(mains)} — vérifie la compatibilité sur tes chargeurs.`
+      : null;
+  const needsPlugAdapter = Boolean(plugLine);
   if (plugLine) formalities.push(plugLine);
   if (currentLine) formalities.push(currentLine);
 

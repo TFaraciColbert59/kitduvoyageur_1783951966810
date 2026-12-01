@@ -2,7 +2,6 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CompasActivity } from '../../engine/compasModel';
 import type { InventoryMode, InventoryStatus } from '@/features/materiel/domain/inventory';
-import { readTraveller } from '../../server/traveller';
 import {
   extractImplicitWishesFromTexts,
   synthesizeTravelerDna,
@@ -106,7 +105,6 @@ export async function loadUserFusionContext(
   const [
     shopCatalog,
     profileRes,
-    traveller,
     tripsRes,
     clubsRes,
     inventoryRes,
@@ -129,7 +127,6 @@ export async function loadUserFusionContext(
       .eq('id', userId)
       .maybeSingle()
       .then((r) => r.data as Record<string, unknown> | null, () => null),
-    readTraveller(supabase, userId).catch(() => null),
     supabase
       .from('trips')
       .select('destination_name, primary_activity')
@@ -612,7 +609,7 @@ export async function loadUserFusionContext(
     userId,
     displayName: str(profileRes?.display_name),
     homeCity: str(profileRes?.location),
-    homeCountryCode: traveller?.residence ?? 'FR',
+    homeCountryCode: null,
     inferredProfile,
     inferredLevel,
     favoriteActivities,

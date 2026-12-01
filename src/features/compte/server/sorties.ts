@@ -854,12 +854,19 @@ async function signedPhotoUrl(
   return data.signedUrl;
 }
 
-async function fetchSessionRow(client: SupabaseClient, outingId: string) {
+const SESSION_DETAIL_COLUMNS =
+  'id,user_id,route_id,title,started_at,ended_at,distance_km,activity_session_id,duration_seconds,elevation_gain_m,max_altitude_m,positions_timed,positions_geojson,visibility,kit_id,weather,notes,rpe';
+const SESSION_DETAIL_LEGACY_COLUMNS =
+  'id,user_id,route_id,title,started_at,ended_at,distance_km,duration_seconds,elevation_gain_m,max_altitude_m,positions_timed,positions_geojson,visibility,kit_id,weather,notes';
+
+async function fetchSessionRow(
+  client: SupabaseClient,
+  outingId: string,
+  source: 'hike_sessions_participant' | 'hike_sessions' = 'hike_sessions_participant',
+) {
   let res = await client
-    .from('hike_sessions')
-    .select(
-      'id,user_id,route_id,title,started_at,ended_at,distance_km,activity_session_id,duration_seconds,elevation_gain_m,max_altitude_m,positions_timed,positions_geojson,visibility,kit_id,weather,notes,rpe'
-    )
+    .from(source)
+    .select(SESSION_DETAIL_COLUMNS)
     .eq('id', outingId)
     .maybeSingle();
 
@@ -867,10 +874,8 @@ async function fetchSessionRow(client: SupabaseClient, outingId: string) {
     // Environnement antérieur au lien capture→résumé : on relit sans la
     // colonne, le sport retombe alors sur « rando ».
     res = await client
-      .from('hike_sessions')
-      .select(
-        'id,user_id,route_id,title,started_at,ended_at,distance_km,duration_seconds,elevation_gain_m,max_altitude_m,positions_timed,positions_geojson,visibility,kit_id,weather,notes'
-      )
+      .from(source)
+      .select(SESSION_DETAIL_LEGACY_COLUMNS)
       .eq('id', outingId)
       .maybeSingle();
   }
@@ -901,7 +906,7 @@ export async function loadOutingDetail(
       : null;
 
   let readClient: SupabaseClient = supabase;
-  let sessionResult = await fetchSessionRow(supabase, outingId);
+  let sessionResult = await fetchSessionRow(supabase, outingId, 'hike_sessions_participant');
 
   if (
     !sessionResult.data &&
@@ -911,7 +916,7 @@ export async function loadOutingDetail(
   ) {
     const service = createServiceClient();
     if (service) {
-      const serviceResult = await fetchSessionRow(service, outingId);
+      const serviceResult = await fetchSessionRow(service, outingId, 'hike_sessions');
       if (serviceResult.data) {
         sessionResult = serviceResult;
         readClient = service;

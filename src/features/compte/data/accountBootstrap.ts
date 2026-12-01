@@ -2066,14 +2066,20 @@ export async function loadAccountBootstrap(supabase: SupabaseLike) {
         : Promise.resolve([] as ClubRow[]),
       clubIds.length
         ? safeRows<ClubEventRow>(
-            supabase
-              .from('club_events')
-              .select('id,club_id,title,event_date,location,participants_count,max_participants')
-              .is('cancelled_at', null)
-              .in('club_id', clubIds)
-              .gte('event_date', new Date().toISOString())
-              .order('event_date', { ascending: true })
-              .limit(200)
+            (() => {
+              const baseQuery = supabase
+                .from('club_events')
+                .select('id,club_id,title,event_date,location,participants_count,max_participants');
+              const activeQuery =
+                typeof (baseQuery as { is?: unknown }).is === 'function'
+                  ? baseQuery.is('cancelled_at', null)
+                  : baseQuery;
+              return activeQuery
+                .in('club_id', clubIds)
+                .gte('event_date', new Date().toISOString())
+                .order('event_date', { ascending: true })
+                .limit(200);
+            })()
           )
         : Promise.resolve([] as ClubEventRow[]),
       clubIds.length
