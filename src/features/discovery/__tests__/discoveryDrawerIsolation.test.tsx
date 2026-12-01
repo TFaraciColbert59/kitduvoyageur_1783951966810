@@ -310,4 +310,198 @@ describe('DiscoveryActivityDrawer · POI data isolation & race protection', () =
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('opens a deep-linked activity cleanly without initialActivity and closes the hub on dismiss', async () => {
+    const onClose = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes(ACTIVITY_A_FONTAINEBLEAU.id)) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ activity: ACTIVITY_A_FONTAINEBLEAU }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            }),
+          );
+        }
+        return Promise.resolve(new Response(JSON.stringify({ activities: [] }), { status: 200 }));
+      }),
+    );
+
+    render(
+      <DiscoveryActivitiesHubDrawer
+        open
+        initialActivityId={ACTIVITY_A_FONTAINEBLEAU.id}
+        initialActivity={null}
+        onClose={onClose}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Blocs de grès & circuit bleu du Cuvier' }),
+      ).toBeTruthy();
+    });
+    expect(screen.getByText('+11')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Fermer la fiche activité/i }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns to the Hub list when closing a detail drawer opened from the Hub list', async () => {
+    const onClose = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes(ACTIVITY_A_FONTAINEBLEAU.id)) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ activity: ACTIVITY_A_FONTAINEBLEAU }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            }),
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ activities: [ACTIVITY_A_FONTAINEBLEAU] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }),
+    );
+
+    function Harness() {
+      const [selectedId, setSelectedId] = React.useState<string | null>(null);
+      return (
+        <DiscoveryActivitiesHubDrawer
+          open
+          initialActivityId={selectedId}
+          onClose={onClose}
+          onSelectCoordinates={({ id }) => {
+            if (id) setSelectedId(id);
+          }}
+        />
+      );
+    }
+
+    render(<Harness />);
+
+    // Hub list loads and shows Activity A
+    const listBtn = await screen.findByRole('button', {
+      name: /Blocs de grès & circuit bleu du Cuvier/i,
+    });
+    fireEvent.click(listBtn);
+
+    // Detail drawer opens
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Blocs de grès & circuit bleu du Cuvier' }),
+      ).toBeTruthy();
+    });
+
+    // Closing detail drawer returns to the Hub list instead of closing the Hub
+    fireEvent.click(screen.getByRole('button', { name: /Fermer la fiche activité/i }));
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Activités Découverte \(Wiki\)/i })).toBeTruthy();
+    });
+  });
+
+  it('aborts in-flight vote and revision requests when switching to another POI', async () => {
+    const deferredVoteB = createDeferred<Response>();
+    const deferredRevB = createDeferred<Response>();
+    let voteSignalB: AbortSignal | undefined;
+    let revSignalB: AbortSignal | undefined;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/vote')) {
+          voteSignalB = init?.signal;
+          return deferredVoteB.promise;
+        }
+        if (url.endsWith('/revisions')) {
+          revSignalB = init?.signal;
+          return deferredRevB.promise;
+        }
+        if (url.includes(ACTIVITY_B_REYKJADALUR.id)) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ activity: ACTIVITY_B_REYKJADALUR }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            }),
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ activity: ACTIVITY_A_FONTAINEBLEAU }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }),
+    );
+
+    const { rerender } = render(
+      <DiscoveryActivityDrawer
+        open
+        activityId={ACTIVITY_B_REYKJADALUR.id}
+        initialActivity={ACTIVITY_B_REYKJADALUR}
+        onClose={vi.fn()}
+      />,
+    );
+
+    // Trigger vote on B while staying open
+    fireEvent.click(screen.getByRole('button', { name: /Voter pour/i }));
+    expect(voteSignalB).toBeDefined();
+    expect(voteSignalB?.aborted).toBe(false);
+
+    // Switch to Wiki tab on B and submit a revision (aborts prior vote mutation & starts revision fetch)
+    fireEvent.click(screen.getByRole('tab', { name: /Modifier/i }));
+    fireEvent.change(screen.getByLabelText(/Nouvelle valeur/i), { target: { value: '18 €' } });
+    fireEvent.click(screen.getByRole('button', { name: /Soumettre cette modification Wiki/i }));
+    expect(voteSignalB?.aborted).toBe(true);
+    expect(revSignalB).toBeDefined();
+    expect(revSignalB?.aborted).toBe(false);
+
+    // Switch to Activity A before B's revision resolves
+    rerender(
+      <DiscoveryActivityDrawer
+        open
+        activityId={ACTIVITY_A_FONTAINEBLEAU.id}
+        initialActivity={ACTIVITY_A_FONTAINEBLEAU}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(revSignalB?.aborted).toBe(true);
+
+    // Late resolution of both B mutations must not overwrite A's score or switch A's tab to history
+    await act(async () => {
+      deferredVoteB.resolve(
+        new Response(JSON.stringify({ score: 99, userVote: 1 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+      deferredRevB.resolve(
+        new Response(JSON.stringify({ appliedImmediately: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+      await Promise.all([deferredVoteB.promise, deferredRevB.promise]);
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Blocs de grès & circuit bleu du Cuvier' }),
+      ).toBeTruthy();
+    });
+    expect(screen.getByText('+11')).toBeTruthy();
+    expect(screen.queryByText('+99')).toBeNull();
+    expect(screen.getByRole('tab', { name: /Fiche/i }).getAttribute('aria-selected')).toBe('true');
+  });
 });

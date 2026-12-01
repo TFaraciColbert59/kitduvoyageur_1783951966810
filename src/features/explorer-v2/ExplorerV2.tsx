@@ -1492,7 +1492,9 @@ function ExplorerV2Inner({
     const sp = new URLSearchParams(window.location.search);
     const daId = sp.get('discoveryActivity');
     if (daId) {
+      setSelectedDiscoveryActivity(null);
       setDeepLinkDiscoveryId(daId);
+      setDiscoveryHubOpen(true);
     }
     const parsed = parseCompasUrlInspiration(window.location.search);
     if (parsed.isCompas) {
@@ -7662,20 +7664,21 @@ function ExplorerV2Inner({
 
 export default function ExplorerV2(props: ExplorerV2Props) {
   const existingClient = useContext(QueryClientContext);
-  const fallbackClientRef = useRef<QueryClient | null>(null);
-  if (!existingClient && !fallbackClientRef.current) {
-    fallbackClientRef.current = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-  }
+  const [fallbackClient] = useState<QueryClient | null>(() =>
+    existingClient
+      ? null
+      : new QueryClient({
+          defaultOptions: { queries: { retry: false } },
+        }),
+  );
   const tree = (
     <ExplorerErrorBoundary>
       <ExplorerV2Inner {...props} />
     </ExplorerErrorBoundary>
   );
-  if (existingClient) return tree;
+  if (existingClient || !fallbackClient) return tree;
   return (
-    <QueryClientProvider client={fallbackClientRef.current!}>{tree}</QueryClientProvider>
+    <QueryClientProvider client={fallbackClient}>{tree}</QueryClientProvider>
   );
 }
 

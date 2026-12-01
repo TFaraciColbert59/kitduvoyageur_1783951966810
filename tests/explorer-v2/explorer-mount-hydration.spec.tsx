@@ -8,7 +8,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * du tiroir ExplorerGlassDrawer avec ses 5 catégories + bouton Sport ▶, et
  * l'invariant zéro fetch BFF en cran peek au démarrage à froid.
  */
-vi.mock('next/dynamic', () => ({ default: () => () => null }));
+const dynamicProbe = vi.hoisted(() => ({
+  discoveryHubProps: null as Record<string, unknown> | null,
+}));
+
+vi.mock('next/dynamic', () => ({
+  default: (loader?: unknown) => (props: Record<string, unknown>) => {
+    const src = typeof loader === 'function' ? loader.toString() : '';
+    if (src.includes('DiscoveryActivitiesHubDrawer') || 'initialActivityId' in props) {
+      dynamicProbe.discoveryHubProps = props;
+    }
+    return null;
+  },
+}));
 vi.mock('next/link', () => ({ default: 'a' }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
@@ -124,6 +136,8 @@ import {
 
 describe('explorer-v2 · montage 20/20 & hydratation', () => {
   beforeEach(() => {
+    dynamicProbe.discoveryHubProps = null;
+    window.history.replaceState({}, '', '/explorer');
     hookSpy.usePlaceEnabled = [];
     hookSpy.useWeatherArgs = [];
     hookSpy.useHazardsEnabled = [];
@@ -190,5 +204,18 @@ describe('explorer-v2 · montage 20/20 & hydratation', () => {
     expect(hookSpy.usePokedexEnabled.every((v) => v === false)).toBe(true);
     expect(hookSpy.useSocialEnabled.every((v) => v === false)).toBe(true);
     expect(hookSpy.useEncyclopediaEnabled.every((v) => v === false)).toBe(true);
+  });
+
+  it('ouvre DiscoveryActivitiesHubDrawer automatiquement sur ?discoveryActivity=<id>', async () => {
+    const deepId = '11111111-1111-4111-8111-111111111111';
+    window.history.replaceState({}, '', `/explorer?discoveryActivity=${deepId}`);
+
+    render(<ExplorerV2 />);
+
+    await waitFor(() => {
+      expect(dynamicProbe.discoveryHubProps?.open).toBe(true);
+      expect(dynamicProbe.discoveryHubProps?.initialActivityId).toBe(deepId);
+      expect(dynamicProbe.discoveryHubProps?.initialActivity).toBeNull();
+    });
   });
 });

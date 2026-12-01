@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowBigUp,
@@ -53,6 +53,10 @@ export function DiscoveryActivitiesHubDrawer({
   const [typeFilter, setTypeFilter] = useState<DiscoveryActivityTypeId | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(open ? initialActivityId : null);
   const [createOpen, setCreateOpen] = useState(false);
+  // Tracks whether the current Hub session started from the list (closing detail returns to list)
+  // vs directly from a map pin / URL deep-link (closing detail closes the Hub cleanly).
+  const openedViaListRef = useRef<boolean>(open && !initialActivityId);
+  const prevOpenRef = useRef<boolean>(open);
 
   const loadList = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -84,12 +88,24 @@ export function DiscoveryActivitiesHubDrawer({
   }, [open, activeId, loadList]);
 
   useEffect(() => {
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = open;
     if (!open) {
+      openedViaListRef.current = false;
       setActiveId(null);
       setCreateOpen(false);
       return;
     }
-    setActiveId(initialActivityId ?? null);
+    if (!wasOpen) {
+      openedViaListRef.current = !initialActivityId;
+      setActiveId(initialActivityId ?? null);
+      return;
+    }
+    if (initialActivityId && !openedViaListRef.current) {
+      setActiveId(initialActivityId);
+    } else if (!initialActivityId && !openedViaListRef.current) {
+      setActiveId(null);
+    }
   }, [open, initialActivityId]);
 
   useEffect(() => {
@@ -216,6 +232,7 @@ export function DiscoveryActivitiesHubDrawer({
                       className="lkdv-disc-card"
                       style={{ textAlign: 'left', cursor: 'pointer' }}
                       onClick={() => {
+                        openedViaListRef.current = true;
                         onSelectCoordinates?.({
                           id: act.id,
                           lat: act.lat,
@@ -289,7 +306,7 @@ export function DiscoveryActivitiesHubDrawer({
         initialActivity={selectedObj}
         onClose={() => {
           setActiveId(null);
-          if (initialActivityId) {
+          if (!openedViaListRef.current) {
             onClose();
           }
         }}

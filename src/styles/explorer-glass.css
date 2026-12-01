@@ -49,28 +49,35 @@
   display: none;
 }
 
-/* Keep MapLibre attribution unobtrusive & never occluded behind the bottom drawer */
-.xp20-root .maplibregl-ctrl-bottom-right,
-.xp20-root .maplibregl-ctrl-bottom-left {
-  top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 54px);
-  left: 12px;
-  right: auto;
-  bottom: auto;
-  z-index: 22;
+/* Keep MapLibre native attribution/controls distinct from LKDV .xp-attribution & top-left pills */
+.xp20-root .maplibregl-ctrl-bottom-right {
+  top: auto;
+  left: auto;
+  right: 12px;
+  bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 80px);
+  z-index: 21;
 }
 
-/* Keep LKDV OSM/data attribution pill visible and clickable above the bottom sheet */
-.xp20-root .xp-attribution {
-  position: fixed;
-  top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 54px);
+.xp20-root .maplibregl-ctrl-bottom-left {
+  top: auto;
   left: 12px;
   right: auto;
-  bottom: auto;
+  bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 106px);
+  z-index: 21;
+}
+
+/* Keep LKDV OSM/data attribution pill visible, clickable, and clear of top pills & bottom sheet */
+.xp20-root .xp-attribution {
+  position: fixed;
+  top: auto;
+  left: 12px;
+  right: auto;
+  bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 80px);
   z-index: 22;
-  max-width: min(230px, calc(100vw - 88px));
+  max-width: min(176px, calc(50vw - 48px));
   padding: 2px 8px;
   border-radius: 9999px;
-  background: rgba(251, 250, 246, 0.86);
+  background: rgba(251, 250, 246, 0.88);
   -webkit-backdrop-filter: blur(12px) saturate(150%);
   backdrop-filter: blur(12px) saturate(150%);
   border: 0.5px solid rgba(23, 43, 36, 0.12);
@@ -79,6 +86,28 @@
   line-height: 1.35;
   opacity: 0.92;
   box-shadow: 0 2px 8px rgba(23, 43, 36, 0.08);
+  transition: bottom 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.xp20-root[data-detent='mid'] .xp-attribution {
+  bottom: calc(
+    min(52dvh, calc(100dvh - 328px - var(--safe-top, env(safe-area-inset-top, 0px)))) + 8px
+  );
+  max-width: min(240px, calc(100vw - 74px));
+}
+
+.xp20-root[data-detent='full'] .xp-attribution {
+  bottom: calc(
+    min(76dvh, calc(100dvh - 108px - var(--safe-top, env(safe-area-inset-top, 0px)))) + 8px
+  );
+  max-width: min(260px, calc(100vw - 24px));
+}
+
+.xp20-root[data-detent='mid'] .maplibregl-ctrl-bottom-right,
+.xp20-root[data-detent='full'] .maplibregl-ctrl-bottom-right,
+.xp20-root[data-detent='mid'] .maplibregl-ctrl-bottom-left,
+.xp20-root[data-detent='full'] .maplibregl-ctrl-bottom-left {
+  display: none;
 }
 
 .xp20-root .maplibregl-ctrl-attrib {
@@ -92,7 +121,7 @@
   color: #3f4f46;
   font-size: 10px;
   line-height: 1.25;
-  max-width: min(220px, calc(100vw - 88px));
+  max-width: min(176px, calc(50vw - 48px));
   box-shadow: 0 2px 8px rgba(23, 43, 36, 0.08);
 }
 
@@ -116,14 +145,29 @@
 }
 
 @media (min-width: 960px) {
-  .xp20-root .maplibregl-ctrl-bottom-right {
+  .xp20-root .maplibregl-ctrl-bottom-right,
+  .xp20-root[data-detent='mid'] .maplibregl-ctrl-bottom-right,
+  .xp20-root[data-detent='full'] .maplibregl-ctrl-bottom-right {
+    display: block;
     top: auto;
     left: auto;
-    right: 14px;
+    right: 16px;
+    bottom: 42px;
+  }
+
+  .xp20-root .maplibregl-ctrl-bottom-left,
+  .xp20-root[data-detent='mid'] .maplibregl-ctrl-bottom-left,
+  .xp20-root[data-detent='full'] .maplibregl-ctrl-bottom-left {
+    display: block;
+    top: auto;
+    left: 460px;
+    right: auto;
     bottom: 14px;
   }
 
-  .xp20-root .xp-attribution {
+  .xp20-root .xp-attribution,
+  .xp20-root[data-detent='mid'] .xp-attribution,
+  .xp20-root[data-detent='full'] .xp-attribution {
     top: auto;
     left: auto;
     right: 16px;
@@ -897,17 +941,30 @@
 }
 
 .xp20-root .xp20-drawer[data-detent='mid'] {
-  height: min(54dvh, calc(100dvh - 280px - var(--safe-top, env(safe-area-inset-top, 0px))));
-  max-height: min(54dvh, calc(100dvh - 280px - var(--safe-top, env(safe-area-inset-top, 0px))));
+  height: min(52dvh, calc(100dvh - 328px - var(--safe-top, env(safe-area-inset-top, 0px))));
+  max-height: min(52dvh, calc(100dvh - 328px - var(--safe-top, env(safe-area-inset-top, 0px))));
   border-radius: 26px 26px 0 0;
   padding-bottom: var(--safe-bottom, env(safe-area-inset-bottom, 0px));
 }
 
 .xp20-root .xp20-drawer[data-detent='full'] {
-  height: min(72dvh, calc(100dvh - 210px - var(--safe-top, env(safe-area-inset-top, 0px))));
-  max-height: min(72dvh, calc(100dvh - 210px - var(--safe-top, env(safe-area-inset-top, 0px))));
+  height: min(76dvh, calc(100dvh - 108px - var(--safe-top, env(safe-area-inset-top, 0px))));
+  max-height: min(76dvh, calc(100dvh - 108px - var(--safe-top, env(safe-area-inset-top, 0px))));
   border-radius: 26px 26px 0 0;
   padding-bottom: var(--safe-bottom, env(safe-area-inset-bottom, 0px));
+}
+
+/* Mobile full-detent clearance: keep only Compas IA in the top-right pill (y=10..48px)
+   so lower right-rail buttons never cover ExplorerSearchSheet's close button. */
+@media (max-width: 959px) {
+  .xp20-root[data-detent='full'] .xp20-top-right .xp20-map-stack > :not([data-testid='xp20-compas-btn']),
+  .xp20-root[data-detent='full'] .xp20-top-right .xp20-top-launch-btn {
+    display: none;
+  }
+
+  .xp20-root[data-detent='full'] .xp20-top-right .xp20-map-stack:empty {
+    display: none;
+  }
 }
 
 /* Desktop / Tablet Landscape (>= 960px): Floating Left Apple Liquid Glass Card

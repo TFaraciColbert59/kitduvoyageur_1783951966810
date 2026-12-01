@@ -107,6 +107,7 @@ export function DiscoveryActivityDrawer({
   activeActivityIdRef.current = activityId;
   const requestIdRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const mutationAbortRef = useRef<AbortController | null>(null);
 
   const loadFull = useCallback(async (id: string, notifyParent = false) => {
     abortControllerRef.current?.abort();
@@ -165,12 +166,17 @@ export function DiscoveryActivityDrawer({
     if (!open || !activityId) {
       abortControllerRef.current?.abort();
       abortControllerRef.current = null;
+      mutationAbortRef.current?.abort();
+      mutationAbortRef.current = null;
       requestIdRef.current += 1;
       if (!activityId) {
         setActivity(null);
       }
       return;
     }
+
+    mutationAbortRef.current?.abort();
+    mutationAbortRef.current = null;
 
     const seed = initialActivityRef.current;
     const matchingSeed = seed && seed.id === activityId ? seed : null;
@@ -190,6 +196,8 @@ export function DiscoveryActivityDrawer({
     return () => {
       abortControllerRef.current?.abort();
       abortControllerRef.current = null;
+      mutationAbortRef.current?.abort();
+      mutationAbortRef.current = null;
       requestIdRef.current += 1;
     };
   }, [open, activityId, loadFull]);
@@ -223,6 +231,9 @@ export function DiscoveryActivityDrawer({
     const targetId = verifiedActivity.id;
     const reqId = requestIdRef.current;
     const nextVote: -1 | 0 | 1 = verifiedActivity.userVote === targetVote ? 0 : targetVote;
+    mutationAbortRef.current?.abort();
+    const controller = new AbortController();
+    mutationAbortRef.current = controller;
     setVotingBusy(true);
     setError(null);
     try {
@@ -230,8 +241,15 @@ export function DiscoveryActivityDrawer({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ vote: nextVote }),
+        signal: controller.signal,
       });
-      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
+      if (
+        controller.signal.aborted ||
+        activeActivityIdRef.current !== targetId ||
+        requestIdRef.current !== reqId
+      ) {
+        return;
+      }
       const json = (await res.json().catch(() => null)) as {
         score?: number;
         upvotesCount?: number;
@@ -240,7 +258,13 @@ export function DiscoveryActivityDrawer({
         userVote?: -1 | 0 | 1;
         error?: string;
       } | null;
-      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
+      if (
+        controller.signal.aborted ||
+        activeActivityIdRef.current !== targetId ||
+        requestIdRef.current !== reqId
+      ) {
+        return;
+      }
       if (!res.ok) {
         setError(json?.error ?? 'Connectez-vous pour voter.');
         return;
@@ -255,11 +279,22 @@ export function DiscoveryActivityDrawer({
       };
       setActivity(next);
       onUpdatedRef.current?.(next);
-    } catch {
-      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
+    } catch (caught) {
+      if (
+        controller.signal.aborted ||
+        activeActivityIdRef.current !== targetId ||
+        requestIdRef.current !== reqId ||
+        (caught instanceof Error && caught.name === 'AbortError')
+      ) {
+        return;
+      }
       setError('Impossible d’enregistrer votre vote.');
     } finally {
-      if (activeActivityIdRef.current === targetId && requestIdRef.current === reqId) {
+      if (
+        !controller.signal.aborted &&
+        activeActivityIdRef.current === targetId &&
+        requestIdRef.current === reqId
+      ) {
         setVotingBusy(false);
       }
     }
@@ -270,6 +305,9 @@ export function DiscoveryActivityDrawer({
     if (!verifiedActivity || submittingEdit) return;
     const targetId = verifiedActivity.id;
     const reqId = requestIdRef.current;
+    mutationAbortRef.current?.abort();
+    const controller = new AbortController();
+    mutationAbortRef.current = controller;
     setSubmittingEdit(true);
     setError(null);
     setFeedback(null);
@@ -284,14 +322,27 @@ export function DiscoveryActivityDrawer({
             newValue: editValue,
             reason: editReason,
           }),
+          signal: controller.signal,
         }
       );
-      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
+      if (
+        controller.signal.aborted ||
+        activeActivityIdRef.current !== targetId ||
+        requestIdRef.current !== reqId
+      ) {
+        return;
+      }
       const json = (await res.json().catch(() => null)) as {
         appliedImmediately?: boolean;
         error?: string;
       } | null;
-      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
+      if (
+        controller.signal.aborted ||
+        activeActivityIdRef.current !== targetId ||
+        requestIdRef.current !== reqId
+      ) {
+        return;
+      }
       if (!res.ok) {
         setError(json?.error ?? 'Modification refusée.');
         return;
@@ -303,14 +354,20 @@ export function DiscoveryActivityDrawer({
       );
       setEditReason('');
       await loadFull(targetId, true);
-      if (activeActivityIdRef.current === targetId) {
+      if (!controller.signal.aborted && activeActivityIdRef.current === targetId) {
         setTab('history');
       }
-    } catch {
-      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
+    } catch (caught) {
+      if (
+        controller.signal.aborted ||
+        activeActivityIdRef.current !== targetId ||
+        (caught instanceof Error && caught.name === 'AbortError')
+      ) {
+        return;
+      }
       setError('Erreur réseau lors de l’enregistrement.');
     } finally {
-      if (activeActivityIdRef.current === targetId) {
+      if (!controller.signal.aborted && activeActivityIdRef.current === targetId) {
         setSubmittingEdit(false);
       }
     }
@@ -321,6 +378,9 @@ export function DiscoveryActivityDrawer({
     const targetId = verifiedActivity.id;
     const reqId = requestIdRef.current;
     const nextVote: -1 | 0 | 1 = rev.userVote === target ? 0 : target;
+    mutationAbortRef.current?.abort();
+    const controller = new AbortController();
+    mutationAbortRef.current = controller;
     setError(null);
     try {
       const res = await fetch(
@@ -329,14 +389,27 @@ export function DiscoveryActivityDrawer({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ vote: nextVote }),
+          signal: controller.signal,
         }
       );
-      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
+      if (
+        controller.signal.aborted ||
+        activeActivityIdRef.current !== targetId ||
+        requestIdRef.current !== reqId
+      ) {
+        return;
+      }
       const json = (await res.json().catch(() => null)) as {
         activityPatched?: boolean;
         error?: string;
       } | null;
-      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
+      if (
+        controller.signal.aborted ||
+        activeActivityIdRef.current !== targetId ||
+        requestIdRef.current !== reqId
+      ) {
+        return;
+      }
       if (!res.ok) {
         setError(json?.error ?? 'Connectez-vous pour voter sur une révision.');
         return;
@@ -345,8 +418,14 @@ export function DiscoveryActivityDrawer({
         setFeedback('Consensus atteint : la fiche principale a été mise à jour automatiquement !');
       }
       await loadFull(targetId, true);
-    } catch {
-      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
+    } catch (caught) {
+      if (
+        controller.signal.aborted ||
+        activeActivityIdRef.current !== targetId ||
+        (caught instanceof Error && caught.name === 'AbortError')
+      ) {
+        return;
+      }
       setError('Erreur réseau lors du vote.');
     }
   };
