@@ -206,6 +206,45 @@ describe('HubDocsDrawer & Share panels (dead buttons, close, Escape, bounded fet
 
     expect(items).toHaveLength(1);
     expect(items[0].title).toContain('Hébergement à réserver');
+    expect(items[0].vertical).toBe('hotel');
+  });
+
+  it('enriches CockpitReservation vertical, provider, amountEur and confirmationRef from PublicBooking rows', () => {
+    const items = buildCockpitReservations(
+      {
+        bookingByStepId: {},
+        trip: { destination_name: 'Chamonix', steps: [] },
+      },
+      [
+        {
+          id: 'bk-1',
+          vertical: 'flight',
+          status: 'confirmed',
+          provider: 'routestack',
+          amount_eur: 185,
+          currency: 'EUR',
+          external_ref: 'PNR-7788',
+          metadata: {
+            title: 'Vol Paris → Genève',
+            origin: 'Paris',
+            destination: 'Genève',
+            start_date: '2026-07-12',
+          },
+        },
+      ]
+    );
+
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      id: 'bk-1',
+      vertical: 'flight',
+      status: 'Confirmée',
+      provider: 'routestack',
+      amountEur: 185,
+      confirmationRef: 'PNR-7788',
+      origin: 'Paris',
+      destination: 'Genève',
+    });
   });
 
   it('HubCockpitMap recovers from hanging load via 5_000 ms timeout with static trace preview & Réessayer button when interactive, and renders zero nested buttons in tile mode', async () => {

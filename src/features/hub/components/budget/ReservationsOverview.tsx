@@ -1,6 +1,10 @@
-import { BedDouble, Car, Plane, ShoppingCart, Ticket } from 'lucide-react';
+import { Backpack, BedDouble, Car, Compass, Plane, ShoppingCart, Tent, Ticket } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Card, EmptyState } from '@/components/ui';
+import {
+  RESERVATION_VERTICAL_THEMES,
+  inferReservationVertical,
+} from '@/features/booking/ui/reservationVisuals';
 import type {
   BookingOverviewEntry,
   CartOverviewEntry,
@@ -26,8 +30,10 @@ interface ReservationsOverviewProps {
 const VERTICAL_ICONS: Record<string, ReactNode> = {
   flight: <Plane size={14} aria-hidden="true" />,
   hotel: <BedDouble size={14} aria-hidden="true" />,
+  bivouac: <Tent size={14} aria-hidden="true" />,
   car: <Car size={14} aria-hidden="true" />,
-  activity: <Ticket size={14} aria-hidden="true" />,
+  activity: <Compass size={14} aria-hidden="true" />,
+  gear: <Backpack size={14} aria-hidden="true" />,
 };
 
 const CART_KIND_LABELS: Record<CartOverviewEntry['kind'], string> = {
@@ -74,26 +80,44 @@ export function ReservationsOverview({ overview }: ReservationsOverviewProps) {
             />
           ) : (
             <>
-              {overview.reservations.map((entry: BookingOverviewEntry) => (
-                <Row key={entry.id}>
-                  <div className="flex min-w-0 items-center gap-[var(--space-2)]">
-                    {VERTICAL_ICONS[entry.vertical] ?? <Ticket size={14} aria-hidden="true" />}
-                    <div className="min-w-0">
-                      <div className="truncate text-[length:var(--lkv-text-footnote)] font-bold text-[#172B24]">
-                        {entry.title}
-                      </div>
-                      <div className="truncate text-[10px] text-[#56665D]">
-                        {entry.provider}
-                        {entry.checkoutChannel ? ` · ${entry.checkoutChannel}` : ''}
-                        {entry.status === 'pending' ? ' · en attente' : ''}
+              {overview.reservations.map((entry: BookingOverviewEntry) => {
+                const vertical = inferReservationVertical({
+                  vertical: entry.vertical,
+                  title: entry.title,
+                });
+                const theme = RESERVATION_VERTICAL_THEMES[vertical];
+                return (
+                  <Row key={entry.id}>
+                    <div className="flex min-w-0 items-center gap-[var(--space-2)]">
+                      <span
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                        style={{
+                          background: theme.softBg,
+                          color: theme.accentHex,
+                          border: `1px solid ${theme.softBorder}`,
+                        }}
+                        aria-hidden="true"
+                      >
+                        {VERTICAL_ICONS[vertical] ?? <Ticket size={14} aria-hidden="true" />}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-[length:var(--lkv-text-footnote)] font-bold text-[#172B24]">
+                          {entry.title}
+                        </div>
+                        <div className="truncate text-[10px] text-[#56665D]">
+                          {theme.label}
+                          {entry.provider ? ` · ${entry.provider}` : ''}
+                          {entry.checkoutChannel ? ` · ${entry.checkoutChannel}` : ''}
+                          {entry.status === 'pending' ? ' · en attente' : ''}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="shrink-0 text-[length:var(--lkv-text-footnote)] font-extrabold text-[#172B24]">
-                    {formatAmount(entry.amountEur, entry.currency)}
-                  </div>
-                </Row>
-              ))}
+                    <div className="shrink-0 font-mono text-[length:var(--lkv-text-footnote)] font-extrabold tabular-nums text-[#172B24]">
+                      {formatAmount(entry.amountEur, entry.currency)}
+                    </div>
+                  </Row>
+                );
+              })}
               {overview.pendingEur > 0 ? (
                 <p className="text-[10px] text-[#56665D]">
                   {formatAmount(overview.pendingEur, 'EUR')} en attente — non décomptés du budget

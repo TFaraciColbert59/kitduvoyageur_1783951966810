@@ -197,4 +197,162 @@ describe('CompasInAppCheckoutSheet', () => {
       expect(screen.getByText(/URL partenaire non vérifiée/i)).toBeTruthy();
     }
   );
+
+  it('renders bespoke layouts for each of the 6 reservation verticals (flight, hotel, bivouac, car, activity, gear)', () => {
+    // 1. Flight — Boarding Pass with parsed origin/destination codes
+    const { rerender } = render(
+      <CompasInAppCheckoutSheet
+        session={{
+          offerId: 'v-flight',
+          vertical: 'flight',
+          title: 'TGV Paris → Chamonix',
+          origin: 'Paris',
+          destination: 'Chamonix',
+          date: '2026-07-12',
+          partySize: 2,
+          amountEur: 140,
+          currency: 'EUR',
+          provider: 'routestack',
+          morLabel: 'RouteStack',
+          checkoutChannel: 'in_app_sheet',
+          checkoutUrl: null,
+        }}
+        onClose={vi.fn()}
+        onBooked={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('dialog').getAttribute('data-vertical')).toBe('flight');
+    expect(screen.getByText('PAR')).toBeTruthy();
+    expect(screen.getByText('CHA')).toBeTruthy();
+    expect(screen.getByText('Rail / Train')).toBeTruthy();
+
+    // 2. Hotel / Refuge — Hospitality Folio with check-in/out & stars/rating
+    rerender(
+      <CompasInAppCheckoutSheet
+        session={{
+          offerId: 'v-hotel',
+          vertical: 'hotel',
+          title: 'Refuge du Goûter',
+          destination: 'Chamonix',
+          tripDates: '2026-07-12 → 2026-07-15',
+          partySize: 2,
+          amountEur: 270,
+          currency: 'EUR',
+          provider: 'nuitee',
+          morLabel: 'Nuitée Connect',
+          checkoutChannel: 'in_app_sheet',
+          checkoutUrl: null,
+          stars: 3,
+          rating: 9.1,
+        }}
+        onClose={vi.fn()}
+        onBooked={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('dialog').getAttribute('data-vertical')).toBe('hotel');
+    expect(screen.getByText('Refuge & Gîte')).toBeTruthy();
+    expect(screen.getByText('3 nuits')).toBeTruthy();
+    expect(screen.getAllByText('9,1/10').length).toBeGreaterThanOrEqual(1);
+
+    // 3. Bivouac — Field Sheet 0 € without credit card friction
+    rerender(
+      <CompasInAppCheckoutSheet
+        session={{
+          offerId: 'v-bivouac',
+          vertical: 'bivouac',
+          title: 'Bivouac Lac Blanc',
+          destination: 'Aiguilles Rouges',
+          date: '2026-07-13',
+          dayNumber: 2,
+          partySize: 2,
+          amountEur: 0,
+          currency: 'EUR',
+          provider: 'lkdv',
+          morLabel: 'Terrain LKDV',
+          checkoutChannel: 'in_app_sheet',
+          checkoutUrl: null,
+        }}
+        onClose={vi.fn()}
+        onBooked={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('dialog').getAttribute('data-vertical')).toBe('bivouac');
+    expect(screen.getByText('19h00 → 09h00')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Validation terrain/i })).toBeTruthy();
+
+    // 4. Car — Rental Mobility Voucher
+    rerender(
+      <CompasInAppCheckoutSheet
+        session={{
+          offerId: 'v-car',
+          vertical: 'car',
+          title: 'Van aménagé 4x4',
+          origin: 'Genève',
+          destination: 'Chamonix',
+          durationDays: 4,
+          partySize: 2,
+          amountEur: 320,
+          currency: 'EUR',
+          provider: 'rental',
+          morLabel: 'Mobilité LKDV',
+          checkoutChannel: 'in_app_sheet',
+          checkoutUrl: null,
+        }}
+        onClose={vi.fn()}
+        onBooked={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('dialog').getAttribute('data-vertical')).toBe('car');
+    expect(screen.getByText('Prise en charge')).toBeTruthy();
+    expect(screen.getByText('Illimité')).toBeTruthy();
+
+    // 5. Activity — Adventure Experience Pass
+    rerender(
+      <CompasInAppCheckoutSheet
+        session={{
+          offerId: 'v-activity',
+          vertical: 'activity',
+          title: 'Sortie glacier avec guide',
+          destination: 'Mer de Glace',
+          date: '2026-07-14',
+          dayNumber: 3,
+          partySize: 2,
+          amountEur: 190,
+          currency: 'EUR',
+          provider: 'viator',
+          morLabel: 'Viator',
+          checkoutChannel: 'in_app_sheet',
+          checkoutUrl: null,
+        }}
+        onClose={vi.fn()}
+        onBooked={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('dialog').getAttribute('data-vertical')).toBe('activity');
+    expect(screen.getByText('Billet mobile')).toBeTruthy();
+    expect(screen.getByText('Mer de Glace')).toBeTruthy();
+
+    // 6. Gear — Equipment Reservation Card
+    rerender(
+      <CompasInAppCheckoutSheet
+        session={{
+          offerId: 'v-gear',
+          vertical: 'gear',
+          title: 'Sac à dos 45L Ultralight',
+          date: '2026-07-10',
+          partySize: 1,
+          amountEur: 129,
+          currency: 'EUR',
+          provider: 'lkdv_shop',
+          morLabel: 'Boutique LKDV',
+          checkoutChannel: 'in_app_sheet',
+          checkoutUrl: null,
+        }}
+        onClose={vi.fn()}
+        onBooked={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('dialog').getAttribute('data-vertical')).toBe('gear');
+    expect(screen.getByText('Stock vérifié')).toBeTruthy();
+  });
 });

@@ -813,3 +813,185 @@
   font-family: inherit;
   color: var(--hub-label);
 }
+
+/* ---------- Fiche Réservation Verticalisée (Liquid Glass Light Mode) ---------- */
+.resaVoucher {
+  position: relative;
+  padding: 16px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 248, 245, 0.86) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 28px rgba(23, 43, 36, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resaVoucher[data-vertical='flight'] {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.95) 0%, rgba(230, 242, 248, 0.85) 100%);
+  border-color: rgba(31, 86, 115, 0.18);
+}
+
+.resaVoucher[data-vertical='hotel'] {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 241, 225, 0.85) 100%);
+  border-color: rgba(138, 90, 25, 0.18);
+}
+
+.resaVoucher[data-vertical='bivouac'] {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.95) 0%, rgba(231, 243, 235, 0.88) 100%);
+  border-color: rgba(23, 64, 44, 0.2);
+}
+
+.resaVoucher[data-vertical='activity'] {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 237, 230, 0.85) 100%);
+  border-color: rgba(148, 78, 45, 0.18);
+}
+
+.resaVoucherTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.resaVoucherKind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: rgba(23, 64, 44, 0.09);
+  color: #17402c;
+}
+
+.resaVoucher[data-vertical='flight'] .resaVoucherKind {
+  background: rgba(31, 86, 115, 0.12);
+  color: #1f5673;
+}
+
+.resaVoucher[data-vertical='hotel'] .resaVoucherKind {
+  background: rgba(138, 90, 25, 0.12);
+  color: #8a5a19;
+}
+
+.resaVoucher[data-vertical='activity'] .resaVoucherKind {
+  background: rgba(148, 78, 45, 0.12);
+  color: #944e2d;
+}
+
+.resaVoucherHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.resaVoucherTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #172b24;
+}
+
+.resaVoucherPrice {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background: #17402c;
+  color: #ffffff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.resaVoucherRoute {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(23, 43, 36, 0.08);
+}
+
+.resaVoucherEndpoint {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.resaVoucherEndpointEnd {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.resaVoucherIata {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 20px;
+  font-weight: 800;
+  color: #172b24;
+  letter-spacing: 0.04em;
+}
+
+.resaVoucherCity {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--hub-label2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.resaVoucherArc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #1f5673;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.resaVoucherPerf {
+  height: 1px;
+  border-top: 1.5px dashed rgba(23, 43, 36, 0.14);
+  margin: 0 -4px;
+}
+
+.resaVoucherMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.resaVoucherPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(23, 43, 36, 0.1);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #293e35;
+}
+
+.resaVoucherRef {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #17402c;
+}

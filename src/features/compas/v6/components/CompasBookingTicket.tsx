@@ -3,20 +3,19 @@
 import { useId, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Backpack,
-  BedDouble,
-  Car,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Compass,
   CreditCard,
-  Plane,
   ShieldCheck,
   Sparkles,
   Star,
-  Tent,
 } from 'lucide-react';
+import {
+  RESERVATION_VERTICAL_THEMES,
+  detectTransportSubMode,
+} from '@/features/booking/ui/reservationVisuals';
+import { ReservationVerticalIcon } from './reservation-sheets/ReservationVerticalView';
 import type { CompasV6BookingOffer } from '../types';
 
 const MONTHS_FR = [
@@ -53,22 +52,24 @@ function parseDateStamp(dateStr: string | null | undefined): { day: string; mont
   return { day, month };
 }
 
-function VerticalIcon({ vertical }: { vertical: CompasV6BookingOffer['vertical'] }) {
-  switch (vertical) {
-    case 'flight':
-      return <Plane size={14} aria-hidden="true" />;
-    case 'hotel':
-      return <BedDouble size={14} aria-hidden="true" />;
-    case 'bivouac':
-      return <Tent size={14} aria-hidden="true" />;
-    case 'car':
-      return <Car size={14} aria-hidden="true" />;
-    case 'gear':
-      return <Backpack size={14} aria-hidden="true" />;
-    case 'activity':
-    default:
-      return <Compass size={14} aria-hidden="true" />;
-  }
+function VerticalIcon({
+  vertical,
+  title,
+  subtitle,
+}: {
+  vertical: CompasV6BookingOffer['vertical'];
+  title: string;
+  subtitle?: string | null;
+}) {
+  const transportMode =
+    vertical === 'flight' ? detectTransportSubMode(title, subtitle) : undefined;
+  return (
+    <ReservationVerticalIcon
+      vertical={vertical}
+      transportMode={transportMode}
+      size={14}
+    />
+  );
 }
 
 export interface CompasBookingTicketProps {
@@ -127,8 +128,11 @@ export function CompasBookingTicket({
     }
   };
 
+  const theme = RESERVATION_VERTICAL_THEMES[offer.vertical];
+
   return (
     <article
+      data-vertical={offer.vertical}
       className={['cp6-ticket-card', booked ? 'is-booked' : '', expanded ? 'is-expanded' : '', className]
         .filter(Boolean)
         .join(' ')}
@@ -149,7 +153,7 @@ export function CompasBookingTicket({
         {/* Left date stamp stub */}
         <span className="cp6-ticket-stub" aria-hidden="true">
           <span className="cp6-ticket-icon">
-            <VerticalIcon vertical={offer.vertical} />
+            <VerticalIcon vertical={offer.vertical} title={offer.title} subtitle={offer.subtitle} />
           </span>
           <span className="cp6-ticket-day">{stamp.day}</span>
           <span className="cp6-ticket-month">{stamp.month}</span>
@@ -161,6 +165,7 @@ export function CompasBookingTicket({
         {/* Center body */}
         <span className="cp6-ticket-body">
           <span className="cp6-ticket-top">
+            <span className="cp6-ticket-kind-tag">{theme.label}</span>
             {booked ? (
               <span className="cp6-chip" data-tone="good">
                 <CheckCircle2 size={12} aria-hidden="true" />

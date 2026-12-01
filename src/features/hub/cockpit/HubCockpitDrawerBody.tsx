@@ -28,6 +28,13 @@ import type { CockpitData, CockpitExpense, CockpitReservation, CockpitStep, Cock
 import type { CockpitOfflineOperation, ExpenseCreatePayload, StepExecutionPayload } from './offlineQueue';
 import type { CockpitWidgetKey } from './cockpitReadiness';
 import { hubSectionHref } from '../registry/hubSectionRegistry';
+import {
+  RESERVATION_VERTICAL_THEMES,
+  inferReservationVertical,
+  isRefugeStay,
+  parseFlightRoute,
+  type ReservationVertical,
+} from '@/features/booking/ui/reservationVisuals';
 import styles from './cockpit.module.css';
 import ds from './cockpitDrawers.module.css';
 
@@ -1085,20 +1092,54 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
 
           {paperasseTab === 'bookings' && (
             reservations.length > 0 ? (
-              <DrawerSection title="Réservations à traiter">
-                {reservations.map((entry) => (
-                  <DrawerRow
-                    key={entry.id}
-                    itemId={entry.id}
-                    icon="calendar"
-                    iconTone={entry.status === 'À réserver' ? 'warn' : 'neutral'}
-                    title={entry.title}
-                    subtitle={entry.due ? `Échéance ${dateLabel(entry.due)}` : 'Échéance non renseignée'}
-                    right={<StatusBadge tone={entry.status === 'À réserver' ? 'warn' : 'neutral'}>{entry.status}</StatusBadge>}
-                    chevron
-                    onClick={(el) => onGo('paperasse', entry.id, el)}
-                  />
-                ))}
+              <DrawerSection title="Réservations du voyage">
+                {reservations.map((entry) => {
+                  const vertical: ReservationVertical = inferReservationVertical({
+                    vertical: entry.vertical,
+                    title: entry.title,
+                    subtitle: entry.subtitle,
+                  });
+                  const rowIcon =
+                    vertical === 'flight'
+                      ? 'plane'
+                      : vertical === 'hotel'
+                        ? 'home'
+                        : vertical === 'bivouac'
+                          ? 'tent'
+                          : vertical === 'car'
+                            ? 'car'
+                            : vertical === 'gear'
+                              ? 'backpack'
+                              : 'compass';
+                  const isConfirmed = entry.status === 'Confirmée';
+                  const subtitleParts = [
+                    RESERVATION_VERTICAL_THEMES[vertical].label,
+                    entry.provider,
+                    entry.amountEur != null
+                      ? entry.amountEur > 0
+                        ? `${Math.round(entry.amountEur)} €`
+                        : '0 €'
+                      : null,
+                    entry.due ? `Échéance ${dateLabel(entry.due)}` : entry.when ? dateLabel(entry.when) : null,
+                  ].filter(Boolean);
+                  return (
+                    <DrawerRow
+                      key={entry.id}
+                      itemId={entry.id}
+                      icon={rowIcon}
+                      iconTone={isConfirmed ? 'good' : entry.status === 'À réserver' ? 'warn' : 'neutral'}
+                      title={entry.title}
+                      subtitle={subtitleParts.join(' · ') || 'Échéance non renseignée'}
+                      right={
+                        <StatusBadge tone={isConfirmed ? 'good' : entry.status === 'À réserver' ? 'warn' : 'neutral'}>
+                          {entry.status}
+                        </StatusBadge>
+                      }
+                      chevron
+                      onClick={(el) => onGo('paperasse', entry.id, el)}
+                    />
+                  );
+                })}
               </DrawerSection>
             ) : (
               <EmptyBox icon="check" message={data.reservations === null ? (data.canEdit ? 'Réservations momentanément indisponibles.' : 'Accès aux réservations limité.') : 'Aucune réservation à traiter.'} />
@@ -1515,23 +1556,119 @@ export function renderHubDrawerDetail(
   if (widget === 'paperasse') {
     const entry = reservations.find((item) => item.id === detailId);
     if (entry) {
+      const vertical: ReservationVertical = inferReservationVertical({
+        vertical: entry.vertical,
+        title: entry.title,
+        subtitle: entry.subtitle,
+      });
+      const theme = RESERVATION_VERTICAL_THEMES[vertical];
+      const iconName =
+        vertical === 'flight'
+          ? 'plane'
+          : vertical === 'hotel'
+            ? 'home'
+            : vertical === 'bivouac'
+              ? 'tent'
+              : vertical === 'car'
+                ? 'car'
+                : vertical === 'gear'
+                  ? 'backpack'
+                  : 'compass';
+      const isConfirmed = entry.status.toLowerCase().includes('confirm');
+      const flightRoute =
+        vertical === 'flight'
+          ? parseFlightRoute({
+              title: entry.title,
+              subtitle: entry.subtitle,
+              origin: entry.origin,
+              destination: entry.destination ?? data.location,
+            })
+          : null;
+      const isRefuge = vertical === 'hotel' && isRefugeStay(entry.title, entry.subtitle);
+
       return {
         title: entry.title,
         content: (
           <div className={ds.drawerRoot}>
-            <div className={ds.heroCard}>
-              <div className={ds.heroTop}>
-                <div>
-                  <p className={ds.heroEyebrow}>Réservation</p>
-                  <p className={ds.heroValue} style={{ fontSize: 19 }}>{entry.title}</p>
+            <div className={ds.resaVoucher} data-vertical={vertical}>
+              <div className={ds.resaVoucherTop}>
+                <span className={ds.resaVoucherKind}>
+                  <Icon name={iconName} size={13} />
+                  {isRefuge ? 'Refuge & Gîte' : theme.sheetKind}
+                </span>
+                <StatusBadge tone={isConfirmed ? 'good' : entry.status === 'À réserver' ? 'warn' : 'neutral'}>
+                  {entry.status}
+                </StatusBadge>
+              </div>
+
+              <div className={ds.resaVoucherHead}>
+                <p className={ds.resaVoucherTitle}>{entry.title}</p>
+                {entry.amountEur != null && (
+                  <span className={ds.resaVoucherPrice}>
+                    {entry.amountEur > 0 ? `${Math.round(entry.amountEur)} €` : '0 €'}
+                  </span>
+                )}
+              </div>
+
+              {flightRoute && (
+                <div className={ds.resaVoucherRoute} aria-label="Trajet">
+                  <div className={ds.resaVoucherEndpoint}>
+                    <span className={ds.resaVoucherIata}>{flightRoute.fromCode}</span>
+                    <span className={ds.resaVoucherCity}>{flightRoute.fromCity}</span>
+                  </div>
+                  <span className={ds.resaVoucherArc} aria-hidden="true">
+                    <Icon name="plane" size={14} />
+                    {flightRoute.modeLabel}
+                  </span>
+                  <div className={`${ds.resaVoucherEndpoint} ${ds.resaVoucherEndpointEnd}`}>
+                    <span className={ds.resaVoucherIata}>{flightRoute.toCode}</span>
+                    <span className={ds.resaVoucherCity}>{flightRoute.toCity}</span>
+                  </div>
                 </div>
-                <StatusBadge tone={entry.status.toLowerCase().includes('confirm') ? 'good' : 'warn'}>{entry.status}</StatusBadge>
+              )}
+
+              <div className={ds.resaVoucherPerf} aria-hidden="true" />
+
+              <div className={ds.resaVoucherMeta}>
+                {entry.dayNumber != null && (
+                  <span className={ds.resaVoucherPill}>Jour {entry.dayNumber}</span>
+                )}
+                {entry.provider && (
+                  <span className={ds.resaVoucherPill}>{entry.provider}</span>
+                )}
+                {vertical === 'bivouac' && (
+                  <span className={ds.resaVoucherPill}>Fenêtre 19h00 – 09h00</span>
+                )}
+                {vertical === 'hotel' && (
+                  <span className={ds.resaVoucherPill}>
+                    {isRefuge ? 'Arrivée 16h · Départ 8h30' : 'Check-in 15h · Check-out 11h'}
+                  </span>
+                )}
+                {vertical === 'car' && (
+                  <span className={ds.resaVoucherPill}>Permis B · Kilométrage illimité</span>
+                )}
+                {entry.confirmationRef && (
+                  <span className={`${ds.resaVoucherPill} ${ds.resaVoucherRef}`}>
+                    Réf. {entry.confirmationRef}
+                  </span>
+                )}
               </div>
             </div>
+
             <div className={ds.card}>
               <DrawerRow icon="calendar" iconTone="neutral" title="Échéance" subtitle={entry.due ? dateLabel(entry.due) : 'Non renseignée'} />
               {entry.when && <DrawerRow icon="clock" iconTone="neutral" title="Date prévue" subtitle={dateLabel(entry.when)} />}
+              {(entry.destination || data.location) && (
+                <DrawerRow icon="map-pin" iconTone="neutral" title="Destination / étape" subtitle={entry.destination ?? data.location ?? ''} />
+              )}
+              {entry.provider && (
+                <DrawerRow icon="shield" iconTone="good" title="Partenaire" subtitle={entry.provider} />
+              )}
+              {entry.confirmationRef && (
+                <DrawerRow icon="ticket" iconTone="good" title="Code de confirmation" subtitle={entry.confirmationRef} />
+              )}
             </div>
+
             {entry.partnerSlug && (
               <a className={ds.btnPrimary} rel="sponsored nofollow" href={`/go/${encodeURIComponent(entry.partnerSlug)}`}>
                 Voir les options de réservation

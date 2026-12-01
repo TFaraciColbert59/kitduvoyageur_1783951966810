@@ -1444,6 +1444,8 @@ export function CompasLivingWorkspace({
     stars?: number | null;
     rating?: number | null;
     morLabel?: string | null;
+    dayNumber?: number | null;
+    provenanceBadge?: string | null;
   }) => {
     // Ouvre immédiatement la Fiche Réservation complète (façon Fiche Sortie Club) pour toutes les réservations
     if (offer.vertical !== 'gear' && !offer.providerReference) {
@@ -1453,9 +1455,12 @@ export function CompasLivingWorkspace({
         vertical: offer.vertical,
         title: offer.title,
         subtitle: offer.subtitle ?? null,
+        origin: plan.origin,
         destination: plan.destination,
         date: offer.date ?? plan.startDate,
         tripDates: `${plan.startDate} → ${plan.endDate}`,
+        durationDays: plan.durationDays,
+        dayNumber: offer.dayNumber ?? null,
         partySize: plan.partySize,
         amountEur: offer.amountEur,
         currency: offer.currency ?? 'EUR',
@@ -1466,6 +1471,7 @@ export function CompasLivingWorkspace({
         imageUrl: offer.imageUrl ?? null,
         stars: offer.stars ?? null,
         rating: offer.rating ?? null,
+        provenanceBadge: offer.provenanceBadge ?? null,
         paymentSdk: null,
       });
       return;
@@ -1513,9 +1519,12 @@ export function CompasLivingWorkspace({
           vertical: offer.vertical,
           title: offer.title,
           subtitle: offer.subtitle ?? null,
+          origin: plan.origin,
           destination: plan.destination,
           date: offer.date ?? plan.startDate,
           tripDates: `${plan.startDate} → ${plan.endDate}`,
+          durationDays: plan.durationDays,
+          dayNumber: offer.dayNumber ?? null,
           partySize: plan.partySize,
           amountEur: offer.amountEur,
           currency: offer.currency ?? 'EUR',
@@ -1526,6 +1535,7 @@ export function CompasLivingWorkspace({
           imageUrl: offer.imageUrl ?? null,
           stars: offer.stars ?? null,
           rating: offer.rating ?? null,
+          provenanceBadge: offer.provenanceBadge ?? null,
           paymentSdk: json.paymentSdk ?? null,
         });
       } else {
@@ -1562,6 +1572,8 @@ export function CompasLivingWorkspace({
       stars: booking.stars,
       rating: booking.rating,
       morLabel: booking.morLabel,
+      dayNumber: booking.dayNumber ?? null,
+      provenanceBadge: booking.provenanceBadge ?? null,
     });
   };
 
@@ -3034,6 +3046,8 @@ export function CompasLivingWorkspace({
                         stars: offer.stars ?? null,
                         rating: offer.rating ?? null,
                         morLabel: offer.morLabel ?? null,
+                        dayNumber: offer.dayNumber ?? null,
+                        provenanceBadge: offer.provenanceBadge ?? null,
                       })
                     }
                   />

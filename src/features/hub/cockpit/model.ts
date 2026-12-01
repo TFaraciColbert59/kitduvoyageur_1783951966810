@@ -1,3 +1,4 @@
+import type { ReservationVertical } from '@/features/booking/ui/reservationVisuals';
 import type { StepExecution } from './stepExecution';
 import { routeLines } from '@/features/explorer-v2/geo/track';
 import type { HubAdventureData } from '../server/getHubAdventureData';
@@ -36,11 +37,20 @@ export interface CockpitWeatherDay {
 export interface CockpitReservation {
   id: string;
   title: string;
-  status: 'À réserver' | 'En attente' | 'À vérifier';
+  status: 'À réserver' | 'En attente' | 'À vérifier' | 'Confirmée';
   due: string | null;
   when?: string | null;
   stepId?: string;
   partnerSlug?: string;
+  vertical?: ReservationVertical;
+  provider?: string | null;
+  amountEur?: number | null;
+  currency?: string | null;
+  confirmationRef?: string | null;
+  origin?: string | null;
+  destination?: string | null;
+  subtitle?: string | null;
+  dayNumber?: number | null;
 }
 
 export interface CockpitExpense {
