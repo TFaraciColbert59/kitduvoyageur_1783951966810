@@ -802,6 +802,12 @@
   font-size: 13.5px;
   border-radius: 999px;
 }
+.lkdv-messages .mbtn.mbtn-solid {
+  background: linear-gradient(180deg, #275d3f, #17402c);
+  color: #FBFAF6 !important;
+  box-shadow: 0 4px 14px rgba(23, 43, 36, 0.24);
+  border: none;
+}
 
 .lkdv-messages .mskel {
   display: flex;
@@ -993,16 +999,19 @@
   z-index: 6;
 }
 .lkdv-messages .mfilters {
-  /* Capsule flottante en bas à droite de la card des discussions — longueur allongée de 30 % (196px). */
+  /* Capsule flottante en bas à droite de la card des discussions — dimensionnée dynamiquement selon --n (5 filtres). */
   position: absolute !important;
   top: auto !important;
   right: 12px !important;
   bottom: 10px !important;
   left: auto !important;
   z-index: 6 !important;
-  width: 196px !important;
-  max-width: 196px !important;
-  grid-template-columns: repeat(4, 1fr) !important;
+  width: min(calc(var(--n, 5) * 42px + 5px), calc(100% - 24px)) !important;
+  max-width: calc(100% - 24px) !important;
+  grid-template-columns: repeat(var(--n, 5), minmax(36px, 1fr)) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
   height: 30px !important;
   padding: 2.5px !important;
   border-radius: 9999px !important;
@@ -1013,12 +1022,15 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(255, 255, 255, 0.35), 0 4px 14px rgba(23, 43, 36, 0.08) !important;
   box-sizing: border-box !important;
 }
+.lkdv-messages .mfilters::-webkit-scrollbar {
+  display: none;
+}
 .lkdv-messages .mfilters .ig-th {
   position: absolute !important;
   top: 2.5px !important;
   bottom: 2.5px !important;
   left: 2.5px !important;
-  width: calc((100% - 5px) / 4) !important;
+  width: calc((100% - 5px) / var(--n, 5)) !important;
   height: calc(100% - 5px) !important;
   border-radius: 9999px !important;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.42)) !important;

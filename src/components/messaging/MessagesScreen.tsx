@@ -40,6 +40,7 @@ import { useResolvedAttachmentUrl } from '@/features/messaging/hooks/useAttachme
 import { SharedPostEmbed } from '@/features/messaging/components/SharedPostEmbed';
 import { AttachmentDrawer } from '@/features/messaging/components/AttachmentDrawer';
 import { GpxThumb } from '@/features/messaging/components/GpxThumb';
+import { NewConversationModal } from '@/features/messaging/components/NewConversationModal';
 import { TraceMap } from '@/features/messaging/components/TraceMap';
 import { resolveTrailCoordinates } from '@/features/messaging/data/realTrailsData';
 import { AudioPlayerBubble } from '@/features/messaging/components/AudioPlayerBubble';
@@ -922,13 +923,13 @@ function MessageThread({
           </button>
           <button
             type="button"
-            className="mbtn p"
+            className="mbtn mbtn-solid text-[#FBFAF6]"
             style={{
               flex: 1,
               height: 38,
               borderRadius: 999,
               background: 'linear-gradient(180deg, #275d3f, #17402c)',
-              color: '#ffffff',
+              color: '#FBFAF6',
               fontWeight: 600,
               fontSize: 13,
               border: 'none',
@@ -1237,6 +1238,7 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
   const [attachment, setAttachment] = useState<Message | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [groupSettingsOpen, setGroupSettingsOpen] = useState(false);
+  const [showNewThread, setShowNewThread] = useState(false);
   // Préférences locales de l'appareil (jamais envoyées au serveur).
   const [hideReads, setHideReads] = useState(false);
   const [notifyPref, setNotifyPref] = useState(false);
@@ -1384,16 +1386,21 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
     [conversations, filter, query]
   );
 
+  const clubsInFlightRef = useRef<{ userId: string; promise: Promise<ClubItemData[]> } | null>(null);
+
   // Chargement des clubs rejoints pour le volet « Clubs » (accès rapide aux salons)
   useEffect(() => {
     if (!currentUserId) {
       setJoinedClubs([]);
+      setJoinedClubsLoading(false);
       return;
     }
     let cancelled = false;
-    setJoinedClubsLoading(true);
-    (async () => {
-      try {
+    const active =
+      clubsInFlightRef.current?.userId === currentUserId ? clubsInFlightRef.current.promise : null;
+    const promise =
+      active ??
+      (async (): Promise<ClubItemData[]> => {
         const supabase = createClient();
         const { data: memberships } = await supabase
           .from('club_members')
@@ -1404,13 +1411,7 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
         const ids = Array.isArray(memberships)
           ? memberships.map((m) => String(m.club_id)).filter(Boolean)
           : [];
-        if (ids.length === 0) {
-          if (!cancelled) {
-            setJoinedClubs([]);
-            setJoinedClubsLoading(false);
-          }
-          return;
-        }
+        if (ids.length === 0) return [];
         const roleByClub = new Map<string, { role?: string; canManageGear?: boolean; canManageStories?: boolean }>();
         for (const m of memberships ?? []) {
           roleByClub.set(String(m.club_id), {
@@ -1421,11 +1422,10 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
         }
         const { data: clubRows } = await supabase
           .from('clubs')
-          .select('id, slug, name, description, primary_sport, location_label, privacy, members_count, cover_url, created_by, lat, lng')
+          .select('id, slug, name, description, primary_sport, location_label, privacy, members_count, cover_image, created_by')
           .in('id', ids)
           .order('members_count', { ascending: false });
-        if (cancelled) return;
-        const mapped: ClubItemData[] = (clubRows ?? []).map((row) => {
+        return (clubRows ?? []).map((row) => {
           const cid = String(row.id);
           const perm = roleByClub.get(cid);
           const rawRole = perm?.role;
@@ -1454,22 +1454,34 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
             weatherIso: '',
             weatherWind: '',
             weatherTrail: '',
-            lat: Number(row.lat ?? 45.9237),
-            lng: Number(row.lng ?? 6.8694),
-            coverUrl: typeof row.cover_url === 'string' ? row.cover_url : undefined,
+            lat: 45.9237,
+            lng: 6.8694,
+            coverUrl: typeof row.cover_image === 'string' ? row.cover_image : undefined,
             createdBy: typeof row.created_by === 'string' ? row.created_by : null,
             viewerRole,
             viewerCanManageGear: perm?.canManageGear ?? false,
             viewerCanManageStories: perm?.canManageStories ?? false,
           };
         });
-        setJoinedClubs(mapped);
-      } catch {
+      })();
+
+    if (!active) {
+      clubsInFlightRef.current = { userId: currentUserId, promise };
+    }
+    setJoinedClubsLoading(true);
+    promise
+      .then((mapped) => {
+        if (!cancelled) setJoinedClubs(mapped);
+      })
+      .catch(() => {
         if (!cancelled) setJoinedClubs([]);
-      } finally {
+      })
+      .finally(() => {
+        if (clubsInFlightRef.current?.promise === promise) {
+          clubsInFlightRef.current = null;
+        }
         if (!cancelled) setJoinedClubsLoading(false);
-      }
-    })();
+      });
     return () => {
       cancelled = true;
     };
@@ -1562,7 +1574,11 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
   /** Toute surface ouverte (drawer, feuille, modale) sort la barre basse :
    *  c'est l'état de la grammaire, pas un bricolage par composant. */
   const surfaceOpen =
-    optionsConv !== null || groupSettingsOpen || reportTarget !== null || notifyConv !== null;
+    optionsConv !== null ||
+    groupSettingsOpen ||
+    reportTarget !== null ||
+    notifyConv !== null ||
+    showNewThread;
   // B5 — notification navigateur : uniquement si l'utilisateur l'a activée et
   // que l'onglet est caché. Jamais de notification pour une conversation ouverte.
   const lastNotifiedRef = useRef<number>(0);
@@ -1589,11 +1605,13 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
     }
   }, [conversations, notifyPref, selectedId]);
 
-  /** « Nouvelle discussion » n'ouvre plus de drawer : il met le curseur dans
-   *  la barre de recherche de la carte (personnes + messages). */
-  const focusSearch = () => {
-    searchRef.current?.focus({ preventScroll: true });
-    searchRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  /** « Nouvelle discussion » ouvre le tiroir d'annuaire / compositeur. */
+  const openNewThread = () => {
+    if (!currentUserId) {
+      router.push('/connexion?next=/messagerie');
+      return;
+    }
+    setShowNewThread(true);
   };
 
   const guest = !currentUserId;
@@ -1624,7 +1642,7 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                   onClick={() => router.push('/compte')}
                   onPointerEnter={() => router.prefetch('/compte')}
                   onTouchStart={() => router.prefetch('/compte')}
-                  aria-label="Messages — aller au compte"
+                  aria-label="Messages"
                 >
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 150 }}>Messages</span>
                 </button>
@@ -1777,8 +1795,8 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                           <span>Rejoignez un club pour accéder à ses salons directement ici.</span>
                           <button
                             type="button"
-                            className="mbtn p"
-                            onClick={() => router.push('/clubs')}
+                            className="mbtn mbtn-solid text-[#FBFAF6]"
+                            onClick={() => router.push('/communaute?tab=clubs')}
                             style={{
                               height: 38,
                               padding: '0 20px',
@@ -1786,7 +1804,7 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                               fontWeight: 600,
                               borderRadius: 999,
                               background: 'linear-gradient(180deg, #275d3f, #17402c)',
-                              color: '#fff',
+                              color: '#FBFAF6',
                               border: 'none',
                             }}
                           >
@@ -1918,8 +1936,8 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                         ) : (
                           <button
                             type="button"
-                            className="mbtn p"
-                            onClick={focusSearch}
+                            className="mbtn mbtn-solid text-[#FBFAF6]"
+                            onClick={openNewThread}
                             style={{
                               height: 40,
                               padding: '0 22px',
@@ -1927,7 +1945,7 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                               fontWeight: 600,
                               borderRadius: 999,
                               background: 'linear-gradient(180deg, #275d3f, #17402c)',
-                              color: '#fff',
+                              color: '#FBFAF6',
                               boxShadow: '0 4px 14px rgba(23, 64, 44, 0.28)',
                               border: 'none',
                             }}
@@ -1967,7 +1985,7 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                   ariaLabel="Filtrer les discussions"
                   placement="float"
                   showLabels={false}
-                  className="mfilters"
+                  className="mfilters overflow-x-auto no-scrollbar"
                 />
               </div>
             </section>
@@ -2132,7 +2150,16 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                   <div className="mstate" style={{ margin: 'auto' }}>
                     <b>Choisissez une discussion</b>
                     <span>Ou lancez une nouvelle discussion avec un membre de la communauté.</span>
-                    <button type="button" className="mbtn p" onClick={focusSearch}>
+                    <button
+                      type="button"
+                      className="mbtn mbtn-solid text-[#FBFAF6]"
+                      onClick={openNewThread}
+                      style={{
+                        background: 'linear-gradient(180deg, #275d3f, #17402c)',
+                        color: '#FBFAF6',
+                        border: 'none',
+                      }}
+                    >
                       Nouvelle discussion
                     </button>
                   </div>
@@ -2145,6 +2172,20 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                 <b>Discussion indisponible</b>
                 <span>{deepLinkError}</span>
               </div>
+            ) : null}
+
+            {currentUserId ? (
+              <NewConversationModal
+                isOpen={showNewThread}
+                onClose={() => setShowNewThread(false)}
+                currentUserId={currentUserId}
+                onConversationCreated={async (convId) => {
+                  setShowNewThread(false);
+                  await refreshConversations();
+                  setSelectedClubId(null);
+                  setSelectedId(convId);
+                }}
+              />
             ) : null}
 
             {currentUserId ? (
@@ -2329,13 +2370,13 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                 >
                   <button
                     type="button"
-                    className="mbtn p"
+                    className="mbtn mbtn-solid text-[#FBFAF6]"
                     style={{
                       width: '100%',
                       height: 40,
                       borderRadius: 999,
                       background: 'linear-gradient(180deg, #275d3f, #17402c)',
-                      color: '#fff',
+                      color: '#FBFAF6',
                       font: '600 13px var(--sf)',
                       border: 0,
                       cursor: 'pointer',

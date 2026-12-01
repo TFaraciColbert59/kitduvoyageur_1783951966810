@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { messagingService } from '../services/messagingService';
 import type { Conversation } from '../types/messaging.types';
 import { createClient } from '@/lib/supabase/client';
@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 const CACHE_PREFIX = 'lkdv:messagerie:conversations:';
 const CACHE_TS_PREFIX = 'lkdv:messagerie:conversations_ts:';
 const CACHE_FRESH_MS = 15_000;
+const inFlightFetchByUser = new Map<string, Promise<Conversation[]>>();
 
 /** Liste mise en cache : le fil s'affiche immédiatement au retour sur l'écran,
  *  puis se rafraîchit en tâche de fond. */
@@ -47,8 +48,9 @@ export function useConversations(userId: string | undefined) {
   const [conversations, setConversations] = useState<Conversation[]>(() => readCache(userId));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const initialLoadKeyRef = useRef<string | null>(null);
 
-  const fetchConversations = useCallback(async () => {
+  const fetchConversations = useCallback(async (force = false) => {
     if (!userId) {
       setConversations([]);
       setLoading(false);
@@ -57,7 +59,16 @@ export function useConversations(userId: string | undefined) {
 
     try {
       setLoading(true);
-      const data = await messagingService.getConversations(userId);
+      let req = !force ? inFlightFetchByUser.get(userId) : undefined;
+      if (!req) {
+        req = messagingService.getConversations(userId).finally(() => {
+          if (inFlightFetchByUser.get(userId) === req) {
+            inFlightFetchByUser.delete(userId);
+          }
+        });
+        inFlightFetchByUser.set(userId, req);
+      }
+      const data = await req;
       setConversations(data);
       writeCache(userId, data);
       setError(null);
@@ -70,19 +81,27 @@ export function useConversations(userId: string | undefined) {
   }, [userId]);
 
   useEffect(() => {
+    if (!userId) {
+      initialLoadKeyRef.current = null;
+      setConversations([]);
+      setLoading(false);
+      return;
+    }
+    if (initialLoadKeyRef.current === userId) {
+      return;
+    }
+    initialLoadKeyRef.current = userId;
     // `userId` arrive du serveur : dès qu'il est là, on peint la liste
     // mémorisée avant même la requête réseau.
-    if (userId) {
-      const cached = readCache(userId);
-      if (cached.length > 0) {
-        setConversations((prev) => (prev.length > 0 ? prev : cached));
-        if (isCacheFresh(userId)) {
-          setLoading(false);
-          return;
-        }
+    const cached = readCache(userId);
+    if (cached.length > 0) {
+      setConversations((prev) => (prev.length > 0 ? prev : cached));
+      if (isCacheFresh(userId)) {
+        setLoading(false);
+        return;
       }
     }
-    fetchConversations();
+    void fetchConversations(false);
   }, [fetchConversations, userId]);
 
   // Realtime subscription for conversation updates and unread counts (différé hors premier rendu)
@@ -104,7 +123,7 @@ export function useConversations(userId: string | undefined) {
             filter: `user_id=eq.${userId}`,
           },
           () => {
-            fetchConversations();
+            void fetchConversations(true);
           }
         )
         .on(
@@ -115,7 +134,7 @@ export function useConversations(userId: string | undefined) {
             table: 'conversations',
           },
           () => {
-            fetchConversations();
+            void fetchConversations(true);
           }
         )
         .subscribe();
@@ -127,6 +146,8 @@ export function useConversations(userId: string | undefined) {
     };
   }, [userId, fetchConversations]);
 
+  const refreshConversations = useCallback(() => fetchConversations(true), [fetchConversations]);
+
   const totalUnread = conversations.reduce((acc, c) => acc + (c.unread_count || 0), 0);
 
   return {
@@ -134,6 +155,6 @@ export function useConversations(userId: string | undefined) {
     loading,
     error,
     totalUnread,
-    refreshConversations: fetchConversations,
+    refreshConversations,
   };
 }
