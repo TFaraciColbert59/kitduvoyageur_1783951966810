@@ -438,13 +438,13 @@ describe('N01 + N02 Explorer wiring', () => {
     fetchSpy.mockRestore();
   });
 
-  it('SheetContent branche N02 (offline + trail) et N01 (live + liveSettings 4 onglets)', () => {
-    // 1) Tiroir offline -> OfflinePacksScreen
+  it('SheetContent branche N02 (offline + trail) et N01 (live + liveSettings 4 onglets)', async () => {
+    // 1) Tiroir offline -> OfflinePacksScreen (chargé via next/dynamic)
     useExplorerStore.setState({ sheet: 'offline', detent: 'mid', tab: 0 });
     const offlineModel = buildSheetModel(makeSheetContext());
     expect(offlineModel.tabs).toHaveLength(1);
     const { unmount: unmountOffline } = render(<>{offlineModel.tabs[0].render()}</>);
-    expect(screen.getByText('Disponibles hors ligne')).toBeTruthy();
+    expect(await screen.findByText('Disponibles hors ligne')).toBeTruthy();
     unmountOffline();
 
     // 2) Tiroir trail -> JoinStartCard (K4.03/S3.12) + téléchargement itinéraire (N02)

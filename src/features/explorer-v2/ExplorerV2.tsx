@@ -1,11 +1,14 @@
 'use client';
 
-import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { QueryClient, QueryClientContext, QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   CloudDownload,
+  Navigation,
   Phone,
   Play,
   Send,
@@ -24,6 +27,7 @@ import { ExplorerMapChrome } from './redesign/ExplorerMapChrome';
 import { ExplorerGlassDrawer } from './redesign/ExplorerGlassDrawer';
 import { ExplorerRoutePlannerHud } from './redesign/ExplorerRoutePlannerHud';
 import { useDiscoveryActivitiesOnMap } from '@/features/discovery-activities/map/useDiscoveryActivitiesOnMap';
+import type { DiscoveryActivity } from '@/features/discovery-activities/types';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 
 const ExplorerCompasHud = dynamic(
@@ -192,7 +196,7 @@ import {
 import { performSosCall, planSosCall, sosSimulated } from './activity/sosCall';
 import { enqueue, flushQueue, idempotencyKey, listQueue } from './offline/queue';
 import { downloadZone, registerOfflineWorker } from './offline/zone';
-import { bearingLabel, offRouteLabel } from './activity/offRoute';
+import { bearingLabel, offRouteLabel, screenBearingDeg } from './activity/offRoute';
 import { nearestPointOnRouteM, routeLines } from './geo/track';
 import { fetchRouteGeometry } from './data/routeGeometry';
 import { consumePendingStageLaunch, trailSnapshotFromStage } from '@/features/planning/explorerAdapter';
@@ -1443,6 +1447,8 @@ function ExplorerV2Inner({
   const [liveMapInstance, setLiveMapInstance] = useState<MapLibreMap | null>(null);
   const [discoveryHubOpen, setDiscoveryHubOpen] = useState(false);
   const [deepLinkDiscoveryId, setDeepLinkDiscoveryId] = useState<string | null>(null);
+  const [selectedDiscoveryActivity, setSelectedDiscoveryActivity] =
+    useState<DiscoveryActivity | null>(null);
 
   const discoveryMapLayer = useDiscoveryActivitiesOnMap({
     map: liveMapInstance,
@@ -1454,19 +1460,22 @@ function ExplorerV2Inner({
     onSelectActivity: (act) => {
       haptic('pin');
       setHasInteracted(true);
+      setSelectedDiscoveryActivity(act);
       setDeepLinkDiscoveryId(act.id);
       setDiscoveryHubOpen(true);
-      setSelectedFeature({
-        id: `discovery:${act.id}`,
-        coordinates: [act.lon, act.lat],
-        kind: normalize3DEntityKind('discovery_activity', act.activityType),
-        label: act.name,
-      });
-      useExplorerStore.getState().setCamera({
-        type: 'reveal',
-        center: [act.lon, act.lat],
-        zoom: Math.max(liveMapInstance?.getZoom() ?? 10, 12),
-      });
+      if (Number.isFinite(act.lon) && Number.isFinite(act.lat)) {
+        setSelectedFeature({
+          id: `discovery:${act.id}`,
+          coordinates: [act.lon, act.lat],
+          kind: normalize3DEntityKind('discovery_activity', act.activityType),
+          label: act.name,
+        });
+        useExplorerStore.getState().setCamera({
+          type: 'reveal',
+          center: [act.lon, act.lat],
+          zoom: Math.max(liveMapInstance?.getZoom() ?? 10, 12),
+        });
+      }
     },
   });
   const [compasUrlInit, setCompasUrlInit] = useState<{
@@ -1854,6 +1863,11 @@ function ExplorerV2Inner({
   const trailRouteStatus = state.trailRoute?.status;
   const activityRouteId = activityRoute?.id;
   const activityRouteStatus = activityRoute?.status;
+  const activityRouteIsDemo = activityRoute
+    ? routes.some(
+        (route) => String(route.id) === activityRoute.id && route.unavailable === true,
+      )
+    : false;
   const routesRef = useRef<ExplorerSpotRoute[]>(routes);
   routesRef.current = unifiedOutdoorRoutes.length > 0 ? unifiedOutdoorRoutes : routes;
 
@@ -4541,6 +4555,7 @@ function ExplorerV2Inner({
 
   // ── Single Dynamic Island Toast (exact ClubIslandToast contract!) ───────
   const offRouteDirection = bearingLabel(activity?.offRouteBearing);
+  const offRouteScreenBearing = screenBearingDeg(activity?.offRouteBearing, bearingDeg);
   const islandToast = useMemo<ClubIslandToast | null>(() => {
     if (isGpsLive && activity?.offRoute && activityRouteStatus !== 'unavailable') {
       return {
@@ -6067,6 +6082,7 @@ function ExplorerV2Inner({
             rarityFilter={pokedexRarity}
             selectedTaxonId={selectedTaxonId}
             loading={pokedexNearQuery.isFetching && !pokedexNearQuery.data}
+            onRetry={() => void pokedexNearQuery.refetch?.()}
             onSelectSpecies={(sp, coords) => {
               setSelectedTaxonId(sp.taxonId);
               if (coords && Number.isFinite(coords[0]) && Number.isFinite(coords[1])) {
@@ -6111,6 +6127,7 @@ function ExplorerV2Inner({
               areaName={locationLabel}
               airspaceCount={airspaceLiveQuery.data?.features?.length ?? 0}
               loading={hazardsUnifiedQuery.isFetching && !hazardsUnifiedQuery.data}
+              onRetry={() => void hazardsUnifiedQuery.refetch?.()}
               onFocusCoordinates={onFocusCoordinates}
               reports={reportsQuery.data ?? []}
               onOpenReportModal={() => setSafetyReportOpen(true)}
@@ -6127,6 +6144,7 @@ function ExplorerV2Inner({
               onToggleRadar={() => state.toggleLayer('rainRadar')}
               radarUpdatedAt={radarManifestQuery.data?.meta.fetchedAt ?? null}
               loading={weatherLoading}
+              onRetry={() => void weatherQuery.refetch?.()}
             />
           );
         }
@@ -6137,6 +6155,7 @@ function ExplorerV2Inner({
             viewportBounds={currentViewportBbox}
             kindFilter={survivalFilter}
             loading={placeLoading}
+            onRetry={() => void placeQuery.refetch?.()}
             onSelectPoi={(poi) =>
               onPinClick({
                 id: poi.id,
@@ -6238,6 +6257,7 @@ function ExplorerV2Inner({
       routes.length,
       pokedexNearQuery.data,
       pokedexNearQuery.isFetching,
+      pokedexNearQuery.refetch,
       unifiedLayerItems,
       offlinePackItems,
       offlineProgress,
@@ -6246,6 +6266,7 @@ function ExplorerV2Inner({
       selectedTaxonId,
       hazardsUnifiedQuery.data,
       hazardsUnifiedQuery.isFetching,
+      hazardsUnifiedQuery.refetch,
       hazardKindFilter,
       survivalFilter,
       currentViewportBbox,
@@ -6256,6 +6277,8 @@ function ExplorerV2Inner({
       lv.rainRadar,
       radarManifestQuery.data?.meta.fetchedAt,
       weatherLoading,
+      weatherQuery.refetch,
+      placeQuery.refetch,
       bottles,
       socialMapQuery.data,
       socialMapQuery.isFetching,
@@ -7177,6 +7200,8 @@ function ExplorerV2Inner({
             onOpenDiscoveryActivities={() => {
               haptic('sheet-open');
               setHasInteracted(true);
+              setDeepLinkDiscoveryId(null);
+              setSelectedDiscoveryActivity(null);
               setDiscoveryHubOpen(true);
             }}
             onOpenSavedPlaces={() => {
@@ -7264,6 +7289,7 @@ function ExplorerV2Inner({
           <DiscoveryActivitiesHubDrawer
             open={discoveryHubOpen}
             initialActivityId={deepLinkDiscoveryId}
+            initialActivity={selectedDiscoveryActivity}
             mapCenter={
               liveMapInstance
                 ? {
@@ -7282,10 +7308,18 @@ function ExplorerV2Inner({
             onClose={() => {
               setDiscoveryHubOpen(false);
               setDeepLinkDiscoveryId(null);
+              setSelectedDiscoveryActivity(null);
             }}
-            onActivityMutated={discoveryMapLayer.upsertActivity}
+            onActivityMutated={(updated) => {
+              discoveryMapLayer.upsertActivity(updated);
+              setSelectedDiscoveryActivity((prev) => (prev?.id === updated.id ? updated : prev));
+            }}
             onSelectCoordinates={({ id, lat, lon, name, activityType }) => {
-              if (id) setDeepLinkDiscoveryId(id);
+              if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+              if (id) {
+                setDeepLinkDiscoveryId(id);
+                setSelectedDiscoveryActivity((prev) => (prev?.id === id ? prev : null));
+              }
               setSelectedFeature({
                 id: id ? `discovery:${id}` : `discovery:${lon.toFixed(4)},${lat.toFixed(4)}`,
                 coordinates: [lon, lat],
@@ -7342,6 +7376,76 @@ function ExplorerV2Inner({
             islandToast={islandToast}
             onDismissIsland={state.dismissToast}
           />
+
+          {activity.offRoute && activityRouteStatus !== 'unavailable' ? (
+            <button
+              type="button"
+              className="xp-offroute"
+              onClick={() => state.setSheet('live', 'peek')}
+              aria-label={
+                offRouteDirection
+                  ? `${offRouteLabel(activity.offRouteM)} · retour vers ${offRouteDirection}`
+                  : offRouteLabel(activity.offRouteM)
+              }
+            >
+              <AlertTriangle size={15} aria-hidden="true" />
+              <span>{offRouteLabel(activity.offRouteM)}</span>
+              {typeof activity.offRouteBearing === 'number' &&
+              Number.isFinite(activity.offRouteBearing) &&
+              offRouteScreenBearing !== null ? (
+                <span
+                  className="xp-offroute__arrow"
+                  style={{ transform: `rotate(${offRouteScreenBearing}deg)` }}
+                  aria-hidden="true"
+                  data-bearing={Math.round(activity.offRouteBearing)}
+                  data-screen-bearing={Math.round(offRouteScreenBearing)}
+                >
+                  <Navigation size={15} aria-hidden="true" />
+                </span>
+              ) : null}
+            </button>
+          ) : null}
+
+          {activityRoute?.status === 'loading' &&
+          !activityRouteIsDemo &&
+          !activity.offRoute ? (
+            <div
+              className="xp-offroute xp-offroute--pending"
+              role="status"
+              aria-label="Hors-trace en préparation"
+            >
+              <AlertTriangle size={15} aria-hidden="true" />
+              <span>Hors-trace en préparation</span>
+            </div>
+          ) : null}
+
+          {activityRoute?.status === 'unavailable' && !activity.offRoute ? (
+            <div
+              className="xp-offroute xp-offroute--unavailable"
+              role="status"
+              aria-label={
+                activityRouteIsDemo
+                  ? 'Hors-trace indisponible : itinéraire de démonstration'
+                  : 'Hors-trace indisponible : trace non chargée'
+              }
+            >
+              <AlertTriangle size={15} aria-hidden="true" />
+              <span>
+                {activityRouteIsDemo
+                  ? 'Trace de démonstration · hors-trace indisponible'
+                  : 'Hors-trace indisponible'}
+              </span>
+              {activityRouteIsDemo ? null : (
+                <button
+                  type="button"
+                  className="xp-offroute__retry"
+                  onClick={() => state.retryRouteGeometry(activityRoute.id)}
+                >
+                  Réessayer
+                </button>
+              )}
+            </div>
+          ) : null}
 
           <ExplorerGpsDrawer
             activity={activity}
@@ -7557,10 +7661,21 @@ function ExplorerV2Inner({
 }
 
 export default function ExplorerV2(props: ExplorerV2Props) {
-  return (
+  const existingClient = useContext(QueryClientContext);
+  const fallbackClientRef = useRef<QueryClient | null>(null);
+  if (!existingClient && !fallbackClientRef.current) {
+    fallbackClientRef.current = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+  }
+  const tree = (
     <ExplorerErrorBoundary>
       <ExplorerV2Inner {...props} />
     </ExplorerErrorBoundary>
+  );
+  if (existingClient) return tree;
+  return (
+    <QueryClientProvider client={fallbackClientRef.current!}>{tree}</QueryClientProvider>
   );
 }
 

@@ -550,12 +550,15 @@ export function ExplorerSearchSheet({
   return (
     <StackSlideView stackKey="explorer-search">
       <div
+        data-testid="xp20-search-sheet"
         style={{
           position: 'relative',
           display: 'flex',
           flexDirection: 'column',
           height: '100%',
+          maxHeight: '100%',
           minHeight: 0,
+          overflow: 'hidden',
         }}
       >
         {/* Sticky search header */}
@@ -651,7 +654,7 @@ export function ExplorerSearchSheet({
             flex: '1 1 auto',
             minHeight: 0,
             overflowY: 'auto',
-            padding: '10px 12px 74px',
+            padding: '10px 12px calc(82px + var(--safe-bottom, 0px))',
             display: 'flex',
             flexDirection: 'column',
             gap: 7,
@@ -942,7 +945,7 @@ export function ExplorerSearchSheet({
           style={{
             position: 'absolute',
             right: 10,
-            bottom: 10,
+            bottom: 'calc(10px + var(--safe-bottom, 0px))',
             zIndex: 20,
             display: 'inline-flex',
             alignItems: 'center',

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -39,6 +39,41 @@ export interface DiscoveryActivityDrawerProps {
 
 type DrawerTab = 'fiche' | 'wiki' | 'history';
 
+function fieldValueForActivity(
+  act: DiscoveryActivity | null,
+  field: DiscoveryEditableField,
+): string {
+  if (!act) return '';
+  switch (field) {
+    case 'name':
+      return act.name;
+    case 'activity_type':
+      return act.activityType;
+    case 'description':
+      return act.description;
+    case 'location_label':
+      return act.locationLabel;
+    case 'price_label':
+      return act.priceLabel;
+    case 'price_eur':
+      return act.priceEur != null ? String(act.priceEur) : '';
+    case 'opening_hours':
+      return act.openingHours;
+    case 'website_url':
+      return act.websiteUrl ?? '';
+    case 'phone':
+      return act.phone ?? '';
+    case 'access_notes':
+      return act.accessNotes;
+    case 'duration_min':
+      return act.durationMin != null ? String(act.durationMin) : '';
+    case 'trust_status':
+      return act.trustStatus;
+    default:
+      return '';
+  }
+}
+
 export function DiscoveryActivityDrawer({
   open,
   activityId,
@@ -46,56 +81,117 @@ export function DiscoveryActivityDrawer({
   onClose,
   onUpdated,
 }: DiscoveryActivityDrawerProps) {
+  const verifiedInitial =
+    initialActivity && activityId && initialActivity.id === activityId ? initialActivity : null;
+
   const [tab, setTab] = useState<DrawerTab>('fiche');
-  const [activity, setActivity] = useState<DiscoveryActivity | null>(initialActivity);
+  const [rawActivity, setActivity] = useState<DiscoveryActivity | null>(verifiedInitial);
+  const activity =
+    rawActivity && activityId && rawActivity.id === activityId ? rawActivity : null;
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Formulaire édition Wiki champ par champ
   const [editField, setEditField] = useState<DiscoveryEditableField>('price_label');
-  const [editValue, setEditValue] = useState('');
+  const [editValue, setEditValue] = useState(() => verifiedInitial?.priceLabel ?? '');
   const [editReason, setEditReason] = useState('');
   const [submittingEdit, setSubmittingEdit] = useState(false);
   const [votingBusy, setVotingBusy] = useState(false);
 
-  const onUpdatedRef = React.useRef(onUpdated);
+  const onUpdatedRef = useRef(onUpdated);
   onUpdatedRef.current = onUpdated;
-  const initialActivityRef = React.useRef(initialActivity);
+  const initialActivityRef = useRef(initialActivity);
   initialActivityRef.current = initialActivity;
+  const activeActivityIdRef = useRef<string | null>(activityId);
+  activeActivityIdRef.current = activityId;
+  const requestIdRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const loadFull = useCallback(async (id: string, notifyParent = false) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const reqId = ++requestIdRef.current;
+
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/discovery-activities/${encodeURIComponent(id)}`);
+      const res = await fetch(`/api/discovery-activities/${encodeURIComponent(id)}`, {
+        signal: controller.signal,
+      });
+      if (
+        controller.signal.aborted ||
+        reqId !== requestIdRef.current ||
+        activeActivityIdRef.current !== id
+      ) {
+        return;
+      }
       const json = (await res.json().catch(() => null)) as {
         activity?: DiscoveryActivity;
         error?: string;
       } | null;
+      if (
+        controller.signal.aborted ||
+        reqId !== requestIdRef.current ||
+        activeActivityIdRef.current !== id
+      ) {
+        return;
+      }
       if (!res.ok || !json?.activity) {
         setError(json?.error ?? 'Impossible de charger cette activité.');
-      } else {
+      } else if (json.activity.id === id) {
         setActivity(json.activity);
         if (notifyParent) onUpdatedRef.current?.(json.activity);
       }
-    } catch {
+    } catch (caught) {
+      if (
+        controller.signal.aborted ||
+        reqId !== requestIdRef.current ||
+        activeActivityIdRef.current !== id ||
+        (caught instanceof Error && caught.name === 'AbortError')
+      ) {
+        return;
+      }
       setError('Erreur réseau lors du chargement.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted && reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    if (!open || !activityId) return;
+    if (!open || !activityId) {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+      requestIdRef.current += 1;
+      if (!activityId) {
+        setActivity(null);
+      }
+      return;
+    }
+
+    const seed = initialActivityRef.current;
+    const matchingSeed = seed && seed.id === activityId ? seed : null;
+
     setTab('fiche');
     setFeedback(null);
     setError(null);
-    const seed = initialActivityRef.current;
-    if (seed && seed.id === activityId) {
-      setActivity(seed);
-    }
+    setVotingBusy(false);
+    setSubmittingEdit(false);
+    setActivity(matchingSeed);
+    setEditField('price_label');
+    setEditValue(matchingSeed?.priceLabel ?? '');
+    setEditReason('');
+
     void loadFull(activityId, false);
+
+    return () => {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+      requestIdRef.current += 1;
+    };
   }, [open, activityId, loadFull]);
 
   useEffect(() => {
@@ -111,6 +207,8 @@ export function DiscoveryActivityDrawer({
     };
   }, [open, onClose]);
 
+  const verifiedActivity = activity;
+
   const startEditField = (field: DiscoveryEditableField, currentVal: string) => {
     setEditField(field);
     setEditValue(currentVal);
@@ -121,16 +219,19 @@ export function DiscoveryActivityDrawer({
   };
 
   const handleVoteActivity = async (targetVote: -1 | 1) => {
-    if (!activity || votingBusy) return;
-    const nextVote: -1 | 0 | 1 = activity.userVote === targetVote ? 0 : targetVote;
+    if (!verifiedActivity || votingBusy) return;
+    const targetId = verifiedActivity.id;
+    const reqId = requestIdRef.current;
+    const nextVote: -1 | 0 | 1 = verifiedActivity.userVote === targetVote ? 0 : targetVote;
     setVotingBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/discovery-activities/${encodeURIComponent(activity.id)}/vote`, {
+      const res = await fetch(`/api/discovery-activities/${encodeURIComponent(targetId)}/vote`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ vote: nextVote }),
       });
+      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
       const json = (await res.json().catch(() => null)) as {
         score?: number;
         upvotesCount?: number;
@@ -139,36 +240,42 @@ export function DiscoveryActivityDrawer({
         userVote?: -1 | 0 | 1;
         error?: string;
       } | null;
+      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
       if (!res.ok) {
         setError(json?.error ?? 'Connectez-vous pour voter.');
         return;
       }
       const next: DiscoveryActivity = {
-        ...activity,
-        score: json?.score ?? activity.score,
-        upvotesCount: json?.upvotesCount ?? activity.upvotesCount,
-        downvotesCount: json?.downvotesCount ?? activity.downvotesCount,
-        trustStatus: json?.trustStatus ?? activity.trustStatus,
+        ...verifiedActivity,
+        score: json?.score ?? verifiedActivity.score,
+        upvotesCount: json?.upvotesCount ?? verifiedActivity.upvotesCount,
+        downvotesCount: json?.downvotesCount ?? verifiedActivity.downvotesCount,
+        trustStatus: json?.trustStatus ?? verifiedActivity.trustStatus,
         userVote: json?.userVote ?? nextVote,
       };
       setActivity(next);
-      onUpdated?.(next);
+      onUpdatedRef.current?.(next);
     } catch {
+      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
       setError('Impossible d’enregistrer votre vote.');
     } finally {
-      setVotingBusy(false);
+      if (activeActivityIdRef.current === targetId && requestIdRef.current === reqId) {
+        setVotingBusy(false);
+      }
     }
   };
 
   const handleSubmitRevision = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activity || submittingEdit) return;
+    if (!verifiedActivity || submittingEdit) return;
+    const targetId = verifiedActivity.id;
+    const reqId = requestIdRef.current;
     setSubmittingEdit(true);
     setError(null);
     setFeedback(null);
     try {
       const res = await fetch(
-        `/api/discovery-activities/${encodeURIComponent(activity.id)}/revisions`,
+        `/api/discovery-activities/${encodeURIComponent(targetId)}/revisions`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -179,10 +286,12 @@ export function DiscoveryActivityDrawer({
           }),
         }
       );
+      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
       const json = (await res.json().catch(() => null)) as {
         appliedImmediately?: boolean;
         error?: string;
       } | null;
+      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
       if (!res.ok) {
         setError(json?.error ?? 'Modification refusée.');
         return;
@@ -193,32 +302,41 @@ export function DiscoveryActivityDrawer({
           : 'Proposition enregistrée ! Elle sera appliquée automatiquement dès +2 votes communauté.'
       );
       setEditReason('');
-      await loadFull(activity.id, true);
-      setTab('history');
+      await loadFull(targetId, true);
+      if (activeActivityIdRef.current === targetId) {
+        setTab('history');
+      }
     } catch {
+      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
       setError('Erreur réseau lors de l’enregistrement.');
     } finally {
-      setSubmittingEdit(false);
+      if (activeActivityIdRef.current === targetId) {
+        setSubmittingEdit(false);
+      }
     }
   };
 
   const handleVoteRevision = async (rev: DiscoveryActivityRevision, target: -1 | 1) => {
-    if (!activity) return;
+    if (!verifiedActivity) return;
+    const targetId = verifiedActivity.id;
+    const reqId = requestIdRef.current;
     const nextVote: -1 | 0 | 1 = rev.userVote === target ? 0 : target;
     setError(null);
     try {
       const res = await fetch(
-        `/api/discovery-activities/${encodeURIComponent(activity.id)}/revisions/${encodeURIComponent(rev.id)}/vote`,
+        `/api/discovery-activities/${encodeURIComponent(targetId)}/revisions/${encodeURIComponent(rev.id)}/vote`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ vote: nextVote }),
         }
       );
+      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
       const json = (await res.json().catch(() => null)) as {
         activityPatched?: boolean;
         error?: string;
       } | null;
+      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
       if (!res.ok) {
         setError(json?.error ?? 'Connectez-vous pour voter sur une révision.');
         return;
@@ -226,15 +344,17 @@ export function DiscoveryActivityDrawer({
       if (json?.activityPatched) {
         setFeedback('Consensus atteint : la fiche principale a été mise à jour automatiquement !');
       }
-      await loadFull(activity.id, true);
+      await loadFull(targetId, true);
     } catch {
+      if (activeActivityIdRef.current !== targetId || requestIdRef.current !== reqId) return;
       setError('Erreur réseau lors du vote.');
     }
   };
 
   if (!open || typeof document === 'undefined') return null;
 
-  const revisions = activity?.revisions ?? [];
+  const displayActivity = verifiedActivity;
+  const revisions = displayActivity?.revisions ?? [];
   const proposedCount = revisions.filter((r) => r.status === 'proposed').length;
   const fieldMeta = DISCOVERY_EDITABLE_FIELDS.find((f) => f.id === editField);
 
@@ -553,7 +673,11 @@ export function DiscoveryActivityDrawer({
                   id="lkdv-wiki-field"
                   className="lkdv-disc-select"
                   value={editField}
-                  onChange={(e) => setEditField(e.target.value as DiscoveryEditableField)}
+                  onChange={(e) => {
+                    const nextField = e.target.value as DiscoveryEditableField;
+                    setEditField(nextField);
+                    setEditValue(fieldValueForActivity(activity, nextField));
+                  }}
                 >
                   {DISCOVERY_EDITABLE_FIELDS.map((f) => (
                     <option key={f.id} value={f.id}>

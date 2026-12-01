@@ -53,6 +53,7 @@ import {
   resolvePoiPresentation,
 } from '../../poiTaxonomy';
 import { renderPoiIcon } from './ExplorerPoiDetailView';
+import { useLoadingTimeout } from '../useLoadingTimeout';
 
 export const SAFETY_CATEGORY_LENSES: SlotLens[] = [
   { id: 'hazards', label: 'Risques', icon: <Flame size={15} aria-hidden="true" /> },
@@ -71,6 +72,7 @@ export interface SafetyHazardsLensProps {
   areaName?: string | null;
   airspaceCount?: number;
   loading?: boolean;
+  onRetry?: () => void;
   onFocusCoordinates?: (coords: [number, number], label?: string) => void;
   reports?: ReadonlyArray<TerrainReport>;
   onOpenReportModal?: () => void;
@@ -84,6 +86,7 @@ export interface SafetyWeatherLensProps {
   onToggleRadar: () => void;
   radarUpdatedAt?: string | null;
   loading?: boolean;
+  onRetry?: () => void;
 }
 
 export type SurvivalKindFilter = 'all' | 'water' | 'refuge' | 'rescue';
@@ -94,6 +97,7 @@ export interface SafetySurvivalLensProps {
   viewportBounds?: MapBbox | null;
   kindFilter?: SurvivalKindFilter;
   loading?: boolean;
+  onRetry?: () => void;
   onSelectPoi?: (poi: PoiItem) => void;
   onFocusCoordinates?: (coords: [number, number], label?: string) => void;
 }
@@ -247,6 +251,7 @@ export function SafetyHazardsLens({
   areaName = null,
   airspaceCount,
   loading = false,
+  onRetry,
   onFocusCoordinates,
   reports = [],
   onOpenReportModal,
@@ -254,6 +259,11 @@ export function SafetyHazardsLens({
 }: SafetyHazardsLensProps) {
   const [votedReports, setVotedReports] = useState<Record<string, 'confirm' | 'gone'>>({});
   const [busyReportId, setBusyReportId] = useState<string | null>(null);
+  const {
+    effectiveLoading,
+    timedOut: hazardsTimedOut,
+    resetTimeout,
+  } = useLoadingTimeout(loading);
 
   const visibleReports = useMemo(() => {
     if (kindFilter !== 'all' || !reports.length) return [];
@@ -510,7 +520,7 @@ export function SafetyHazardsLens({
     </motion.button>
   ) : null;
 
-  if (loading && items.length === 0 && visibleReports.length === 0) {
+  if (effectiveLoading && items.length === 0 && visibleReports.length === 0) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 72 }} aria-busy="true">
         {reportTriggerButton}
@@ -556,8 +566,22 @@ export function SafetyHazardsLens({
           <ShieldCheck size={22} aria-hidden="true" />
         </span>
         <span style={{ fontSize: 13.5, fontWeight: 700, color: '#17402c' }}>
-          Aucun risque actif dans la zone
+          {hazardsTimedOut
+            ? 'Flux risques temporairement lent'
+            : 'Aucun risque actif dans la zone'}
         </span>
+        {hazardsTimedOut && onRetry ? (
+          <button
+            type="button"
+            className="xp20-act-pill-btn xp20-tactile"
+            onClick={() => {
+              resetTimeout();
+              onRetry();
+            }}
+          >
+            Réessayer
+          </button>
+        ) : null}
         {onOpenReportModal ? (
           <motion.button
             type="button"
@@ -931,7 +955,13 @@ export function SafetyWeatherLens({
   onToggleRadar,
   radarUpdatedAt,
   loading = false,
+  onRetry,
 }: SafetyWeatherLensProps) {
+  const {
+    effectiveLoading,
+    timedOut: weatherTimedOut,
+    resetTimeout,
+  } = useLoadingTimeout(loading);
   const hours = useMemo(() => (weather?.hours ?? []).slice(0, 12), [weather]);
   const current = hours[0] ?? null;
 
@@ -963,13 +993,46 @@ export function SafetyWeatherLens({
 
   const hasPrecip = chartData.some((d) => d.precip > 0);
 
-  if (loading && !current && !daylight) {
+  if (effectiveLoading && !current && !daylight) {
     return (
       <div
         className="club-glass-card xp20-shimmer"
         style={{ ...GLASS_CARD_BASE, height: 220 }}
         aria-busy="true"
       />
+    );
+  }
+
+  if (weatherTimedOut && !current && !daylight) {
+    return (
+      <div
+        className="club-glass-card"
+        style={{
+          ...GLASS_CARD_BASE,
+          padding: '22px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 10,
+          textAlign: 'center',
+        }}
+      >
+        <span style={{ fontSize: 13.5, fontWeight: 700, color: '#172b24' }}>
+          Météo locale temporairement indisponible
+        </span>
+        {onRetry ? (
+          <button
+            type="button"
+            className="xp20-act-pill-btn xp20-tactile"
+            onClick={() => {
+              resetTimeout();
+              onRetry();
+            }}
+          >
+            Réessayer
+          </button>
+        ) : null}
+      </div>
     );
   }
 
@@ -1310,9 +1373,15 @@ export function SafetySurvivalLens({
   viewportBounds = null,
   kindFilter = 'all',
   loading = false,
+  onRetry,
   onSelectPoi,
   onFocusCoordinates,
 }: SafetySurvivalLensProps) {
+  const {
+    effectiveLoading,
+    timedOut: survivalTimedOut,
+    resetTimeout,
+  } = useLoadingTimeout(loading);
   const vitalPois = useMemo(() => {
     const entries: Array<{ poi: PoiItem; category: VitalCategory; distanceKm: number }> = [];
     for (const poi of pois) {
@@ -1330,7 +1399,7 @@ export function SafetySurvivalLens({
     return entries.sort((a, b) => a.distanceKm - b.distanceKm);
   }, [pois, center, viewportBounds, kindFilter]);
 
-  if (loading && vitalPois.length === 0) {
+  if (effectiveLoading && vitalPois.length === 0) {
     return (
       <div
         style={{
@@ -1380,8 +1449,22 @@ export function SafetySurvivalLens({
           <Droplets size={18} aria-hidden="true" />
         </span>
         <span style={{ fontSize: 13, fontWeight: 700, color: '#172b24' }}>
-          Aucun point d&apos;eau ou refuge proche
+          {survivalTimedOut
+            ? 'Points eau & secours temporairement indisponibles'
+            : "Aucun point d'eau ou refuge proche"}
         </span>
+        {survivalTimedOut && onRetry ? (
+          <button
+            type="button"
+            className="xp20-act-pill-btn xp20-tactile"
+            onClick={() => {
+              resetTimeout();
+              onRetry();
+            }}
+          >
+            Réessayer
+          </button>
+        ) : null}
       </div>
     );
   }

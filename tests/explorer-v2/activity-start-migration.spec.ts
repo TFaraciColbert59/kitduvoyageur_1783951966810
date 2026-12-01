@@ -10,12 +10,17 @@ const MIGRATION = path.resolve(
   __dirname,
   '../../supabase/migrations/20261111120000_explorer_v2_activity_start.sql'
 );
+const LOT_A01_MIGRATION = path.resolve(
+  __dirname,
+  '../../supabase/migrations/20261114110000_a01_a03_sport_variants_and_routes.sql'
+);
 const ROLLBACK = path.resolve(
   __dirname,
   '../../supabase/migrations_down/20261111120000_explorer_v2_activity_start.down.sql'
 );
 
 const sql = readFileSync(MIGRATION, 'utf8');
+const lotA01Sql = readFileSync(LOT_A01_MIGRATION, 'utf8');
 const lower = sql.toLowerCase();
 const rollback = readFileSync(ROLLBACK, 'utf8').toLowerCase();
 
@@ -60,9 +65,17 @@ describe('migration additive · démarrage persistant (S1.02, K6.15)', () => {
   });
 
   it('garde la liste SQL des variantes alignée sur la taxonomie serveur', () => {
-    const pairs = [...sql.matchAll(/\('([a-z0-9-]+)',\s*'([a-z0-9-]+)'\)/g)].map(
+    const basePairs = [...sql.matchAll(/\('([a-z0-9-]+)',\s*'([a-z0-9-]+)'\)/g)].map(
       (match) => [match[1], match[2]] as const
     );
+    const a01InsertBlock = lotA01Sql.slice(
+      lotA01Sql.indexOf('INSERT INTO public.explorer_sport_variants'),
+      lotA01Sql.indexOf('ON CONFLICT (sport, variant_id)'),
+    );
+    const a01Pairs = [...a01InsertBlock.matchAll(/\('([a-z0-9-]+)',\s*'([a-z0-9-]+)'\)/g)]
+      .map((match) => [match[1], match[2]] as const)
+      .filter(([, variantId]) => !variantId.startsWith('rehab-'));
+    const pairs = [...basePairs, ...a01Pairs];
     const expected = new Map(
       [...STARTABLE_VARIANTS].map(([variantId, variant]) => [variantId, variant.sport] as const)
     );

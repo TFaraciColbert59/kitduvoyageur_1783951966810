@@ -35,6 +35,7 @@ import type {
 } from '../../data/unifiedLayersHooks';
 import { formatIconicTaxonFr } from '../../poiTaxonomy';
 import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasInspirationBridge';
+import { useLoadingTimeout } from '../useLoadingTimeout';
 
 export const POKEDEX_CATEGORY_LENSES: SlotLens[] = [
   { id: 'all', label: 'Tout', icon: <Leaf size={15} aria-hidden="true" /> },
@@ -50,6 +51,7 @@ export interface ExplorerPokedexLensProps {
   rarityFilter: PokedexRarityFilter;
   selectedTaxonId: number | null;
   loading?: boolean;
+  onRetry?: () => void;
   onSelectSpecies: (sp: PokedexSpeciesItem, coords?: [number, number] | null) => void;
   onClearSelection: () => void;
   onFocusCoordinates?: (coords: [number, number], label?: string) => void;
@@ -916,6 +918,7 @@ export function ExplorerPokedexLens({
   rarityFilter,
   selectedTaxonId,
   loading = false,
+  onRetry,
   onSelectSpecies,
   onClearSelection,
   onFocusCoordinates,
@@ -926,6 +929,11 @@ export function ExplorerPokedexLens({
 }: ExplorerPokedexLensProps) {
   const [captureSpecies, setCaptureSpecies] = useState<PokedexSpeciesItem | null>(null);
   const [localObservedIds, setLocalObservedIds] = useState<ReadonlySet<number>>(() => new Set());
+  const {
+    effectiveLoading,
+    timedOut: loadTimedOut,
+    resetTimeout,
+  } = useLoadingTimeout(loading);
 
   const isTaxonObserved = (taxonId: number) =>
     Boolean(observedTaxonIds?.has(taxonId) || localObservedIds.has(taxonId));
@@ -1146,7 +1154,7 @@ export function ExplorerPokedexLens({
     );
   }
 
-  if (loading && filteredSpecies.length === 0) {
+  if (effectiveLoading && filteredSpecies.length === 0) {
     return (
       <div className="lkdv-carnet-pokedex-grid" style={{ paddingBottom: 72 }} aria-busy="true">
         {Array.from({ length: 4 }).map((_, idx) => (
@@ -1208,8 +1216,27 @@ export function ExplorerPokedexLens({
           <Leaf size={18} aria-hidden="true" />
         </span>
         <span style={{ fontSize: 13, fontWeight: 700, color: '#172b24' }}>
-          Aucune espèce recensée ici
+          {loadTimedOut
+            ? 'Chargement Pokédex temporairement indisponible'
+            : 'Aucune espèce recensée ici'}
         </span>
+        {loadTimedOut ? (
+          <span style={{ fontSize: 12, color: '#56665d' }}>
+            La source biodiversité met trop de temps à répondre sur cette zone.
+          </span>
+        ) : null}
+        {onRetry ? (
+          <button
+            type="button"
+            className="xp20-act-pill-btn xp20-tactile"
+            onClick={() => {
+              resetTimeout();
+              onRetry();
+            }}
+          >
+            Réessayer
+          </button>
+        ) : null}
       </div>
     );
   }

@@ -45,6 +45,7 @@ export function MapDiscoveryPoisOverlay({
 
   return (
     <DiscoveryActivityDrawer
+      key={selectedActivity.id}
       open={Boolean(selectedActivity)}
       activityId={selectedActivity.id}
       initialActivity={selectedActivity}

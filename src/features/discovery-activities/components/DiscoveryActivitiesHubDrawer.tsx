@@ -26,6 +26,7 @@ export interface DiscoveryActivitiesHubDrawerProps {
   open: boolean;
   mapCenter?: { lat: number; lon: number; label?: string } | null;
   initialActivityId?: string | null;
+  initialActivity?: DiscoveryActivity | null;
   onClose: () => void;
   onSelectCoordinates?: (coords: {
     id?: string;
@@ -41,6 +42,7 @@ export function DiscoveryActivitiesHubDrawer({
   open,
   mapCenter = null,
   initialActivityId = null,
+  initialActivity = null,
   onClose,
   onSelectCoordinates,
   onActivityMutated,
@@ -49,34 +51,46 @@ export function DiscoveryActivitiesHubDrawer({
   const [loading, setLoading] = useState(false);
   const [sort, setSort] = useState<'score' | 'recent'>('score');
   const [typeFilter, setTypeFilter] = useState<DiscoveryActivityTypeId | 'all'>('all');
-  const [activeId, setActiveId] = useState<string | null>(initialActivityId);
+  const [activeId, setActiveId] = useState<string | null>(open ? initialActivityId : null);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const loadList = useCallback(async () => {
+  const loadList = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ sort, limit: '40' });
       if (typeFilter !== 'all') qs.set('type', typeFilter);
-      const res = await fetch(`/api/discovery-activities?${qs.toString()}`);
+      const res = await fetch(`/api/discovery-activities?${qs.toString()}`, { signal });
+      if (signal?.aborted) return;
       const json = (await res.json().catch(() => null)) as {
         activities?: DiscoveryActivity[];
       } | null;
-      if (res.ok && Array.isArray(json?.activities)) {
+      if (!signal?.aborted && res.ok && Array.isArray(json?.activities)) {
         setItems(json.activities);
       }
+    } catch {
+      // ignore abort / offline
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [sort, typeFilter]);
 
   useEffect(() => {
-    if (!open) return;
-    void loadList();
-  }, [open, loadList]);
+    if (!open || activeId) return;
+    const ctrl = new AbortController();
+    void loadList(ctrl.signal);
+    return () => {
+      ctrl.abort();
+    };
+  }, [open, activeId, loadList]);
 
   useEffect(() => {
-    if (initialActivityId) setActiveId(initialActivityId);
-  }, [initialActivityId]);
+    if (!open) {
+      setActiveId(null);
+      setCreateOpen(false);
+      return;
+    }
+    setActiveId(initialActivityId ?? null);
+  }, [open, initialActivityId]);
 
   useEffect(() => {
     if (!open || typeof document === 'undefined') return;
@@ -94,7 +108,11 @@ export function DiscoveryActivitiesHubDrawer({
   if (!open && !activeId && !createOpen) return null;
   if (typeof document === 'undefined') return null;
 
-  const selectedObj = activeId ? items.find((i) => i.id === activeId) ?? null : null;
+  const selectedObj = activeId
+    ? initialActivity && initialActivity.id === activeId
+      ? initialActivity
+      : items.find((i) => i.id === activeId) ?? null
+    : null;
 
   return (
     <>
@@ -265,10 +283,16 @@ export function DiscoveryActivitiesHubDrawer({
         )}
 
       <DiscoveryActivityDrawer
+        key={activeId ?? 'discovery-none'}
         open={Boolean(activeId)}
         activityId={activeId}
         initialActivity={selectedObj}
-        onClose={() => setActiveId(null)}
+        onClose={() => {
+          setActiveId(null);
+          if (initialActivityId) {
+            onClose();
+          }
+        }}
         onUpdated={(updated) => {
           setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
           onActivityMutated?.(updated);

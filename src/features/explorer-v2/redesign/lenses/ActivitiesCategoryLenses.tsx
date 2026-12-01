@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bike,
@@ -23,6 +23,7 @@ import { RouteMiniTraceSvg } from '../components/RouteMiniTraceSvg';
 import { computeRouteDifficulty, formatDurationFr, formatRouteNetworkLabel } from '../../poiTaxonomy';
 import { distanceKm } from '../../sheet/context';
 import type { ExplorerSpotRoute } from './ExplorerCategoryLenses';
+import { useLoadingTimeout } from '../useLoadingTimeout';
 
 /* ── Lens Definitions for Category "activities" (Rando, GR & Activités) ─── */
 
@@ -287,6 +288,18 @@ export function ActivitiesRoutesLens({
   onOpenPlanner,
 }: ActivitiesRoutesLensProps) {
   const allowedForGroup = GROUP_DISCIPLINES[group];
+  const {
+    effectiveLoading: effectiveBusy,
+    timedOut: syncTimedOut,
+    resetTimeout,
+  } = useLoadingTimeout(loading || fetchingLive);
+  const effectiveFetchingLive = fetchingLive && effectiveBusy;
+  const effectiveLoading = loading && effectiveBusy;
+
+  const handleRefreshClick = () => {
+    resetTimeout();
+    onRefresh();
+  };
 
   const groupScopedRoutes = useMemo(
     () => routes.filter((r) => allowedForGroup.includes(r.discipline)),
@@ -326,12 +339,14 @@ export function ActivitiesRoutesLens({
         <div className="xp20-act-head-copy">
           <span className="xp20-act-eyebrow">
             <span
-              className={`xp20-act-live-dot${fetchingLive ? ' is-busy' : ''}`}
+              className={`xp20-act-live-dot${effectiveFetchingLive ? ' is-busy' : ''}`}
               aria-hidden="true"
             />
-            {fetchingLive
+            {effectiveFetchingLive
               ? 'Synchronisation OSM…'
-              : `${visibleRoutes.length} parcours · ${locationLabel}`}
+              : syncTimedOut && visibleRoutes.length === 0
+                ? `OSM temporairement lent · ${locationLabel}`
+                : `${visibleRoutes.length} parcours · ${locationLabel}`}
           </span>
           {clamped ? (
             <span className="xp20-act-subnote">Zone centrée sur la carte — zoomez pour plus de sentiers locaux</span>
@@ -350,11 +365,11 @@ export function ActivitiesRoutesLens({
           <button
             type="button"
             className="xp20-act-icon-btn xp20-tactile"
-            onClick={onRefresh}
+            onClick={handleRefreshClick}
             aria-label="Actualiser les parcours sur cette zone"
             title="Actualiser"
           >
-            <RefreshCw size={13} className={fetchingLive ? 'xp20-route-spin' : undefined} aria-hidden="true" />
+            <RefreshCw size={13} className={effectiveFetchingLive ? 'xp20-route-spin' : undefined} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -362,7 +377,7 @@ export function ActivitiesRoutesLens({
       {/* Filtres discipline & tri déplacés dans le bouton Filtre bas-droite (SlotShell) */}
 
       {/* Loading State */}
-      {loading && visibleRoutes.length === 0 ? (
+      {effectiveLoading && visibleRoutes.length === 0 ? (
         <div className="xp20-act-loading" role="status">
           <Loader2 size={20} className="xp20-route-spin" aria-hidden="true" />
           <span>Recherche des GR, sentiers et parcours sur la carte…</span>
@@ -370,18 +385,24 @@ export function ActivitiesRoutesLens({
       ) : visibleRoutes.length === 0 ? (
         <div className="xp20-act-empty">
           <Compass size={22} aria-hidden="true" />
-          <strong>Aucun parcours balisé dans cette fenêtre</strong>
+          <strong>
+            {syncTimedOut
+              ? 'Synchronisation OpenStreetMap interrompue'
+              : 'Aucun parcours balisé dans cette fenêtre'}
+          </strong>
           <p>
-            Déplacez ou zoomez la carte sur un massif, une forêt ou un littoral, ou tracez votre propre itinéraire.
+            {syncTimedOut
+              ? 'Le serveur cartographique met trop de temps à répondre. Réessayez ou tracez directement votre itinéraire.'
+              : 'Déplacez ou zoomez la carte sur un massif, une forêt ou un littoral, ou tracez votre propre itinéraire.'}
           </p>
           <div className="xp20-act-empty-actions">
             <button type="button" className="xp20-act-pill-btn is-primary xp20-tactile" onClick={onOpenPlanner}>
               <Pencil size={13} aria-hidden="true" />
               <span>Tracer sur la carte</span>
             </button>
-            <button type="button" className="xp20-act-pill-btn xp20-tactile" onClick={onRefresh}>
+            <button type="button" className="xp20-act-pill-btn xp20-tactile" onClick={handleRefreshClick}>
               <RefreshCw size={13} aria-hidden="true" />
-              <span>Rechercher ici</span>
+              <span>{syncTimedOut ? 'Réessayer' : 'Rechercher ici'}</span>
             </button>
           </div>
         </div>

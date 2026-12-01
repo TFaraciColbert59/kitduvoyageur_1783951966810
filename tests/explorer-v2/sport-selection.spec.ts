@@ -44,9 +44,10 @@ const EXPECTED_BASE_CATALOG_SLUG: Record<Sport, string> = {
   bivouac: 'bivouac-1n',
 };
 
-/** Slugs réellement présents dans le catalogue seedé, vérifiés à la main. */
+/** Slugs réellement présents dans le catalogue seedé (socle + Lot A01), vérifiés à la main. */
 const EXPECTED_CATALOG_SLUGS = new Set([
   'course-5k',
+  'course-tapis',
   'rando-journee',
   'rando-refuge',
   'rando-matin',
@@ -54,14 +55,30 @@ const EXPECTED_CATALOG_SLUGS = new Set([
   'velo-route',
   'gravel-bivouac',
   'bikepacking-3j',
+  'velo-home-trainer',
+  'velo-virtuel',
   'canoe-journee',
   'kayak-sea',
+  'natation-piscine',
+  'natation-eau-libre',
+  'rameur-indoor',
   'trail-10k',
   'trail-ultra-65k',
   'ski-randonnee',
+  'ski-alpin',
+  'snowboard',
+  'ski-fond',
   'escalade-voie',
+  'escalade-salle',
   'bivouac-1n',
   'bivouac-2n',
+]);
+
+/** Métriques captées par la pile (GPS + modes piscine/ski/indoor Lot A01). */
+const SUPPORTED_MODE_METRICS = new Set([
+  ...TRACKER_METRICS,
+  'laps',
+  'verticalDrop',
 ]);
 
 const GRANTED: SportStartContext = { locationPermission: 'granted', gpsAvailable: true };
@@ -109,10 +126,13 @@ describe('explorer-v2 · taxonomie des sports (S1.02)', () => {
       const availability = startAvailability(variant, GRANTED);
       if (!availability.startable) continue;
       expect(variant.catalogSlug, variant.id).not.toBeNull();
-      expect(variant.environment, variant.id).toBe('outdoor');
-      expect(variant.requiresGps, variant.id).toBe(true);
+      if (variant.environment === 'outdoor') {
+        expect(variant.requiresGps, variant.id).toBe(true);
+      } else {
+        expect(variant.requiresGps, variant.id).toBe(false);
+      }
       for (const metric of variant.requiredMetrics) {
-        expect(TRACKER_METRICS.has(metric), `${variant.id}:${metric}`).toBe(true);
+        expect(SUPPORTED_MODE_METRICS.has(metric), `${variant.id}:${metric}`).toBe(true);
       }
     }
   });
@@ -154,23 +174,37 @@ describe('explorer-v2 · taxonomie des sports (S1.02)', () => {
     expect(availability.reason).toContain('indisponible');
   });
 
-  it('bloque les sports indoor même avec une position accordée', () => {
-    for (const id of ['course-tapis', 'velo-home-trainer', 'escalade-salle']) {
+  it('autorise les sports indoor débloqués Lot A01 même sans GPS', () => {
+    for (const id of [
+      'course-tapis',
+      'velo-home-trainer',
+      'velo-virtuel',
+      'natation-piscine',
+      'rameur-indoor',
+      'escalade-salle',
+    ]) {
       const variant = getSportVariant(id);
       expect(variant, id).not.toBeNull();
-      const availability = startAvailability(variant as SportVariant, GRANTED);
       expect(variant?.environment, id).toBe('indoor');
-      expect(availability.startable, id).toBe(false);
-      expect(availability.reason, id).toContain('indoor');
+      expect(variant?.requiresGps, id).toBe(false);
+      const grantedAvail = startAvailability(variant as SportVariant, GRANTED);
+      const deniedAvail = startAvailability(variant as SportVariant, DENIED);
+      expect(grantedAvail.startable, id).toBe(true);
+      expect(deniedAvail.startable, id).toBe(true);
     }
   });
 
-  it('bloque les variantes sans type de séance au catalogue', () => {
-    for (const id of ['ski-alpin', 'ski-fond', 'escalade-bloc']) {
+  it('bloque les variantes sans type de séance au catalogue et débloque ski Lot A01', () => {
+    const blockedVariant = getSportVariant('escalade-bloc');
+    expect(blockedVariant).not.toBeNull();
+    expect(blockedVariant?.catalogSlug).toBeNull();
+    expect(startAvailability(blockedVariant as SportVariant, GRANTED).startable).toBe(false);
+
+    for (const id of ['ski-alpin', 'ski-fond', 'snowboard']) {
       const variant = getSportVariant(id);
       expect(variant, id).not.toBeNull();
-      expect(variant?.catalogSlug, id).toBeNull();
-      expect(startAvailability(variant as SportVariant, GRANTED).startable, id).toBe(false);
+      expect(variant?.catalogSlug, id).toBe(id);
+      expect(startAvailability(variant as SportVariant, GRANTED).startable, id).toBe(true);
     }
   });
 
@@ -229,12 +263,21 @@ describe('explorer-v2 · taxonomie des sports (S1.02)', () => {
     expect(familySummary(getSportFamily('escalade')!)).toBe('3 variantes · 1 indoor');
   });
 
-  it('choisit une variante démarrable par sport, et aucune quand le GPS est refusé', () => {
+  it('choisit une variante démarrable par sport, et bascule sur indoor ou null quand le GPS est refusé', () => {
+    const indoorFallbackSports = new Set<Sport>(['course', 'velo', 'kayak', 'escalade']);
     for (const sport of BASE_SPORTS) {
       const variant = defaultVariantForSport(sport, GRANTED);
       expect(variant, sport).not.toBeNull();
       expect(startAvailability(variant as SportVariant, GRANTED).startable, sport).toBe(true);
-      expect(defaultVariantForSport(sport, DENIED), sport).toBeNull();
+
+      const whenDenied = defaultVariantForSport(sport, DENIED);
+      if (indoorFallbackSports.has(sport)) {
+        expect(whenDenied, sport).not.toBeNull();
+        expect(whenDenied?.environment, sport).toBe('indoor');
+        expect(whenDenied?.requiresGps, sport).toBe(false);
+      } else {
+        expect(whenDenied, sport).toBeNull();
+      }
     }
   });
 

@@ -24,12 +24,26 @@ const routeProbe = vi.hoisted(() => ({
 }));
 
 vi.mock('next/dynamic', () => ({
-  default: () => (props: Record<string, unknown>) => {
-    mapProbe.props = props;
+  default: (loader?: unknown) => (props: Record<string, unknown>) => {
+    const src = typeof loader === 'function' ? loader.toString() : '';
+    if (src.includes('MapStage') || 'onBearingChange' in props || 'activityTrack' in props) {
+      mapProbe.props = props;
+    }
     return null;
   },
 }));
 vi.mock('next/link', () => ({ default: 'a' }));
+vi.mock('@number-flow/react', () => ({
+  default: ({ value, prefix, suffix }: { value: number; prefix?: string; suffix?: string }) =>
+    `${prefix ?? ''}${value}${suffix ?? ''}`,
+  NumberFlowGroup: ({ children }: { children: unknown }) => children,
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+}));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: null, profile: null }),
+}));
 vi.mock('@/features/explorer-v2/map/prefetchMapStage', () => ({}));
 vi.mock('@/features/explorer-v2/sheet/ExplorerSheet', () => ({
   ExplorerSheet: () => null,
@@ -108,6 +122,22 @@ vi.mock('@/features/explorer-v2/data/hooks', () => ({
   useWeather: () => ({ data: null }),
   useContent: () => ({ data: [] }),
   useReportsNear: () => ({ data: [] }),
+  useCommunityHeatmap: () => ({ data: null, isPending: false, isError: false }),
+  usePersonalHeatmap: () => ({ data: null, isPending: false, isError: false, error: null }),
+  useBikePois: () => ({ data: null, isPending: false }),
+  useFireIncidents: () => ({ data: null, isPending: false }),
+  useRouteSurfaces: () => ({ data: null, isPending: false }),
+  useRouteHighlights: () => ({ data: null }),
+  usePoiDetail: () => ({ data: null, isPending: false }),
+  useRouteDetail: () => ({ data: null, isPending: false }),
+}));
+vi.mock('@/features/explorer-v2/data/unifiedLayersHooks', () => ({
+  useExplorerHazards: () => ({ data: null, isPending: false, isFetching: false }),
+  useRadarManifest: () => ({ data: null, isPending: false }),
+  useAirspaceLive: () => ({ data: null, isPending: false }),
+  usePokedexNear: () => ({ data: null, isPending: false, isFetching: false }),
+  useSocialMapLayers: () => ({ data: null, isPending: false, isFetching: false, refetch: async () => undefined }),
+  useTerritorialEncyclopedia: () => ({ data: null, isPending: false }),
 }));
 vi.mock('@/features/explorer-v2/sheet/context', () => ({
   distanceKm: () => 0,

@@ -84,6 +84,8 @@ vi.mock('@/features/explorer-v2/data/hooks', () => ({
   useFireIncidents: () => ({ data: null, isPending: false }),
   useRouteSurfaces: () => ({ data: null, isPending: false }),
   useRouteHighlights: () => ({ data: null }),
+  usePoiDetail: () => ({ data: null, isPending: false }),
+  useRouteDetail: () => ({ data: null, isPending: false }),
 }));
 vi.mock('@/features/explorer-v2/data/unifiedLayersHooks', () => ({
   useExplorerHazards: (_bbox: unknown, opts?: { enabled?: boolean }) => {

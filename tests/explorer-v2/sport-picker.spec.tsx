@@ -83,13 +83,18 @@ describe('explorer-v2 · drawer de départ', () => {
     );
   });
 
-  it('ne rend pas cliquable une variante indoor indisponible', () => {
-    render(<SportPicker ctx={context(vi.fn())} />);
+  it('autorise la variante indoor Lot A01 et ne rend pas cliquable une variante bloquée', () => {
+    const { unmount } = render(<SportPicker ctx={context(vi.fn())} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Course' }));
-
-    expect(screen.queryByRole('button', { name: 'Course sur tapis' })).toBeNull();
-    expect(screen.getByText(/Aucune capture indoor n’est branchée/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Course sur tapis/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Démarrer · Course sur route/ })).toBeTruthy();
+    unmount();
+
+    render(<SportPicker ctx={context(vi.fn())} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Escalade' }));
+    expect(screen.queryByRole('button', { name: 'Escalade de bloc' })).toBeNull();
+    expect(screen.getByText(/Pas de capture des longueurs ni de la difficulté/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Démarrer · Escalade en voie/ })).toBeTruthy();
   });
 });
