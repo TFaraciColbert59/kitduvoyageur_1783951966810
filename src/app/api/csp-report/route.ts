@@ -12,12 +12,14 @@ export const dynamic = 'force-dynamic';
  * Aucune donnée personnelle (voir `lib/security/cspReport.ts`). Lecture : `select * from
  * public.csp_report_summary(7)` dans le SQL Editor, ou la colonne `csp_reports` du rapport quotidien.
  *
- * Limites : 60 rapports par 10 minutes et par adresse (compteur de secours en mémoire s'il tombe) ;
- * 2 000 lignes par jour pour tout le site, au-delà ou compteur illisible on laisse tomber (204) :
- * un rapport perdu ne coûte rien, une base remplie coûte. Le navigateur ignore la réponse.
+ * Limites : 60 requêtes par 10 minutes et par adresse (HTTP 429 avec en-têtes rate-limit au-delà,
+ * compteur de secours en mémoire s'il tombe) ; 2 000 lots par jour pour tout le site (au-delà ou
+ * compteur illisible on laisse tomber en 204) ; au plus 4 violations persistées en un seul insert
+ * groupé par requête (délai max 1 000 ms).
  */
 const PER_IP = { limit: 60, windowMs: 10 * 60_000 };
 const SITE_PER_DAY = 2_000;
+const MAX_PERSIST_PER_REQUEST = 4;
 const INSERT_TIMEOUT_MS = 1_000;
 
 export async function POST(req: Request) {
@@ -55,7 +57,8 @@ export async function POST(req: Request) {
   });
   if (!site.allowed) return new NextResponse(null, { status: 204 });
 
-  const rows = violations.map((v) => ({
+  const batch = violations.slice(0, MAX_PERSIST_PER_REQUEST);
+  const rows = batch.map((v) => ({
     ...appErrorRow(CSP_SCOPE, cspMessage(v)),
     code: v.directive,
   }));

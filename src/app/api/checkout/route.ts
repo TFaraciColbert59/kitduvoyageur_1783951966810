@@ -53,7 +53,38 @@ function getServiceClient() {
   return serviceClientCache;
 }
 
-async function loadCanonicalIds(supabase: SupabaseClient, uniqueIds: string[]): Promise<Set<string>> {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseCartItems(raw: unknown): CartItem[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const parsed: CartItem[] = [];
+  for (const entry of raw) {
+    if (!isPlainObject(entry)) return null;
+    if (typeof entry.id !== 'string' || entry.id.trim().length === 0) return null;
+    if (typeof entry.priceEur !== 'number' || !Number.isFinite(entry.priceEur) || entry.priceEur < 0) return null;
+    if (typeof entry.quantity !== 'number' || !Number.isInteger(entry.quantity) || entry.quantity <= 0) return null;
+    if (entry.name !== undefined && typeof entry.name !== 'string') return null;
+    if (entry.image !== undefined && typeof entry.image !== 'string') return null;
+    if (entry.type !== undefined && entry.type !== 'product' && entry.type !== 'kit') return null;
+    const id = entry.id.trim();
+    parsed.push({
+      id,
+      name: typeof entry.name === 'string' && entry.name.trim().length > 0 ? entry.name : id,
+      priceEur: entry.priceEur,
+      quantity: entry.quantity,
+      image: entry.image,
+      type: entry.type,
+    });
+  }
+  return parsed;
+}
+
+async function loadCanonicalIds(
+  supabase: SupabaseClient,
+  uniqueIds: string[],
+): Promise<{ canonicalIds: Set<string>; supportsBatchIn: boolean }> {
   const canonicalIds = new Set<string>();
   const selectQuery = supabase.from('shop_products').select('id') as unknown as {
     in?: (column: string, values: string[]) => PromiseLike<{ data: unknown; error: unknown }>;
@@ -64,12 +95,14 @@ async function loadCanonicalIds(supabase: SupabaseClient, uniqueIds: string[]): 
 
   if (typeof selectQuery.in === 'function') {
     const { data: canonicalRows, error: canonicalError } = await selectQuery.in('id', uniqueIds);
-    if (!canonicalError) {
+    if (canonicalError) {
+      console.error('[checkout] canonical inventory lookup failed', canonicalError);
+    } else {
       for (const row of (canonicalRows ?? []) as Array<{ id: string }>) {
         canonicalIds.add(row.id);
       }
     }
-    return canonicalIds;
+    return { canonicalIds, supportsBatchIn: true };
   }
 
   for (let i = 0; i < uniqueIds.length; i++) {
@@ -78,11 +111,13 @@ async function loadCanonicalIds(supabase: SupabaseClient, uniqueIds: string[]): 
     const { data: canonical, error: canonicalError } = await query
       .eq('id', id)
       .maybeSingle();
-    if (!canonicalError && canonical) {
+    if (canonicalError) {
+      console.error('[checkout] canonical inventory lookup failed', canonicalError);
+    } else if (canonical) {
       canonicalIds.add(id);
     }
   }
-  return canonicalIds;
+  return { canonicalIds, supportsBatchIn: false };
 }
 
 async function validatePrices(items: CartItem[]): Promise<{ valid: boolean; errors: string[]; validatedItems: ValidatedItem[] }> {
@@ -92,7 +127,7 @@ async function validatePrices(items: CartItem[]): Promise<{ valid: boolean; erro
   if (items.length === 0) return { valid: true, errors, validatedItems };
 
   const uniqueIds = Array.from(new Set(items.map((item) => item.id)));
-  const canonicalIds = await loadCanonicalIds(supabase, uniqueIds);
+  const { canonicalIds, supportsBatchIn } = await loadCanonicalIds(supabase, uniqueIds);
 
   const validCanonicalIds = uniqueIds.filter((id) => canonicalIds.has(id));
   if (validCanonicalIds.length === 0) {
@@ -106,17 +141,21 @@ async function validatePrices(items: CartItem[]): Promise<{ valid: boolean; erro
   const availableProductById = new Map<string, { price_eur: unknown; name: string | null }>();
   const kitById = new Map<string, { prix_cents: number; nom: string | null }>();
 
-  const productsSelect = supabase
-    .from('products')
-    .select('id, price_eur, name, is_active, available') as unknown as {
-    in?: (column: string, values: string[]) => PromiseLike<{ data: unknown; error: unknown }>;
-  };
-
-  if (typeof productsSelect.in === 'function') {
-    const [{ data: productRows }, { data: kitRows }] = await Promise.all([
-      productsSelect.in('id', validCanonicalIds),
-      supabase.from('kits').select('id, prix_cents, nom').in('id', validCanonicalIds),
-    ]);
+  if (supportsBatchIn) {
+    const [{ data: productRows, error: productError }, { data: kitRows, error: kitError }] =
+      await Promise.all([
+        supabase
+          .from('products')
+          .select('id, price_eur, name, is_active, available')
+          .in('id', validCanonicalIds),
+        supabase.from('kits').select('id, prix_cents, nom').in('id', validCanonicalIds),
+      ]);
+    if (productError) {
+      console.error('[checkout] products lookup failed', productError);
+    }
+    if (kitError) {
+      console.error('[checkout] kits lookup failed', kitError);
+    }
     for (const row of (productRows ?? []) as Array<{
       id: string;
       price_eur: unknown;
@@ -138,7 +177,9 @@ async function validatePrices(items: CartItem[]): Promise<{ valid: boolean; erro
         .eq('id', id)
         .eq('is_active', true)
         .single();
-      if (!productError && product) {
+      if (productError) {
+        console.error('[checkout] product lookup failed', productError);
+      } else if (product) {
         activeProductById.set(id, product as { price_eur: unknown; name: string | null });
         continue;
       }
@@ -148,7 +189,9 @@ async function validatePrices(items: CartItem[]): Promise<{ valid: boolean; erro
         .select('prix_cents, nom')
         .eq('id', id)
         .single();
-      if (!kitError && kit) {
+      if (kitError) {
+        console.error('[checkout] kit lookup failed', kitError);
+      } else if (kit) {
         kitById.set(id, kit as { prix_cents: number; nom: string | null });
         continue;
       }
@@ -159,7 +202,9 @@ async function validatePrices(items: CartItem[]): Promise<{ valid: boolean; erro
         .eq('id', id)
         .eq('available', true)
         .single();
-      if (!shopError && shopProduct) {
+      if (shopError) {
+        console.error('[checkout] available product lookup failed', shopError);
+      } else if (shopProduct) {
         availableProductById.set(id, shopProduct as { price_eur: unknown; name: string | null });
       }
     }
@@ -245,16 +290,19 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const { items, successUrl, cancelUrl } = body as {
-      items: CartItem[];
-      successUrl: string;
-      cancelUrl: string;
-    };
-
-    if (!items?.length) {
+    const rawBody = await request.json().catch(() => null);
+    if (!isPlainObject(rawBody)) {
+      return NextResponse.json({ error: 'Requête invalide' }, { status: 400 });
+    }
+    if (Array.isArray(rawBody.items) && rawBody.items.length === 0) {
       return NextResponse.json({ error: 'Panier vide' }, { status: 400 });
     }
+    const items = parseCartItems(rawBody.items);
+    if (!items) {
+      return NextResponse.json({ error: 'Requête invalide' }, { status: 400 });
+    }
+    const successUrl = typeof rawBody.successUrl === 'string' ? rawBody.successUrl : '';
+    const cancelUrl = typeof rawBody.cancelUrl === 'string' ? rawBody.cancelUrl : '';
 
     // Retour Stripe : seulement une URL de notre site (jamais un domaine client).
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).replace(/\/$/, '');

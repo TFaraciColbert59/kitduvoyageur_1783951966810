@@ -85,4 +85,51 @@ describe('Stripe checkout fulfillment boundary', () => {
     expect(fake.tables).toContain('checkout_intents');
     expect(fake.session).not.toHaveBeenCalled();
   });
+
+  it('rejects malformed JSON with 400 before touching database or Stripe', async () => {
+    const { POST } = await import('@/app/api/checkout/route');
+    const response = await POST(new NextRequest('http://localhost/api/checkout', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{not-valid-json',
+    }));
+    expect(response.status).toBe(400);
+    expect(fake.tables).toEqual([]);
+    expect(fake.session).not.toHaveBeenCalled();
+  });
+
+  it('rejects non-array items payloads with 400 before touching database or Stripe', async () => {
+    const { POST } = await import('@/app/api/checkout/route');
+    for (const [idx, payload] of [null, [], { items: 'not-an-array' }, { items: { id: 'product-1' } }].entries()) {
+      const response = await POST(new NextRequest('http://localhost/api/checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': `198.51.100.${10 + idx}` },
+        body: JSON.stringify(payload),
+      }));
+      expect(response.status).toBe(400);
+    }
+    expect(fake.tables).toEqual([]);
+    expect(fake.session).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid item fields with 400 before touching database or Stripe', async () => {
+    const { POST } = await import('@/app/api/checkout/route');
+    const badPayloads = [
+      { items: [{ id: '', name: 'Empty id', priceEur: 25, quantity: 1 }] },
+      { items: [{ id: 'product-1', name: 'Negative price', priceEur: -5, quantity: 1 }] },
+      { items: [{ id: 'product-1', name: 'Zero qty', priceEur: 25, quantity: 0 }] },
+      { items: [{ id: 'product-1', name: 'Fractional qty', priceEur: 25, quantity: 1.5 }] },
+      { items: [null] },
+    ];
+    for (const [idx, payload] of badPayloads.entries()) {
+      const response = await POST(new NextRequest('http://localhost/api/checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': `198.51.100.${30 + idx}` },
+        body: JSON.stringify(payload),
+      }));
+      expect(response.status).toBe(400);
+    }
+    expect(fake.tables).toEqual([]);
+    expect(fake.session).not.toHaveBeenCalled();
+  });
 });
