@@ -92,6 +92,25 @@
 
 **Verdict Session S3 :** **KEEP** — `next/dynamic` sur 5 tiroirs/modales fermés (`HardSettingsDrawer`, `TripsSwitcherDrawer`, `CompasBrainPanel`, `PostSheet`, `CompasInAppCheckoutSheet`), cache & déduplication in-flight `/api/route`, suppression du blur imbriqué `.xp20-planner-pencil-btn[data-active='true']` et de `.cp6-map-overlay-top .cp6-icon-btn` (`38→44 px`), input prompt `minHeight: 44`, fix typo `"6 points"`, `29/29` suites Compas V6 PASS.
 
+---
+
+## Session S4 — `/communaute`, `/communaute/reels`, `/communaute/post/[id]` (2026-12-01)
+
+| Métrique Tier 2 (Galaxy A55 · CPU 4× · 4G · Dev warm) | Avant S4 | Après S4 | Delta | Gate Instagram Tier 2 |
+| :--- | :---: | :---: | :---: | :---: |
+| **TTFB** | — | **`208 ms`** | — | `<= 250 ms` ✅ |
+| **FCP** | — | **`476 ms`** | — | `<= 900 ms` ✅ *(niveau Flagship !)* |
+| **LCP** *(dev Turbopack 4× CPU 4G)* | `10 170 ms` | **`2 516 ms`** | **`-75 %`** | `<= 1 500 ms` *(en prod)* |
+| **TBT** *(dev 4× CPU)* | — | **`219 ms`** | — | `<= 120 ms` *(en prod)* |
+| **CLS** | — | **`0.000`** | — | `<= 0.02` ✅ |
+| **Blurs GPU simultanés** | `13` | **`2`** | **`-85 %`** | `<= 3` ✅ |
+| **Cibles tactiles `< 44 px`** | `20` | **`1`** | **`-95 %`** | `0` *(reste lien cookie)* |
+| **Doublons réseau (N+1)** | `11` *(38 reqs)* | **`0`** | **`-100 %`** | `0` ✅ |
+| **Erreurs (`ERR_ABORTED` carnet_comments)** | `2` | **`0`** | **`-100 %`** | `0` ✅ |
+
+**Verdict Session S4 :** **KEEP** — Fusion des requêtes `clubs`/`carnets` dans le 1er `Promise.all` de `useCommunityFeed.ts`, caches TTL/in-flight dans `FeedCreationCards.tsx` (events/kits/carnets), nettoyage stories expirées différé hors chemin critique dans `CommunityStoriesBar.tsx`, purge des `backdrop-filter` sur les cartes scrollables du fil (`13 → 2`), contraste pilules auteur renforcé + cibles `44 px` + `.lkdv-post-context-pill >= 28 px`, Reels `PRELOAD_AHEAD 5 → 2` + 4 drawers lazy-loadés + suppression `bg-black` pur, `37/37` tests Communauté PASS.
+
+
 
 
 

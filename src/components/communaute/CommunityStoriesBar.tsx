@@ -184,47 +184,52 @@ export const CommunityStoriesBar = forwardRef<CommunityStoriesBarHandle, Communi
       return;
     }
 
-    // A-143 + phase 06 : nettoyage des stories expirées de la personne
-    // connectée, SAUF celles archivées (archived_at non nul) — le cron serveur
-    // fait le reste. La ligne part, et l'objet avec elle (privé V2 ou legacy).
-    try {
-      const { data: expiredMine } = await supabase
-        .from('post_stories')
-        .select('id, image_url, storage_bucket, storage_path')
-        .eq('author_id', session.user.id)
-        .lt('expires_at', new Date().toISOString())
-        .is('archived_at', null);
-      if (expiredMine && expiredMine.length > 0) {
-        const privatePaths: string[] = [];
-        const legacyPaths: string[] = [];
-        for (const row of expiredMine) {
-          const r = row as {
-            image_url?: string | null;
-            storage_bucket?: string | null;
-            storage_path?: string | null;
-          };
-          if (r.storage_path && r.storage_bucket === 'stories-private') {
-            privatePaths.push(r.storage_path);
-            continue;
+    // Session S4 : nettoyage différé hors du chemin critique (ne bloque plus FCP/LCP des stories).
+    if (typeof window !== 'undefined') {
+      const uid = session.user.id;
+      window.setTimeout(() => {
+        void (async () => {
+          try {
+            const { data: expiredMine } = await supabase
+              .from('post_stories')
+              .select('id, image_url, storage_bucket, storage_path')
+              .eq('author_id', uid)
+              .lt('expires_at', new Date().toISOString())
+              .is('archived_at', null);
+            if (expiredMine && expiredMine.length > 0) {
+              const privatePaths: string[] = [];
+              const legacyPaths: string[] = [];
+              for (const row of expiredMine) {
+                const r = row as {
+                  image_url?: string | null;
+                  storage_bucket?: string | null;
+                  storage_path?: string | null;
+                };
+                if (r.storage_path && r.storage_bucket === 'stories-private') {
+                  privatePaths.push(r.storage_path);
+                  continue;
+                }
+                const url = r.image_url || '';
+                const marker = '/carnet-media/';
+                const index = url.indexOf(marker);
+                if (index >= 0) legacyPaths.push(url.slice(index + marker.length));
+              }
+              if (privatePaths.length > 0) {
+                await supabase.storage.from('stories-private').remove(privatePaths);
+              }
+              if (legacyPaths.length > 0) {
+                await supabase.storage.from('carnet-media').remove(legacyPaths);
+              }
+              await supabase
+                .from('post_stories')
+                .delete()
+                .in('id', expiredMine.map((row) => (row as { id: string }).id));
+            }
+          } catch (cleanupError) {
+            console.warn('Nettoyage des stories expirées ignoré —', cleanupError);
           }
-          const url = r.image_url || '';
-          const marker = '/carnet-media/';
-          const index = url.indexOf(marker);
-          if (index >= 0) legacyPaths.push(url.slice(index + marker.length));
-        }
-        if (privatePaths.length > 0) {
-          await supabase.storage.from('stories-private').remove(privatePaths);
-        }
-        if (legacyPaths.length > 0) {
-          await supabase.storage.from('carnet-media').remove(legacyPaths);
-        }
-        await supabase
-          .from('post_stories')
-          .delete()
-          .in('id', expiredMine.map((row) => (row as { id: string }).id));
-      }
-    } catch (cleanupError) {
-      console.warn('Nettoyage des stories expirées ignoré —', cleanupError);
+        })();
+      }, 2500);
     }
 
     // La RLS `stories_read_visible` (can_view_story) retire les stories des

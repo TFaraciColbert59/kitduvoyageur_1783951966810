@@ -1,15 +1,28 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { MapPin } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { FreedomReelItem } from './FreedomReelItem';
-import { FreedomCommentsDrawer } from './FreedomCommentsDrawer';
-import { FreedomShareDrawer } from './FreedomShareDrawer';
-import { FreedomKitDrawer } from './FreedomKitDrawer';
-import { FreedomSoundDrawer } from './FreedomSoundDrawer';
+const FreedomCommentsDrawer = dynamic(
+  () => import('./FreedomCommentsDrawer').then((m) => ({ default: m.FreedomCommentsDrawer })),
+  { ssr: false },
+);
+const FreedomShareDrawer = dynamic(
+  () => import('./FreedomShareDrawer').then((m) => ({ default: m.FreedomShareDrawer })),
+  { ssr: false },
+);
+const FreedomKitDrawer = dynamic(
+  () => import('./FreedomKitDrawer').then((m) => ({ default: m.FreedomKitDrawer })),
+  { ssr: false },
+);
+const FreedomSoundDrawer = dynamic(
+  () => import('./FreedomSoundDrawer').then((m) => ({ default: m.FreedomSoundDrawer })),
+  { ssr: false },
+);
 import { bufferVideo, peekFreedomReels, warmFreedomReels } from './freedomReelsService';
 import {
   isNetworkPermittingBackgroundPreload,
@@ -22,8 +35,8 @@ import {
 import type { FreedomReelItem as ReelModel } from './freedom-types';
 import './freedom.css';
 
-/** Nombre de vidéos chargées à l'avance devant la vidéo en cours. */
-const PRELOAD_AHEAD = 5;
+/** Session S4 : fenêtre glissante mobile bornée (2 vidéos d'avance max, standard Instagram Media3). */
+const PRELOAD_AHEAD = 2;
 
 export interface FreedomReelsViewerProps {
   initialReelId?: string | null;

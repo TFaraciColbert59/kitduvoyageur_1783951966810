@@ -15,7 +15,7 @@ export default function FreedomReelsPage() {
   return (
     <Suspense
       fallback={
-        <div className="fixed inset-0 z-50 flex h-screen w-screen items-center justify-center bg-black text-white">
+        <div className="fixed inset-0 z-50 flex h-screen w-screen items-center justify-center bg-[#172B24] text-[#FBFAF6]">
           <div className="size-10 animate-spin rounded-full border-2 border-white/20 border-t-white" />
         </div>
       }

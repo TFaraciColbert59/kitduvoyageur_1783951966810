@@ -19,6 +19,118 @@ import type { FeedPost } from './useCommunityFeed';
 
 type CreationMetaRecord = Record<string, unknown>;
 
+const CARD_DEDUPE_TTL_MS = 60_000;
+const sortieEventCache = new Map<string, { data: Record<string, unknown> | null; at: number }>();
+const sortieEventInFlight = new Map<string, Promise<Record<string, unknown> | null>>();
+const kitCardCache = new Map<string, { kitRow: Record<string, unknown> | null; rows: Array<Record<string, unknown>>; at: number }>();
+const kitCardInFlight = new Map<string, Promise<{ kitRow: Record<string, unknown> | null; rows: Array<Record<string, unknown>> }>>();
+const carnetCardCache = new Map<string, {
+  carnetRow: Record<string, unknown> | null;
+  etapeRows: Array<Record<string, unknown>>;
+  likesRows: Array<{ user_id?: string | null }>;
+  commentsCount: number | null;
+  at: number;
+}>();
+const carnetCardInFlight = new Map<string, Promise<{
+  carnetRow: Record<string, unknown> | null;
+  etapeRows: Array<Record<string, unknown>>;
+  likesRows: Array<{ user_id?: string | null }>;
+  commentsCount: number | null;
+}>>();
+
+function fetchSortieEventDeduped(eventId: string): Promise<Record<string, unknown> | null> {
+  const cached = sortieEventCache.get(eventId);
+  if (cached && Date.now() - cached.at < CARD_DEDUPE_TTL_MS) return Promise.resolve(cached.data);
+  const existing = sortieEventInFlight.get(eventId);
+  if (existing) return existing;
+  const supabase = createClient();
+  const req = Promise.resolve(
+    supabase
+      .from('events')
+      .select(
+        'id, title, activity, type, starts_at, ends_at, event_date, location, meeting_point, level, distance_km, elevation_gain_m, duration, cover_image, cover_alt, max_participants, current_participants, waitlist_enabled',
+      )
+      .eq('id', eventId)
+      .maybeSingle(),
+  )
+    .then(({ data }) => {
+      const row = (data as Record<string, unknown> | null) ?? null;
+      sortieEventCache.set(eventId, { data: row, at: Date.now() });
+      return row;
+    })
+    .catch(() => null)
+    .finally(() => {
+      sortieEventInFlight.delete(eventId);
+    });
+  sortieEventInFlight.set(eventId, req);
+  return req;
+}
+
+function fetchKitCardDeduped(kitId: string) {
+  const cached = kitCardCache.get(kitId);
+  if (cached && Date.now() - cached.at < CARD_DEDUPE_TTL_MS) return Promise.resolve(cached);
+  const existing = kitCardInFlight.get(kitId);
+  if (existing) return existing;
+  const supabase = createClient();
+  const req = Promise.all([
+    supabase.from('materiel_kits').select('id, name, season, total_weight_g').eq('id', kitId).maybeSingle(),
+    supabase.from('materiel_kit_items').select('id, name, category, weight_g, quantity, is_checked').eq('kit_id', kitId).limit(30),
+  ])
+    .then(([kitRes, itemsRes]) => {
+      const payload = {
+        kitRow: (kitRes.data as Record<string, unknown> | null) ?? null,
+        rows: (itemsRes.data ?? []) as Array<Record<string, unknown>>,
+      };
+      kitCardCache.set(kitId, { ...payload, at: Date.now() });
+      return payload;
+    })
+    .catch(() => ({ kitRow: null, rows: [] as Array<Record<string, unknown>> }))
+    .finally(() => {
+      kitCardInFlight.delete(kitId);
+    });
+  kitCardInFlight.set(kitId, req);
+  return req;
+}
+
+function fetchCarnetCardDeduped(carnetId: string) {
+  const cached = carnetCardCache.get(carnetId);
+  if (cached && Date.now() - cached.at < CARD_DEDUPE_TTL_MS) return Promise.resolve(cached);
+  const existing = carnetCardInFlight.get(carnetId);
+  if (existing) return existing;
+  const supabase = createClient();
+  const req = Promise.all([
+    supabase
+      .from('carnets')
+      .select('title, destination, start_date, end_date, cover_image, distance_km, denivele_m')
+      .eq('id', carnetId)
+      .maybeSingle(),
+    supabase.from('carnet_etapes').select('jour_numero, distance_km, denivele_m').eq('carnet_id', carnetId).limit(50),
+    supabase.from('carnet_likes').select('user_id').eq('carnet_id', carnetId),
+    supabase.from('carnet_comments').select('id', { count: 'exact', head: true }).eq('carnet_id', carnetId),
+  ])
+    .then(([carnetRes, etapesRes, likesRes, commentsRes]) => {
+      const payload = {
+        carnetRow: (carnetRes.data as Record<string, unknown> | null) ?? null,
+        etapeRows: (etapesRes.data ?? []) as Array<Record<string, unknown>>,
+        likesRows: (likesRes.data ?? []) as Array<{ user_id?: string | null }>,
+        commentsCount: typeof commentsRes.count === 'number' ? commentsRes.count : null,
+      };
+      carnetCardCache.set(carnetId, { ...payload, at: Date.now() });
+      return payload;
+    })
+    .catch(() => ({
+      carnetRow: null,
+      etapeRows: [] as Array<Record<string, unknown>>,
+      likesRows: [] as Array<{ user_id?: string | null }>,
+      commentsCount: null,
+    }))
+    .finally(() => {
+      carnetCardInFlight.delete(carnetId);
+    });
+  carnetCardInFlight.set(carnetId, req);
+  return req;
+}
+
 export function isSortiePost(post: FeedPost): boolean {
   const meta = (post.creation_meta ?? null) as CreationMetaRecord | null;
   if (!meta) return false;
@@ -143,17 +255,9 @@ export function FeedSortiePostCard({
     if (!eventId) return;
     let alive = true;
     try {
-      const supabase = createClient();
-      void supabase
-        .from('events')
-        .select(
-          'id, title, activity, type, starts_at, ends_at, event_date, location, meeting_point, level, distance_km, elevation_gain_m, duration, cover_image, cover_alt, max_participants, current_participants, waitlist_enabled',
-        )
-        .eq('id', eventId)
-        .maybeSingle()
-        .then(({ data }) => {
+      void fetchSortieEventDeduped(eventId).then((data) => {
           if (!alive || !data) return;
-          const row = data as Record<string, unknown>;
+          const row = data;
           const maxP = Number(row.max_participants ?? 10) || 10;
           const curP = Number(row.current_participants ?? 1) || 1;
           setEventVM((prev) => ({
@@ -296,21 +400,8 @@ export function FeedKitPostCard({
     if (!kitId) return;
     let alive = true;
     try {
-      const supabase = createClient();
-      void Promise.all([
-        supabase
-          .from('materiel_kits')
-          .select('id, name, season, total_weight_g')
-          .eq('id', kitId)
-          .maybeSingle(),
-        supabase
-          .from('materiel_kit_items')
-          .select('id, name, category, weight_g, quantity, is_checked')
-          .eq('kit_id', kitId)
-          .limit(30),
-      ]).then(async ([kitRes, itemsRes]) => {
+      void fetchKitCardDeduped(kitId).then(async ({ kitRow, rows }) => {
         if (!alive) return;
-        const kitRow = kitRes.data as Record<string, unknown> | null;
         if (kitRow) {
           setKitValues((prev) => ({
             ...prev,
@@ -320,7 +411,6 @@ export function FeedKitPostCard({
           const rowWeight = Number(kitRow.total_weight_g ?? 0) || null;
           if (rowWeight) setFallbackWeightG(rowWeight);
         }
-        const rows = (itemsRes.data ?? []) as Array<Record<string, unknown>>;
         if (rows.length > 0) {
           setKitItems(
             rows.map((r, i) => ({
@@ -510,30 +600,10 @@ export function FeedCarnetPostCard({
     if (!carnetId) return;
     let alive = true;
     try {
-      const supabase = createClient();
-      void Promise.all([
-        supabase
-          .from('carnets')
-          .select('title, destination, start_date, end_date, cover_image, distance_km, denivele_m')
-          .eq('id', carnetId)
-          .maybeSingle(),
-        supabase
-          .from('carnet_etapes')
-          .select('jour_numero, distance_km, denivele_m')
-          .eq('carnet_id', carnetId)
-          .limit(50),
-        supabase
-          .from('carnet_likes')
-          .select('user_id')
-          .eq('carnet_id', carnetId),
-        supabase
-          .from('carnet_comments')
-          .select('id', { count: 'exact', head: true })
-          .eq('carnet_id', carnetId),
-      ]).then(([carnetRes, etapesRes, likesRes, commentsRes]) => {
+      void fetchCarnetCardDeduped(carnetId).then(({ carnetRow: row, etapeRows, likesRows, commentsCount }) => {
         if (!alive) return;
-        const row = carnetRes.data as Record<string, unknown> | null;
-        const etapeRows = (etapesRes.data ?? []) as Array<Record<string, unknown>>;
+        const likesRes = { data: likesRows };
+        const commentsRes = { count: commentsCount };
         const etapesDist = etapeRows.reduce((s, e) => s + (Number(e.distance_km ?? 0) || 0), 0);
         const etapesElev = etapeRows.reduce((s, e) => s + (Number(e.denivele_m ?? 0) || 0), 0);
         if (row) {

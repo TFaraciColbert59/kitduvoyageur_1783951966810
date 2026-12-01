@@ -216,8 +216,22 @@ export function useCommunityFeed(userId?: string, authReady = true) {
             (row.creation_meta as { schema?: unknown }).schema === G01_ACTIVITY_SHARE_SCHEMA
         );
 
-        // Auteurs, likes, favoris et faits d'accès G01 partent en parallèle.
-        const [profiles, likesRes, savesRes, followsRes, clubsRes, blocksRes] = await Promise.all([
+        const clubIdSet = new Set<string>();
+        const carnetIdSet = new Set<string>();
+        for (const row of rows) {
+          if (typeof row.club_id === 'string' && row.club_id) clubIdSet.add(row.club_id);
+          const metaCarnet =
+            row.creation_meta &&
+            typeof row.creation_meta === 'object' &&
+            typeof (row.creation_meta as { carnet_id?: unknown }).carnet_id === 'string'
+              ? ((row.creation_meta as { carnet_id: string }).carnet_id)
+              : null;
+          const cid = (typeof row.linked_carnet_id === 'string' && row.linked_carnet_id) || metaCarnet;
+          if (cid) carnetIdSet.add(cid);
+        }
+
+        // Session S4 : auteurs, likes, favoris, G01 + métadonnées clubs/carnets partent en UNE seule passe parallèle.
+        const [profiles, likesRes, savesRes, followsRes, clubsRes, blocksRes, clubMetaRes, carnetMetaRes] = await Promise.all([
           fetchPublicProfilesWith(
             supabase,
             rows.map((row) => row.author_id ?? null),
@@ -259,6 +273,20 @@ export function useCommunityFeed(userId?: string, authReady = true) {
                 .or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`)
                 .abortSignal(controller.signal)
             : Promise.resolve({ data: [] as Array<{ blocker_id: string; blocked_id: string }> }),
+          clubIdSet.size > 0
+            ? supabase
+                .from('clubs')
+                .select('id, name, slug')
+                .in('id', Array.from(clubIdSet))
+                .abortSignal(controller.signal)
+            : Promise.resolve({ data: [] as Array<{ id: string; name: string; slug: string }> }),
+          carnetIdSet.size > 0
+            ? supabase
+                .from('carnets')
+                .select('id, title')
+                .in('id', Array.from(carnetIdSet))
+                .abortSignal(controller.signal)
+            : Promise.resolve({ data: [] as Array<{ id: string; title: string }> }),
         ]);
         if (requestId !== requestIdRef.current) return;
 
@@ -276,36 +304,6 @@ export function useCommunityFeed(userId?: string, authReady = true) {
           if (b.blocked_id === userId && b.blocker_id) blockedAuthorIds.add(b.blocker_id);
         }
 
-        const clubIdSet = new Set<string>();
-        const carnetIdSet = new Set<string>();
-        for (const row of rows) {
-          if (typeof row.club_id === 'string' && row.club_id) clubIdSet.add(row.club_id);
-          const metaCarnet =
-            row.creation_meta &&
-            typeof row.creation_meta === 'object' &&
-            typeof (row.creation_meta as { carnet_id?: unknown }).carnet_id === 'string'
-              ? ((row.creation_meta as { carnet_id: string }).carnet_id)
-              : null;
-          const cid = (typeof row.linked_carnet_id === 'string' && row.linked_carnet_id) || metaCarnet;
-          if (cid) carnetIdSet.add(cid);
-        }
-        const [clubMetaRes, carnetMetaRes] = await Promise.all([
-          clubIdSet.size > 0
-            ? supabase
-                .from('clubs')
-                .select('id, name, slug')
-                .in('id', Array.from(clubIdSet))
-                .abortSignal(controller.signal)
-            : Promise.resolve({ data: [] as Array<{ id: string; name: string; slug: string }> }),
-          carnetIdSet.size > 0
-            ? supabase
-                .from('carnets')
-                .select('id, title')
-                .in('id', Array.from(carnetIdSet))
-                .abortSignal(controller.signal)
-            : Promise.resolve({ data: [] as Array<{ id: string; title: string }> }),
-        ]);
-        if (requestId !== requestIdRef.current) return;
         const clubsById = new Map(
           ((clubMetaRes.data ?? []) as Array<{ id: string; name: string; slug: string }>).map((c) => [c.id, c]),
         );

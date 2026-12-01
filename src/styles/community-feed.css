@@ -589,9 +589,8 @@
 .lkdv-pourtoi-wrap { position: relative; display: flex; align-items: center; }
 .lkdv-pourtoi-pill {
   display: inline-flex; align-items: center; gap: 6px;
-  height: 40px; padding: 0 14px; border: 0; border-radius: 999px;
-  background: var(--bar-glass-bg); -webkit-backdrop-filter: var(--bar-glass-blur);
-  backdrop-filter: var(--bar-glass-blur); box-shadow: var(--bar-thumb-shadow);
+  height: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: rgba(251, 250, 246, 0.94); box-shadow: var(--bar-thumb-shadow);
   color: var(--feed-ink); font: 600 13px/1 var(--font-sans, -apple-system, system-ui, sans-serif);
   cursor: pointer;
 }
@@ -599,6 +598,13 @@
 .lkdv-top-actions { display: flex; align-items: center; gap: 6px; }
 .lkdv-top-actions button,
 .lkdv-top-actions .gbtn {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px;
+  min-height: 44px;
+  background: rgba(251, 250, 246, 0.94) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   color: #172B24 !important;
 }
 .lkdv-top-actions button svg,
@@ -611,10 +617,9 @@
 .lkdv-notif-badge {
   position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px;
   display: grid; place-items: center; padding: 0 4px; border-radius: 999px;
-  background: rgba(23,64,44,.74); color: #fff; font: 700 9px/1 var(--font-sans, -apple-system, system-ui, sans-serif);
-  -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5);
+  background: #17402C; color: #fff; font: 700 9px/1 var(--font-sans, -apple-system, system-ui, sans-serif);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 0 0 .5px rgba(23,43,36,.2), 0 2px 6px rgba(23,43,36,.15);
-  text-shadow: 0 1px 1px rgba(0,0,0,.18);
+  text-shadow: 0 1px 1px rgba(23,43,36,.18);
 }
 .lkdv-pourtoi-menu {
   position: absolute; top: 48px; left: 0; z-index: 60; width: 240px; padding: 5px;
@@ -717,7 +722,7 @@
 .lkdv-create-story .ico { background: rgba(255,255,255,.15); box-shadow: none; }
 .lkdv-create-story small { color: rgba(255,255,255,.72); }
 
-.lkdv-post-author { display: inline-flex; align-items: center; gap: 8px; max-width: min(100%, 300px); min-height: 44px; height: auto; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--bar-glass-bg); -webkit-backdrop-filter: var(--bar-glass-blur); backdrop-filter: var(--bar-glass-blur); box-shadow: var(--bar-thumb-shadow); color: var(--feed-ink); text-decoration: none; }
+.lkdv-post-author { display: inline-flex; align-items: center; gap: 8px; max-width: min(100%, 300px); min-height: 44px; height: auto; padding: 4px 10px 4px 4px; border-radius: 999px; background: rgba(251, 250, 246, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--bar-thumb-shadow); color: var(--feed-ink); text-decoration: none; }
 .lkdv-post-author-av { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px rgba(255,255,255,.95); flex: none; }
 .lkdv-post-author-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .lkdv-post-author-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -1246,17 +1251,18 @@ body:has(.lkdv-drawer-layer) .lkdv-feed-shell .tb { z-index: 95; }
   display: flex;
   align-items: center;
   gap: 1px;
-  padding: 3px;
+  padding: 2px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255,255,255,.44), rgba(255,255,255,.2));
-  -webkit-backdrop-filter: blur(18px) saturate(1.9);
-  backdrop-filter: blur(18px) saturate(1.9);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.68), 0 0 0 .5px rgba(255,255,255,.36), 0 4px 14px rgba(10,20,14,.2);
+  background: rgba(23, 43, 36, 0.78);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 0 0 .5px rgba(255,255,255,.28), 0 4px 14px rgba(10,20,14,.26);
 }
 .lkdv-feed-post .lkdv-post-media-glass button {
   width: auto;
   min-width: 46px;
-  height: 31px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 8px;
   display: inline-flex;
   align-items: center;
@@ -1266,7 +1272,7 @@ body:has(.lkdv-drawer-layer) .lkdv-feed-shell .tb { z-index: 95; }
   border-radius: 999px;
   background: transparent;
   color: #fff;
-  font: 600 10px/1 var(--font-sans, -apple-system, system-ui, sans-serif);
+  font: 600 10.5px/1 var(--font-sans, -apple-system, system-ui, sans-serif);
   cursor: pointer;
 }
 .lkdv-feed-post .lkdv-post-media-glass button.on { color: #FF6B8A; }
@@ -1281,10 +1287,14 @@ body:has(.lkdv-drawer-layer) .lkdv-feed-shell .tb { z-index: 95; }
 .lkdv-feed-post-top .lkdv-post-author-av { width: 40px; height: 40px; }
 .lkdv-feed-post-top .lkdv-post-author-line b { font-size: 15px; }
 .lkdv-feed-post-top .lkdv-post-author-meta { font-size: 12px; }
-.lkdv-feed-post > .pmi-more-pill {
-  width: 38px;
-  height: 38px;
-  margin-top: 11px;
+.lkdv-feed-post > .pmi-more-pill,
+.lkdv-feed-post .lkdv-feed-post-options {
+  width: 44px;
+  height: 44px;
+  background: rgba(251, 250, 246, 0.94) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  margin-top: 8px;
   right: 58px;
 }
 .lkdv-feed-options-rail {
@@ -2558,15 +2568,14 @@ body:has([role="dialog"][aria-label^="Story de"]) .lkdv-feed-shell .tb {
   align-items: center;
   gap: 5px;
   max-width: 100%;
-  height: 22px;
-  padding: 0 9px;
+  min-height: 28px;
+  height: auto;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
+  background: rgba(251, 250, 246, 0.94);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(23, 43, 36, 0.1), 0 4px 10px rgba(10, 20, 14, 0.12);
   color: #17402c;
-  font: 650 11px/1 var(--font-sans, -apple-system, system-ui, sans-serif);
+  font: 650 11px/1.1 var(--font-sans, -apple-system, system-ui, sans-serif);
   text-decoration: none;
   white-space: nowrap;
   transition: transform 0.14s ease, background 0.14s ease;
