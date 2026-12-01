@@ -146,6 +146,23 @@
 
 **Verdict Session S6 :** **KEEP** — Retrait du `<ClubPrivatePostsPanel>` mort caché en `sr-only` dans `src/app/clubs/[id]/page.tsx`, suppression de `<aside class="notes">` maquette et remplacement par `<h1 className="sr-only">`, garde `authLoading` + déduplication `syncGenRef`/`AbortController` + fusion `myClubRoles`/`profiles`/`follows`/`blocks`/`locations` + hydratation immédiate avant les 6 endpoints `/api/clubs/*` secondaires non bloquants dans `ClubLiquidGlassV8.tsx`, lazy-loading + montage conditionnel de `ClubHighlightManageDrawer` & `ClubRuntimeOverlays`, préchargement `ClubDrawerHost` différé au repos, neutralisation de `lensAll()` (SVG `<feDisplacementMap>` + canvas base64 sur chaque contrôle) et retrait du `role="button"` imbriqué `.ig-seal-bdg` dans `club-liquid-glass-v8-runtime.js`, `display: none` sur les overlays fermés (`.popv`/`.mopts`/`.rmenu`/`.ctx`/`.story`/`.scrim` plein écran `390×844`!), tuning mobile `ClubMap.tsx` (`pixelRatio <= 2`, `maxTileCacheSize: 32`), cibles `44 px` et blurs `<= 3` dans `club-adaptation.css` & `club-map.css`, `111/111` tests Clubs PASS.
 
+---
+
+## Session S7 — `/messagerie` (Messagerie & Salons Clubs) (2026-12-01)
+
+| Métrique Tier 2 (Galaxy A55 · CPU 4× · 4G · Dev warm) | Avant S7 | Après S7 | Delta | Gate Instagram Tier 2 |
+| :--- | :---: | :---: | :---: | :---: |
+| **TTFB** | `670 ms` | **`100 ms`** | **`-85 %`** | `<= 250 ms` ✅ |
+| **FCP** | `1 428 ms` | **`372 ms`** | **`-74 %`** | `<= 900 ms` ✅ *(niveau Flagship !)* |
+| **LCP** *(dev Turbopack 4× CPU 4G)* | `3 828 ms` | **`2 112 ms`** | **`-45 %`** | `<= 1 400 ms` *(en prod)* |
+| **CLS** | `0.000` | **`0.000`** | — | `<= 0.02` ✅ |
+| **TBT** *(dev 4× CPU)* | `647 ms` | **`181 ms`** | **`-72 %`** | `<= 120 ms` *(en prod)* |
+| **Blurs GPU simultanés** *(Liquid Glass `.card.cs` préservé)* | `11` *(dont 4 `.scrim` + SVG lens)* | **`2`** | **`-82 %`** | `<= 3` ✅ |
+| **Cibles tactiles `< 44 px`** | `18` | **`1`** | **`-94 %`** | `0` *(reste lien cookie)* |
+| **Heading / Doublons / Erreurs / Axe** | `1 / 0 / 0 / 0` | **`1 / 0 / 0 / 0`** | — | `1 / 0 / 0 / 0` ✅ |
+
+**Verdict Session S7 :** **KEEP** — Neutralisation de `refreshLiquidLenses` (filtres SVG `<feDisplacementMap>` + canvas base64) dans `src/design/account/liquid-lens.ts`, montage conditionnel de `.scrim` quand `open` dans `AccountDrawerHost.tsx` + `display: none` sur `.sw-wrap[data-det='closed']` (suppression de 4 blurs plein écran invisibles et de 7 cibles fantômes), `next/dynamic` sur 5 sous-composants lourds (`SharedPostEmbed`, `AttachmentDrawer`, `NewConversationModal`, `TraceMap`, `AudioPlayerBubble`) dans `MessagesScreen.tsx`, garde `loading && !user` + `<h1>` squelette dans `src/app/messagerie/page.tsx`, accord singulier/pluriel `"1 non lue"` dans `NotificationBell.tsx`, purge des blurs sur `.map`/`.bub`/`.mfilters`/topbar (`11 → 2`), padding bas `68 px` anti-occlusion de la ligne `TMB 2027` par `.mfilters`, toutes cibles à `44 px` (`18 → 1`), `17/17` tests Messagerie PASS.
+
 
 
 

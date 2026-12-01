@@ -202,7 +202,7 @@ export function AccountDrawerHost({
             }
       }
     >
-      <div className="scrim" data-a="close" onClick={onClose} />
+      {open ? <div className="scrim" data-a="close" onClick={onClose} /> : null}
       <section
         ref={sheetRef}
         className="sheet"

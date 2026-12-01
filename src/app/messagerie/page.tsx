@@ -18,12 +18,13 @@ export default function MessageriePage() {
 
   return (
     <div style={{ ['--kb-inset' as string]: `${keyboardInset}px` }}>
-      {loading ? (
+      {loading && !user ? (
         <div
           aria-busy="true"
           aria-label="Chargement de la messagerie"
           style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 16 }}
         >
+          <h1 className="sr-only">Messages</h1>
           <div className="msk-phone" aria-hidden="true">
             <div className="msk-top" />
             <div className="msk-card">

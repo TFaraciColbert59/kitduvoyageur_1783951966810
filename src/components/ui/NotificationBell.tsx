@@ -27,7 +27,10 @@ export function NotificationBell({
   onClick,
 }: NotificationBellProps) {
   const unread = useAccountUnreadCount(userId);
-  const label = unread > 0 ? `Notifications, ${unread} non lues` : 'Notifications';
+  const label =
+    unread > 0
+      ? `Notifications, ${unread} non ${unread > 1 ? 'lues' : 'lue'}`
+      : 'Notifications';
   const classes = `lkdv-notif-wrap ${className}`.trim();
   const content = (
     <>

@@ -38,13 +38,8 @@ import { useRealtimeMessaging } from '@/features/messaging/hooks/useRealtimeMess
 import { messagingService } from '@/features/messaging/services/messagingService';
 import { formatConversationTimestamp } from '@/features/messaging/lib/messagingUtils';
 import { useResolvedAttachmentUrl } from '@/features/messaging/hooks/useAttachmentUrl';
-import { SharedPostEmbed } from '@/features/messaging/components/SharedPostEmbed';
-import { AttachmentDrawer } from '@/features/messaging/components/AttachmentDrawer';
 import { GpxThumb } from '@/features/messaging/components/GpxThumb';
-import { NewConversationModal } from '@/features/messaging/components/NewConversationModal';
-import { TraceMap } from '@/features/messaging/components/TraceMap';
 import { resolveTrailCoordinates } from '@/features/messaging/data/realTrailsData';
-import { AudioPlayerBubble } from '@/features/messaging/components/AudioPlayerBubble';
 import { useKeyboardInset } from '@/features/messaging/hooks/useKeyboardInset';
 import { parseMessageDeepLink, resolveHandleToUserId } from '@/features/messaging/lib/deepLinks';
 import {
@@ -58,6 +53,26 @@ import {
 } from './messagesModel';
 // Surcouches ouvertes à la demande : hors du bundle initial (hydratation plus
 // rapide), chargées au premier clic qui les concerne.
+const SharedPostEmbed = dynamic(
+  () => import('@/features/messaging/components/SharedPostEmbed').then((m) => m.SharedPostEmbed),
+  { ssr: false }
+);
+const AttachmentDrawer = dynamic(
+  () => import('@/features/messaging/components/AttachmentDrawer').then((m) => m.AttachmentDrawer),
+  { ssr: false }
+);
+const NewConversationModal = dynamic(
+  () => import('@/features/messaging/components/NewConversationModal').then((m) => m.NewConversationModal),
+  { ssr: false }
+);
+const TraceMap = dynamic(
+  () => import('@/features/messaging/components/TraceMap').then((m) => m.TraceMap),
+  { ssr: false }
+);
+const AudioPlayerBubble = dynamic(
+  () => import('@/features/messaging/components/AudioPlayerBubble').then((m) => m.AudioPlayerBubble),
+  { ssr: false }
+);
 const ReportBlockModal = dynamic(() => import('@/components/ui/ReportBlockModal'), { ssr: false });
 const VoiceRecorderBar = dynamic(
   () => import('@/features/messaging/components/VoiceRecorderBar').then((m) => m.VoiceRecorderBar),

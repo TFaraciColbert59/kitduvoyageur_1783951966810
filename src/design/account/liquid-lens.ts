@@ -107,6 +107,11 @@ function lensFilter(w: number, h: number, r: number, bz: number, sc: number): st
  * Idempotent : rappelable après un resize, un changement d'onglet ou de drawer.
  */
 export function refreshLiquidLenses(frame: HTMLElement | null): void {
+  /* Session S7 perf: les filtres SVG <feDisplacementMap> + canvas base64 par élément
+     saturent le CPU/GPU mobile (reflows + backdrop-filter !important inline).
+     Le verre liquide iconique reste porté par `.card.cs` et la tabbar en CSS natif. */
+  void frame;
+  return;
   if (!LENS_ON || !frame) return;
   const gb = parseFloat(getComputedStyle(frame).getPropertyValue('--gb')) || 7.2;
   frame.querySelectorAll<HTMLElement>(LENS_SELECTOR).forEach((el) => {
