@@ -491,7 +491,7 @@ export function SummarySpecializedPanel({ summary }: { summary: ActivityState })
   return null;
 }
 
-function extractGeoCoords(geometry: unknown, out: GeoCoord[] = []): GeoCoord[] {
+export function extractGeoCoords(geometry: unknown, out: GeoCoord[] = []): GeoCoord[] {
   if (!geometry || typeof geometry !== 'object') return out;
   const geo = geometry as {
     type?: string;
@@ -548,9 +548,11 @@ export function RouteExportButtons({
     setError(null);
     setDownloading(format);
     try {
-      const cleanId = String(routeId).replace(/^osm:relation:/, '');
+      const rawId = String(routeId);
+      const isOsmRelation = rawId.startsWith('osm:relation:');
+      const cleanId = rawId.replace(/^osm:relation:/, '');
       let points = extractGeoCoords(geojson);
-      if (points.length < 2 && /^\d+$/.test(cleanId)) {
+      if (points.length < 2 && !isOsmRelation && /^\d+$/.test(cleanId)) {
         const res = await fetch(`/api/explorer/v2/routes/${encodeURIComponent(cleanId)}/geometry`);
         if (!res.ok) {
           const body = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -583,7 +585,7 @@ export function RouteExportButtons({
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(objectUrl);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     } catch {
       setError(`Impossible de télécharger le fichier ${format.toUpperCase()}.`);
     } finally {

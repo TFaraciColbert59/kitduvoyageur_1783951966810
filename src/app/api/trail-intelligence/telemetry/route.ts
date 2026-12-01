@@ -7,11 +7,11 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const telemetrySampleSchema = z.object({
-  routeId: z.union([z.string().min(1), z.number().finite()]),
+  routeId: z.union([z.string().trim().min(1).max(200), z.number().finite()]),
   anonymizedSessionId: z.string().min(1).max(128),
   totalDistanceKm: z.number().min(0).max(5000),
   durationSeconds: z.number().min(0).max(60 * 60 * 24 * 30),
-  averagePaceMinPerKm: z.number().min(0).max(300),
+  averagePaceMinPerKm: z.number().min(0).max(1000),
   elevationGainM: z.number().min(0).max(50000).optional(),
   slowZonesCount: z.number().int().min(0).max(10000),
   gpsWeakPointsCount: z.number().int().min(0).max(100000),

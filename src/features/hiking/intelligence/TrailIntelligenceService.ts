@@ -26,9 +26,14 @@ export class TrailIntelligenceService {
    */
   public static async getReportForRoute(routeId: string | number, officialTrail: Trail | null): Promise<TrailIntelligenceReport> {
     try {
-      const res = await fetch(`/api/trail-intelligence/reports?routeId=${routeId}`);
+      const res = await fetch(`/api/trail-intelligence/reports?routeId=${encodeURIComponent(String(routeId))}`);
       if (!res.ok) throw new Error();
-      const samples: AnonymizedHikeSample[] = await res.json();
+      const payload: AnonymizedHikeSample[] | { reports?: AnonymizedHikeSample[] } = await res.json();
+      const samples = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.reports)
+          ? payload.reports
+          : [];
       return TrailIntelligenceEngine.processTrailTelemetry(routeId, officialTrail, samples);
     } catch {
       // Fallback calculation with empty samples
