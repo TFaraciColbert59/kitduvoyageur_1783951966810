@@ -299,4 +299,65 @@ describe('Compas V6 — destination consistency, active trip sync & Escape trap'
     expect(screen.getByTestId('workspace-destination').textContent).toMatch(/Island/i);
     expect(getSharedActiveTripId()).toBe('trip-iceland-1');
   });
+
+  it('CompasWelcome ignores Escape when escapeDisabled or an open dialog is present, and ExplorerCompasHud avoids duplicate plan fetches for initialTripId', async () => {
+    const onCloseWelcome = vi.fn();
+    render(
+      <>
+        <CompasWelcome
+          displayName="Camille"
+          profileLabel="Randonneur"
+          recommendations={[]}
+          hardSettings={{}}
+          hasSavedPlan={false}
+          escapeDisabled
+          onOpenSettings={vi.fn()}
+          onSubmitPrompt={vi.fn()}
+          onClose={onCloseWelcome}
+        />
+        <div role="dialog" aria-label="Réglages" />
+      </>
+    );
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onCloseWelcome).not.toHaveBeenCalled();
+
+    cleanup();
+
+    const icelandPlan = reconcilePlanDestination(buildStaleChartreusePlan(), {
+      title: "tour de l'island",
+      destinationName: 'Islande',
+      countryCode: 'IS',
+    });
+
+    const planFetchSpy = vi.fn();
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/voyages/mine')) {
+        return {
+          ok: true,
+          json: async () => ({
+            trips: [
+              { id: 'trip-iceland-1', slug: 'tour-de-lisland', title: "tour de l'island", destination_name: 'Islande' },
+            ],
+          }),
+        } as Response;
+      }
+      if (url.includes('/api/compas/plan')) {
+        planFetchSpy(url);
+        return {
+          ok: true,
+          json: async () => ({ success: true, plan: icelandPlan }),
+        } as Response;
+      }
+      return { ok: false, json: async () => ({}) } as Response;
+    }) as typeof fetch;
+
+    render(<ExplorerCompasHud mapInstance={null} initialTripId="trip-iceland-1" onClose={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mock-compas-workspace')).toBeTruthy();
+    });
+    expect(planFetchSpy).toHaveBeenCalledTimes(1);
+  });
 });

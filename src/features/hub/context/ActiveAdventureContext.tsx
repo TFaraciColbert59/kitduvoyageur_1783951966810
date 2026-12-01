@@ -30,7 +30,11 @@ import {
   suggestActiveAdventure,
   type AdventureSuggestion,
 } from '../engine/suggestAdventure';
-import { setSharedActiveTripId } from '@/features/compas/v6/engine/activeTripSync';
+import {
+  getSharedActiveTripId,
+  setSharedActiveTripId,
+  subscribeSharedActiveTripId,
+} from '@/features/compas/v6/engine/activeTripSync';
 
 /**
  * H2.2 — Contexte d'aventure active du hub (généralisation d'ActiveTripContext).
@@ -176,6 +180,10 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
         if (stored === null) return;
         const { parseStoredAdventure } = await import('./adventureSchema');
         const parsed = parseStoredAdventure(stored);
+        const sharedId = getSharedActiveTripId();
+        if (parsed && parsed.nature === 'sortie' && sharedId && parsed.id !== sharedId) {
+          return;
+        }
         if (parsed && !cancelled && !userChoseRef.current) setActiveAdventureState(parsed);
       } catch {
         /* stockage indisponible */
@@ -242,12 +250,67 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
   }, [userId, cacheKey, reloadUserTrips, initialAdventure]);
 
   useEffect(() => {
-    if (!userId || initialSelectionResolved.current || initialAdventure?.nature !== 'sortie') return;
+    if (!userId || initialSelectionResolved.current) return;
+    const sharedId = getSharedActiveTripId();
+    if (sharedId) {
+      const fromCache = cache.trips.find((trip) => trip.id === sharedId);
+      const fromUserTrips = userTrips.find((trip) => trip.id === sharedId);
+      const match = fromCache ?? fromUserTrips;
+      if (match) {
+        const synced: ActiveAdventureData = {
+          nature: 'sortie',
+          id: match.id,
+          slug: match.slug,
+          title: match.title,
+        };
+        setActiveAdventureState(synced);
+        if (activeKey) {
+          try {
+            localStorage.setItem(activeKey, JSON.stringify(synced));
+          } catch {
+            /* stockage indisponible */
+          }
+        }
+        initialSelectionResolved.current = true;
+        return;
+      }
+    }
+    if (initialAdventure?.nature !== 'sortie') return;
     if (cache.trips.some((trip) => trip.id === initialAdventure.id) || userTrips.some((trip) => trip.id === initialAdventure.id)) {
       setActiveAdventureState((current) => current ?? initialAdventure);
+      setSharedActiveTripId(initialAdventure.id);
       initialSelectionResolved.current = true;
     }
-  }, [userId, userTrips, cache.trips, initialAdventure]);
+  }, [userId, userTrips, cache.trips, initialAdventure, activeKey]);
+
+  // Synchronisation bidirectionnelle Compas -> Hub (si le voyage actif change ailleurs dans l'app)
+  useEffect(() => {
+    return subscribeSharedActiveTripId((nextTripId) => {
+      if (!nextTripId || !mountedRef.current) return;
+      if (activeAdventureRef.current?.nature === 'sortie' && activeAdventureRef.current.id === nextTripId) {
+        return;
+      }
+      const match =
+        cache.trips.find((trip) => trip.id === nextTripId) ??
+        userTrips.find((trip) => trip.id === nextTripId);
+      if (match) {
+        const synced: ActiveAdventureData = {
+          nature: 'sortie',
+          id: match.id,
+          slug: match.slug,
+          title: match.title,
+        };
+        setActiveAdventureState(synced);
+        if (activeKey) {
+          try {
+            localStorage.setItem(activeKey, JSON.stringify(synced));
+          } catch {
+            /* stockage indisponible */
+          }
+        }
+      }
+    });
+  }, [cache.trips, userTrips, activeKey]);
 
   useEffect(() => {
     if (!shouldAutoLoadAdventures(pathname)) {

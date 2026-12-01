@@ -310,6 +310,7 @@ export function CompasV6Root({
           recommendations={recommendations}
           hardSettings={hardSettings}
           hasSavedPlan={Boolean(plan) || trips.length > 0}
+          escapeDisabled={settingsOpen || tripsOpen}
           onOpenSettings={() => setSettingsOpen(true)}
           onSubmitPrompt={(p) => void runGeneration(p, null)}
           onResumeSaved={() => {

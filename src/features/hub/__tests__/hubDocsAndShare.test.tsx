@@ -208,7 +208,7 @@ describe('HubDocsDrawer & Share panels (dead buttons, close, Escape, bounded fet
     expect(items[0].title).toContain('Hébergement à réserver');
   });
 
-  it('HubCockpitMap recovers from hanging load via 5_000 ms timeout with static trace preview & Réessayer button', async () => {
+  it('HubCockpitMap recovers from hanging load via 5_000 ms timeout with static trace preview & Réessayer button when interactive, and renders zero nested buttons in tile mode', async () => {
     vi.useFakeTimers();
     try {
       const mockCockpit = {
@@ -219,7 +219,13 @@ describe('HubDocsDrawer & Share panels (dead buttons, close, Escape, bounded fet
         ],
       } as unknown as CockpitData;
 
-      render(<HubCockpitMap data={mockCockpit} />);
+      // 1. Interactive drawer mode (onStep provided): exposes Réessayer button with stopPropagation
+      const onParentClick = vi.fn();
+      render(
+        <div onClick={onParentClick}>
+          <HubCockpitMap data={mockCockpit} onStep={vi.fn()} />
+        </div>
+      );
       expect(screen.getByText(/Chargement de la carte/i)).toBeTruthy();
 
       await act(async () => {
@@ -232,7 +238,18 @@ describe('HubDocsDrawer & Share panels (dead buttons, close, Escape, bounded fet
       expect(retryBtn).toBeTruthy();
 
       fireEvent.click(retryBtn);
+      expect(onParentClick).not.toHaveBeenCalled();
       expect(screen.getByText(/Chargement de la carte/i)).toBeTruthy();
+
+      cleanup();
+
+      // 2. Tile preview mode (no onStep, embedded inside HubCockpitTiles <button>): ZERO nested <button>
+      const { container } = render(<HubCockpitMap data={mockCockpit} />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_100);
+      });
+      expect(screen.getByText(/Fond cartographique indisponible/i)).toBeTruthy();
+      expect(container.querySelectorAll('button')).toHaveLength(0);
     } finally {
       vi.useRealTimers();
     }

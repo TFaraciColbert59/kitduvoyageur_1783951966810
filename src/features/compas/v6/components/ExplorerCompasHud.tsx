@@ -224,7 +224,8 @@ export function ExplorerCompasHud({
   useEffect(() => {
     let active = true;
     const sharedTripId = getSharedActiveTripId();
-    const applyLoadedPlan = (rawPlan: CompasV6Plan, tripList: CompasTripChoice[] = []) => {
+    let loadedTrips: CompasTripChoice[] = [];
+    const applyLoadedPlan = (rawPlan: CompasV6Plan, tripList: CompasTripChoice[] = loadedTrips) => {
       const match = tripList.find((t) => t.id === rawPlan.tripId);
       const reconciled = reconcilePlanDestination(
         rawPlan,
@@ -249,6 +250,22 @@ export function ExplorerCompasHud({
       }
     };
 
+    const wantsPrompt =
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem(ACTIVE_VIEW_KEY) === 'prompt';
+    const explicitTripPromise =
+      initialTripId && !forceNewPrompt
+        ? fetch(`/api/compas/plan?tripId=${encodeURIComponent(initialTripId)}`)
+            .then((res) => (res.ok ? res.json() : null))
+            .then((json: { plan?: CompasV6Plan } | null) => {
+              if (!active || !json?.plan) return;
+              applyLoadedPlan(json.plan, loadedTrips);
+            })
+            .catch(() => {
+              /* reste sur prompt */
+            })
+        : null;
+
     void fetch('/api/voyages/mine')
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { trips?: CompasTripChoice[]; items?: CompasTripChoice[] } | null) => {
@@ -258,6 +275,7 @@ export function ExplorerCompasHud({
           : Array.isArray(json.items)
             ? json.items
             : [];
+        loadedTrips = list;
         setTrips(list);
 
         if (initialBoot.plan) {
@@ -270,19 +288,21 @@ export function ExplorerCompasHud({
             });
             setPlanState(reconciledCached);
           }
+          if (initialBoot.plan.tripId) {
+            setSharedActiveTripId(initialBoot.plan.tripId);
+          }
         }
 
-        const wantsPrompt =
-          typeof window !== 'undefined' &&
-          window.localStorage.getItem(ACTIVE_VIEW_KEY) === 'prompt';
         const targetTripId =
           initialTripId ??
           (sharedTripId && list.some((t) => t.id === sharedTripId) ? sharedTripId : null) ??
           list[0]?.id ??
           null;
+        const alreadyFetchedInitial = Boolean(explicitTripPromise && targetTripId === initialTripId);
         const needsLoad =
           !forceNewPrompt &&
           !wantsPrompt &&
+          !alreadyFetchedInitial &&
           Boolean(targetTripId) &&
           (!initialBoot.plan || initialBoot.plan.tripId !== targetTripId);
 
@@ -302,17 +322,6 @@ export function ExplorerCompasHud({
         /* silencieux */
       });
 
-    if (initialTripId && !forceNewPrompt) {
-      void fetch(`/api/compas/plan?tripId=${encodeURIComponent(initialTripId)}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((json: { plan?: CompasV6Plan } | null) => {
-          if (!active || !json?.plan) return;
-          applyLoadedPlan(json.plan);
-        })
-        .catch(() => {
-          /* reste sur prompt */
-        });
-    }
     return () => {
       active = false;
     };

@@ -22,6 +22,7 @@ export function CompasWelcome({
   onSubmitPrompt,
   onResumeSaved,
   onClose,
+  escapeDisabled = false,
 }: {
   displayName: string | null;
   profileLabel: string;
@@ -32,6 +33,7 @@ export function CompasWelcome({
   onSubmitPrompt: (prompt: string) => void;
   onResumeSaved?: () => void;
   onClose?: () => void;
+  escapeDisabled?: boolean;
 }) {
   const [text, setText] = useState('');
   const settingsCount = countHardSettings(hardSettings);
@@ -53,15 +55,16 @@ export function CompasWelcome({
   }, [onClose, hasSavedPlan, onResumeSaved]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || escapeDisabled) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
       handleClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleClose]);
+  }, [handleClose, escapeDisabled]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

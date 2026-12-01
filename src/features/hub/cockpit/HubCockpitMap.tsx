@@ -160,7 +160,8 @@ export function HubCockpitMap({ data, onStep, fixture }: {
         </HubMapErrorBoundary>
         {state !== 'ready' && <div className={styles.mapStatus} role="status">
           {state === 'loading' ? 'Chargement de la carte' : 'Fond cartographique indisponible'}
-          {state === 'unavailable' && <button type="button" className="lkdv-cv2-chip" onClick={() => {
+          {state === 'unavailable' && onStep && <button type="button" className="lkdv-cv2-chip" onClick={(event) => {
+            event.stopPropagation();
             setState('loading');
             setAttempt((value) => value + 1);
           }}>Réessayer</button>}
