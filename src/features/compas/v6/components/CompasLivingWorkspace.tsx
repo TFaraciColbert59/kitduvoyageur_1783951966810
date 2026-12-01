@@ -7,7 +7,10 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { CompasBrainPanel } from './CompasBrainPanel';
+const CompasBrainPanel = dynamic(
+  () => import('./CompasBrainPanel').then((m) => m.CompasBrainPanel),
+  { ssr: false },
+);
 import { mergeStageLiveOffers } from '../engine/realPlanAssembler';
 import { buildHybridRouteGeometry } from '../engine/hybridRouteGeometry';
 import {
@@ -24,7 +27,10 @@ const DiscoveryActivityDrawer = dynamic(
     ),
   { ssr: false }
 );
-import { PostSheet } from '@/components/compte/overlay/PostSheet';
+const PostSheet = dynamic(
+  () => import('@/components/compte/overlay/PostSheet').then((m) => m.PostSheet),
+  { ssr: false },
+);
 import type { FeedPost } from '@/features/community/feed/useCommunityFeed';
 import {
   KitCard,
@@ -103,10 +109,11 @@ import type {
   FusionKitItem,
 } from '../types';
 import { CompasBookingTicket } from './CompasBookingTicket';
-import {
-  CompasInAppCheckoutSheet,
-  type CompasInAppCheckoutSession,
-} from './CompasInAppCheckoutSheet';
+import type { CompasInAppCheckoutSession } from './CompasInAppCheckoutSheet';
+const CompasInAppCheckoutSheet = dynamic(
+  () => import('./CompasInAppCheckoutSheet').then((m) => m.CompasInAppCheckoutSheet),
+  { ssr: false },
+);
 
 import { CompasMapView } from './CompasMapView';
 import {
@@ -128,6 +135,9 @@ const StoriesViewer = dynamic(
   () => import('@/components/communaute/StoriesViewer'),
   { ssr: false }
 );
+
+const compasRouteLegCache = new Map<string, Array<[number, number]>>();
+const compasRouteLegInFlight = new Map<string, Promise<Array<[number, number]> | null>>();
 const CommunityFeedPost = dynamic(
   () => import('@/features/community/feed/CommunityFeedPost'),
   { ssr: false }
@@ -580,18 +590,32 @@ export function CompasLivingWorkspace({
       maxRoutedLegs: 10,
       routeLegFn: async (pts, mode) => {
         const param = pts.map((p) => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
-        const res = await fetch(
-          `/api/route?points=${encodeURIComponent(param)}&mode=${mode}&snap=1`,
-          { signal: controller.signal }
-        ).catch(() => null);
-        if (!res || !res.ok) return null;
-        const json = (await res.json().catch(() => null)) as {
-          legs?: Array<{ geometry?: Array<[number, number]> }>;
-        } | null;
-        const geom = json?.legs?.[0]?.geometry;
-        return Array.isArray(geom) && geom.length >= 2
-          ? geom.map((pt) => [pt[0], pt[1]] as [number, number])
-          : null;
+        const cacheKey = `${mode}:${param}`;
+        const cached = compasRouteLegCache.get(cacheKey);
+        if (cached !== undefined) return cached;
+        let pending = compasRouteLegInFlight.get(cacheKey);
+        if (!pending) {
+          pending = fetch(`/api/route?points=${encodeURIComponent(param)}&mode=${mode}&snap=1`)
+            .then(async (res) => {
+              if (!res.ok) return null;
+              const json = (await res.json().catch(() => null)) as {
+                legs?: Array<{ geometry?: Array<[number, number]> }>;
+              } | null;
+              const geom = json?.legs?.[0]?.geometry;
+              const coords =
+                Array.isArray(geom) && geom.length >= 2
+                  ? geom.map((pt) => [pt[0], pt[1]] as [number, number])
+                  : null;
+              if (coords) compasRouteLegCache.set(cacheKey, coords);
+              return coords;
+            })
+            .catch(() => null)
+            .finally(() => {
+              compasRouteLegInFlight.delete(cacheKey);
+            });
+          compasRouteLegInFlight.set(cacheKey, pending);
+        }
+        return pending;
       },
     }).then((result) => {
       if (controller.signal.aborted || !result) return;
@@ -2092,7 +2116,7 @@ export function CompasLivingWorkspace({
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                   <strong className="cp6-alert-strip-title">
                     <AlertTriangle size={13} aria-hidden="true" />
-                    {kitStats.alerts.length} point{kitStats.alerts.length > 1 ? 's' : ''} sac & cercle
+                    {`${kitStats.alerts.length} ${kitStats.alerts.length > 1 ? 'points' : 'point'} sac & cercle`}
                   </strong>
                   <span className="cp6-alert-strip-sub">
                     {kitStats.alerts

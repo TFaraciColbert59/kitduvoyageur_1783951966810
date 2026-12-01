@@ -4685,9 +4685,7 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
 /* ── Route Planner HUD (Pencil Mode Fusion /itineraire → Explorer) ─────── */
 
 .xp20-planner-pencil-btn[data-active='true'] {
-  background: rgba(211, 235, 217, 0.82) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(185%);
-  backdrop-filter: blur(20px) saturate(185%);
+  background: rgba(211, 235, 217, 0.94) !important;
   color: var(--tint, #17402c) !important;
   border: 0.5px solid rgba(23, 64, 44, 0.24) !important;
   box-shadow:

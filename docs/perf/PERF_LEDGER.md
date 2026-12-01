@@ -76,5 +76,22 @@
 
 **Verdict Session S2 :** **KEEP** — Extraction de `normalize3DEntityKind` hors de `explorerThree3DLayer.ts` vers `entityKind3D.ts` (expulse **Three.js + RoomEnvironment ~180 Ko gz** du chunk initial `ExplorerV2.tsx`), lazy-loading `next/dynamic` de 7 tiroirs/modales fermés, déduplication promesse `countries.geojson`, unification source DEM AWS Terrarium (`-50 %` tuiles/VRAM), tuning MapLibre v5 mobile (`pixelRatio <= 2`, `maxTileCacheSize: 32`, `cancelPendingTileRequestsWhileZooming: true`, `fadeDuration: 150`), blurs `10 → 2`, `<h1>` sémantique, cibles `44 px`, `45/45` tests Explorer PASS.
 
+---
+
+## Session S3 — `/compas` & `/explorer?compas=1` (2026-12-01)
+
+| Métrique Tier 2 (Galaxy A55 · CPU 4× · 4G · Dev) | Avant S3 | Après S3 | Delta | Gate Instagram Tier 2 |
+| :--- | :---: | :---: | :---: | :---: |
+| **CLS** | — | **`0.000`** | — | `<= 0.02` ✅ |
+| **Noeuds DOM** | `436` | **`293`** | **`-33 %`** | `<= 900` ✅ |
+| **Blurs GPU simultanés** | `5` *(dont blur imbriqué)* | **`2`** | **`-60 %`** | `<= 3` ✅ |
+| **Cibles tactiles `< 44 px`** | `27` *(audit)* / `4` *(post-S2)* | **`3`** | **`-89 %`** | `0` *(reste poignée/attribution)* |
+| **Heading `<h1>`** | `0` *(audit)* → `1` | **`1`** | **`+1`** | `1` ✅ |
+| **Doublons réseau (`/api/route` / blobs)** | `4` | **`0`** | **`-100 %`** | `0` ✅ |
+| **Axe-Core Critical / Serious** | `0` | **`0`** | — | `0` ✅ |
+
+**Verdict Session S3 :** **KEEP** — `next/dynamic` sur 5 tiroirs/modales fermés (`HardSettingsDrawer`, `TripsSwitcherDrawer`, `CompasBrainPanel`, `PostSheet`, `CompasInAppCheckoutSheet`), cache & déduplication in-flight `/api/route`, suppression du blur imbriqué `.xp20-planner-pencil-btn[data-active='true']` et de `.cp6-map-overlay-top .cp6-icon-btn` (`38→44 px`), input prompt `minHeight: 44`, fix typo `"6 points"`, `29/29` suites Compas V6 PASS.
+
+
 
 

@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import {
@@ -26,8 +27,14 @@ import { getSharedActiveTripId, setSharedActiveTripId } from '../engine/activeTr
 import { reconcilePlanDestination } from '../engine/realStagesFallback';
 import { fetchMyTripsCoalesced } from '@/features/trips/client/fetchMyTrips';
 import { CompasLivingWorkspace } from './CompasLivingWorkspace';
-import { HardSettingsDrawer } from './HardSettingsDrawer';
-import { TripsSwitcherDrawer } from './TripsSwitcherDrawer';
+const HardSettingsDrawer = dynamic(
+  () => import('./HardSettingsDrawer').then((m) => m.HardSettingsDrawer),
+  { ssr: false },
+);
+const TripsSwitcherDrawer = dynamic(
+  () => import('./TripsSwitcherDrawer').then((m) => m.TripsSwitcherDrawer),
+  { ssr: false },
+);
 import '../compas-v6.css';
 
 const OFFLINE_CACHE_KEY = 'lkdv.compas.v6.offline_plan';
@@ -957,13 +964,14 @@ export function ExplorerCompasHud({
               style={{
                 flex: '1 1 auto',
                 minWidth: 0,
+                minHeight: 44,
                 border: 0,
                 outline: 'none',
                 background: 'transparent',
                 fontSize: 14,
                 fontWeight: 500,
                 color: '#172920',
-                padding: '6px 4px',
+                padding: '10px 4px',
               }}
             />
 
