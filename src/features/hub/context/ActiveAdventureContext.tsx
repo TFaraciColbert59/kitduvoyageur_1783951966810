@@ -192,61 +192,75 @@ function ActiveAdventureProviderForUser({ userId, initialAdventure, children }: 
     return () => { cancelled = true; };
   }, [activeKey]);
 
+  const inFlightReloadRef = React.useRef<{ userId: string; promise: Promise<void> } | null>(null);
+
   const reloadAdventures = useCallback(async (): Promise<void> => {
     if (!userId || !cacheKey || !mountedRef.current) return;
-    const tripsReload = reloadUserTrips();
-    const hubReload = (async () => {
-      try {
-        const res = await fetch('/api/hub/adventures?view=list', { cache: 'no-store' });
-        if (!res.ok) throw new Error('Adventures unavailable');
-        const data = await res.json();
-        if (data?.error || data?.tripsUnavailable) throw new Error('Adventures unavailable');
-        if (!mountedRef.current) return;
-        const next: AdventuresCache = {
-          trips: Array.isArray(data?.trips) ? data.trips : [],
-          groups: Array.isArray(data?.groups) ? data.groups : [],
-          possession: {
-            itemsCount: Number(data?.possession?.items ?? 0),
-            loansCount: Number(data?.possession?.loans ?? 0),
-            alertsCount: Number(data?.possession?.alerts ?? 0),
-          },
-          pendingInvites: Number(data?.pendingInvites ?? 0),
-        };
-        setCache(next);
-        if (!initialSelectionResolved.current && initialAdventure?.nature === 'collectif' && next.groups.some((group) => group.id === initialAdventure.id)) {
-          setActiveAdventureState((current) => current ?? initialAdventure);
-        } else if (!initialSelectionResolved.current && initialAdventure?.nature === 'possession') {
-          setActiveAdventureState((current) => current ?? initialAdventure);
-        }
-        if (initialAdventure?.nature !== 'sortie') initialSelectionResolved.current = true;
+    if (inFlightReloadRef.current?.userId === userId) {
+      return inFlightReloadRef.current.promise;
+    }
+    const run = (async () => {
+      const tripsReload = reloadUserTrips();
+      const hubReload = (async () => {
         try {
-          localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), ...next }));
-        } catch {
-          /* stockage indisponible */
-        }
-      } catch {
-        try {
+          const res = await fetch('/api/hub/adventures?view=list', { cache: 'no-store' });
+          if (!res.ok) throw new Error('Adventures unavailable');
+          const data = await res.json();
+          if (data?.error || data?.tripsUnavailable) throw new Error('Adventures unavailable');
           if (!mountedRef.current) return;
-          const cached = localStorage.getItem(cacheKey);
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            setCache({
-              trips: Array.isArray(parsed?.trips) ? parsed.trips : [],
-              groups: Array.isArray(parsed?.groups) ? parsed.groups : [],
-              possession: {
-                itemsCount: Number(parsed?.possession?.itemsCount ?? 0),
-                loansCount: Number(parsed?.possession?.loansCount ?? 0),
-                alertsCount: Number(parsed?.possession?.alertsCount ?? 0),
-              },
-              pendingInvites: Number(parsed?.pendingInvites ?? 0),
-            });
+          const next: AdventuresCache = {
+            trips: Array.isArray(data?.trips) ? data.trips : [],
+            groups: Array.isArray(data?.groups) ? data.groups : [],
+            possession: {
+              itemsCount: Number(data?.possession?.items ?? 0),
+              loansCount: Number(data?.possession?.loans ?? 0),
+              alertsCount: Number(data?.possession?.alerts ?? 0),
+            },
+            pendingInvites: Number(data?.pendingInvites ?? 0),
+          };
+          setCache(next);
+          if (!initialSelectionResolved.current && initialAdventure?.nature === 'collectif' && next.groups.some((group) => group.id === initialAdventure.id)) {
+            setActiveAdventureState((current) => current ?? initialAdventure);
+          } else if (!initialSelectionResolved.current && initialAdventure?.nature === 'possession') {
+            setActiveAdventureState((current) => current ?? initialAdventure);
+          }
+          if (initialAdventure?.nature !== 'sortie') initialSelectionResolved.current = true;
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), ...next }));
+          } catch {
+            /* stockage indisponible */
           }
         } catch {
-          /* ignoré */
+          try {
+            if (!mountedRef.current) return;
+            const cached = localStorage.getItem(cacheKey);
+            if (cached) {
+              const parsed = JSON.parse(cached);
+              setCache({
+                trips: Array.isArray(parsed?.trips) ? parsed.trips : [],
+                groups: Array.isArray(parsed?.groups) ? parsed.groups : [],
+                possession: {
+                  itemsCount: Number(parsed?.possession?.itemsCount ?? 0),
+                  loansCount: Number(parsed?.possession?.loansCount ?? 0),
+                  alertsCount: Number(parsed?.possession?.alertsCount ?? 0),
+                },
+                pendingInvites: Number(parsed?.pendingInvites ?? 0),
+              });
+            }
+          } catch {
+            /* ignoré */
+          }
         }
-      }
+      })();
+      await Promise.all([tripsReload, hubReload]);
     })();
-    await Promise.all([tripsReload, hubReload]);
+    const entry = { userId, promise: run };
+    inFlightReloadRef.current = entry;
+    try {
+      await run;
+    } finally {
+      if (inFlightReloadRef.current === entry) inFlightReloadRef.current = null;
+    }
   }, [userId, cacheKey, reloadUserTrips, initialAdventure]);
 
   useEffect(() => {

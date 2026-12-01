@@ -54,8 +54,10 @@ export async function triggerNativeHaptic(style: HapticStyle = "light"): Promise
       return;
     }
 
-    // Fallback Web Vibration API
-    if ("vibrate" in navigator) {
+    // Fallback Web Vibration API — uniquement après un geste utilisateur actif
+    // (sinon Chrome/WebView logue `Blocked call to navigator.vibrate` en ConsoleError).
+    const ua = (navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } }).userActivation;
+    if ("vibrate" in navigator && (!ua || ua.hasBeenActive)) {
       switch (style) {
         case "light":
         case "selection":

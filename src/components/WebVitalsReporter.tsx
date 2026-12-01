@@ -13,6 +13,40 @@ interface VitalEvent {
 }
 
 /**
+ * Classifies the current device into Tier 1 (flagship), Tier 2 (mid-range
+ * reference: Galaxy A55 / Redmi Note 13), or Tier 3 (low-end / trail) using
+ * non-fingerprinting coarse browser hints so p75 RUM can be sliced by tier.
+ */
+function getDeviceTelemetryHints(): {
+  deviceTier: "tier1" | "tier2" | "tier3";
+  effectiveType?: string;
+  saveData?: boolean;
+} {
+  if (typeof navigator === "undefined") return { deviceTier: "tier2" };
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { effectiveType?: string; saveData?: boolean };
+  };
+  const mem = typeof nav.deviceMemory === "number" ? nav.deviceMemory : null;
+  const cores = typeof nav.hardwareConcurrency === "number" ? nav.hardwareConcurrency : null;
+  const effectiveType = nav.connection?.effectiveType;
+  const saveData = Boolean(nav.connection?.saveData);
+
+  let deviceTier: "tier1" | "tier2" | "tier3" = "tier2";
+  if ((mem !== null && mem <= 4) || (cores !== null && cores <= 4) || effectiveType === "2g" || effectiveType === "slow-2g" || effectiveType === "3g" || saveData) {
+    deviceTier = "tier3";
+  } else if ((mem === null || mem >= 8) && (cores === null || cores >= 8)) {
+    deviceTier = "tier1";
+  }
+
+  return {
+    deviceTier,
+    ...(effectiveType ? { effectiveType } : {}),
+    ...(saveData ? { saveData } : {}),
+  };
+}
+
+/**
  * Reports Web Vitals and LKDV experience timings through the existing
  * authenticated telemetry endpoint. Reporting never blocks rendering.
  *
@@ -74,6 +108,7 @@ export default function WebVitalsReporter() {
         value: Math.round(value),
         route,
         viewport: String(window.innerWidth) + "x" + String(window.innerHeight),
+        ...getDeviceTelemetryHints(),
       },
     });
   }, [enqueue]);
@@ -192,6 +227,7 @@ export default function WebVitalsReporter() {
         rating: metric.rating,
         route: window.location.pathname,
         viewport: String(window.innerWidth) + "x" + String(window.innerHeight),
+        ...getDeviceTelemetryHints(),
       },
     });
   }, [enqueue]);

@@ -16,8 +16,11 @@ import {
   buildAllFormPrefillsFromOuting,
   readExplorerOutingHandoff,
 } from '@/features/explorer-v2/outingHandoff';
-// Feuilles du chantier Communauté v2 (coque + contenu) : importées au niveau de
-// la page, seules surfaces qui les utilisent (chargées avec la route).
+// Feuilles du chantier Communauté (fil + social + v2) : chargées uniquement sur les
+// surfaces qui rendent le fil communautaire, sorties du layout racine (-170 Ko CSS global).
+import '@/styles/community-feed.css';
+import '@/styles/community-social.css';
+import '@/styles/community-post-polish.css';
 import '@/styles/communaute-v2.css';
 import '@/styles/communaute-v2-shell.css';
 

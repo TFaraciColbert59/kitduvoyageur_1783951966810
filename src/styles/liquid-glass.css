@@ -1113,3 +1113,23 @@
     outline-color: Highlight;
   }
 }
+
+/* Phase 0 Task 0.3 — Garde GPU Tier 3 (téléphones <= 4 Go RAM / Save-Data) :
+   remplace les passes backdrop-filter multiples par un verre clair haute lisibilité
+   pour tenir 60 FPS constants sans saturation GPU (Galaxy A15 / iPhone SE). */
+[data-perf-tier="lite"] :is(.glass-sub-card, .glass-input, .chip, .lkdv-photo-melt) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: var(--glass-solid, rgba(251, 250, 246, 0.94));
+}
+[data-perf-tier="lite"] .lkdv-ambilight {
+  display: none !important;
+}
+
+/* Phase 0 Task 0.6 — Cibles tactiles minimales WCAG 2.2 AA / Apple HIG (44×44 px)
+   sans altérer la taille optique des icônes circulaires partagées. */
+.lkdv-tap-44,
+.glass-circle-btn {
+  min-width: 44px;
+  min-height: 44px;
+}

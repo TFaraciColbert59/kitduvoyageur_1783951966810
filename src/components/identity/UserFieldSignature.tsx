@@ -28,25 +28,45 @@ type State =
   | { kind: 'empty'; label: string }
   | { kind: 'ok'; sig: FieldSignatureRow; text: string };
 
+const SIGNATURE_TTL_MS = 60_000;
+const signatureCache = new Map<string, { state: State; at: number }>();
+const signatureInFlight = new Map<string, Promise<State>>();
+
+export function fetchIdentitySignatureDeduped(userId: string): Promise<State> {
+  const cached = signatureCache.get(userId);
+  if (cached && Date.now() - cached.at < SIGNATURE_TTL_MS) {
+    return Promise.resolve(cached.state);
+  }
+  const existing = signatureInFlight.get(userId);
+  if (existing) return existing;
+  const req = fetch(`/api/identity/signature?userId=${encodeURIComponent(userId)}`)
+    .then((res) => res.json())
+    .then((data): State => {
+      if (data?.signature) {
+        return { kind: 'ok', sig: data.signature, text: data.text ?? '' };
+      }
+      return { kind: 'empty', label: data?.label ?? 'pas encore d’empreinte' };
+    })
+    .catch((): State => ({ kind: 'empty', label: 'pas encore d’empreinte' }))
+    .then((nextState) => {
+      signatureCache.set(userId, { state: nextState, at: Date.now() });
+      return nextState;
+    })
+    .finally(() => {
+      signatureInFlight.delete(userId);
+    });
+  signatureInFlight.set(userId, req);
+  return req;
+}
+
 export default function UserFieldSignature({ userId, sealSize = 40, ariaLabel }: UserFieldSignatureProps) {
-  const [state, setState] = useState<State>({ kind: 'loading' });
+  const [state, setState] = useState<State>(() => signatureCache.get(userId)?.state ?? { kind: 'loading' });
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch(`/api/identity/signature?userId=${encodeURIComponent(userId)}`);
-        const data = await res.json();
-        if (cancelled) return;
-        if (data?.signature) {
-          setState({ kind: 'ok', sig: data.signature, text: data.text ?? '' });
-        } else {
-          setState({ kind: 'empty', label: data?.label ?? 'pas encore d’empreinte' });
-        }
-      } catch {
-        if (!cancelled) setState({ kind: 'empty', label: 'pas encore d’empreinte' });
-      }
-    })();
+    void fetchIdentitySignatureDeduped(userId).then((nextState) => {
+      if (!cancelled) setState(nextState);
+    });
     return () => { cancelled = true; };
   }, [userId]);
 

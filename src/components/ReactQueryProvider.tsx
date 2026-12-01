@@ -23,6 +23,21 @@ export default function ReactQueryProvider({ children }: { children: ReactNode }
   const { user, loading } = useAuth();
   const userId = loading ? null : user?.id ?? null;
   const identity = loading ? 'pending' : userId ? `user:${userId}` : 'guest';
+  // Phase 0 Task 0.3 : ne PAS recréer le QueryClient sur la transition initiale
+  // `pending -> user:<id>` (ou `pending -> guest`), sinon toutes les requêtes
+  // lancées pendant l'hydratation sont annulées puis relancées en cascade !
+  // On ne change de génération que lors d'une vraie bascule de compte (userA -> userB ou logout).
+  const committedOwnerRef = useRef<string | null>(null);
+  const clientEpochRef = useRef(0);
+  if (!loading) {
+    const nextOwner = userId ?? '__guest__';
+    if (committedOwnerRef.current !== null && committedOwnerRef.current !== nextOwner) {
+      clientEpochRef.current += 1;
+    }
+    committedOwnerRef.current = nextOwner;
+  }
+  const clientEpoch = clientEpochRef.current;
+
   const [restoredIdentity, setRestoredIdentity] = useState<string | null>(null);
   const previousRef = useRef<{ userId: string | null; client: QueryClient } | null>(null);
   const pendingWriteRef = useRef<Promise<void>>(Promise.resolve());
@@ -39,7 +54,8 @@ export default function ReactQueryProvider({ children }: { children: ReactNode }
         },
       },
     }),
-    [identity],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clientEpoch],
   );
 
   const activeIdentityRef = useRef({ userId, queryClient });

@@ -39,7 +39,9 @@ const nextConfig = {
   },
 
   images: {
-    unoptimized: true,
+    // Active l'optimisation native Next.js (AVIF/WebP + responsive srcset) en dev et prod.
+    // Desactive uniquement si export statique explicite (CAPACITOR_EXPORT=1).
+    unoptimized: process.env.CAPACITOR_EXPORT === '1',
     remotePatterns: imageHosts,
     minimumCacheTTL: 86400,
     formats: ['image/avif', 'image/webp'],
@@ -179,15 +181,17 @@ const nextConfig = {
           cspHeader(process.env.CSP_MODE),
         ],
       },
-      // SEC-1 — Routes authentifiées : interdiction de cache côté HTTP et SW
-      // (double verrou avec la liste blanche du service worker).
+      // SEC-1 + Phase 0 Task 0.3 — Routes HTML authentifiées : `private, no-cache, must-revalidate`
+      // (aucun partage CDN/proxy entre utilisateurs, tout en autorisant le `bfcache` iOS/Android
+      // pour un retour arrière instantané < 50 ms comme sur Instagram). Les routes `/api/*` restent
+      // en `private, no-store` strict.
       {
         source: '/hub/:path*',
-        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+        headers: [{ key: 'Cache-Control', value: 'private, no-cache, must-revalidate' }],
       },
       {
         source: '/compte/:path*',
-        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+        headers: [{ key: 'Cache-Control', value: 'private, no-cache, must-revalidate' }],
       },
       {
         source: '/messagerie',
@@ -197,11 +201,11 @@ const nextConfig = {
       },
       {
         source: '/carnets/:path*',
-        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+        headers: [{ key: 'Cache-Control', value: 'private, no-cache, must-revalidate' }],
       },
       {
         source: '/groupes/:path*',
-        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+        headers: [{ key: 'Cache-Control', value: 'private, no-cache, must-revalidate' }],
       },
       {
         source: '/api/hub/:path*',

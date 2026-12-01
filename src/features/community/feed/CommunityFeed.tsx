@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import '@/styles/community-feed.css';
+import '@/styles/community-social.css';
+import '@/styles/community-post-polish.css';
 import { useCommunityFeed, type FeedPost } from './useCommunityFeed';
 import { MemoCommunityFeedPost as CommunityFeedPost, prefetchPostPanels } from './CommunityFeedPost';
 import { useAuth } from '@/contexts/AuthContext';

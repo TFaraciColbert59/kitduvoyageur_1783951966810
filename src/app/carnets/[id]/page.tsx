@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
+import '@/styles/carnet-profile.css';
+import '@/styles/community-feed.css';
+import '@/styles/community-social.css';
+import '@/styles/community-post-polish.css';
 import { CarnetScreenV2 } from '@/components/carnet/v2/CarnetScreenV2';
 import { getCarnetDetail } from '@/features/carnet/detail/getCarnetDetail';
 import { buildCarnetJsonLd, serializeJsonLd } from '@/features/carnet/detail/jsonld';

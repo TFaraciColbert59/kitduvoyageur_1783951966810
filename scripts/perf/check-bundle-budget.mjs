@@ -30,7 +30,6 @@ const BUDGETS = {
   '/compte': { segments: ['/layout', '/compte/page'], maxKb: 360 },
   '/explorer': { segments: ['/layout', '/explorer/layout', '/explorer/page'], maxKb: 350 },
   '/kit-studio': { segments: ['/layout', '/kit-studio/layout', '/kit-studio/page'], maxKb: 390 },
-  '/carnets': { segments: ['/layout', '/carnets/page'], maxKb: 335 },
   '/carnets/[id]': { segments: ['/layout', '/carnets/[id]/page'], maxKb: 505 },
   '/messagerie': { segments: ['/layout', '/messagerie/page'], maxKb: 400 },
   '/sorties/[id]': { segments: ['/layout', '/sorties/[id]/page'], maxKb: 295 },

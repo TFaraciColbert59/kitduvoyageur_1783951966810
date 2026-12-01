@@ -4,7 +4,7 @@
  * Zéro noir pur · Zéro blocage de mouvement · Adapté iPhone Dynamic Island & Android
  * ============================================================================ */
 
-/* ── 1. Hôte de l'îlot haut adaptatif ──────────────────────────────────────── */
+/* ── 1. Hôte de l'îlot adaptatif (Phase 0 Task 0.6 : ne recouvre jamais le header ni les stories) ── */
 .lkdv-discover-island-host {
   position: fixed;
   left: 50%;
@@ -14,17 +14,20 @@
   display: flex;
   justify-content: center;
   width: min(372px, calc(100vw - 20px));
-  top: calc(max(env(safe-area-inset-top, 0px), 10px) + 8px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
+  top: auto;
 }
 
-/* iPhone avec Dynamic Island : ancré exactement sur l'axe de l'îlot matériel */
+/* iPhone avec Dynamic Island : ancré sous le header pour ne jamais masquer la barre du haut */
 .lkdv-discover-island-host[data-geometry='iphone-island'] {
-  top: 11px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
+  top: auto;
 }
 
 /* Desktop / iPad : respiration propre en haut centré */
 .lkdv-discover-island-host[data-geometry='desktop-pill'] {
   top: 14px;
+  bottom: auto;
   width: min(380px, calc(100vw - 32px));
 }
 

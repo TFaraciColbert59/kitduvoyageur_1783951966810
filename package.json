@@ -72,6 +72,7 @@
     "explorer:clicks": "node scripts/explorer-v2/click-inventory.mjs",
     "explorer:bench:geo": "mkdir -p node_modules/.cache && esbuild scripts/explorer-v2/bench-geo.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/lkdv-bench-geo.mjs --log-level=warning && node node_modules/.cache/lkdv-bench-geo.mjs",
     "perf:mobile": "node scripts/perf/measure-mobile.mjs",
+    "perf:tier2": "node scripts/perf/benchmark-tier2.mjs",
     "perf:budget": "node scripts/perf/check-bundle-budget.mjs",
     "perf:surfaces": "node scripts/perf/measure-surfaces.mjs",
     "test:unit": "vitest run",

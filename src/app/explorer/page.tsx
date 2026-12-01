@@ -51,7 +51,9 @@ export default async function ExplorerPage({ searchParams }: ExplorerPageProps) 
   // Deuxième saut obligatoire : le style `positron` pointe vers ce TileJSON (≈19 Ko,
   // mis en cache une heure) qui donne l'URL versionnée des tuiles vectorielles.
   preload(OPENFREEMAP_PLANET_TILEJSON_URL, { as: 'fetch', crossOrigin: 'anonymous' });
-  preload('/data/explorer-v2/countries.geojson', { as: 'fetch', crossOrigin: 'anonymous' });
+  // Note perf (Phase 0 Task 0.2) : ne PAS précharger `/data/explorer-v2/countries.geojson`
+  // (984 Ko) dès le <head> — il concurrençait le premier frame WebGL sur 4G mobile.
+  // MapStage le charge de façon différée uniquement quand la couche pays est nécessaire.
 
   const [resolvedSearchParams, h] = await Promise.all([
     searchParams ? searchParams : Promise.resolve(undefined),

@@ -31,7 +31,6 @@ const ServiceWorkerRegistration = dynamic(() => import('@/components/ServiceWork
 const WebVitalsReporter = dynamic(() => import('@/components/WebVitalsReporter'), { ssr: false });
 const MigrationEffect = dynamic(() => import('@/lib/storage/MigrationEffect'), { ssr: false });
 const GoogleAnalytics = dynamic(() => import('@/components/GoogleAnalytics'), { ssr: false });
-const RocketConsentScripts = dynamic(() => import('@/components/RocketConsentScripts'), { ssr: false });
 const TravelpayoutsDrive = dynamic(() => import('@/components/TravelpayoutsDrive'), { ssr: false });
 
 /**
@@ -90,7 +89,6 @@ export default function DeferredGlobalHosts() {
           ) : null}
           <ServiceWorkerRegistration />
           <WebVitalsReporter />
-          <RocketConsentScripts />
           <Suspense fallback={null}>
             <GoogleAnalytics />
           </Suspense>

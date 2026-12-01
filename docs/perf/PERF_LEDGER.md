@@ -1,0 +1,42 @@
+# LKDV Performance, Security & Accessibility Ledger (Keep / Revert)
+
+> Journal chronologique des optimisations mesurées contre la [Charte Obligatoire Standard Instagram](../superpowers/specs/2026-12-01-instagram-grade-performance-charter.md) sur profil **Tier 2 (Samsung Galaxy A55 / Xiaomi Redmi Note 13 · CPU 4× · 4G `9 Mbps / 70 ms`)**.
+>
+> **Règle d'or :** chaque ligne prouve une mesure **Avant → Après** reproductible. Si régression ou gain nul → `REVERT`.
+
+---
+
+## Baseline Initiale — 2026-12-01 (Avant Phase 0)
+
+- **CSS global `layout.tsx`** : `20` fichiers = **`448.5 Ko` raw** (`1,279` `backdrop-filter` sur `110` fichiers CSS)
+- **Images & `public/`** : `images: { unoptimized: true }` · `public/` = **`41.00 Mo`** (`camp-golden.png` `3,092 Ko`, `backpack.png` `2,690 Ko`, logos `551 Ko × 4`, `countries.geojson` `984 Ko` préchargé dès `<head>` d'`/explorer`) · `276` `<img>` brutes (`144` sans `loading="lazy"`, `2` sans `alt`)
+- **Double moteur carto** : `maplibre-gl` (`31` fichiers) + `leaflet` (`2` fichiers)
+- **Cache & `bfcache`** : `ReactQueryProvider` recréait `QueryClient` sur `pending → user:<id>` ; `private, no-store` bloquait `bfcache` sur `/hub`, `/compte`, `/carnets`, `/groupes`
+- **Live mobile `390×844` (dev Turbopack)** : `/hub` `11,766 ms` (`2,325 ms` TTFB warm), `/communaute` `10,170 ms` (`37` N+1 Supabase), `/carnets/[id]` `> 10,000 ms`, `/compte` `~7,400 ms`, `/clubs/[id]` `4,227 ms` (`7` API annulées, `user_follows` ×4), `/messagerie` `1,792 ms` (URL cassée `/api/compte/compte/notifications` ×2), `/kit-studio` `3,316 ms` (`lkdv-one-45.hd.glb` ×2, `navigator.vibrate` ConsoleError)
+- **Supabase Advisors (`icxyvwzfjbflcbqukpfz`)** : `326` `multiple_permissive_policies`, `46` `auth_rls_initplan`, `202` `unindexed_foreign_keys`, `219` `unused_index`, `3` `security_definer_view` (ERROR), `28` `anon_security_definer_function_executable`, `RocketConsentScripts` bloqué par CSP en continu
+
+---
+
+## Journal des Chantiers (Phase 0 & Sessions S1 → S12)
+
+| Date | Chantier | Cible | Avant | Après | Verdict | Commit |
+| :--- | :--- | :--- | :--- | :--- | :---: | :--- |
+| 2026-12-01 | **Task 0.1** | Harnais Tier 2 + RUM Device Tier + Ledger | Aucun harnais unifié Tier 2 / axe / blurs | `scripts/perf/benchmark-tier2.mjs` (`npm run perf:tier2`) + RUM `deviceTier` + `PERF_LEDGER.md` | **KEEP** | Phase 0 |
+| 2026-12-01 | **Task 0.2** | Pipeline Images AVIF/WebP + Compression `public/` + Preload `/explorer` | `images.unoptimized: true` ; 20 rasters = `12.28 Mo` ; preload `countries.geojson` `984 Ko` dans `<head>` | `unoptimized: false` (AVIF/WebP natif) ; 20 rasters = **`4.12 Mo` (`-66 %`)** ; preload `984 Ko` supprimé | **KEEP** | Phase 0 |
+| 2026-12-01 | **Task 0.3** | Coque Globale (`layout.tsx`), CSS, `ReactQueryProvider`, `bfcache`, GPU Tier 3 | `448.5 Ko` CSS global (`20` fichiers) ; `QueryClient` recréé au boot ; `RocketConsentScripts` mort ; `no-store` tue `bfcache` | **`211.3 Ko` CSS global (`-53 %`)** ; `QueryClient` stable ; `RocketConsentScripts` retiré ; `bfcache` rétabli (`private, no-cache, must-revalidate`) ; garde `[data-perf-tier="lite"]` | **KEEP** | Phase 0 |
+| 2026-12-01 | **Task 0.4** | Déduplication Réseau, GLB & Fix `navigator.vibrate` | `lkdv-one-45.hd.glb` ×2 ; `notifications` ×2 ; `signature` ×2 ; `hub/adventures` ×2 ; `ConsoleError navigator.vibrate` | Cache promesses GLB/manifeste ; TTL/in-flight dedupe notifications/signature/adventures ; `userActivation.hasBeenActive` avant `vibrate` | **KEEP** | Phase 0 |
+| 2026-12-01 | **Task 0.5** | Migration Supabase RLS `initplan` & Index FKs Chauds | `46` warnings `auth_rls_initplan` ; `202` `unindexed_foreign_keys` | **`0` warning `auth_rls_initplan` (`-100 %`)** ; `177` `unindexed_foreign_keys` (**+25 index FKs chauds** appliqués live) | **KEEP** | Phase 0 |
+| 2026-12-01 | **Task 0.6** | Socle A11y 44 px & Repositionnement Discovery Coach | Toast Discovery recouvrait header/stories sur mobile ; `.glass-circle-btn` < 44 px | Toast ancré au-dessus de la tabbar (`bottom + 78px`) ; `min 44×44 px` garanti sur `.glass-circle-btn` & `.lkdv-tap-44` | **KEEP** | Phase 0 |
+
+---
+
+## Mesure Tier 2 Post-Phase 0 (`npm run perf:tier2` — Galaxy A55 · CPU 4× · 4G · Dev Turbopack)
+
+| Route | TTFB | FCP | LCP | CLS | TBT | DOM | Blurs actifs | `< 44 px` | H1 | Dupes | Err | Axe Crit/Ser |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `/messagerie` | 670 ms | 1 428 ms | 3 828 ms | 0.000 | 647 ms | 373 | 11 | 18 | 1 | **0** | **0** | **0** |
+| `/hub` | 1 437 ms | 4 600 ms | 11 520 ms | 0.030 | 2 012 ms | 616 | 12 | 45 | 1 | 17 | 3 | 1 |
+| `/compte` | 502 ms | — | — | 0.000 | 2 793 ms | 714 | 28 | 45 | 1 | 20 | 6 | **0** |
+
+> Cette table sert de **Baseline exacte d'entrée pour les Sessions S1 (`/hub`), S7 (`/messagerie`) et S8 (`/compte`)**.
+

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import '@/styles/discovery-coach.css';
 import { usePathname } from 'next/navigation';
 import { onDynamicIsland } from '@/lib/dynamic-island';
 import { useExplorerStore } from '@/features/explorer-v2/state/store';

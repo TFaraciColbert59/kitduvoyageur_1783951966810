@@ -11,17 +11,12 @@ import '@/styles/liquid-selectors.css';
 import '@/styles/floating-liquid-tabbar.css';
 import '@/styles/liquid-capsules.css';
 import '@/styles/drawer-selectors-tabbar.css';
-import '@/styles/community-post-polish.css';
 import '@/styles/app-tint.css';
 import '@/styles/native-account-tabbar.css';
-import '@/styles/community-social.css';
 import '@/styles/account-glass.css';
-import '@/styles/community-feed.css';
-import '@/styles/carnet-profile.css';
 import '@/styles/hub-tokens.css';
 import '@/features/posts/ui/post-system.css';
 import '@/components/social-kit/social-kit.css';
-import '@/styles/discovery-coach.css';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { WishlistProvider } from '@/contexts/WishlistContext';
@@ -208,7 +203,7 @@ export default function RootLayout({
           id="lkdv-theme-init"
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(function(){var r=document.documentElement;r.classList.remove('dark');r.setAttribute('data-theme', 'light');r.style.colorScheme='light';try{var g=localStorage.getItem('lkdv_glass_intensity');if(g)r.style.setProperty('--glass-intensity',g);}catch(e){}})();`,
+            __html: `(function(){var r=document.documentElement;r.classList.remove('dark');r.setAttribute('data-theme', 'light');r.style.colorScheme='light';try{var g=localStorage.getItem('lkdv_glass_intensity');if(g)r.style.setProperty('--glass-intensity',g);var n=navigator;var m=n&&n.deviceMemory;var c=n&&n.connection;if((typeof m==='number'&&m<=4)||(c&&c.saveData)){r.setAttribute('data-perf-tier','lite');}}catch(e){}})();`,
           }}
         />
         {/* DNS prefetch for external domains */}

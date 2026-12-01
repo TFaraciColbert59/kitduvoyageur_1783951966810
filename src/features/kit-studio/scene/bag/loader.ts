@@ -79,21 +79,48 @@ export interface BagAssetProvider {
   fetchZonesMap?: (modelId: string, url?: string) => Promise<THREE.Texture | null>;
 }
 
+const manifestPromiseCache = new Map<string, Promise<BagManifest>>();
+const glbPromiseCache = new Map<string, Promise<ArrayBuffer>>();
+
 const defaultBrowserProvider: BagAssetProvider = {
   async fetchManifest(modelId: string): Promise<BagManifest> {
-    const res = await fetch(`/assets/bags/${encodeURIComponent(modelId)}.manifest.json`);
-    if (!res.ok) {
-      throw new Error(`Manifeste introuvable pour ${modelId} (HTTP ${res.status})`);
+    const key = modelId;
+    let pending = manifestPromiseCache.get(key);
+    if (!pending) {
+      pending = fetch(`/assets/bags/${encodeURIComponent(modelId)}.manifest.json`)
+        .then((res) => {
+          if (!res.ok) {
+            throw new Error(`Manifeste introuvable pour ${modelId} (HTTP ${res.status})`);
+          }
+          return res.json() as Promise<BagManifest>;
+        })
+        .catch((err) => {
+          manifestPromiseCache.delete(key);
+          throw err;
+        });
+      manifestPromiseCache.set(key, pending);
     }
-    return res.json();
+    return pending;
   },
   async fetchGlb(modelId: string, url?: string): Promise<ArrayBuffer> {
     const cible = url ?? `/assets/bags/${encodeURIComponent(modelId)}.glb`;
-    const res = await fetch(cible);
-    if (!res.ok) {
-      throw new Error(`Modèle 3D introuvable pour ${modelId} (HTTP ${res.status})`);
+    let pending = glbPromiseCache.get(cible);
+    if (!pending) {
+      pending = fetch(cible)
+        .then((res) => {
+          if (!res.ok) {
+            throw new Error(`Modèle 3D introuvable pour ${modelId} (HTTP ${res.status})`);
+          }
+          return res.arrayBuffer();
+        })
+        .catch((err) => {
+          glbPromiseCache.delete(cible);
+          throw err;
+        });
+      glbPromiseCache.set(cible, pending);
     }
-    return res.arrayBuffer();
+    const buf = await pending;
+    return buf.slice(0);
   },
   async fetchZonesMap(modelId: string, url?: string): Promise<THREE.Texture | null> {
     // Pas d'adresse au manifeste : ce sac n'a pas de carte de zones, et c'est un état normal.

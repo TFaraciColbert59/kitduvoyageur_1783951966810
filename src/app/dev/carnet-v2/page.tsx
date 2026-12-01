@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import '@/styles/carnet-profile.css';
+import '@/styles/community-feed.css';
+import '@/styles/community-social.css';
+import '@/styles/community-post-polish.css';
 import { canOpenCompasLab } from '@/features/compas/dev/labPolicy';
 import { CarnetV2Lab } from './CarnetV2Lab';
 
