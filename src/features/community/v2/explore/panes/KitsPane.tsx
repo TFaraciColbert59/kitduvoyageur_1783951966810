@@ -74,7 +74,8 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
         if (qErr) throw qErr;
         const rows = (kitRows ?? []) as Array<Record<string, unknown>>;
         const kitIds = rows.map((r) => String(r.id));
-        let itemsByKit = new Map<string, KitItemV2[]>();
+        const itemsByKit = new Map<string, KitItemV2[]>();
+        const itemCountByKit = new Map<string, number>();
         if (kitIds.length > 0) {
           const { data: itemRows } = await supabase
             .from('materiel_kit_items')
@@ -106,6 +107,7 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
                   kits?: Array<{
                     id: string;
                     total_weight_g?: number | null;
+                    items_count?: number | null;
                     items?: Array<{
                       id?: string;
                       name?: string;
@@ -117,7 +119,11 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
                   }>;
                 } | null;
                 for (const pk of body?.kits ?? []) {
+                  if (typeof pk.items_count === 'number' && pk.items_count > 0) {
+                    itemCountByKit.set(pk.id, pk.items_count);
+                  }
                   if (Array.isArray(pk.items) && pk.items.length > 0) {
+                    itemCountByKit.set(pk.id, pk.items.length);
                     itemsByKit.set(
                       pk.id,
                       pk.items.map((ir, idx) => ({
@@ -200,6 +206,7 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
         const entries: ExploreKitEntry[] = rows.map((r) => {
           const id = String(r.id);
           const storedG = Number(r.total_weight_g ?? 0) || null;
+          const storedCount = Number(r.items_count ?? itemCountByKit.get(id) ?? 0) || null;
           return {
             id,
             values: {
@@ -211,6 +218,7 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
             },
             items: itemsByKit.get(id) ?? [],
             fallbackWeightG: storedG,
+            fallbackItemCount: storedCount,
             usage: usageByKit.get(id) ?? null,
           };
         });
@@ -303,6 +311,7 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
                 items={kit.items}
                 values={kit.values}
                 fallbackWeightG={kit.fallbackWeightG}
+                fallbackItemCount={kit.fallbackItemCount}
               />
               {filter === 'mine' && kit.usage ? (
                 <span className="lkdv-cv2x-kit-trace-pill lkdv-cv2x-kit-trace-pill--top" title={kit.usage.label}>

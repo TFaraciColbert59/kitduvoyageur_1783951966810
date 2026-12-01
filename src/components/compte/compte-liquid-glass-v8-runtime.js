@@ -1261,16 +1261,24 @@ let card = function() {
   `;
 }
 
-let renderTop = function() {
+const renderTopImpl = function ({ me = true, club = null, preserveFocus = false, resetBump = null } = {}) {
   if (!isCurrent()) return;
   const D = derive(), N = nextDecision(D), ns = N ? N.step : null;
-  const P = S.profile || {};
-  const isHydrating = !P.handle && !P.name && !P.isGuest;
   G.next = N;
+  const cardHtml = card();
+  if (typeof resetBump === "function") resetBump();
+  const P = S.profile || {};
+  const isHydrating = me && !P.handle && !P.name && !P.isGuest;
+  const focusScope = preserveFocus && document.activeElement && document.activeElement.closest
+    ? document.activeElement.closest("#top, #card")
+    : null;
+  const focused = focusScope
+    ? { a: document.activeElement.dataset.a, v: document.activeElement.dataset.v, inCard: focusScope.id === "card" }
+    : null;
   $("phone").classList.toggle("hasnext", ns != null);
   const mapZoneEl = document.querySelector(".mapzone");
   if (mapZoneEl) {
-    const mapOwnerLabel = P.name || (P.handle ? `@${P.handle}` : "");
+    const mapOwnerLabel = me ? (P.name || (P.handle ? `@${P.handle}` : "")) : (club?.n || "");
     mapZoneEl.setAttribute(
       "aria-label",
       mapOwnerLabel ? `Carte d'empreinte et d'aventures de ${mapOwnerLabel}` : "Carte d'empreinte et d'aventures"
@@ -1278,26 +1286,38 @@ let renderTop = function() {
   }
   const handleDisplay = isHydrating
     ? '<span class="lkdv-profile-skel" aria-hidden="true" style="display:inline-block;width:72px;height:12px;border-radius:999px;background:rgba(23,64,44,0.12);"></span>'
-    : `<span>${P.handle || 'visiteur'}</span>`;
+    : `<span>${me ? (P.handle || "visiteur") : (club?.id || "")}</span>`;
   const miniIdentity = isHydrating
     ? '<b aria-busy="true" aria-label="Chargement du profil"><span class="lkdv-profile-skel" style="display:inline-block;width:132px;height:13px;border-radius:6px;background:rgba(23,64,44,0.12);vertical-align:middle;"></span></b>'
-    : `<b>${P.name || 'Voyageur'} · @${P.handle || 'visiteur'} <span class="flag-badge">IT · FR</span> ${AI}</b>`;
+    : `<b>${me ? (P.name || "Voyageur") : (club?.n || "Club")}${me ? (P.handle ? ` · @${P.handle}` : "") : ""} ${P.isDemo ? '<span class="flag-badge">IT · FR</span>' : ""} ${AI}</b>`;
+  const pillLabel = isHydrating
+    ? "Chargement du profil"
+    : me
+      ? `${P.handle ? `Profil @${P.handle}` : "Profil"} · Visibilité : ${VIS_LABELS[S.vis]}`
+      : `Profil ${club?.n || ""} · Visibilité : ${VIS_LABELS[S.vis]}`;
   $("top").innerHTML = `<div class="ig-top">
-    <button class="lg ig-handle rp" id="rpvis" data-a="vismenu" aria-haspopup="menu" aria-label="${isHydrating ? 'Chargement du profil' : `Profil · Visibilité : ${VIS_LABELS[S.vis]}`}">
-      ${handleDisplay}
-    </button>
+    <button class="lg ig-handle rp" id="rpvis" data-a="vismenu" aria-haspopup="menu" aria-label="${pillLabel}">
+      ${handleDisplay}</button>
     <div class="ig-top-r">
-      <button class="lg gbtn" data-a="openCreate" aria-label="Créer dans l'application">${ic(IC.plus, "s")}</button>
-      <button class="lg gbtn" data-a="popv" aria-label="Affichage : mode extérieur et intensité du verre" aria-expanded="${S.popv}">${ic(IC.sun, "s")}</button>
-      <button class="lg gbtn" data-a="openDrawer" aria-label="Menu Commandes, Notifications et Paramètres">${ic(IC.sliders, "s")}</button>
-    </div>
-  </div>
-  <button class="cs mini" data-a="mapbig" aria-label="Réduire la carte et revenir au profil">
-    ${miniIdentity}
-    <span>${D.sigText}</span>
-  </button>
-  <div class="card cs" id="card">${card()}</div>`;
-}
+      <button class="lg gbtn ig-top-btn" data-a="openCreate" aria-label="Créer un carnet, voyage, kit ou club">${ic(IC.plus, "s")}</button>
+      <button class="lg gbtn ig-top-btn" data-a="popv" aria-label="Affichage : mode extérieur et intensité du verre" aria-expanded="${S.popv}">${ic(IC.sun, "s")}</button>
+      <button class="lg gbtn ig-top-btn" data-a="openAccountDrawer" aria-label="Commandes, notifications, paramètres, profil et partage">${ic(IC.sliders, "s")}</button>
+    </div></div>
+  <button class="cs mini" data-a="mapbig" aria-label="Réduire la carte et revenir au profil">${miniIdentity}<span>${D.sigText}</span></button>
+  <div class="card cs" id="card">${cardHtml}</div>`;
+  requestAnimationFrame(() => {
+    syncCardBounds();
+    if (focused && focused.a) {
+      const sel = '[data-a="' + focused.a + '"]' + (focused.v !== undefined ? '[data-v="' + focused.v + '"]' : '');
+      const next = document.querySelector((focused.inCard ? '#card ' : '#top ') + sel) || document.querySelector(sel);
+      if (next) { try { next.focus({ preventScroll: true }); } catch (_) {} }
+    }
+  });
+};
+
+let renderTop = function() {
+  renderTopImpl({ me: true, club: null, preserveFocus: false });
+};
 
 /* ---------- Feuilles linéaires à 3 hauteurs (peek / medium / large) ---------- */
 const note = t => `<div class="note">${t}</div>`;
@@ -3536,16 +3556,19 @@ renderIgTabContent = function (D) {
 card = function () {
   const D = derive(), me = X.acct === 'me', club = CLUBS.find(q => q.id === X.acct);
   const P = S.profile || { handle: 'visiteur', name: 'Voyageur invité', followersCount: 0, followingCount: 0, isGuest: true };
+  const handleSlug = P.handle ? '@' + P.handle : '';
   const aviSrc = P.avatarUrl;
   const initial = (P.name || 'V').charAt(0).toUpperCase();
-  const aviImg = aviSrc ? '<img src="' + aviSrc.replace(/"/g, '&quot;') + '" alt="Photo de profil @' + P.handle + '">' : '<span style="font:700 22px var(--sf);color:#17402C">' + initial + '</span>';
+  const aviImg = aviSrc
+    ? '<img src="' + aviSrc.replace(/"/g, '&quot;') + '" alt="' + (handleSlug ? 'Photo de profil ' + handleSlug : 'Photo de profil') + '">'
+    : '<span style="font:700 22px var(--sf);color:#17402C">' + initial + '</span>';
   
   const stats = me
     ? [[D.pubCount, 'publications', 'igtab', '0'], [Number(P.followersCount || 0).toLocaleString('fr-FR'), 'abonnés', 'openFollowers', ''], [Number(D.followingCount || 0).toLocaleString('fr-FR'), 'abonnements', 'openFollowing', '']]
     : [[String(club?.members || 0), 'membres', 'openFollowers', ''], [1, sortieWord(1), 'igtab', '1'], [1, 'organisateur', 'openFollowers', '']];
 
   // ADR-012: Legacy profile meta template retained for preview synchronizers & schema contracts
-  const _LEGACY_LEFT_META = '<div class="ig-left-meta"><div class="ig-handle-sub">@' + P.handle + '</div></div>';
+  const _LEGACY_LEFT_META = '<div class="ig-left-meta"><div class="ig-handle-sub">' + handleSlug + '</div></div>';
 
   const igTabs = '<div class="ig-tabs" role="tablist" aria-label="Contenus du profil">' +
     '<span class="ig-th lens" style="transform:translateX(' + (S.igTab * 100) + '%)"></span>' +
@@ -3582,7 +3605,7 @@ card = function () {
   return '<div class="card-scroll">' +
     '<div class="ig-header">' +
     '<div class="ig-left">' +
-      '<button class="ig-avi-wrap ' + (unseen() ? 'live' : '') + '" data-a="openStep" data-v="0:2" aria-label="Avatar et Sceau d\'empreinte de @' + P.handle + '">' +
+      '<button class="ig-avi-wrap ' + (unseen() ? 'live' : '') + '" data-a="openStep" data-v="0:2" aria-label="' + (me ? (handleSlug ? "Avatar et Sceau d'empreinte de " + handleSlug : "Avatar et Sceau d'empreinte") : "Avatar du club " + (club?.n || '')) + '">' +
         '<span class="ig-avi-in">' + (me ? aviImg : cover(club?.id || 'cl', 62)) + '</span>' +
         '<span class="ig-seal-bdg" data-a="sealzoom" role="button" title="Agrandir le Sceau d\'empreinte (ADR-010)">' + renderSeal(16, 0.85) + '</span>' +
       '</button>' +
@@ -3598,34 +3621,11 @@ card = function () {
   '<div class="ig-tabs-float">' + igTabs + '</div>';
 };
 renderTop = function () {
-  const D = derive(), N = nextDecision(D), ns = N ? N.step : null; G.next = N;
-  const cardHtml = card(); X.bump = false;
-  const me = X.acct === 'me', club = CLUBS.find(q => q.id === X.acct);
-  const P = S.profile || { handle: 'tony_frc', name: 'Тоny' };
-  const focusScope = document.activeElement && document.activeElement.closest
-    ? document.activeElement.closest('#top, #card')
-    : null;
-  const focused = focusScope
-    ? { a: document.activeElement.dataset.a, v: document.activeElement.dataset.v, inCard: focusScope.id === 'card' }
-    : null;
-  $('phone').classList.toggle('hasnext', ns != null);
-  $('top').innerHTML = `<div class="ig-top">
-    <button class="lg ig-handle rp" id="rpvis" data-a="vismenu" aria-haspopup="menu" aria-label="Profil ${me ? '@' + P.handle : club.n} · Visibilité : ${VIS_LABELS[S.vis]}">
-      <span>${me ? P.handle : club.id}</span></button>
-    <div class="ig-top-r">
-      <button class="lg gbtn ig-top-btn" data-a="openCreate" aria-label="Créer un carnet, voyage, kit ou club">${ic(IC.plus, "s")}</button>
-      <button class="lg gbtn ig-top-btn" data-a="popv" aria-label="Affichage : mode extérieur et intensité du verre" aria-expanded="${S.popv}">${ic(IC.sun, "s")}</button>
-      <button class="lg gbtn ig-top-btn" data-a="openAccountDrawer" aria-label="Commandes, notifications, paramètres, profil et partage">${ic(IC.sliders, "s")}</button>
-    </div></div>
-  <button class="cs mini" data-a="mapbig" aria-label="Réduire la carte et revenir au profil"><b>${P.name} · @${P.handle} ${P.isDemo ? '<span class="flag-badge">IT · FR</span>' : ''} ${AI}</b><span>${D.sigText}</span></button>
-  <div class="card cs" id="card">${cardHtml}</div>`;
-  requestAnimationFrame(() => {
-    syncCardBounds();
-    if (focused && focused.a) {
-      const sel = '[data-a="' + focused.a + '"]' + (focused.v !== undefined ? '[data-v="' + focused.v + '"]' : '');
-      const next = document.querySelector((focused.inCard ? '#card ' : '#top ') + sel) || document.querySelector(sel);
-      if (next) { try { next.focus({ preventScroll: true }); } catch (_) {} }
-    }
+  renderTopImpl({
+    me: X.acct === 'me',
+    club: CLUBS.find(q => q.id === X.acct) || null,
+    preserveFocus: true,
+    resetBump: () => { X.bump = false; },
   });
 };
 

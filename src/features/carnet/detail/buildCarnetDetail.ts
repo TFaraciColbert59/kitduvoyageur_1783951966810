@@ -284,7 +284,9 @@ export function buildCarnetDetail(input: BuildCarnetDetailInput): CarnetDetail {
     const stageVal =
       sessionsComplete && carnetMetricVisibility[key] && etapesTotal > 0 ? etapesTotal : null;
     const exactOrZero = canUseDeclaredTotals ? toNumber(declared) : null;
-    return headerVal ?? sessionAgg ?? singleSession ?? stageVal ?? exactOrZero;
+    return stageVal !== null
+      ? (sessionAgg ?? stageVal)
+      : (headerVal ?? sessionAgg ?? singleSession ?? exactOrZero);
   };
   const distanceKm = carnetMetric(
     'distance',

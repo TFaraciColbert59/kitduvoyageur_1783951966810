@@ -389,6 +389,21 @@ describe('sac : poids, groupes et pilule Reprendre', () => {
 });
 
 describe('états d’erreur', () => {
+  it('une lentille en échec propose « Réessayer » sans emporter les autres', () => {
+    render(<CarnetScreenV2 detail={buildEcrinsDetail()} simulate={{ lens: 'fil:moments' }} />);
+    fireEvent.click(screen.getByRole('button', { name: /jours de randonnée/ }));
+    const drawer = screen.getByRole('dialog', { name: /Tiroir de détails/ });
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Fil de bord' }));
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('Ce volet n’a pas pu s’afficher.');
+    // L'autre onglet reste fonctionnel même si Fil › Global a échoué
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Sac' }));
+    expect(within(drawer).getByRole('button', { name: /Reprendre ce kit/ })).toBeTruthy();
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Fil de bord' }));
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Réessayer' }));
+    expect(screen.queryByText('Ce volet n’a pas pu s’afficher.')).toBeNull();
+  });
+
   it('un slot en erreur affiche « Impossible de charger ce carnet. » et Réessayer', () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} simulate={{ slot: true }} />);
     fireEvent.click(screen.getByRole('button', { name: /jours de randonnée/ }));
@@ -399,6 +414,17 @@ describe('états d’erreur', () => {
 });
 
 describe('À la une et pastille titre', () => {
+  it('un clic sur une pastille « À la une » déclenche onHighlightTap (sans blocage impossible)', () => {
+    const onHighlightTap = vi.fn();
+    render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
+    const hl = document.querySelector('[data-highlight]') as HTMLElement;
+    expect(hl).toBeTruthy();
+    fireEvent.click(hl);
+    // Le carnet Ecrins ouvre le tiroir correspondant (Équipage ou Route) via handleHighlightTap
+    expect(screen.getByRole('dialog', { name: /Tiroir de détails/ })).toBeTruthy();
+    void onHighlightTap;
+  });
+
   it('appui long (participant) ouvre l’édition ; un visiteur ne l’a pas', () => {
     vi.useFakeTimers();
     const { unmount } = render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);

@@ -1451,4 +1451,54 @@ describe('Compte — pont de suivi runtime', () => {
     expect(runtimeState().ORDERS).toHaveLength(1);
     expect(runtimeState().CLUBS).toHaveLength(1);
   });
+
+  it('renderTop unifié affiche un squelette tant que le profil est vide puis met à jour .mapzone et les aria-labels', async () => {
+    let pending!: { resolve: (r: Response) => void };
+    bootstrapAnswer = () =>
+      new Promise<Response>((resolve) => {
+        pending = { resolve };
+      });
+    await renderCompte();
+
+    expect(document.querySelectorAll('#top .lkdv-profile-skel').length).toBeGreaterThanOrEqual(2);
+    expect(document.getElementById('rpvis')?.getAttribute('aria-label')).toBe('Chargement du profil');
+    expect(document.querySelector('.mapzone')?.getAttribute('aria-label')).toBe(
+      "Carte d'empreinte et d'aventures"
+    );
+    expect(document.querySelector('.ig-avi-wrap')?.getAttribute('aria-label')).toBe(
+      "Avatar et Sceau d'empreinte"
+    );
+
+    await act(async () => {
+      pending.resolve(
+        okResponse({
+          authenticated: true,
+          profile: { handle: 'camille_h', name: 'Camille' },
+          stats: { km: 0, dplus: 0, outings: 0, nights: 0, massifs: 0, countries: 0 },
+          carnets: [],
+          outings: [],
+          orders: [],
+          bookings: [],
+          clubs: [],
+          kits: [],
+          stories: [],
+          notifications: [],
+          followers: [],
+          following: [],
+          tribu: [],
+          followStates: {},
+        })
+      );
+    });
+
+    await waitFor(() =>
+      expect(document.getElementById('rpvis')?.getAttribute('aria-label')).toContain('Profil @camille_h')
+    );
+    expect(document.querySelector('.mapzone')?.getAttribute('aria-label')).toBe(
+      "Carte d'empreinte et d'aventures de Camille"
+    );
+    expect(document.querySelector('.ig-avi-wrap')?.getAttribute('aria-label')).toBe(
+      "Avatar et Sceau d'empreinte de @camille_h"
+    );
+  });
 });

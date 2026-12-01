@@ -97,6 +97,51 @@ export type CarnetSlotId = 'fil' | 'route' | 'sac' | 'chiffres' | 'equipage';
 export type StackIntent = { type: string; [key: string]: unknown };
 
 /** Seuil (px) au-delà duquel la descente dans une lentille est mémorisée. */
+function Boom(): React.ReactNode {
+  throw new Error('Simulation d’erreur de lentille');
+}
+
+function LensState({
+  tone = 'empty',
+  title,
+  hint,
+  action,
+}: {
+  tone?: 'empty' | 'error';
+  title: string;
+  hint?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="lkdv-lens-state" data-tone={tone} role={tone === 'error' ? 'alert' : 'status'}>
+      <span className="lkdv-lens-state-gl" aria-hidden="true">
+        {tone === 'error' ? '!' : '○'}
+      </span>
+      <b>{title}</b>
+      {hint ? <p>{hint}</p> : null}
+      {action}
+    </div>
+  );
+}
+
+class LensBoundary extends React.Component<
+  { resetKey: string; fallback: React.ReactNode; children: React.ReactNode },
+  { crashed: boolean }
+> {
+  state = { crashed: false };
+  static getDerivedStateFromError() {
+    return { crashed: true };
+  }
+  componentDidUpdate(prev: { resetKey: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.crashed) {
+      this.setState({ crashed: false });
+    }
+  }
+  render() {
+    return this.state.crashed ? this.props.fallback : this.props.children;
+  }
+}
+
 /** Rôles du carnet : les données serveur sont en anglais, l'interface en français. */
 function roleLabel(role: string): string {
   if (role === 'author') return 'auteur';
@@ -199,7 +244,9 @@ export function CarnetDrawerV2({
   const { haptic } = useHapticFeedback();
   const router = useRouter();
   const [slotRetry, setSlotRetry] = useState(0);
-  const slotErrored = Boolean((forceError as { slot?: boolean } | null | undefined)?.slot && slotRetry === 0);
+  const [lensRetry, setLensRetry] = useState(0);
+  const typedForceError = forceError as { slot?: boolean; lens?: string } | null | undefined;
+  const slotErrored = Boolean(typedForceError?.slot && slotRetry === 0);
   const [lensIndexBySlot, setLensIndexBySlot] = useState<Record<CarnetSlotId, number>>({
     fil: 0,
     route: 0,
@@ -1433,9 +1480,33 @@ export function CarnetDrawerV2({
           />
         }
         renderLens={(lens) => (
-          <LensTransition transitionKey={`${activeSlot}:${lens.id}`}>
-            {renderCurrentSlotContent(lens)}
-          </LensTransition>
+          <LensBoundary
+            resetKey={`${activeSlot}:${lens.id}:${lensRetry}`}
+            fallback={
+              <LensState
+                tone="error"
+                title="Ce volet n’a pas pu s’afficher."
+                hint="Les autres volets du carnet restent disponibles."
+                action={
+                  <button
+                    type="button"
+                    className="lkdv-lens-cta"
+                    onClick={() => setLensRetry((n) => n + 1)}
+                  >
+                    Réessayer
+                  </button>
+                }
+              />
+            }
+          >
+            {typedForceError?.lens === `${activeSlot}:${lens.id}` && lensRetry === 0 ? (
+              <Boom />
+            ) : (
+              <LensTransition transitionKey={`${activeSlot}:${lens.id}`}>
+                {renderCurrentSlotContent(lens)}
+              </LensTransition>
+            )}
+          </LensBoundary>
         )}
       />
 

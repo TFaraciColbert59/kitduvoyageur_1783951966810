@@ -807,7 +807,7 @@ describe('buildCarnetDetail — fenêtre du séjour', () => {
     expect(detail.days.some((day) => day.distanceKm !== null)).toBe(true);
   });
 
-  it('réconcilie distanceKm et elevationM depuis la somme des étapes quand le header est absent, tout en respectant la confidentialité', () => {
+  it('réconcilie distanceKm et elevationM depuis la somme des étapes quand le header est absent ou périmé, tout en respectant la confidentialité', () => {
     const reconciled = buildCarnetDetail(
       input({
         carnet: { ...CARNET, distance_km: null, denivele_m: null },
@@ -819,6 +819,21 @@ describe('buildCarnetDetail — fenêtre du séjour', () => {
     );
     expect(reconciled.distanceKm).toBe(30);
     expect(reconciled.elevationM).toBe(1500);
+
+    const staleHeader = buildCarnetDetail(
+      input({
+        carnet: { ...CARNET, distance_km: 49, denivele_m: 3380 },
+        etapes: [
+          { id: 'e1', jour_numero: 1, ordre: 1, date_etape: null, lieu_depart: 'A', lieu_arrivee: 'B', recit: null, distance_km: 16.8, denivele_m: 1038, duree_texte: null, meteo: null, temperature_c: null },
+          { id: 'e2', jour_numero: 2, ordre: 2, date_etape: null, lieu_depart: 'B', lieu_arrivee: 'C', recit: null, distance_km: 16.8, denivele_m: 1038, duree_texte: null, meteo: null, temperature_c: null },
+          { id: 'e3', jour_numero: 3, ordre: 3, date_etape: null, lieu_depart: 'C', lieu_arrivee: 'D', recit: null, distance_km: 16.8, denivele_m: 1038, duree_texte: null, meteo: null, temperature_c: null },
+          { id: 'e4', jour_numero: 4, ordre: 4, date_etape: null, lieu_depart: 'D', lieu_arrivee: 'E', recit: null, distance_km: 16.8, denivele_m: 1038, duree_texte: null, meteo: null, temperature_c: null },
+          { id: 'e5', jour_numero: 5, ordre: 5, date_etape: null, lieu_depart: 'E', lieu_arrivee: 'F', recit: null, distance_km: 16.8, denivele_m: 1038, duree_texte: null, meteo: null, temperature_c: null },
+        ],
+      }),
+    );
+    expect(staleHeader.distanceKm).toBe(84);
+    expect(staleHeader.elevationM).toBe(5190);
 
     const hidden = buildCarnetDetail(
       input({

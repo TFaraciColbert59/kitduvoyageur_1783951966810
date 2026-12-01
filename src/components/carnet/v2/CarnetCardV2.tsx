@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { CarnetDetail, CarnetMomentItem } from '@/features/carnet/detail/types';
 import type { CarnetHighlight } from '@/features/carnet/detail/highlights';
@@ -56,6 +56,7 @@ export function CarnetCardV2({
     if (hlTimer.current) clearTimeout(hlTimer.current);
     hlTimer.current = null;
   };
+  useEffect(() => clearHlTimer, []);
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
   const [seenHighlights, setSeenHighlights] = useState<ReadonlySet<string>>(() => new Set());
   const hasValidCover = Boolean(detail.coverImage && detail.coverImage !== failedCoverUrl);
@@ -416,7 +417,7 @@ export function CarnetCardV2({
                       return;
                     }
                     haptic('light');
-                    if (matchingProp && onHighlightTap && highlights === (propHighlights as unknown)) {
+                    if (matchingProp && propHighlights && propHighlights.length > 0 && onHighlightTap) {
                       onHighlightTap(matchingProp);
                     } else {
                       onOpenStories(idx);
