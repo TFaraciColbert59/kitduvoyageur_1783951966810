@@ -295,7 +295,10 @@
 .lkdv-compte-v8 .lkdv-map-overlay .lkdv-map-poi,
 .lkdv-compte-v8 .lkdv-map-scale,
 .lkdv-compte-v8 .lkdv-map-controls,
-.lkdv-compte-v8 .lkdv-map-attribution {
+.lkdv-compte-v8 .lkdv-map-attribution,
+.lkdv-compte-v8 .map-loading-bar,
+.lkdv-compte-v8 .map-scale-selector,
+.lkdv-compte-v8 .lg.mctl {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -327,26 +330,34 @@
   height: 44px !important;
 }
 
-.lkdv-compte-v8 .lkdv-map-scale {
+.lkdv-compte-v8 .lkdv-map-scale,
+.lkdv-compte-v8 .map-scale-selector {
   height: 44px !important;
   padding: 0 !important;
   background: rgba(251, 250, 246, 0.92) !important;
 }
 
-.lkdv-compte-v8 .lkdv-map-scale button {
+.lkdv-compte-v8 .lkdv-map-scale button,
+.lkdv-compte-v8 .map-scale-selector button {
   width: 44px !important;
   height: 44px !important;
 }
 
-.lkdv-compte-v8 .lkdv-map-controls {
+.lkdv-compte-v8 .lkdv-map-controls,
+.lkdv-compte-v8 .lg.mctl {
   width: 44px !important;
   border-radius: 22px !important;
   background: rgba(251, 250, 246, 0.92) !important;
 }
 
-.lkdv-compte-v8 .lkdv-map-controls button {
+.lkdv-compte-v8 .lkdv-map-controls button,
+.lkdv-compte-v8 .lg.mctl button {
   width: 44px !important;
   height: 44px !important;
+}
+
+.lkdv-compte-v8 .map-loading-bar {
+  background: rgba(251, 250, 246, 0.94) !important;
 }
 
 .lkdv-compte-v8 .lkdv-map-attribution {

@@ -179,6 +179,21 @@
 
 **Verdict Session S8 :** **KEEP** — Parallélisation des 17 lectures indépendantes dès `t=0` dans `loadAccountBootstrap` (`accountBootstrap.ts`), lancement concurrent de `/api/compte/bootstrap` dès `t=0` + déduplication module `COMPTE_SYNC_DEDUPE_MS` + remplacement des 2 `HEAD user_follows` en échec (`ERR_ABORTED`) par `GET` + retrait du bloc mort `sr-only` (8 `backdrop-blur-md` + 10 boutons) et `<aside class="notes">` remplacé par `<h1 className="sr-only">` + `next/dynamic` sur `CompteOverlayHost` dans `CompteLiquidGlassV8.tsx`, neutralisation de `lensAll()` (SVG `<feDisplacementMap>`) et retrait du `role="button"` imbriqué `.ig-seal-bdg` dans `compte-liquid-glass-v8-runtime.js`, `display: none` sur overlays fermés (`.scrim`/`.ctx` `390×844` + popovers) et blurs `28 → 3` + cibles `44 px` (`45 → 2`) dans `compte-drawers.css`, tuning mobile `CompteMap.tsx` (`pixelRatio <= 2`, `maxTileCacheSize: 32`), pause `visibilitychange` sur `LiveTrackingPanel.tsx`, fix contraste `.lkv-life__eyebrow` (`Axe 1 → 0`), `<h1>` `/compte/montres`, blurs `8 → 2` sur `/compte/sensors`, `47/47` tests PASS.
 
+---
+
+## Session S9 — `/profil` & `/profil/[id]` (Profil Public Visiteur & Propriétaire) (2026-12-01)
+
+| Route (Tier 2 · Galaxy A55 · CPU 4× · 4G · Dev warm) | TTFB | FCP | LCP | CLS | TBT | Blurs | `< 44 px` | H1 | Dupes | Err | Axe |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `/profil` *(Avant S9 — client redirect)* | `1 208 ms` | — | `3 248 ms` | `0.00` | — | — | — | `0` | `4` | `0` | `0` |
+| **`/profil` *(Après S9 — RSC 307 → `/compte`)*** | **`111 ms`** | **`2 472 ms`** | **`2 472 ms`** | **`0.00`** | **`463 ms`** | **`3`** | **`2`** | **`1`** | **`0`** | **`0`** | **`0`** |
+| `/profil/[id]` *(Owner · Avant S9)* | `112 ms` | `364 ms` | `2 084 ms` | `0.00` | `256 ms` | `6` | `8` | `1` | `11` | `9` | `0` |
+| **`/profil/[id]` *(Owner · Après S9)*** | **`95 ms`** | **`324 ms`** | **`1 992 ms`** | **`0.00`** | **`271 ms`** | **`3`** | **`1`** | **`1`** | **`0`** | **`0`** | **`0`** |
+| `/profil/[id]` *(Visiteur · Avant S9)* | `114 ms` | `508 ms` | `2 272 ms` | `0.00` | `228 ms` | `7` *(X-ray)* | `11` *(X-ray)* | `0` | `5` | `3` | `0` |
+| **`/profil/[id]` *(Visiteur · Après S9)*** | **`95 ms`** | **`328 ms`** | **`1 948 ms`** | **`0.00`** | **`167 ms`** | **`3`** | **`1`** | **`1`** | **`0`** | **`0`** | **`0`** |
+
+**Verdict Session S9 :** **KEEP** — Conversion de `src/app/profil/page.tsx` en Server Component pur (`redirect('/compte')` HTTP 307, 0 JS client), suppression de la requête `HEAD orders` morte et remplacement des 2 `HEAD` PostgREST (`carnets`, `club_members` → `GET .limit(1)`), lecture locale `getSession()` + cache partagé 3 s `hike_sessions`/`activities` dans `src/lib/supabase/queries-compte.ts` (`Err 9 → 0` & `3 → 0`), garde `authLoading` + fast-path propriétaire immédiat + déduplication StrictMode + `next/dynamic` sur `ReportBlockModal` (monté uniquement à la demande) dans `src/app/profil/[id]/page.tsx`, `next/dynamic` sur `CompteLiquidGlassV8` (les visiteurs ne chargent plus le runtime propriétaire 344 Ko) + cache 3 s `/api/compte/sport-profile` & `loadFollowState` + vrai `<h1>` visiteur + avatar `fetchPriority="high"` + cibles `44 px` et purge des blurs imbriqués (`Blurs <= 3`) dans `Profile6040Shell.tsx`, plus neutralisation des blurs & cibles `44 px` sur les contrôles fallback carte (`.map-loading-bar`, `.map-scale-selector`, `.lg.mctl`) dans `compte-drawers.css`. `40/40` tests Vitest PASS, `0` erreur ESLint/Design Bible, `0/0/0` Dupes/Err/Axe sur les 3 chemins.
+
 
 
 

@@ -26,9 +26,63 @@ import type {
 } from '@/lib/supabase/queries-compte';
 import { buildPublicProfilePayload } from './publicProfilePayload';
 import { DRAWER_V2_CSS } from '@/components/compte/drawer/SlotShell';
-import { CompteLiquidGlassV8 } from '@/components/compte/CompteLiquidGlassV8';
 import { SportProfileSummary } from '@/components/communaute/g01/SportProfileSummary';
 import type { SportProfileSummaryVM } from '@/features/community/g01/sportProfile';
+
+const CompteLiquidGlassV8 = dynamic(
+  () => import('@/components/compte/CompteLiquidGlassV8').then((mod) => mod.CompteLiquidGlassV8),
+  { ssr: false }
+);
+
+const VISITOR_DEDUPE_TTL_MS = 3000;
+const sportProfileCache = new Map<string, { ts: number; promise: Promise<SportProfileSummaryVM | null> }>();
+const followStateCache = new Map<
+  string,
+  { ts: number; promise: Promise<'following' | 'requested' | 'none'> }
+>();
+
+function fetchSportProfileCached(userId: string): Promise<SportProfileSummaryVM | null> {
+  const isTest = process.env.NODE_ENV === 'test';
+  const now = Date.now();
+  if (!isTest) {
+    const cached = sportProfileCache.get(userId);
+    if (cached && now - cached.ts < VISITOR_DEDUPE_TTL_MS) {
+      return cached.promise;
+    }
+  }
+  const promise = fetch(`/api/compte/sport-profile?userId=${encodeURIComponent(userId)}`, {
+    headers: { accept: 'application/json' },
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((json: { summary?: SportProfileSummaryVM } | null) => json?.summary ?? null)
+    .catch(() => null);
+  if (!isTest) {
+    sportProfileCache.set(userId, { ts: now, promise });
+  }
+  return promise;
+}
+
+function loadFollowStateCached(
+  currentUserId: string,
+  targetUserId: string
+): Promise<'following' | 'requested' | 'none'> {
+  const isTest = process.env.NODE_ENV === 'test';
+  const key = `${currentUserId}:${targetUserId}`;
+  const now = Date.now();
+  if (!isTest) {
+    const cached = followStateCache.get(key);
+    if (cached && now - cached.ts < VISITOR_DEDUPE_TTL_MS) {
+      return cached.promise;
+    }
+  }
+  const promise = loadFollowState(createClient(), currentUserId, targetUserId).catch(
+    () => 'none' as const
+  );
+  if (!isTest) {
+    followStateCache.set(key, { ts: now, promise });
+  }
+  return promise;
+}
 
 const CompteMap = dynamic(
   () => import('@/components/compte/map/CompteMap').then((mod) => mod.CompteMap),
@@ -148,14 +202,9 @@ function VisitorProfile6040({
   useEffect(() => {
     if (!profile?.id) return;
     let active = true;
-    void fetch(`/api/compte/sport-profile?userId=${encodeURIComponent(profile.id)}`, {
-      headers: { accept: 'application/json' },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { summary?: SportProfileSummaryVM } | null) => {
-        if (active && json?.summary) setSportSummary(json.summary);
-      })
-      .catch(() => {});
+    void fetchSportProfileCached(profile.id).then((summary) => {
+      if (active && summary) setSportSummary(summary);
+    });
     return () => {
       active = false;
     };
@@ -206,7 +255,7 @@ function VisitorProfile6040({
     setRequested(false);
     setBusy(false);
 
-    void loadFollowState(createClient(), currentUserId, profile.id)
+    void loadFollowStateCached(currentUserId, profile.id)
       .then((state) => {
         if (!active || epoch !== readEpochRef.current) return;
         setFollowing(state === 'following');
@@ -228,6 +277,7 @@ function VisitorProfile6040({
     const epoch = ++readEpochRef.current;
     setBusy(true);
     setMessage(null);
+    followStateCache.delete(`${currentUserId}:${profile.id}`);
     const wasFollowing = following;
     const wasRequested = requested;
     const action = following || requested ? 'unfollow' : 'follow';
@@ -330,14 +380,14 @@ function VisitorProfile6040({
             <span className="lkdv-6040-avatar" aria-hidden="true">
               {profile?.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={profile.avatar_url} alt="" loading="lazy" />
+                <img src={profile.avatar_url} alt="" loading="eager" fetchPriority="high" />
               ) : (
                 initials(name)
               )}
             </span>
             <div className="lkdv-6040-idtext">
               <div className="lkdv-6040-name">
-                <b>{name}</b>
+                <h1 className="lkdv-6040-name-title">{name}</h1>
                 {trust >= 70 ? (
                   <span className="lkdv-6040-trust" title={`Confiance ${trust}/100`}>
                     <ShieldCheck size={12} aria-hidden="true" /> {trust}
@@ -509,8 +559,8 @@ export const PROFILE_6040_CSS = `
 }
 
 .lkdv-6040-icon {
-  width: 36px !important;
-  height: 36px !important;
+  width: 44px !important;
+  height: 44px !important;
   border: 0 !important;
   border-radius: 50% !important;
   display: grid !important;
@@ -577,7 +627,9 @@ export const PROFILE_6040_CSS = `
   min-width: 0 !important;
 }
 
-.lkdv-6040-name b {
+.lkdv-6040-name b,
+.lkdv-6040-name .lkdv-6040-name-title {
+  margin: 0 !important;
   font: 650 18px/1.15 -apple-system, 'SF Pro Text', Inter, sans-serif !important;
   letter-spacing: -0.02em !important;
   white-space: nowrap !important;
@@ -622,12 +674,12 @@ export const PROFILE_6040_CSS = `
   align-items: center !important;
   justify-content: center !important;
   gap: 5px !important;
-  height: 34px !important;
+  height: 44px !important;
   border: 0 !important;
   border-radius: 999px !important;
   background: #17402C !important;
   color: #fff !important;
-  font: 600 12px -apple-system, 'SF Pro Text', Inter, sans-serif !important;
+  font: 600 13px -apple-system, 'SF Pro Text', Inter, sans-serif !important;
   text-decoration: none !important;
   cursor: pointer !important;
   box-shadow: 0 4px 14px rgba(23, 64, 44, 0.18) !important;
@@ -644,12 +696,12 @@ export const PROFILE_6040_CSS = `
   align-items: center !important;
   justify-content: center !important;
   gap: 5px !important;
-  height: 34px !important;
-  padding: 0 12px !important;
+  height: 44px !important;
+  padding: 0 16px !important;
   border-radius: 999px !important;
   background: rgba(255, 255, 255, 0.72) !important;
   color: #17402C !important;
-  font: 600 12px -apple-system, 'SF Pro Text', Inter, sans-serif !important;
+  font: 600 13px -apple-system, 'SF Pro Text', Inter, sans-serif !important;
   text-decoration: none !important;
   box-shadow: inset 0 1px 0 #fff, 0 0 0 0.5px rgba(23, 43, 36, 0.1) !important;
 }
@@ -798,6 +850,35 @@ export const PROFILE_6040_CSS = `
   margin: 0 !important;
   font: 400 11px/1.4 -apple-system, 'SF Pro Text', Inter, sans-serif !important;
   color: #56665D !important;
+}
+
+/* Perf GPU Tier-2 : éviter les blurs imbriqués dans .lkdv-6040-top (déjà verre) + cibles >= 44px */
+.lkdv-6040-root .lkdv-slot-shell > .lkdv-slot-topnav .lkdv-slot-selector.lkdv-capsule,
+.lkdv-6040-root .lkdv-slot-shell > .lkdv-lens-tabs {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(23, 29, 26, 0.88) !important;
+}
+.lkdv-6040-root .lkdv-slot-shell > .lkdv-lens-tabs {
+  height: 44px !important;
+  padding: 0 !important;
+  width: calc(var(--n, 3) * 46px) !important;
+  max-width: calc(var(--n, 3) * 46px) !important;
+}
+.lkdv-6040-root .lkdv-slot-shell > .lkdv-lens-tabs .ig-th {
+  top: 3px !important;
+  bottom: 3px !important;
+  height: 38px !important;
+}
+.lkdv-6040-root .lkdv-slot-shell > .lkdv-lens-tabs button {
+  height: 44px !important;
+  min-width: 44px !important;
+}
+.lkdv-6040-mapzone .lkdv-map-state,
+.lkdv-6040-mapzone .lkdv-map-attribution {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(251, 250, 246, 0.94) !important;
 }
 `;
 

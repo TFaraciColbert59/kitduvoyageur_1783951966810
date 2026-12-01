@@ -199,13 +199,103 @@ function formatMemberSince(iso: string | null): string {
    Query functions
    ──────────────────────────────────────────── */
 
+const QUERY_DEDUPE_TTL_MS = 3000;
+
+type HikeSessionRow = {
+  id: string;
+  distance_km?: number | null;
+  elevation_gain_m?: number | null;
+  started_at?: string | null;
+  max_altitude_m?: number | null;
+  title?: string | null;
+  visibility?: string | null;
+};
+
+type ActivityFallbackRow = {
+  id: string;
+  title?: string | null;
+  distance_km?: number | null;
+  started_at?: string | null;
+  created_at?: string | null;
+};
+
+const hikeSessionsCache = new Map<string, { ts: number; promise: Promise<HikeSessionRow[]> }>();
+const fallbackActivitiesCache = new Map<
+  string,
+  { ts: number; promise: Promise<{ rows: ActivityFallbackRow[]; count: number | null }> }
+>();
+
+async function fetchHikeSessionsShared(
+  supabase: ReturnType<typeof createClient>,
+  userId: string
+): Promise<HikeSessionRow[]> {
+  const isTest = process.env.NODE_ENV === 'test';
+  const now = Date.now();
+  if (!isTest) {
+    const cached = hikeSessionsCache.get(userId);
+    if (cached && now - cached.ts < QUERY_DEDUPE_TTL_MS) {
+      return cached.promise;
+    }
+  }
+  const promise = Promise.resolve(
+    supabase
+      .from('hike_sessions')
+      .select('id, distance_km, elevation_gain_m, started_at, max_altitude_m, title, visibility')
+      .eq('user_id', userId)
+      .order('started_at', { ascending: false })
+  ).then(({ data }) => (data ?? []) as HikeSessionRow[]);
+
+  if (!isTest) {
+    hikeSessionsCache.set(userId, { ts: now, promise });
+  }
+  return promise;
+}
+
+async function fetchFallbackActivitiesShared(
+  supabase: ReturnType<typeof createClient>,
+  userId: string
+): Promise<{ rows: ActivityFallbackRow[]; count: number | null }> {
+  const isTest = process.env.NODE_ENV === 'test';
+  const now = Date.now();
+  if (!isTest) {
+    const cached = fallbackActivitiesCache.get(userId);
+    if (cached && now - cached.ts < QUERY_DEDUPE_TTL_MS) {
+      return cached.promise;
+    }
+  }
+  const promise = Promise.resolve(
+    supabase
+      .from('activities')
+      .select('id, title, distance_km, started_at, created_at', { count: 'exact' })
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(20)
+  ).then(({ data, count }) => ({
+    rows: (data ?? []) as ActivityFallbackRow[],
+    count: count ?? null,
+  }));
+
+  if (!isTest) {
+    fallbackActivitiesCache.set(userId, { ts: now, promise });
+  }
+  return promise;
+}
+
 export async function fetchFullProfile(userId: string): Promise<CompteUserProfile | null> {
   const supabase = createClient();
 
   // F1 — soi-même : table brute (policy self, champs privilégiés type role) ;
   // profil public (/profil/[id]) : vue `public_profiles`, jamais la table.
-  const { data: { user } } = await supabase.auth.getUser();
-  const isSelf = user?.id === userId;
+  // Lecture locale de la session d'abord (0 aller-retour réseau /auth/v1/user).
+  let viewerId: string | undefined;
+  if (typeof supabase.auth.getSession === 'function') {
+    const { data } = await supabase.auth.getSession();
+    viewerId = data?.session?.user?.id;
+  } else {
+    const { data } = await supabase.auth.getUser();
+    viewerId = data?.user?.id;
+  }
+  const isSelf = viewerId === userId;
   const query = isSelf
     ? supabase.from('user_profiles').select('*').eq('id', userId).single()
     : supabase
@@ -217,26 +307,12 @@ export async function fetchFullProfile(userId: string): Promise<CompteUserProfil
 
   if (!profile) return null;
 
-  // Compute derived stats
-  const [carnetsCount, clubsCount, ordersCount, hikeSessionsResult] = await Promise.all([
-    supabase.from('carnets').select('id', { count: 'exact', head: true }).eq('author_id', userId),
-    supabase.from('club_members').select('id', { count: 'exact', head: true }).eq('user_id', userId),
-    supabase.from('orders').select('id', { count: 'exact', head: true }).eq('user_id', userId),
-    supabase
-      .from('hike_sessions')
-      .select('id, distance_km, elevation_gain_m, started_at, max_altitude_m, title, visibility')
-      .eq('user_id', userId),
+  // Compute derived stats (GET .limit(1) évite les HEAD PostgREST ERR_ABORTED en mobile)
+  const [carnetsCount, clubsCount, hikeSessions] = await Promise.all([
+    supabase.from('carnets').select('id', { count: 'exact' }).eq('author_id', userId).limit(1),
+    supabase.from('club_members').select('id', { count: 'exact' }).eq('user_id', userId).limit(1),
+    fetchHikeSessionsShared(supabase, userId),
   ]);
-
-  const hikeSessions = (hikeSessionsResult.data ?? []) as Array<{
-    id: string;
-    distance_km?: number | null;
-    elevation_gain_m?: number | null;
-    started_at?: string | null;
-    max_altitude_m?: number | null;
-    title?: string | null;
-    visibility?: string | null;
-  }>;
 
   let sorties = hikeSessions.length;
   let totalKm = hikeSessions.reduce((acc, h) => acc + Number(h.distance_km || 0), 0);
@@ -244,14 +320,11 @@ export async function fetchFullProfile(userId: string): Promise<CompteUserProfil
 
   // Repli sur activities si hike_sessions est vide pour rétrocompatibilité
   if (sorties === 0) {
-    const { data: fallbackAct, count: actCount } = await supabase
-      .from('activities')
-      .select('id, distance_km, started_at', { count: 'exact' })
-      .eq('user_id', userId);
-    if (fallbackAct && fallbackAct.length > 0) {
+    const { rows: fallbackAct, count: actCount } = await fetchFallbackActivitiesShared(supabase, userId);
+    if (fallbackAct.length > 0) {
       sorties = actCount ?? fallbackAct.length;
       totalKm = fallbackAct.reduce(
-        (acc, a) => acc + Number((a as { distance_km?: number | null }).distance_km || 0),
+        (acc, a) => acc + Number(a.distance_km || 0),
         0
       );
     }
@@ -409,35 +482,27 @@ export async function fetchUserBadges(userId: string): Promise<CompteBadgeItem[]
 
 export async function fetchUserActivities(userId: string): Promise<CompteActiviteItem[]> {
   const supabase = createClient();
-  const { data: hikeData } = await supabase
-    .from('hike_sessions')
-    .select('id, title, started_at, distance_km, elevation_gain_m')
-    .eq('user_id', userId)
-    .order('started_at', { ascending: false })
-    .limit(20);
+  const hikeData = (await fetchHikeSessionsShared(supabase, userId)).slice(0, 20);
 
-  if (hikeData && hikeData.length > 0) {
-    return hikeData.map((h: any) => ({
+  if (hikeData.length > 0) {
+    return hikeData.map((h) => ({
       id: h.id,
-      text: h.title ? `${h.title}${h.distance_km ? ` · ${Math.round(h.distance_km)} km` : ''}${h.elevation_gain_m ? ` +${Math.round(h.elevation_gain_m)} m` : ''}` : 'Sortie enregistrée',
+      text: h.title
+        ? `${h.title}${h.distance_km ? ` · ${Math.round(h.distance_km)} km` : ''}${h.elevation_gain_m ? ` +${Math.round(h.elevation_gain_m)} m` : ''}`
+        : 'Sortie enregistrée',
       highlight: '',
-      time: timeAgo(h.started_at),
+      time: timeAgo(h.started_at ?? null),
       icon_type: 'like' as const,
     }));
   }
 
-  const { data } = await supabase
-    .from('activities')
-    .select('id, title, created_at')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(20);
+  const { rows } = await fetchFallbackActivitiesShared(supabase, userId);
 
-  return (data ?? []).map((a: any) => ({
+  return rows.map((a) => ({
     id: a.id,
     text: a.title ?? 'Activité enregistrée',
     highlight: '',
-    time: timeAgo(a.created_at),
+    time: timeAgo(a.created_at ?? null),
     icon_type: 'like' as const,
   }));
 }
