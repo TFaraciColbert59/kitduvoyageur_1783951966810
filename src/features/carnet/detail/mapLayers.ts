@@ -139,9 +139,9 @@ export function selectMapLayers(input: {
         const isInc = moment.type === 'inc';
         const position =
           momentPosition(day, moment, rank, ofDay.length) ??
-          (isInc && dayNight?.lat != null && dayNight?.lng != null
+          (allTrackDays.length > 0 && isInc && dayNight?.lat != null && dayNight?.lng != null
             ? { lat: dayNight.lat, lng: dayNight.lng }
-            : isInc && lastKnownPoint
+            : allTrackDays.length > 0 && isInc && lastKnownPoint
               ? { lat: lastKnownPoint.lat, lng: lastKnownPoint.lng }
               : null);
         if (!position) return;
@@ -150,7 +150,7 @@ export function selectMapLayers(input: {
           lat: position.lat,
           lng: position.lng,
           title: [moment.place, moment.time].filter(Boolean).join(', ') || 'Moment',
-          type: isInc ? 'inc' : 'moment',
+          type: slot === 'closed' && isInc ? 'inc' : 'moment',
           incidentType: isInc ? (moment.meta?.incidentType ?? 'autre') : undefined,
           day: number,
           momentId: moment.id,

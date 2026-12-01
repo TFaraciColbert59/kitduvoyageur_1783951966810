@@ -18,6 +18,7 @@ import { CarnetCardV2 } from './CarnetCardV2';
 import { CarnetDrawerV2, type CarnetSlotId } from './CarnetDrawerV2';
 import { CarnetIsland, type CarnetIslandToast } from './CarnetIsland';
 import { CarnetPeek } from './CarnetPeek';
+import { CarnetHighlightEditSheet } from './CarnetHighlightEditSheet';
 import type { CarnetEditTarget } from './CarnetEditSheet';
 import { CarnetAltitude } from './CarnetAltitude';
 import { CarnetMapBadge } from './CarnetMapBadge';
@@ -48,16 +49,9 @@ const CommunityCreateKitSheetV2 = dynamic(
   () => import('@/features/community/v2/create/CreateSheetV2'),
   { ssr: false }
 );
+import { CarnetCreateSheet } from './CarnetCreateSheet';
 const CarnetMap = dynamic(
   () => import('@/components/carnet/map/CarnetMap').then((m) => m.CarnetMap),
-  { ssr: false }
-);
-const CarnetCreateSheet = dynamic(
-  () => import('./CarnetCreateSheet').then((m) => m.CarnetCreateSheet),
-  { ssr: false }
-);
-const CarnetHighlightEditSheet = dynamic(
-  () => import('./CarnetHighlightEditSheet').then((m) => m.CarnetHighlightEditSheet),
   { ssr: false }
 );
 const CarnetEditSheet = dynamic(
@@ -970,10 +964,11 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
           viewerRole={viewerRole}
           isEditing={isEditing}
           onToggleEdit={() => {
-            if (!editRequested) {
-              setEditRequested(true);
-            }
-            setEditTarget({ kind: 'carnet' });
+            setEditRequested((prev) => {
+              const next = !prev;
+              if (next) showIsland('Mode modification activé');
+              return next;
+            });
           }}
           onOpenSettings={() => {
             setIsAccountDrawer(true);
@@ -1453,7 +1448,7 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
             day={createDay}
             defaultPlace={detail.etapes.find((e) => e.dayNumber === createDay)?.to ?? ''}
             kitItems={detail.kit.items}
-            initialType={createSheet.type ?? 'photo'}
+            initialType={createSheet.type ?? null}
             initialSpeciesName={createSheet.speciesName}
             initialSpeciesLatin={createSheet.speciesLatin}
             discoveredSpecies={discoveredSpecies}

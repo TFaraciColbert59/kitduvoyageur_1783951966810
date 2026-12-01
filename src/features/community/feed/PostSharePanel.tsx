@@ -110,7 +110,7 @@ export function PostSharePanel({ post, user, onClose, onRequireAuth, permalinkOv
       className="lkdv-post-panel lkdv-share-panel"
       role="dialog"
       aria-modal="true"
-      aria-label="Partager la publication"
+      aria-label={permalinkOverride ? 'Partager' : 'Partager la publication'}
       onPointerDown={(e) => {
         if (e.button > 0) return;
         const body = rootRef.current?.querySelector('.lkdv-share-list') as HTMLElement | null;

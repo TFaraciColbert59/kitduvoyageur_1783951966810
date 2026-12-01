@@ -211,7 +211,7 @@ export function ClubSalonsDrawerBody({
   );
   const [messages, setMessages] = useState<ClubChannelMessage[]>(cachedInit?.messages ?? []);
   const [canPost, setCanPost] = useState<boolean>(cachedInit?.canPost ?? true);
-  const [loading, setLoading] = useState<boolean>(!cachedInit);
+  const [loading, setLoading] = useState<boolean>(Boolean(activeClub.id) && !cachedInit);
   const [error, setError] = useState<string | null>(null);
 
   const [draft, setDraft] = useState('');
@@ -289,7 +289,10 @@ export function ClubSalonsDrawerBody({
 
   const loadChannel = useCallback(
     async (channelId?: string | null, force = false) => {
-      if (typeof fetch !== 'function' || !activeClub.id) return;
+      if (typeof fetch !== 'function' || !activeClub.id) {
+        setLoading(false);
+        return;
+      }
       const key = `${activeClub.id}:${channelId ?? 'default'}`;
       const hit = salonsCache.get(key);
       if (!force && hit && Date.now() - hit.ts < SALONS_TTL_MS) {

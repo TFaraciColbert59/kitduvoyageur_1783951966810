@@ -46,7 +46,10 @@ describe('clubJoinLabel / ClubTileV2 (Clubs#4-5, 20)', () => {
   it('affiche le blason, l’activité, le lieu et le nombre de membres', () => {
     render(<ClubTileV2 club={club()} status="none" membersCount={12} onOpen={() => {}} onJoin={() => {}} onPeek={() => {}} />);
     expect(screen.getByText('La Cordée du Vercors')).toBeTruthy();
-    expect(screen.getByText(/Randonnée · Grenoble · 12 membres/)).toBeTruthy();
+    expect(screen.getByText(/Randonnée · Grenoble/)).toBeTruthy();
+    expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('membres')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /La Cordée du Vercors, Randonnée, Grenoble, 12 membres/ })).toBeTruthy();
     expect(screen.getByTestId('club-crest')).toBeTruthy();
     expect(screen.getByTestId('cv2-tile-club').getAttribute('data-id')).toBe('k1');
   });

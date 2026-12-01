@@ -41,7 +41,7 @@ function makeFakeSupabase(): SupabaseClient {
         limit: () => query,
         single: async () => ({ data: null, error: MISSING_ERR }),
         maybeSingle: async () => {
-          if (table === 'hike_sessions') return { data: sessionRow, error: null };
+          if (table === 'hike_sessions' || table === 'hike_sessions_participant') return { data: sessionRow, error: null };
           if (table === 'user_profiles') return { data: profileRow, error: null };
           if (table === 'user_blocks') return { data: null, error: null };
           if (table === 'user_follows') return { data: null, error: null };
@@ -50,7 +50,7 @@ function makeFakeSupabase(): SupabaseClient {
         },
         then(resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) {
           let result: { data: unknown; error: unknown } = { data: [], error: null };
-          if (mode === 'update' && table === 'hike_sessions') {
+          if (mode === 'update' && (table === 'hike_sessions' || table === 'hike_sessions_participant')) {
             sessionRow = { ...sessionRow, ...updatePayload };
             result = { data: [sessionRow], error: null };
           } else if (mode === 'update' && table === 'user_profiles') {

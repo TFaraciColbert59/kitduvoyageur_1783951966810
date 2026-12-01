@@ -114,49 +114,45 @@ export function PostHeroPreview({
         onChange={onFilesSelected}
       />
 
-      <motion.div
-        className="lkdv-post-collapsed-slot"
-        aria-hidden={!collapsed}
-        initial={false}
-        animate={{
-          opacity: collapsed ? 1 : 0,
-          y: collapsed ? 0 : -4,
-        }}
-        transition={smoothTransition}
-        style={{ pointerEvents: collapsed ? 'auto' : 'none' }}
-      >
-        <button
-          type="button"
-          className="lkdv-post-collapsed-pill"
-          onClick={onExpand}
-          tabIndex={collapsed ? 0 : -1}
-          aria-label="Déplier l’aperçu de la publication"
+      {collapsed ? (
+        <motion.div
+          className="lkdv-post-collapsed-slot"
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={smoothTransition}
         >
-          <span className="lkdv-post-collapsed-av">
-            {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- avatar
-              <img src={avatarUrl} alt="" />
-            ) : (
-              authorName.slice(0, 1)
-            )}
-          </span>
-          <span className="lkdv-post-collapsed-txt">
-            <b>{values.title || values.linkedEventTitle || authorName}</b>
-            <small>
-              {hasPhotos
-                ? `${mediaList.length} photo${mediaList.length > 1 ? 's' : ''}`
-                : values.format === 'event'
-                  ? 'Événement'
-                  : values.format === 'question'
-                    ? 'Question'
-                    : values.format === 'billet'
-                      ? 'Billet'
-                      : 'Photo'}
-            </small>
-          </span>
-          <ChevronDown size={14} aria-hidden="true" />
-        </button>
-      </motion.div>
+          <button
+            type="button"
+            className="lkdv-post-collapsed-pill"
+            onClick={onExpand}
+            aria-label="Déplier l’aperçu de la publication"
+          >
+            <span className="lkdv-post-collapsed-av">
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- avatar
+                <img src={avatarUrl} alt="" />
+              ) : (
+                authorName.slice(0, 1)
+              )}
+            </span>
+            <span className="lkdv-post-collapsed-txt">
+              <b>{values.title || values.linkedEventTitle || authorName}</b>
+              <small>
+                {hasPhotos
+                  ? `${mediaList.length} photo${mediaList.length > 1 ? 's' : ''}`
+                  : values.format === 'event'
+                    ? 'Événement'
+                    : values.format === 'question'
+                      ? 'Question'
+                      : values.format === 'billet'
+                        ? 'Billet'
+                        : 'Photo'}
+              </small>
+            </span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+        </motion.div>
+      ) : null}
 
       <motion.div
         className="lkdv-post-expanded-slot"

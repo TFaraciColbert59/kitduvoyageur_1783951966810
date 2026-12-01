@@ -42,6 +42,7 @@ export interface CarnetDaySwipeViewProps {
   /** Totaux réels du carnet, ceux de la rangée de statistiques de la carte. */
   distanceKm?: number | null;
   elevationM?: number | null;
+  pinnedIds?: ReadonlySet<string>;
 }
 
 const SWIPE_THRESHOLD = 60;
@@ -167,6 +168,7 @@ export function CarnetDaySwipeView({
   travellers = 1,
   distanceKm = null,
   elevationM = null,
+  pinnedIds,
 }: CarnetDaySwipeViewProps) {
   const { haptic } = useHapticFeedback();
   const [dragX, setDragX] = useState(0);
@@ -270,7 +272,7 @@ export function CarnetDaySwipeView({
   ];
 
   /* ---- Résumé : en-tête « Tout » + totaux réels du carnet ---------------- */
-  const daysCount = days.length || etapes.length;
+  const daysCount = Math.max(days.length, etapes.length);
   const distanceLabel = formatKm(distanceKm);
   const elevationLabel = signedElevation(elevationM);
   const resumeMeta = [
@@ -414,6 +416,7 @@ export function CarnetDaySwipeView({
               onPeek={onPeekMoment}
               isEditing={isEditing}
               onAddMoment={onAddMoment}
+              pinnedIds={pinnedIds}
             />
           </>
         )}

@@ -38,7 +38,8 @@ body:has(.lkdv-cv2-layer) .lkdv-floating-tabbar {
   left: var(--cv2-card-side);
   right: var(--cv2-card-side);
   bottom: var(--cv2-card-bottom);
-  max-width: 430px;
+  width: auto;
+  max-width: min(430px, calc(100vw - 16px));
   max-height: 90dvh;
   margin: 0 auto;
   overflow: hidden;

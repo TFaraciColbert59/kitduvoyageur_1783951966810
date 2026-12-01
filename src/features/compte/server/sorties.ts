@@ -879,6 +879,12 @@ async function fetchSessionRow(
       .eq('id', outingId)
       .maybeSingle();
   }
+  if (
+    source === 'hike_sessions_participant' &&
+    (res.error?.code === '42P01' || res.error?.code === 'PGRST205')
+  ) {
+    return fetchSessionRow(client, outingId, 'hike_sessions');
+  }
   return res;
 }
 

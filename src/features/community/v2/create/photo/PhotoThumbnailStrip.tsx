@@ -165,25 +165,22 @@ export function PhotoThumbnailStrip({
                   )}
                 </button>
 
-                {jiggleMode ? (
-                  <motion.button
-                    type="button"
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0, opacity: 0 }}
-                    className="lkdv-photo-thumb-remove lkdv-photo-thumb-minus"
-                    aria-label={`Retirer le média ${index + 1}`}
-                    data-testid={`photo-remove-${index}`}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRemovePhoto(index);
-                      haptic('light');
-                    }}
-                  >
-                    <Minus size={12} strokeWidth={2.8} aria-hidden="true" />
-                  </motion.button>
-                ) : null}
+                <motion.button
+                  type="button"
+                  initial={false}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="lkdv-photo-thumb-remove lkdv-photo-thumb-minus"
+                  aria-label={`Retirer le média ${index + 1}`}
+                  data-testid={`photo-remove-${index}`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemovePhoto(index);
+                    haptic('light');
+                  }}
+                >
+                  <Minus size={12} strokeWidth={2.8} aria-hidden="true" />
+                </motion.button>
               </Reorder.Item>
             );
           })}
@@ -198,7 +195,7 @@ export function PhotoThumbnailStrip({
               onAddPhotoClick();
             }}
             aria-label="Ajouter une photo"
-            data-testid="photo-add-square"
+            data-testid="post-add-photo-btn"
           >
             <Plus size={20} aria-hidden="true" />
           </button>

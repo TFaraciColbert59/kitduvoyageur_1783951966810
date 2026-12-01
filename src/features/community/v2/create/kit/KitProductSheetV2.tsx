@@ -232,14 +232,17 @@ export function KitProductSheetV2({
         const needleWords = needle
           .split(/\s+/)
           .filter((w) => w.length >= 4 && !['pour', 'avec', 'sans', 'dans', 'plus'].includes(w));
-        const shopPromise = product.productId
-          ? sb.from('shop_products').select('*').eq('id', product.productId).maybeSingle()
+        const shopQuery = product.productId
+          ? sb.from('shop_products').select('*').eq('id', product.productId)
           : sb
               .from('shop_products')
               .select('*')
               .ilike('name', `%${needleWords.slice(0, 2).join('%') || product.name}%`)
-              .limit(1)
-              .maybeSingle();
+              .limit(1);
+        const shopPromise =
+          typeof shopQuery.maybeSingle === 'function'
+            ? shopQuery.maybeSingle()
+            : Promise.resolve({ data: null, error: null });
 
         const qParam = encodeURIComponent(product.name);
         const [shopRes, occRes, locRes, loanRes] = await Promise.all([

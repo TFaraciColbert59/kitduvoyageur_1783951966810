@@ -165,7 +165,7 @@ describe('SettingsPane — D01/D02/D03, O01, Accessibilité et O02', () => {
 
     renderWithQuery(<SettingsPane />);
 
-    await waitFor(() => expect(screen.getByText('Appareils et services')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Appareils, services et agrégats')).toBeTruthy());
 
     expect(screen.getByRole('link', { name: /Connecteurs/i }).getAttribute('href')).toBe('/compte/connecteurs');
     expect(screen.getByRole('link', { name: /Capteurs & Santé/i }).getAttribute('href')).toBe('/compte/sensors');

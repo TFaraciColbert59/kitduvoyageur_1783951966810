@@ -806,4 +806,48 @@ describe('buildCarnetDetail — fenêtre du séjour', () => {
     expect(detail.trace).not.toBeNull();
     expect(detail.days.some((day) => day.distanceKm !== null)).toBe(true);
   });
+
+  it('réconcilie distanceKm et elevationM depuis la somme des étapes quand le header est absent, tout en respectant la confidentialité', () => {
+    const reconciled = buildCarnetDetail(
+      input({
+        carnet: { ...CARNET, distance_km: null, denivele_m: null },
+        etapes: [
+          { id: 'e1', jour_numero: 1, ordre: 1, date_etape: null, lieu_depart: 'A', lieu_arrivee: 'B', recit: null, distance_km: 12.5, denivele_m: 650, duree_texte: null, meteo: null, temperature_c: null },
+          { id: 'e2', jour_numero: 2, ordre: 2, date_etape: null, lieu_depart: 'B', lieu_arrivee: 'C', recit: null, distance_km: 17.5, denivele_m: 850, duree_texte: null, meteo: null, temperature_c: null },
+        ],
+      }),
+    );
+    expect(reconciled.distanceKm).toBe(30);
+    expect(reconciled.elevationM).toBe(1500);
+
+    const hidden = buildCarnetDetail(
+      input({
+        carnet: { ...CARNET, distance_km: null, denivele_m: null },
+        etapes: [
+          { id: 'e1', jour_numero: 1, ordre: 1, date_etape: null, lieu_depart: 'A', lieu_arrivee: 'B', recit: null, distance_km: 12.5, denivele_m: 650, duree_texte: null, meteo: null, temperature_c: null },
+        ],
+        sessions: [
+          {
+            id: 's-priv',
+            user_id: 'u1',
+            route_id: null,
+            title: 'Sortie privée',
+            started_at: '2026-09-26T08:00:00Z',
+            ended_at: '2026-09-26T12:00:00Z',
+            distance_km: 12.5,
+            elevation_gain_m: 650,
+            max_altitude_m: null,
+            duration_seconds: 3600,
+            visibility: 'private',
+            positions_geojson: null,
+            positions_timed: null,
+            notes: null,
+          },
+        ],
+        metricVisibilityBySession: { 's-priv': NO_OUTING_METRICS },
+      }),
+    );
+    expect(hidden.distanceKm).toBeNull();
+    expect(hidden.elevationM).toBeNull();
+  });
 });

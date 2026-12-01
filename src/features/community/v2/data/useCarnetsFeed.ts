@@ -13,6 +13,67 @@ import { fetchCarnetExtras } from './communityDetails';
 import { mapCarnetRow, nextFeedCursor } from './communityFeedMappers';
 import { useCursorFeed, type CursorFeedResult, type FeedPageOutcome } from './useCursorFeed';
 
+const JUNK_CARNET_TITLE_RE = /^(?:e2e|smoke|dummy|tmp|debug|test[\s_-]*(?:e2e|smoke|crud|carnet|\d+))$/i;
+
+function canonicalCarnetTextKey(row: CarnetFeedRow): string | null {
+  const title = (row.title ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!title) return null;
+  const dest = (row.destination ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return `${title}|${dest}`;
+}
+
+function carnetRichnessScore(row: CarnetFeedRow): number {
+  let score = 0;
+  if (row.cover_image) score += 4;
+  if ((row.route_distance_km ?? row.distance_km ?? 0) > 0) score += 3;
+  if ((row.elevation_gain_m ?? 0) > 0) score += 2;
+  score += Math.min(5, (row.likes_count ?? 0) + (row.comments_count ?? 0));
+  return score;
+}
+
+export function sanitizeCarnetsRows(rows: CarnetFeedRow[], filter: CarnetFilter): CarnetFeedRow[] {
+  const seenIds = new Set<string>();
+  const byTextKey = new Map<string, CarnetFeedRow>();
+  const ordered: CarnetFeedRow[] = [];
+
+  for (const row of rows) {
+    if (!row.id || seenIds.has(row.id)) continue;
+    seenIds.add(row.id);
+
+    const visibility = (row.visibility ?? 'public').toLowerCase();
+    if ((filter === 'discover' || filter === 'friends' || filter === 'nearby') && visibility !== 'public') {
+      continue;
+    }
+
+    const title = (row.title ?? '').trim();
+    if (!title && !(row.destination ?? '').trim()) continue;
+    const hasStats =
+      (row.route_distance_km ?? row.distance_km ?? 0) > 0 ||
+      (row.elevation_gain_m ?? 0) > 0 ||
+      (row.likes_count ?? 0) > 0 ||
+      (row.comments_count ?? 0) > 0;
+    if (JUNK_CARNET_TITLE_RE.test(title) && !hasStats) continue;
+
+    const textKey = canonicalCarnetTextKey(row);
+    if (textKey) {
+      const existing = byTextKey.get(textKey);
+      if (existing) {
+        if (carnetRichnessScore(row) > carnetRichnessScore(existing)) {
+          const idx = ordered.indexOf(existing);
+          if (idx >= 0) ordered[idx] = row;
+          byTextKey.set(textKey, row);
+        }
+        continue;
+      }
+      byTextKey.set(textKey, row);
+    }
+
+    ordered.push(row);
+  }
+
+  return ordered;
+}
+
 async function fetchUserCarnetList(mode: 'saved' | 'liked'): Promise<CarnetCardVM[]> {
   const supabase = createClient();
   const { data: sessionData } = await supabase.auth.getSession();
@@ -58,7 +119,7 @@ async function fetchUserCarnetList(mode: 'saved' | 'liked'): Promise<CarnetCardV
   const [{ data: carnetRows }, extras] = await Promise.all([
     supabase
       .from('carnets')
-      .select('id, title, destination, cover_image, user_id, start_date, end_date, nb_nuits, distance_km, elevation_gain_m, likes_count, comments_count, is_live, visibility, country_iso, created_at')
+      .select('id, title, destination, cover_image, user_id, start_date, end_date, nb_nuits, distance_km, denivele_m, likes_count, comments_count, is_live, visibility, country_iso, created_at')
       .in('id', ids)
       .order('created_at', { ascending: false }),
     fetchCarnetExtras(ids),
@@ -75,7 +136,7 @@ async function fetchUserCarnetList(mode: 'saved' | 'liked'): Promise<CarnetCardV
     end_date: (r.end_date as string | null) ?? null,
     nb_nuits: (r.nb_nuits as number | null) ?? null,
     route_distance_km: (r.distance_km as number | null) ?? null,
-    elevation_gain_m: (r.elevation_gain_m as number | null) ?? null,
+    elevation_gain_m: (r.denivele_m as number | null) ?? (r.elevation_gain_m as number | null) ?? null,
     likes_count: (r.likes_count as number | null) ?? 0,
     comments_count: (r.comments_count as number | null) ?? 0,
     liked_by_me: mode === 'liked',
@@ -134,12 +195,13 @@ export function useCarnetsFeed({ filter, sort, near, enabled = true }: CarnetsFe
       if (page.error) {
         return { ok: false, items: [], nextCursor: null, message: 'Les carnets sont indisponibles.' };
       }
-      const rows = Array.isArray(page.data) ? page.data : [];
+      const rawRows = Array.isArray(page.data) ? page.data : [];
+      const rows = sanitizeCarnetsRows(rawRows, filter);
       const extras = await fetchCarnetExtras(rows.map((row) => row.id));
       return {
         ok: true,
         items: rows.map((row) => mapCarnetRow(row, extras[row.id])),
-        nextCursor: nextFeedCursor(rows, FEED_PAGE_SIZE),
+        nextCursor: nextFeedCursor(rawRows, FEED_PAGE_SIZE),
       };
     },
     [filter, sort, nearLat, nearLng],

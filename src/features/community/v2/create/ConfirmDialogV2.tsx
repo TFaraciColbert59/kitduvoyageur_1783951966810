@@ -128,6 +128,10 @@ export function ConfirmDialogV2({
   const dialog = (
     <div
       className="lkdv-cv2c-confirm-layer"
+      onClick={(event) => {
+        // Garde les clics dans le portail pour ne pas réveiller le scrim du tiroir hôte.
+        event.stopPropagation();
+      }}
       onPointerDown={(event) => {
         // Clic sur le scrim : annulation, jamais de propagation au tiroir.
         if (event.target === event.currentTarget) onCancel();

@@ -544,12 +544,12 @@ export function CommunitySheetShell({
         const target = e.target as Node | null;
         if (!target || !sheetRef.current) return;
         if (sheetRef.current.contains(target)) return;
-        if (target instanceof Element && target.closest('.lkdv-cv2-island-layer, .lkdv-cv2-peek')) return;
+        if (target instanceof Element && target.closest('.lkdv-cv2-island-layer, .lkdv-cv2-peek, .lkdv-cv2c-confirm-layer')) return;
         onClose();
       }}
     >
       <div
-        className="lkdv-cv2-wrap"
+        className="lkdv-cv2-wrap w-full max-w-[calc(100vw-16px)] overflow-x-hidden"
         data-det="card"
         data-detent={detent}
         data-search-compact={compactSearch ? 'true' : undefined}

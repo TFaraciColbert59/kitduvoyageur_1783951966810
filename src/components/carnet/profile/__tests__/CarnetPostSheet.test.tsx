@@ -98,12 +98,16 @@ describe('CarnetPostSheet — le bloc post de la Communauté, alimenté par le c
     expect(screen.getByText('Superbe')).toBeTruthy();
   });
 
-  it('ouvre le panneau de partage avec le lien réel du carnet', () => {
-    render(<CarnetPostSheet {...base()} />);
-    const container = document.body;
+  it('ouvre le panneau de partage et copie le lien réel du carnet', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.assign(navigator, { clipboard: { writeText } });
+    const onCopied = vi.fn();
+    render(<CarnetPostSheet {...base({ onCopied })} />);
     fireEvent.click(screen.getByRole('button', { name: /^Partager \(/ }));
-    expect(screen.getByRole('dialog', { name: 'Partager' })).toBeTruthy();
-    expect(container.textContent).toContain('lkdv.test/carnets/c1');
+    const dialog = await screen.findByRole('dialog', { name: 'Partager' });
+    expect(dialog).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Copier le lien' }));
+    expect(writeText).toHaveBeenCalledWith('https://lkdv.test/carnets/c1');
   });
 
   it('··· ouvre les actions réelles du carnet (enregistrer, copier, signaler) et pas « Republier »', async () => {

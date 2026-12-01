@@ -568,26 +568,17 @@ export function CreateSheetV2({
           className="lkdv-cv2c-foot-actions lkdv-cv2c-foot-actions--compact"
           transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
         >
-          <AnimatePresence initial={false} mode="popLayout">
-            {activeNav.canBack ? (
-              <motion.button
-                key="cv2c-back-btn"
-                layout
-                type="button"
-                className="lkdv-cv2-pill lkdv-cv2-pill--secondary lkdv-cv2c-back lkdv-cv2c-back--icon"
-                aria-label="Retour"
-                onClick={activeNav.goBack}
-                disabled={activeNav.busy}
-                initial={{ opacity: 0, x: 34, scale: 0.6 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 34, scale: 0.6 }}
-                transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
-                style={{ position: 'relative', zIndex: 1 }}
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-              </motion.button>
-            ) : null}
-          </AnimatePresence>
+          <button
+            key="cv2c-back-btn"
+            type="button"
+            className="lkdv-cv2-pill lkdv-cv2-pill--secondary lkdv-cv2c-back lkdv-cv2c-back--icon"
+            aria-label="Retour"
+            onClick={activeNav.goBack}
+            disabled={!activeNav.canBack || activeNav.busy}
+            style={{ position: 'relative', zIndex: 1 }}
+          >
+            <ChevronLeft size={16} aria-hidden="true" />
+          </button>
           <motion.button
             key="cv2c-next-btn"
             layout="position"

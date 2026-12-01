@@ -45,7 +45,7 @@ describe('CarnetCommentsPane', () => {
     expect(container.querySelector('.lkdv-comment-handle')?.textContent).toBe('@leonie');
     const row = container.querySelector('.lkdv-comment') as HTMLElement;
     expect(row.querySelector('.lkdv-comment-time')?.textContent?.length).toBeGreaterThan(0);
-    expect([...row.querySelectorAll('.lkdv-comment-actions button')].map((b) => b.textContent)).toEqual(['Supprimer']);
+    expect([...row.querySelectorAll('.lkdv-comment-actions button')].map((b) => b.textContent?.trim())).toEqual(['', 'Répondre', 'Supprimer']);
   });
 
   it('anime l’entrée d’un nouveau commentaire, jamais la liste montée', () => {

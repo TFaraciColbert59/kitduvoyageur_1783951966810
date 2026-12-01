@@ -22,7 +22,7 @@ const user = {
 
 const EXPECTED_STEPS: Record<CreateKindV2, string[]> = {
   post: ['Étape 1 : Format', 'Étape 2 : Contenu'],
-  story: ['Étape 1 : Média', 'Étape 2 : Édition', 'Étape 3 : Diffusion'],
+  story: ['Étape 1 : Contenu', 'Étape 2 : Diffusion'],
   carnet: ['Étape 1 : Infos', 'Étape 2 : Tracé', 'Étape 3 : Jours', 'Étape 4 : Partage'],
   sortie: [
     'Étape 1 : Activité et lieu',
@@ -79,14 +79,14 @@ describe('les six formulaires V2 passent par le même moteur', () => {
     });
   }
 
-  it('Story : deux pilules Galerie / Caméra à l’étape Média sans aperçu encombrant', async () => {
+  it('Story : scène 9:16 et bandeau de miniatures à l’étape Contenu', async () => {
     renderKind('story');
-    await waitFor(() => expect(screen.getByRole('button', { name: /Galerie/ })).toBeTruthy());
-    expect(screen.getByRole('button', { name: /Caméra/ })).toBeTruthy();
-    expect(screen.queryByTestId('cv2-story-stage')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('story-preview-media-box')).toBeTruthy());
+    expect(screen.getByTestId('photo-thumbnail-strip')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Ajouter un texte/ })).toBeTruthy();
   });
 
-  it('Story : un brouillon rouvert à l’étape Édition monte l’éditeur et son cadrage', async () => {
+  it('Story : un brouillon rouvert à l’étape Contenu monte la miniature et les outils de story', async () => {
     const media = {
       id: 's1',
       name: 'story.jpg',
@@ -109,17 +109,13 @@ describe('les six formulaires V2 passent par le même moteur', () => {
         kind: 'story',
         updatedAt: Date.now(),
         values: { ...createDefaultsV2('story'), media: [media] },
-        step: 1,
+        step: 0,
       }),
     );
     renderKind('story');
-    // Étape 2 restaurée (N1) : la scène et le cadrage sont rendus.
-    await waitFor(() => expect(screen.getByTestId('cv2-story-stage')).toBeTruthy());
-    expect(screen.getByRole('group', { name: 'Cadrage de la story' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Zoomer' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Remplacer' })).toBeTruthy();
-    // Légende et texte alternatif sont dans le flux, avant les outils.
-    expect(screen.getByLabelText(/Légende/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('photo-thumb-0')).toBeTruthy());
+    expect(screen.getByTestId('story-preview-media-box')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Ajouter un texte/ })).toBeTruthy();
   });
 
   it('Sortie : menus déroulants Activité et Récurrence dès l’étape 1', async () => {
@@ -133,16 +129,10 @@ describe('les six formulaires V2 passent par le même moteur', () => {
     expect(defaults.visibility).toBe('private');
   });
 
-  it('Aperçu en direct : présent uniquement pour Post et Sortie', async () => {
+  it('Aperçu en direct : présent dans les six formulaires V2', async () => {
     for (const kind of CREATE_KINDS_V2) {
       renderKind(kind);
-      if (kind === 'sortie' || kind === 'post') {
-        await waitFor(() =>
-          expect(screen.getByTestId('cv2-preview-slot').childElementCount).toBeGreaterThan(0),
-        );
-      } else {
-        await waitFor(() => expect(screen.queryByTestId('cv2-preview-slot')).toBeNull());
-      }
+      await waitFor(() => expect(screen.getByTestId('cv2-preview-slot')).toBeTruthy());
       cleanup();
     }
   });

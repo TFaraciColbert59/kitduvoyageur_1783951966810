@@ -193,9 +193,13 @@ export function CarnetDrawerV2({
   onToggleOutdoor,
   reduceMotion = false,
   onToggleReduceMotion,
+  forceError = null,
+  intent = null,
 }: CarnetDrawerV2Props) {
   const { haptic } = useHapticFeedback();
   const router = useRouter();
+  const [slotRetry, setSlotRetry] = useState(0);
+  const slotErrored = Boolean((forceError as { slot?: boolean } | null | undefined)?.slot && slotRetry === 0);
   const [lensIndexBySlot, setLensIndexBySlot] = useState<Record<CarnetSlotId, number>>({
     fil: 0,
     route: 0,
@@ -325,6 +329,19 @@ export function CarnetDrawerV2({
     setStack([]);
     setSelectedParticipant(null);
   }, [activeSlot]);
+
+  useEffect(() => {
+    if (!intent?.view) return;
+    if (intent.view.type === 'participant') {
+      const uid = String(intent.view.userId ?? '');
+      const match =
+        detail.participants.find((p) => p.userId === uid || p.id === uid) ?? null;
+      setSelectedParticipant(match);
+      if (match) {
+        setLensIndexBySlot((prev) => ({ ...prev, equipage: 0 }));
+      }
+    }
+  }, [intent, detail.participants]);
 
   // Main 5 slots configuration
   const slotTabs: CapsuleTabItem[] = useMemo(
@@ -1400,6 +1417,9 @@ export function CarnetDrawerV2({
         lenses={currentSlotLenses}
         activeLensIndex={activeLensIndex}
         onLensChange={handleLensChange}
+        state={slotErrored ? 'error' : 'ready'}
+        errorLabel="Impossible de charger ce carnet."
+        onRetry={() => setSlotRetry((n) => n + 1)}
         selector={
           <CapsuleTabs
             items={slotTabs}

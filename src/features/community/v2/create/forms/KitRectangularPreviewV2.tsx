@@ -69,13 +69,29 @@ export function KitRectangularPreviewV2({
   items,
   values,
   weather,
+  fallbackWeightG = null,
+  fallbackItemCount = null,
 }: {
   items: readonly KitItemV2[];
   values: Pick<KitFormValuesV2, 'name' | 'model' | 'season' | 'seasons' | 'goal'>;
   weather?: { tempMin: number; tempMax: number; label: string } | null;
+  fallbackWeightG?: number | null;
+  fallbackItemCount?: number | null;
 }) {
   const { kg } = useKitWeight();
-  const totalG = kitItemsWeightV2(items);
+  const computedG = kitItemsWeightV2(items);
+  const totalG =
+    items.length > 0 || computedG > 0
+      ? computedG
+      : typeof fallbackWeightG === 'number' && Number.isFinite(fallbackWeightG) && fallbackWeightG > 0
+        ? Math.round(fallbackWeightG)
+        : 0;
+  const itemCount =
+    items.length > 0
+      ? items.length
+      : typeof fallbackItemCount === 'number' && Number.isFinite(fallbackItemCount) && fallbackItemCount > 0
+        ? Math.round(fallbackItemCount)
+        : 0;
   const title =
     values.name?.trim() ||
     kitProposedNameV2({ model: values.model, season: values.season, seasons: values.seasons, items }) ||
@@ -121,7 +137,7 @@ export function KitRectangularPreviewV2({
         <div className="lkdv-cv2c-krp-title-wrap">
           <b className="lkdv-cv2c-krp-title">{title}</b>
           <small className="lkdv-cv2c-krp-sub">
-            {items.length} objet{items.length > 1 ? 's' : ''} · Prêt pour le partage
+            {itemCount} objet{itemCount > 1 ? 's' : ''} · Prêt pour le partage
           </small>
         </div>
         <div className="lkdv-cv2c-krp-weight">
@@ -142,7 +158,12 @@ export function KitRectangularPreviewV2({
             />
           ))
         ) : (
-          <span style={{ width: '100%', background: 'rgba(27,67,50,0.12)' }} />
+          <span
+            style={{
+              width: '100%',
+              background: totalG > 0 ? KIT_CHART_COLORS[0] : 'rgba(27,67,50,0.12)',
+            }}
+          />
         )}
       </div>
 
@@ -157,6 +178,8 @@ export function KitRectangularPreviewV2({
               {cat} · {kg(g)}
             </span>
           ))
+        ) : totalG > 0 ? (
+          <span className="lkdv-cv2c-krp-cat-chip">Poids total · {kg(totalG)}</span>
         ) : (
           <span className="lkdv-cv2c-krp-cat-chip">Ajoute des objets pour remplir la jauge</span>
         )}

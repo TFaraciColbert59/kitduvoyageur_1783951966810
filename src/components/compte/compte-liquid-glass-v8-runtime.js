@@ -612,6 +612,8 @@ const G = { fit: {}, live: false, lp: null, lpp: null, sup: 0, supEl: null, ctx:
 const U = [];
 const clone = o => JSON.parse(JSON.stringify(o));
 const restore = snap => { Object.keys(S).forEach(k => delete S[k]); Object.assign(S, clone(snap)); };
+const sortieWord = n => (Number(n) > 1 ? 'sorties' : 'sortie');
+const fmtSorties = n => `${n} ${sortieWord(n)}`;
 
 let derive = function() {
   const pubMassifs = (S.massifs || []).filter(m => m.outings >= 3);
@@ -631,7 +633,7 @@ let derive = function() {
     ? "Empreinte privée (visible par toi seul·e)"
     : totalOutings === 0
       ? "Aucune sortie enregistrée sur le terrain"
-      : totalOutings + " sorties vérifiées · " + totalKm + " km · " + totalDplus + " m D+";
+      : `${fmtSorties(totalOutings)} vérifiée${totalOutings > 1 ? 's' : ''} · ${totalKm} km · ${totalDplus} m D+`;
 
   return {
     pubMassifs, totalOutings, totalKm, totalDplus, sigText,
@@ -982,7 +984,7 @@ let renderCallout = function() {
   if (c.k === "m") {
     const m = S.massifs.find(q => q.id === c.id);
     if (!m) { el.hidden = true; return; }
-    h = `<b>${m.name} · ${m.outings} sorties</b><div class="ca"><button class="ib ${m.cached ? "" : "p"}" data-a="cache" data-v="${m.id}" data-sim="1" aria-label="Hors-ligne">${ic(m.cached ? IC.check : IC.plus, "xs")}</button>${x_}</div><div class="s2">${m.km} km · D+ ${m.dplus.toLocaleString("fr-FR")} m · ${m.cached ? "Hors-ligne (" + m.cacheMb + " Mo)" : "Non téléchargé"}</div>`;
+    h = `<b>${m.name} · ${fmtSorties(m.outings)}</b><div class="ca"><button class="ib ${m.cached ? "" : "p"}" data-a="cache" data-v="${m.id}" data-sim="1" aria-label="Hors-ligne">${ic(m.cached ? IC.check : IC.plus, "xs")}</button>${x_}</div><div class="s2">${m.km} km · D+ ${m.dplus.toLocaleString("fr-FR")} m · ${m.cached ? "Hors-ligne (" + m.cacheMb + " Mo)" : "Non téléchargé"}</div>`;
   } else if (c.k === "ca") {
     const ca = CARNETS.find(q => q.id === c.id);
     if (!ca) { el.hidden = true; return; }
@@ -1262,11 +1264,27 @@ let card = function() {
 let renderTop = function() {
   if (!isCurrent()) return;
   const D = derive(), N = nextDecision(D), ns = N ? N.step : null;
+  const P = S.profile || {};
+  const isHydrating = !P.handle && !P.name && !P.isGuest;
   G.next = N;
   $("phone").classList.toggle("hasnext", ns != null);
+  const mapZoneEl = document.querySelector(".mapzone");
+  if (mapZoneEl) {
+    const mapOwnerLabel = P.name || (P.handle ? `@${P.handle}` : "");
+    mapZoneEl.setAttribute(
+      "aria-label",
+      mapOwnerLabel ? `Carte d'empreinte et d'aventures de ${mapOwnerLabel}` : "Carte d'empreinte et d'aventures"
+    );
+  }
+  const handleDisplay = isHydrating
+    ? '<span class="lkdv-profile-skel" aria-hidden="true" style="display:inline-block;width:72px;height:12px;border-radius:999px;background:rgba(23,64,44,0.12);"></span>'
+    : `<span>${P.handle || 'visiteur'}</span>`;
+  const miniIdentity = isHydrating
+    ? '<b aria-busy="true" aria-label="Chargement du profil"><span class="lkdv-profile-skel" style="display:inline-block;width:132px;height:13px;border-radius:6px;background:rgba(23,64,44,0.12);vertical-align:middle;"></span></b>'
+    : `<b>${P.name || 'Voyageur'} · @${P.handle || 'visiteur'} <span class="flag-badge">IT · FR</span> ${AI}</b>`;
   $("top").innerHTML = `<div class="ig-top">
-    <button class="lg ig-handle rp" id="rpvis" data-a="vismenu" aria-haspopup="menu" aria-label="Profil · Visibilité : ${VIS_LABELS[S.vis]}">
-      <span>${S.profile.handle || '…'}</span>
+    <button class="lg ig-handle rp" id="rpvis" data-a="vismenu" aria-haspopup="menu" aria-label="${isHydrating ? 'Chargement du profil' : `Profil · Visibilité : ${VIS_LABELS[S.vis]}`}">
+      ${handleDisplay}
     </button>
     <div class="ig-top-r">
       <button class="lg gbtn" data-a="openCreate" aria-label="Créer dans l'application">${ic(IC.plus, "s")}</button>
@@ -1275,7 +1293,7 @@ let renderTop = function() {
     </div>
   </div>
   <button class="cs mini" data-a="mapbig" aria-label="Réduire la carte et revenir au profil">
-    <b>${S.profile.name || 'Chargement…'} · @${S.profile.handle || '…'} <span class="flag-badge">IT · FR</span> ${AI}</b>
+    ${miniIdentity}
     <span>${D.sigText}</span>
   </button>
   <div class="card cs" id="card">${card()}</div>`;
@@ -1327,7 +1345,7 @@ let defs = function() {
       flow: [
         { l: "Fiche", r: () => ({ per: [3, 5], rows: [
           `<div class="phero"><span class="pth xl" style="--h:150;--bgc:#DDEBD8">${ic(IC.pack)}</span><div><div class="pbr"><span>${p.b}</span></div><div class="pnx">${p.n}</div><div class="row" style="gap:5px;margin-top:6px"><span class="cd ${p.cond === "bon" ? "g" : "o"}">${p.cond}</span><span class="tg">${p.c}</span>${p.lent ? `<span class="pbad o">Prêté à ${p.lent}</span>` : ""}</div></div></div>`,
-          `<div class="sgrid"><div><small>Poids</small><b>${kgs(p.w)}</b></div><div><small>Prix payé</small><b>${fmtE(p.paid)}</b></div><div><small>Sorties GPS</small><b>${p.so} sorties</b></div><div><small>Coût / sortie</small><b>${p.so ? fmtE(Math.round((p.paid / p.so) * 10) / 10) : '—'}</b></div></div>`,
+          `<div class="sgrid"><div><small>Poids</small><b>${kgs(p.w)}</b></div><div><small>Prix payé</small><b>${fmtE(p.paid)}</b></div><div><small>Sorties GPS</small><b>${fmtSorties(p.so)}</b></div><div><small>Coût / sortie</small><b>${p.so ? fmtE(Math.round((p.paid / p.so) * 10) / 10) : '—'}</b></div></div>`,
           note(p.maint ? `Entretien recommandé : ${p.maint}.` : "Aucune alerte d'usure sur cet équipement.")
         ]})},
         { l: "Actions", r: () => ({ per: [4, 6], rows: [
@@ -1373,7 +1391,7 @@ let defs = function() {
           per: [3, 6],
           head: `<div class="sumline" style="margin-bottom:6px"><span><b>Trace globale</b> · ${D.totalKm} km vérifiés</span><span class="tg confirmed">D+ ${D.totalDplus.toLocaleString("fr-FR")} m</span></div><div style="margin-bottom:6px">${seg("vis", VIS_LABELS, S.vis, 'data-simseg="1"')}</div>`,
           title: "100 % dérivée de tes sorties GPS (plancher 3 sorties)",
-          rows: (S.massifs.length ? (S.massifs.filter(m => m.outings > 0).length ? S.massifs.filter(m => m.outings > 0) : S.massifs).map(m => `<div class="li nt" data-focus="m:${m.id}"><div><div class="ttl"><span>${m.name}</span>${m.outings >= 3 ? '<span class="tg confirmed">Public ≥ 3</span>' : '<span class="tg">Sous plancher (privé)</span>'}</div><div class="s2">${m.outings} sorties · ${m.km} km · D+ ${m.dplus.toLocaleString("fr-FR")} m</div></div><b class="num">${m.outings}</b></div>`) : [`<div style="padding:20px 14px;text-align:center;color:var(--label2);font:400 12px/1.4 var(--sf);">Aucun massif rattaché à vos sorties pour le moment.</div>`]).concat([
+          rows: (S.massifs.length ? (S.massifs.filter(m => m.outings > 0).length ? S.massifs.filter(m => m.outings > 0) : S.massifs).map(m => `<div class="li nt" data-focus="m:${m.id}"><div><div class="ttl"><span>${m.name}</span>${m.outings >= 3 ? '<span class="tg confirmed">Public ≥ 3</span>' : '<span class="tg">Sous plancher (privé)</span>'}</div><div class="s2">${fmtSorties(m.outings)} · ${m.km} km · D+ ${m.dplus.toLocaleString("fr-FR")} m</div></div><b class="num">${m.outings}</b></div>`) : [`<div style="padding:20px 14px;text-align:center;color:var(--label2);font:400 12px/1.4 var(--sf);">Aucun massif rattaché à vos sorties pour le moment.</div>`]).concat([
             note("Aucun grade, aucun rang, aucun classement entre membres. Le sceau se densifie uniquement avec tes kilomètres réels.")
           ])
         })},
@@ -1499,7 +1517,7 @@ let defs = function() {
                     <div class="oc-c">
                       <span class="st confirmed">${k.items} objets</span>
                       <span>${k.prop} reprises</span>
-                      <span>${k.proven} sorties GPS</span>
+                      <span>${fmtSorties(k.proven)} GPS</span>
                     </div>
                   </div>
                   <div class="oc-r">
@@ -1650,7 +1668,7 @@ let defs = function() {
         { l: "Sources", r: () => ({
           per: [3, 5],
           title: `Cartes & Tuiles hors-ligne (${D.cacheMb} Mo)`,
-          rows: (S.massifs || []).map(m => swRow(`${m.name} (${m.cacheMb} Mo)`, `Topographie + points d'eau + refuges · ${m.outings} sorties`, m.cached, "cache", m.id))
+          rows: (S.massifs || []).map(m => swRow(`${m.name} (${m.cacheMb} Mo)`, `Topographie + points d'eau + refuges · ${fmtSorties(m.outings)}`, m.cached, "cache", m.id))
         })},
         { l: "Veille", r: () => ({
           per: [3, 5],
@@ -3524,7 +3542,7 @@ card = function () {
   
   const stats = me
     ? [[D.pubCount, 'publications', 'igtab', '0'], [Number(P.followersCount || 0).toLocaleString('fr-FR'), 'abonnés', 'openFollowers', ''], [Number(D.followingCount || 0).toLocaleString('fr-FR'), 'abonnements', 'openFollowing', '']]
-    : [[String(club?.members || 0), 'membres', 'openFollowers', ''], [1, 'sorties', 'igtab', '1'], [1, 'organisateur', 'openFollowers', '']];
+    : [[String(club?.members || 0), 'membres', 'openFollowers', ''], [1, sortieWord(1), 'igtab', '1'], [1, 'organisateur', 'openFollowers', '']];
 
   // ADR-012: Legacy profile meta template retained for preview synchronizers & schema contracts
   const _LEGACY_LEFT_META = '<div class="ig-left-meta"><div class="ig-handle-sub">@' + P.handle + '</div></div>';
@@ -3548,7 +3566,7 @@ card = function () {
       '<div class="ig-bio-top">' +
         (P.isDemo ? '<b class="ig-bio-cc" aria-label="Italie, France">IT · FR</b>' +
         '<span class="ig-bio-dot" aria-hidden="true">·</span>' : '') +
-        '<span class="ig-bio-stats">' + D.totalOutings + ' sorties · ' + D.totalKm + ' km · ' + dplusK + ' km D+</span>' +
+        '<span class="ig-bio-stats">' + fmtSorties(D.totalOutings) + ' · ' + D.totalKm + ' km · ' + dplusK + ' km D+</span>' +
       '</div>' +
       (bioText ? '<p class="ig-bio-text">' + bioText + '</p>' : '') +
     '</div>'

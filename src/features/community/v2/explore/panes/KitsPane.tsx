@@ -23,6 +23,8 @@ interface ExploreKitEntry {
   id: string;
   values: Pick<KitFormValuesV2, 'name' | 'model' | 'season' | 'seasons' | 'goal'>;
   items: KitItemV2[];
+  fallbackWeightG?: number | null;
+  fallbackItemCount?: number | null;
   usage?: KitUsageTrace | null;
 }
 
@@ -59,7 +61,8 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
         const supabase = createClient();
         let query = supabase
           .from('materiel_kits')
-          .select('id, name, season, created_at')
+          .select('id, name, season, total_weight_g, created_at')
+          .eq('is_trashed', false)
           .order('created_at', { ascending: false })
           .range(offset, offset + PAGE_SIZE - 1);
         if (filter === 'mine' && userId) {
@@ -92,6 +95,48 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
               productId: null,
             });
             itemsByKit.set(kId, list);
+          }
+          // Repli API publique si RLS `TO authenticated` masque les articles aux visiteurs
+          const missingIds = filter !== 'mine' ? kitIds.filter((id) => (itemsByKit.get(id)?.length ?? 0) === 0) : [];
+          if (missingIds.length > 0 && typeof fetch === 'function') {
+            try {
+              const res = await fetch(`/api/kits/public?ids=${encodeURIComponent(missingIds.join(','))}`);
+              if (res.ok) {
+                const body = (await res.json().catch(() => null)) as {
+                  kits?: Array<{
+                    id: string;
+                    total_weight_g?: number | null;
+                    items?: Array<{
+                      id?: string;
+                      name?: string;
+                      category?: string;
+                      weight_g?: number;
+                      quantity?: number;
+                      is_checked?: boolean;
+                    }>;
+                  }>;
+                } | null;
+                for (const pk of body?.kits ?? []) {
+                  if (Array.isArray(pk.items) && pk.items.length > 0) {
+                    itemsByKit.set(
+                      pk.id,
+                      pk.items.map((ir, idx) => ({
+                        id: String(ir.id ?? `pub-${idx}`),
+                        name: String(ir.name ?? 'Objet'),
+                        category: String(ir.category ?? 'Divers'),
+                        weightG: Number(ir.weight_g ?? 0) || 0,
+                        quantity: Math.max(1, Number(ir.quantity ?? 1) || 1),
+                        isChecked: Boolean(ir.is_checked ?? true),
+                        ownershipId: null,
+                        productId: null,
+                      })),
+                    );
+                  }
+                }
+              }
+            } catch {
+              /* fallback vers total_weight_g déjà lu */
+            }
           }
         }
         let usageByKit = new Map<string, KitUsageTrace>();
@@ -154,6 +199,7 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
         }
         const entries: ExploreKitEntry[] = rows.map((r) => {
           const id = String(r.id);
+          const storedG = Number(r.total_weight_g ?? 0) || null;
           return {
             id,
             values: {
@@ -164,6 +210,7 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
               goal: 'light',
             },
             items: itemsByKit.get(id) ?? [],
+            fallbackWeightG: storedG,
             usage: usageByKit.get(id) ?? null,
           };
         });
@@ -252,7 +299,11 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
           const svgPath = kit.usage && kit.usage.points.length >= 2 ? kitSvgPath(kit.usage.points) : null;
           return (
             <div key={kit.id} className="lkdv-cv2x-hrail-item lkdv-cv2x-hrail-item--wide lkdv-cv2x-kit-card-wrap" role="listitem">
-              <KitRectangularPreviewV2 items={kit.items} values={kit.values} />
+              <KitRectangularPreviewV2
+                items={kit.items}
+                values={kit.values}
+                fallbackWeightG={kit.fallbackWeightG}
+              />
               {filter === 'mine' && kit.usage ? (
                 <span className="lkdv-cv2x-kit-trace-pill lkdv-cv2x-kit-trace-pill--top" title={kit.usage.label}>
                   {svgPath ? (

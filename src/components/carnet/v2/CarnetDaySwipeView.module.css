@@ -14,7 +14,8 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 2px 2px 7px;
+  margin-top: 6px;
+  padding: 4px 2px 7px;
 }
 
 .dayheadBadge {

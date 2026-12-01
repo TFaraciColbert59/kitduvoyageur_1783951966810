@@ -162,21 +162,28 @@ describe('Carnets#19 — « Tout voir »', () => {
     onRequestGeo: vi.fn(),
   };
 
-  it('pied « Créer un carnet / Tout voir » ; Tout voir déclenche le geste', () => {
-    const onSeeAll = vi.fn();
-    render(<CarnetsPane {...base} feed={feed({ hasMore: true })} filter="discover" onSeeAll={onSeeAll} />);
-    const foot = screen.getByTestId('cv2-pane-foot');
-    expect(foot.textContent).toContain('Créer un carnet');
-    fireEvent.click(screen.getByRole('button', { name: /Tout voir/ }));
-    expect(onSeeAll).toHaveBeenCalledTimes(1);
+  it('rail horizontal des carnets avec sentinelle de chargement continu', () => {
+    render(<CarnetsPane {...base} feed={feed({ hasMore: true })} filter="discover" onSeeAll={vi.fn()} />);
+    const rail = screen.getByRole('list', { name: 'Carnets' });
+    expect(rail.className).toContain('lkdv-cv2x-hrail');
+    expect(rail.querySelector('.lkdv-cv2x-hrail-sentinel')).toBeTruthy();
+    expect(screen.getByText('Tour')).toBeTruthy();
   });
 
-  it('dans « Découvrir », Tout voir disparaît quand tout est déjà chargé', () => {
-    render(<CarnetsPane {...base} feed={feed()} filter="discover" onSeeAll={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /Tout voir/ })).toBeNull();
-    cleanup();
-    render(<CarnetsPane {...base} feed={feed()} filter="saved" onSeeAll={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /Tout voir/ })).toBeTruthy();
+  it('dans « saved » sans aucun carnet, affiche l’état vide avec action Explorer Global', () => {
+    const onDiscover = vi.fn();
+    render(
+      <CarnetsPane
+        {...base}
+        feed={{ ...feed(), items: [] }}
+        filter="saved"
+        onDiscover={onDiscover}
+        onSeeAll={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Aucun carnet enregistré')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Explorer Global' }));
+    expect(onDiscover).toHaveBeenCalledTimes(1);
   });
 });
 

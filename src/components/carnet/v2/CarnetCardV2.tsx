@@ -1,11 +1,15 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { CarnetDetail, CarnetMomentItem } from '@/features/carnet/detail/types';
+import type { CarnetHighlight } from '@/features/carnet/detail/highlights';
+import { isParticipantRole } from '@/features/carnet/detail/viewerRole';
 import { CarnetDaySwipeView } from './CarnetDaySwipeView';
 import { Check, Radio } from 'lucide-react';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
+
+export const HIGHLIGHT_LONG_PRESS_MS = 500;
 
 export interface CarnetCardV2Props {
   detail: CarnetDetail;
@@ -20,10 +24,10 @@ export interface CarnetCardV2Props {
   onPeekMoment?: (moment: CarnetMomentItem) => void;
   isEditing?: boolean;
   onAddMoment?: () => void;
-  highlights?: unknown[];
+  highlights?: CarnetHighlight[];
   onEndEdit?: () => void;
-  onHighlightTap?: (...args: any[]) => void;
-  onHighlightEdit?: (highlight: any) => void;
+  onHighlightTap?: (highlight: CarnetHighlight) => void;
+  onHighlightEdit?: (highlight: CarnetHighlight) => void;
   pinnedIds?: ReadonlySet<string>;
   zoneLabel?: string | null;
 }
@@ -38,8 +42,20 @@ export function CarnetCardV2({
   onPeekMoment,
   isEditing = false,
   onAddMoment,
+  onEndEdit,
+  highlights: propHighlights,
+  onHighlightTap,
+  onHighlightEdit,
+  pinnedIds,
 }: CarnetCardV2Props) {
   const { haptic } = useHapticFeedback();
+  const isParticipant = isParticipantRole(detail.viewerRole);
+  const hlTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hlLongPressed = useRef(false);
+  const clearHlTimer = () => {
+    if (hlTimer.current) clearTimeout(hlTimer.current);
+    hlTimer.current = null;
+  };
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
   const [seenHighlights, setSeenHighlights] = useState<ReadonlySet<string>>(() => new Set());
   const hasValidCover = Boolean(detail.coverImage && detail.coverImage !== failedCoverUrl);
@@ -59,7 +75,15 @@ export function CarnetCardV2({
     return detail.moments.filter((m) => m.dayNumber === activeDay);
   }, [activeDay, detail.moments]);
 
-  const daysCount = detail.days.length || detail.etapes.length || 1;
+  const dateSpanDays = useMemo(() => {
+    if (!detail.startDate || !detail.endDate) return 0;
+    const s = new Date(`${detail.startDate}T12:00:00Z`).getTime();
+    const e = new Date(`${detail.endDate}T12:00:00Z`).getTime();
+    return Number.isFinite(s) && Number.isFinite(e) && e >= s
+      ? Math.max(1, Math.round((e - s) / 86_400_000) + 1)
+      : 0;
+  }, [detail.endDate, detail.startDate]);
+  const daysCount = Math.max(detail.days.length, detail.etapes.length, dateSpanDays) || 1;
   const daysLabel = `${daysCount} ${daysCount > 1 ? 'jours' : 'jour'}`;
   const distanceFormatted = detail.distanceKm ? `${Math.round(detail.distanceKm)}` : '—';
   const elevationFormatted = detail.elevationM ? `+${Math.round(detail.elevationM)}` : '—';
@@ -69,12 +93,16 @@ export function CarnetCardV2({
    * Aucune date inventée ; sans dates, pas de pilule de statut.
    */
   const liveStatus = useMemo(() => {
-    if (!detail.liveSharing) return null;
-    const start = detail.startDate ? new Date(`${detail.startDate}T12:00:00`) : null;
-    const end = detail.endDate ? new Date(`${detail.endDate}T12:00:00`) : null;
+    const start = detail.startDate ? new Date(`${detail.startDate}T00:00:00`) : null;
+    const end = detail.endDate ? new Date(`${detail.endDate}T23:59:59.999`) : null;
     if (!start || Number.isNaN(start.getTime())) return null;
     const now = new Date();
     const dayMs = 86_400_000;
+    if (!detail.liveSharing) {
+      return end && !Number.isNaN(end.getTime()) && now > end
+        ? { state: 'done' as const, label: `Terminé · ${daysLabel}` }
+        : null;
+    }
     if (now < start) {
       return {
         state: 'upcoming' as const,
@@ -275,12 +303,38 @@ export function CarnetCardV2({
           </span>
         </div>
 
-        {liveStatus ? (
+        {liveStatus || (isEditing && onEndEdit) ? (
           <div className="lkdv-ig-actions">
-            <span className="lkdv-ig-live" data-state={liveStatus.state}>
-              <Radio size={13} aria-hidden="true" />
-              <span>{liveStatus.label}</span>
-            </span>
+            {liveStatus ? (
+              <button
+                type="button"
+                className="lkdv-ig-live"
+                data-state={liveStatus.state}
+                onClick={() => {
+                  haptic('light');
+                  onOpenDrawerSlot('equipage', 0);
+                }}
+              >
+                <Radio size={13} aria-hidden="true" />
+                <span>{liveStatus.label}</span>
+              </button>
+            ) : (
+              <span />
+            )}
+            {isEditing && onEndEdit ? (
+              <button
+                type="button"
+                className="lkdv-ig-open lkdv-ig-end-edit"
+                data-testid="end-edit"
+                onClick={() => {
+                  haptic('light');
+                  onEndEdit();
+                }}
+              >
+                <Check size={15} aria-hidden="true" />
+                <span>Terminer</span>
+              </button>
+            ) : null}
           </div>
         ) : null}
 
@@ -335,28 +389,53 @@ export function CarnetCardV2({
 
         {highlights.length > 0 ? (
           <div className="lkdv-ig-hl-row" role="group" aria-label="Stories à la une">
-            {highlights.map((hl, idx) => (
-              <button
-                key={hl.id}
-                type="button"
-                className="lkdv-ig-hl"
-                onClick={() => {
-                  haptic('light');
-                  onOpenStories(idx);
-                }}
-                aria-label={`Voir ${hl.title}`}
-              >
-                <div className="lkdv-ig-hl-ring">
-                  <div className="lkdv-ig-hl-thumb">
-                    {hl.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={hl.image} alt="" loading="lazy" decoding="async" />
-                    ) : null}
+            {highlights.map((hl, idx) => {
+              const matchingProp = propHighlights?.find((item) => item.id === hl.id) ?? propHighlights?.[idx];
+              return (
+                <button
+                  key={hl.id}
+                  type="button"
+                  className="lkdv-ig-hl"
+                  data-highlight={matchingProp?.id ?? hl.id}
+                  onPointerDown={() => {
+                    if (!isParticipant || !onHighlightEdit || !matchingProp) return;
+                    hlLongPressed.current = false;
+                    clearHlTimer();
+                    hlTimer.current = setTimeout(() => {
+                      hlLongPressed.current = true;
+                      haptic('medium');
+                      onHighlightEdit(matchingProp);
+                    }, HIGHLIGHT_LONG_PRESS_MS);
+                  }}
+                  onPointerUp={clearHlTimer}
+                  onPointerCancel={clearHlTimer}
+                  onPointerMove={clearHlTimer}
+                  onClick={() => {
+                    if (hlLongPressed.current) {
+                      hlLongPressed.current = false;
+                      return;
+                    }
+                    haptic('light');
+                    if (matchingProp && onHighlightTap && highlights === (propHighlights as unknown)) {
+                      onHighlightTap(matchingProp);
+                    } else {
+                      onOpenStories(idx);
+                    }
+                  }}
+                  aria-label={`Voir ${hl.title}${isParticipant && matchingProp && onHighlightEdit ? '. Appui long pour modifier' : ''}`}
+                >
+                  <div className="lkdv-ig-hl-ring">
+                    <div className="lkdv-ig-hl-thumb">
+                      {hl.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={hl.image} alt="" loading="lazy" decoding="async" />
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-                <span className="lkdv-ig-hl-label">{hl.title}</span>
-              </button>
-            ))}
+                  <span className="lkdv-ig-hl-label">{hl.title}</span>
+                </button>
+              );
+            })}
           </div>
         ) : null}
 
@@ -375,6 +454,7 @@ export function CarnetCardV2({
           travellers={detail.participants.length || 1}
           distanceKm={detail.distanceKm}
           elevationM={detail.elevationM}
+          pinnedIds={pinnedIds}
         />
       </div>
     </div>

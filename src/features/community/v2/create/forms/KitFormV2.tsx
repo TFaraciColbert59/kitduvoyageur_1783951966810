@@ -1159,6 +1159,20 @@ function ComplementsStep({ user }: { user: User | null }) {
 
   return (
     <>
+      <div className="lkdv-cv2c-kit-switches" data-testid="cv2-kit-switches">
+        <KitSwitchV2
+          name="prep"
+          label="Mode préparation"
+          hint="Coche ce que tu as emporté avant le départ"
+        />
+        <KitSwitchV2
+          name="units"
+          label="Unités impériales"
+          hint="Métriques par défaut, selon les préférences du compte"
+          on="imperial"
+          off="metric"
+        />
+      </div>
       <div className="lkdv-cv2c-kit-weight-panel">
         <KitRingV2 weightG={totalWeightG(items)} goal={values.goal} />
         <div className="lkdv-cv2c-kit-weight-side">
@@ -1206,19 +1220,29 @@ function ComplementsStep({ user }: { user: User | null }) {
           {values.model?.trim() || 'Bivouac'} ·{' '}
           {formatSeasonsSummary(values.seasons, values.season)}
         </span>
-        {weather || weatherState === 'error' ? (
-          <div className="lkdv-cv2c-kit-weather">
-            {weather ? (
-              <small role="status">
-                Près de toi : {weather.tempMax}° / {weather.tempMin}° · {weather.label}
-              </small>
-            ) : (
-              <small role="status">
-                Météo locale indisponible : suggestions de saison proposées.
-              </small>
-            )}
-          </div>
-        ) : null}
+        <div className="lkdv-cv2c-kit-weather">
+          <button
+            type="button"
+            className="lkdv-cv2-chip lkdv-cv2-chip--lg"
+            onClick={() => void requestWeather()}
+            aria-busy={weatherState === 'loading' || undefined}
+            disabled={weatherState === 'loading'}
+            data-testid="cv2-kit-weather"
+          >
+            <CloudSun size={13} aria-hidden="true" />
+            {weather ? 'Actualiser la météo' : 'Adapter à la météo près de moi'}
+          </button>
+          {weather ? (
+            <small role="status">
+              Près de toi : {weather.tempMax}° / {weather.tempMin}° · {weather.label}
+            </small>
+          ) : null}
+          {weatherState === 'error' ? (
+            <small role="status">
+              Météo locale indisponible : suggestions de saison proposées.
+            </small>
+          ) : null}
+        </div>
         <ul className="lkdv-cv2c-kit-suggestions" role="list">
           {suggestions.map((suggestion) => (
             <li key={suggestion.name} className="lkdv-cv2c-kit-suggestion" data-added={suggestion.added || undefined}>
@@ -1262,6 +1286,63 @@ function ComplementsStep({ user }: { user: User | null }) {
           </p>
         ) : null}
       </div>
+      {values.prep ? (
+        <section className="lkdv-cv2-card lkdv-cv2c-kit-prep" data-testid="cv2-kit-prep" aria-label="Check-list de préparation">
+          <span className="lkdv-cv2-eyebrow">Check-list de préparation</span>
+          {loans?.error ? (
+            <p className="lkdv-cv2-field-hint lkdv-cv2c-notice" role="status">
+              {loans.error}
+            </p>
+          ) : null}
+          {loans && !loans.error && loans.count > 0 ? (
+            <p className="lkdv-cv2-field-hint" role="status">
+              {loans.count} prêt{loans.count > 1 ? 's' : ''} en cours dans tes Prêts : les objets
+              concernés sont marqués « Emprunté ».
+            </p>
+          ) : null}
+          {items.length === 0 ? (
+            <p className="lkdv-cv2-field-hint">Ajoute des objets pour préparer ton sac.</p>
+          ) : (
+            <ul className="lkdv-cv2c-kit-prep-list" role="list">
+              {items.map((item) => {
+                const borrowed = isItemBorrowedV2(item, loans?.ownershipIds ?? []);
+                return (
+                  <li key={item.id} className="lkdv-cv2c-kit-prep-row">
+                    <button
+                      type="button"
+                      className="lkdv-cv2c-icon-btn"
+                      role="checkbox"
+                      aria-checked={item.isChecked}
+                      aria-label={`Emporté : ${item.name}`}
+                      onClick={() => {
+                        patchItem(item.id, { isChecked: !item.isChecked });
+                        haptic('selection');
+                      }}
+                    >
+                      {item.isChecked ? <Check size={13} aria-hidden="true" /> : null}
+                    </button>
+                    <span>
+                      <b>{item.name}</b>
+                      <small>{borrowed ? 'Emprunté (Prêts de /compte)' : kg(item.weightG * item.quantity)}</small>
+                    </span>
+                    <button
+                      type="button"
+                      className="lkdv-cv2-chip lkdv-cv2-chip--sm"
+                      aria-pressed={borrowed}
+                      onClick={() => {
+                        patchItem(item.id, { borrowed: !item.borrowed });
+                        haptic('selection');
+                      }}
+                    >
+                      Emprunté
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </>
   );
 }

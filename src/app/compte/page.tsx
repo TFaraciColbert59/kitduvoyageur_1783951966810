@@ -18,7 +18,7 @@ function CompteContent() {
   }, [searchParams]);
 
   return (
-    <main className="min-h-screen w-full bg-[color:var(--bg-body)]">
+    <section aria-label="Compte" className="min-h-screen w-full bg-[color:var(--bg-body)]">
       {/* MobileCompteV2 délègue directement à CompteLiquidGlassV8 et conserve
           le sentinel P5 sans monter un second CompteLiquidGlassV8 caché. */}
       <MobileCompteV2
@@ -27,7 +27,7 @@ function CompteContent() {
         onSelectDesktopTab={setActiveTab}
         onSignOut={signOut}
       />
-    </main>
+    </section>
   );
 }
 

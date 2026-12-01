@@ -111,17 +111,17 @@ describe('Empirical Adversarial Stress Test: ClubLiquidGlassV8 & ClubDrawerHost 
       const html = container.innerHTML;
       expect(html).not.toContain('unsplash.com');
 
-      // Verify honest empty state text per tab at initialSubTab=0
+      // Verify honest empty state per tab at initialSubTab=0
       if (tab === 0) {
-        expect(screen.getByText('Aucun club rejoint pour le moment.')).toBeTruthy();
+        expect(screen.getByTestId('club-stats-perf-pane')).toBeTruthy();
       } else if (tab === 1) {
-        expect(screen.getByText('Aucun membre répertorié pour le moment.')).toBeTruthy();
+        expect(screen.getByText('Aucun membre')).toBeTruthy();
       } else if (tab === 2) {
-        expect(screen.getByText('Aucune sortie programmée pour le moment.')).toBeTruthy();
+        expect(screen.getByText('Aucune sortie programmée pour ce filtre.')).toBeTruthy();
       } else if (tab === 3) {
-        expect(screen.getByText('Le coffre d’entraide est actuellement vide.')).toBeTruthy();
+        expect(screen.getByText('Aucune pièce d’équipement pour ce filtre.')).toBeTruthy();
       } else if (tab === 4) {
-        expect(screen.getByText('Aucun défi actif pour le moment.')).toBeTruthy();
+        expect(screen.getByText('Le début de la discussion')).toBeTruthy();
       }
 
       unmount();
@@ -161,15 +161,15 @@ describe('Empirical Adversarial Stress Test: ClubLiquidGlassV8 & ClubDrawerHost 
         onCreateNewClub={vi.fn()}
       />
     );
-    expect(screen.getByText('Aucun kit standard recommandé pour le moment.')).toBeTruthy();
+    expect(screen.getByText('Aucun kit standard recommandé pour ce filtre.')).toBeTruthy();
     unmountKits();
 
-    // Tab 2 subtab 2: Sorties archives vides
+    // Tab 2 subtab 1: Sorties tickets vides
     const { unmount: unmountSorties } = render(
       <ClubDrawerHost
         mode="main"
         initialTab={2}
-        initialSubTab={2}
+        initialSubTab={1}
         activeClub={DEFAULT_FALLBACK_CLUB}
         clubs={[]}
         members={[]}
@@ -196,7 +196,7 @@ describe('Empirical Adversarial Stress Test: ClubLiquidGlassV8 & ClubDrawerHost 
         onCreateNewClub={vi.fn()}
       />
     );
-    expect(screen.getByText('Aucune archive de sortie pour le moment.')).toBeTruthy();
+    expect(screen.getByText('Aucune sortie à venir')).toBeTruthy();
     unmountSorties();
   });
 
@@ -261,6 +261,6 @@ describe('Empirical Adversarial Stress Test: ClubLiquidGlassV8 & ClubDrawerHost 
       />
     );
     expect(container).toBeTruthy();
-    expect(screen.getByText('Aucun club rejoint pour le moment.')).toBeTruthy();
+    expect(screen.getByTestId('club-stats-perf-pane')).toBeTruthy();
   });
 });

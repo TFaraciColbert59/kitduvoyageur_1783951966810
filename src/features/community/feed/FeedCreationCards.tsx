@@ -255,6 +255,30 @@ export function FeedKitPostCard({
     (post.content ?? '').split('·')[0]?.replace(/Mon kit|[«»]/g, '').trim() ||
     'Kit d’aventure';
 
+  const snap = (post.snapshot_payload ?? {}) as Record<string, unknown>;
+  const snapItemsRaw = Array.isArray(snap.items)
+    ? snap.items
+    : Array.isArray(meta.items)
+      ? meta.items
+      : [];
+  const snapItems: KitItemV2[] = (snapItemsRaw as Array<Record<string, unknown>>)
+    .filter((r) => r && typeof r === 'object')
+    .map((r, i) => ({
+      id: String(r.id ?? `snap-${i}`),
+      name: String(r.name ?? 'Objet'),
+      category: String(r.category ?? 'Divers'),
+      weightG: Number(r.weight_g ?? r.weightG ?? 0) || 0,
+      quantity: Math.max(1, Number(r.quantity ?? 1) || 1),
+      isChecked: Boolean(r.is_checked ?? r.isChecked ?? true),
+      layer: 'sac',
+      ownershipId: null,
+      productId: null,
+    }));
+  const initialWeightG =
+    Number(snap.total_weight_g ?? meta.total_weight_g ?? meta.kit_weight_g ?? 0) || null;
+  const initialItemCount =
+    Number(snap.items_count ?? meta.items_count ?? meta.kit_items_count ?? 0) || null;
+
   const [kitValues, setKitValues] = useState<Pick<KitFormValuesV2, 'name' | 'model' | 'season' | 'seasons' | 'goal'>>({
     name: fallbackName,
     model: 'bivouac',
@@ -262,7 +286,9 @@ export function FeedKitPostCard({
     seasons: [],
     goal: 'light',
   });
-  const [kitItems, setKitItems] = useState<KitItemV2[]>([]);
+  const [kitItems, setKitItems] = useState<KitItemV2[]>(snapItems);
+  const [fallbackWeightG, setFallbackWeightG] = useState<number | null>(initialWeightG);
+  const [fallbackItemCount, setFallbackItemCount] = useState<number | null>(initialItemCount);
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState(false);
 
@@ -274,7 +300,7 @@ export function FeedKitPostCard({
       void Promise.all([
         supabase
           .from('materiel_kits')
-          .select('id, name, season')
+          .select('id, name, season, total_weight_g')
           .eq('id', kitId)
           .maybeSingle(),
         supabase
@@ -282,7 +308,7 @@ export function FeedKitPostCard({
           .select('id, name, category, weight_g, quantity, is_checked')
           .eq('kit_id', kitId)
           .limit(30),
-      ]).then(([kitRes, itemsRes]) => {
+      ]).then(async ([kitRes, itemsRes]) => {
         if (!alive) return;
         const kitRow = kitRes.data as Record<string, unknown> | null;
         if (kitRow) {
@@ -291,6 +317,8 @@ export function FeedKitPostCard({
             name: String(kitRow.name ?? prev.name),
             season: (String(kitRow.season ?? 'toute_saison') as KitFormValuesV2['season']),
           }));
+          const rowWeight = Number(kitRow.total_weight_g ?? 0) || null;
+          if (rowWeight) setFallbackWeightG(rowWeight);
         }
         const rows = (itemsRes.data ?? []) as Array<Record<string, unknown>>;
         if (rows.length > 0) {
@@ -307,6 +335,42 @@ export function FeedKitPostCard({
               productId: null,
             })),
           );
+          return;
+        }
+        if (snapItems.length === 0 && typeof fetch === 'function') {
+          try {
+            const res = await fetch(`/api/kits/public?ids=${encodeURIComponent(kitId)}`);
+            if (!alive || !res.ok) return;
+            const body = (await res.json().catch(() => null)) as {
+              kits?: Array<{
+                name?: string | null;
+                season?: string | null;
+                total_weight_g?: number | null;
+                items?: Array<Record<string, unknown>>;
+              }>;
+            } | null;
+            const pk = body?.kits?.[0];
+            if (!pk) return;
+            if (pk.total_weight_g) setFallbackWeightG(Number(pk.total_weight_g) || null);
+            if (Array.isArray(pk.items) && pk.items.length > 0) {
+              setFallbackItemCount(pk.items.length);
+              setKitItems(
+                pk.items.map((r, i) => ({
+                  id: String(r.id ?? `pub-${i}`),
+                  name: String(r.name ?? 'Objet'),
+                  category: String(r.category ?? 'Divers'),
+                  weightG: Number(r.weight_g ?? 0) || 0,
+                  quantity: Math.max(1, Number(r.quantity ?? 1) || 1),
+                  isChecked: Boolean(r.is_checked ?? true),
+                  layer: 'sac',
+                  ownershipId: null,
+                  productId: null,
+                })),
+              );
+            }
+          } catch {
+            /* fallback déjà en place */
+          }
         }
       });
     } catch {
@@ -315,7 +379,7 @@ export function FeedKitPostCard({
     return () => {
       alive = false;
     };
-  }, [kitId]);
+  }, [kitId, snapItems.length]);
 
   const handleForkKit = async (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -347,7 +411,12 @@ export function FeedKitPostCard({
   return (
     <div className="lkdv-feed-creation-card" data-testid="feed-kit-card">
       <div className="lkdv-feed-kit-preview-wrap">
-        <KitRectangularPreviewV2 items={kitItems} values={kitValues} />
+        <KitRectangularPreviewV2
+          items={kitItems}
+          values={kitValues}
+          fallbackWeightG={fallbackWeightG}
+          fallbackItemCount={fallbackItemCount}
+        />
         {kitId ? (
           <button
             type="button"
@@ -404,6 +473,13 @@ export function FeedCarnetPostCard({
 }) {
   const meta = (post.creation_meta ?? {}) as CreationMetaRecord;
   const carnetId = typeof meta.carnet_id === 'string' ? meta.carnet_id : '';
+  const snapCarnet = (post.snapshot_payload ?? {}) as CreationMetaRecord;
+  const metaDistanceKm = Number(
+    meta.carnet_distance_km ?? meta.distance_km ?? snapCarnet.distance_km ?? 0,
+  );
+  const metaElevationM = Number(
+    meta.carnet_elevation_gain_m ?? meta.denivele_m ?? meta.elevation_gain_m ?? snapCarnet.denivele_m ?? 0,
+  );
   const [carnet, setCarnet] = useState<{
     title: string;
     destination: string | null;
@@ -421,8 +497,8 @@ export function FeedCarnetPostCard({
         ? meta.carnet_destination.trim()
         : null,
     days: Number(meta.carnet_days ?? 1) || 1,
-    distanceKm: null,
-    elevationGainM: null,
+    distanceKm: Number.isFinite(metaDistanceKm) && metaDistanceKm > 0 ? metaDistanceKm : null,
+    elevationGainM: Number.isFinite(metaElevationM) && metaElevationM > 0 ? metaElevationM : null,
     coverImage:
       (typeof meta.carnet_cover === 'string' && meta.carnet_cover) || post.image_url || null,
   }));
@@ -438,9 +514,14 @@ export function FeedCarnetPostCard({
       void Promise.all([
         supabase
           .from('carnets')
-          .select('title, destination, start_date, end_date, cover_image')
+          .select('title, destination, start_date, end_date, cover_image, distance_km, denivele_m')
           .eq('id', carnetId)
           .maybeSingle(),
+        supabase
+          .from('carnet_etapes')
+          .select('jour_numero, distance_km, denivele_m')
+          .eq('carnet_id', carnetId)
+          .limit(50),
         supabase
           .from('carnet_likes')
           .select('user_id')
@@ -449,9 +530,12 @@ export function FeedCarnetPostCard({
           .from('carnet_comments')
           .select('id', { count: 'exact', head: true })
           .eq('carnet_id', carnetId),
-      ]).then(([carnetRes, likesRes, commentsRes]) => {
+      ]).then(([carnetRes, etapesRes, likesRes, commentsRes]) => {
         if (!alive) return;
         const row = carnetRes.data as Record<string, unknown> | null;
+        const etapeRows = (etapesRes.data ?? []) as Array<Record<string, unknown>>;
+        const etapesDist = etapeRows.reduce((s, e) => s + (Number(e.distance_km ?? 0) || 0), 0);
+        const etapesElev = etapeRows.reduce((s, e) => s + (Number(e.denivele_m ?? 0) || 0), 0);
         if (row) {
           let computedDays: number | null = null;
           if (typeof row.start_date === 'string' && typeof row.end_date === 'string') {
@@ -460,16 +544,37 @@ export function FeedCarnetPostCard({
               computedDays = Math.max(1, Math.round(ms / 86_400_000) + 1);
             }
           }
+          const headerDist = Number(row.distance_km ?? 0);
+          const headerElev = Number(row.denivele_m ?? 0);
+          const reconciledDist =
+            Number.isFinite(headerDist) && headerDist > 0
+              ? headerDist
+              : etapesDist > 0
+                ? Math.round(etapesDist * 10) / 10
+                : null;
+          const reconciledElev =
+            Number.isFinite(headerElev) && headerElev > 0
+              ? Math.round(headerElev)
+              : etapesElev > 0
+                ? Math.round(etapesElev)
+                : null;
           setCarnet((prev) => ({
             title: String(row.title ?? prev.title),
             destination: typeof row.destination === 'string' ? row.destination : prev.destination,
-            days: computedDays ?? prev.days,
-            distanceKm: prev.distanceKm,
-            elevationGainM: prev.elevationGainM,
+            days: computedDays ?? (etapeRows.length > 0 ? Math.max(prev.days, etapeRows.length) : prev.days),
+            distanceKm: reconciledDist ?? prev.distanceKm,
+            elevationGainM: reconciledElev ?? prev.elevationGainM,
             coverImage:
               typeof row.cover_image === 'string' && row.cover_image
                 ? row.cover_image
                 : prev.coverImage,
+          }));
+        } else if (etapeRows.length > 0) {
+          setCarnet((prev) => ({
+            ...prev,
+            days: Math.max(prev.days, etapeRows.length),
+            distanceKm: prev.distanceKm ?? (etapesDist > 0 ? Math.round(etapesDist * 10) / 10 : null),
+            elevationGainM: prev.elevationGainM ?? (etapesElev > 0 ? Math.round(etapesElev) : null),
           }));
         }
         const likeRows = (likesRes.data ?? []) as Array<{ user_id?: string }>;

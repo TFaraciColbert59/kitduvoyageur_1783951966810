@@ -16,8 +16,8 @@ const PENDING: ProfileInvitation = {
   id: 'inv-1',
   token: 'jeton-abc-0123456789',
   status: 'pending',
-  expires_at: '2026-11-20T12:00:00Z',
-  created_at: '2026-10-21T12:00:00Z',
+  expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+  created_at: new Date(Date.now() - 86_400_000).toISOString(),
 };
 
 afterEach(cleanup);

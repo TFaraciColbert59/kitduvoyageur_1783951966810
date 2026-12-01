@@ -98,19 +98,19 @@ describe('Communauté — clubs', () => {
     expect(screen.getByText('5 / 9 inscrits')).toBeTruthy();
   });
 
-  it('gère le RSVP et les actions Rejoindre / Partager / Inviter', () => {
+  it('gère le RSVP et les actions Rejoindre / Partager / Inviter', async () => {
     render(<CommunitySlot lens="clubs" clubs={[club]} />);
     fireEvent.click(screen.getByText('Club Alpin'));
 
     const participate = screen.getByRole('button', { name: 'Je participe' });
     expect(participate.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(participate);
-    expect(participate.getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(participate.getAttribute('aria-pressed')).toBe('true'));
     expect(screen.getByRole('status').textContent).toContain('Ta réponse');
 
     const leave = screen.getByRole('button', { name: 'Quitter' });
     fireEvent.click(leave);
-    expect(screen.getByRole('button', { name: 'Rejoindre' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Rejoindre' })).toBeTruthy();
 
     expect(screen.getByRole('button', { name: 'Partager' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Inviter' })).toBeTruthy();

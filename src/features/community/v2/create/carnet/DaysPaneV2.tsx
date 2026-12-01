@@ -305,15 +305,21 @@ function MomentEncountersRow({
                 ref={inputRef}
                 type="text"
                 className="lkdv-cv2c-traveler-input"
-                placeholder="Rechercher un abonné…"
+                placeholder="Ami ou @pseudo"
                 aria-label="Rechercher une rencontre"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && matching.length > 0) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    addName(matching[0].name);
+                  if (e.key === 'Enter') {
+                    if (matching.length > 0) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      addName(matching[0].name);
+                    } else if (query.trim()) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      addName(query.trim());
+                    }
                   } else if (e.key === 'Escape') {
                     e.stopPropagation();
                     setEditing(false);

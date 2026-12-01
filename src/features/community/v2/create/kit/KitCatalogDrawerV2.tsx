@@ -9,6 +9,7 @@ import {
   CalendarClock,
   Check,
   Handshake,
+  Info,
   LayoutGrid,
   List,
   Loader2,
@@ -464,19 +465,32 @@ export function KitCatalogDrawerV2({
                       <span className="is-weight">{fmtItemWeight(product.weightG)}</span>
                       <span className="is-state">{stateLabel(product)}</span>
                     </div>
-                    <button
-                      type="button"
-                      className="lkdv-cv2c-prod-add"
-                      data-added={added}
-                      style={{ width: '100%', gap: 4 }}
-                      aria-label={`Ajouter ${product.name} au kit`}
-                      onClick={(e) => handleQuickAdd(e, product)}
-                    >
-                      {added ? <Check size={13} aria-hidden="true" /> : <Plus size={13} aria-hidden="true" />}
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>
-                        {added ? 'Ajouté' : 'Ajouter'}
-                      </span>
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%' }}>
+                      <button
+                        type="button"
+                        className="lkdv-cv2c-prod-add"
+                        data-added={added}
+                        style={{ flex: 1, gap: 4 }}
+                        aria-label={`Ajouter ${product.name} au kit`}
+                        onClick={(e) => handleQuickAdd(e, product)}
+                      >
+                        {added ? <Check size={13} aria-hidden="true" /> : <Plus size={13} aria-hidden="true" />}
+                        <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>
+                          {added ? 'Ajouté' : 'Ajouter'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="lkdv-cv2c-icon-btn"
+                        aria-label={`Informations sur ${product.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setInfoProduct(product);
+                        }}
+                      >
+                        <Info size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -505,6 +519,17 @@ export function KitCatalogDrawerV2({
                         <span className="is-state">{stateLabel(product)}</span>
                       </div>
                     </div>
+                    <button
+                      type="button"
+                      className="lkdv-cv2c-icon-btn"
+                      aria-label={`Informations sur ${product.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setInfoProduct(product);
+                      }}
+                    >
+                      <Info size={14} aria-hidden="true" />
+                    </button>
                     <button
                       type="button"
                       className="lkdv-cv2c-prod-add"

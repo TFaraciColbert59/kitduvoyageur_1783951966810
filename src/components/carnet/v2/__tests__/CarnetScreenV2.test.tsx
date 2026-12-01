@@ -321,7 +321,7 @@ describe('CarnetScreenV2 Component', () => {
 
     expect(screen.getByText(/^jours?$/)).toBeTruthy();
     expect(screen.getByText('km')).toBeTruthy();
-    expect(screen.getByText('D+')).toBeTruthy();
+    expect(screen.getByText('D+ m')).toBeTruthy();
   });
 
   it('affiche la pilule de titre et permet d’ouvrir le menu déroulant', () => {
@@ -337,20 +337,21 @@ describe('CarnetScreenV2 Component', () => {
     expect(screen.getByText('Copier le lien')).toBeTruthy();
   });
 
-  it('bascule en mode plein soleil depuis le popover Affichage', () => {
+  it('bascule en mode plein soleil depuis le tiroir Affichage', () => {
     render(<CarnetScreenV2 detail={mockDetail} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Affichage' }));
-    fireEvent.click(screen.getByRole('switch', { name: 'Plein soleil' }));
+    fireEvent.click(screen.getByRole('button', { name: /Carnet : partage, paramètres/ }));
+    fireEvent.click(screen.getAllByRole('tab', { name: 'Affichage' })[0]);
+    fireEvent.click(screen.getByRole('switch', { name: 'Mode plein soleil' }));
 
     const root = screen.getByTestId('carnet-v2-root');
     expect(root.classList.contains('outdoor')).toBe(true);
   });
 
-  it('ne monte que trois boutons ronds dans la barre haute (loi 7)', () => {
+  it('monte les 4 boutons ronds participant dans la barre haute (+, éditorial, notifications, paramètres)', () => {
     render(<CarnetScreenV2 detail={mockDetail} />);
 
-    expect(document.querySelectorAll('.lkdv-carnet-topbar .lkdv-gbtn')).toHaveLength(3);
+    expect(document.querySelectorAll('.lkdv-carnet-topbar .lkdv-gbtn')).toHaveLength(4);
   });
 
   it('agrandit la carte lorsqu’on actionne la poignée de tirage mgrab', () => {

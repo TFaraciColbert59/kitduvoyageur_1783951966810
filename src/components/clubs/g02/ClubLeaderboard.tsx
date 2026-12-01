@@ -91,6 +91,50 @@ export function ClubLeaderboard({
 
   return (
     <section className={styles.screen} aria-label="Classement hebdomadaire du club">
+      {(onMetricChange || sports.length > 0) ? (
+        <div className={styles.card}>
+          <div className={styles.filters}>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="g02-lb-metric">
+                Métrique
+              </label>
+              <select
+                id="g02-lb-metric"
+                className={styles.select}
+                value={leaderboard.metric}
+                onChange={(event) => onMetricChange?.(event.target.value as ChallengeMetric)}
+              >
+                {METRICS.map((metric) => (
+                  <option key={metric} value={metric}>
+                    {METRIC_LABELS[metric]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {sports.length > 0 ? (
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="g02-lb-sport">
+                  Sport
+                </label>
+                <select
+                  id="g02-lb-sport"
+                  className={styles.select}
+                  value={leaderboard.sport ?? ''}
+                  onChange={(event) => onSportChange?.(event.target.value || null)}
+                >
+                  <option value="">Tous les sports</option>
+                  {sports.map((sport) => (
+                    <option key={sport} value={sport}>
+                      {sport}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       {leaderboard.excludedCount > 0 ? (
         <div className={styles.card}>
           <p className={styles.notice}>

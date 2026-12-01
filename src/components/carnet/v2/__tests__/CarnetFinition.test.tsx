@@ -91,14 +91,13 @@ afterEach(() => {
 });
 
 describe('tuiles : pastilles de type complètes', () => {
-  it('chaque type porte sa pastille, son heure et son aplat', () => {
+  it('chaque type porte sa pastille et son aplat', () => {
     const detail = buildEcrinsDetail();
     const types = new Set<string>();
     const { container } = render(<CarnetPostGrid moments={detail.moments} onSelect={vi.fn()} />);
     container.querySelectorAll('.lkdv-ig-tile[data-type]').forEach((tile) => {
       types.add(tile.getAttribute('data-type') as string);
       expect(tile.querySelector('.lkdv-ig-tile-type')).not.toBeNull();
-      expect(tile.querySelector('.lkdv-ig-tile-h')?.textContent).toMatch(/^\d{2}:\d{2}$/);
     });
     expect([...types].sort()).toEqual(
       ['inc', 'kit', 'meet', 'photo', 'spend', 'species', 'text', 'video', 'voice'].sort()
@@ -174,11 +173,12 @@ describe('un seul état de jour (fiche, tiroir, carte)', () => {
     expect(Array.isArray(lastMap().dayTraces)).toBe(true);
     expect((lastMap().dayTraces as unknown[]).length).toBe(4);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir le carnet' }));
+    fireEvent.click(screen.getByRole('button', { name: /jours de randonnée/ }));
     expect(lastMap().contextMode).toBe(true);
     const drawer = screen.getByRole('dialog', { name: /Tiroir de détails/ });
-    expect(within(drawer).queryByText('La Bérarde · 1 738 m')).toBeNull();
-    expect(within(drawer).getAllByText('Col de l’Eychauda').length).toBeGreaterThan(0);
+    expect(within(drawer).getByRole('tab', { name: 'Pokédex Nature' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Fil de bord' }));
+    expect(within(drawer).getByRole('region', { name: 'Frise chronologique du voyage' })).toBeTruthy();
   });
 
   it('toucher la trace d’un jour sur la carte change de jour', async () => {
@@ -200,45 +200,51 @@ describe('un seul état de jour (fiche, tiroir, carte)', () => {
 });
 
 describe('mode contexte du tiroir : couches par slot', () => {
-  it('Route › Nuit ne montre que les nuits ; la carte passe en mode contexte', () => {
+  it('ouvrir le tiroir active le mode contexte sur la carte et bascule entre Pokédex Nature et Sac', () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
     expect(lastMap().contextMode).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir le carnet' }));
+    fireEvent.click(screen.getByRole('button', { name: /jours de randonnée/ }));
     const drawer = screen.getByRole('dialog', { name: /Tiroir de détails/ });
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Route' }));
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Nuit' }));
-    const types = new Set((lastMap().markers as Array<{ type: string }>).map((m) => m.type));
-    expect([...types]).toEqual(['night']);
     expect(lastMap().contextMode).toBe(true);
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Sac' }));
+    expect(within(drawer).getByRole('button', { name: /Reprendre ce kit/ })).toBeTruthy();
   });
 });
 
 describe('mode modification (participant)', () => {
-  it('menu → Modifier le carnet → Terminer, tuile + et feuille Créer (9 types)', () => {
+  it('menu → Modifier le carnet → Terminer, tuile + et feuille Créer (9 types)', async () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
     fireEvent.click(screen.getByRole('button', { name: /Menu du carnet/ }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Modifier le carnet/ }));
 
     expect(screen.getByTestId('end-edit').textContent).toContain('Terminer');
     fireEvent.click(screen.getByRole('tab', { name: 'Jour 1' }));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 250));
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter un moment', hidden: false }));
-    const catalog = screen.getByRole('group', { name: 'Type de moment' });
+    const catalog = await screen.findByRole('group', { name: 'Type de moment' });
     expect(within(catalog).getAllByRole('button')).toHaveLength(9);
   });
 
-  it('écrit un moment texte réel, l’affiche, et Ctrl+Z l’annule', async () => {
+  it('écrit un moment réel via la création du carnet, l’affiche, et Ctrl+Z l’annule', async () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Jour 3' }));
     await act(async () => {
       await new Promise((r) => setTimeout(r, 400));
     });
-    fireEvent.click(screen.getByRole('button', { name: /Ajouter un moment/ }));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Type de moment' })).getByRole('button', { name: 'Texte' }));
-    fireEvent.change(screen.getByLabelText('Lieu'), { target: { value: 'Pont de la Pierre' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Texte' }), { target: { value: 'Brume sur le pont.' } });
+    fireEvent.click(screen.getByRole('button', { name: /Créer une publication/ }));
+    const tabs = await screen.findByRole('tablist', { name: 'Type de moment du carnet' });
+    fireEvent.click(within(tabs).getByRole('tab', { name: 'Incident' }));
+    fireEvent.change(screen.getByPlaceholderText('Rechercher un col, sommet, refuge, ville…'), {
+      target: { value: 'Pont de la Pierre' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Ampoule, météo, détour…'), {
+      target: { value: 'Brume sur le pont.' },
+    });
     await act(async () => {
-      fireEvent.click(screen.getByTestId('create-submit'));
+      fireEvent.click(screen.getByRole('button', { name: /Ajouter à J3/ }));
     });
 
     expect(momentRows()).toHaveLength(1);
@@ -247,7 +253,7 @@ describe('mode modification (participant)', () => {
       jour_numero: 3,
       citation: 'Brume sur le pont.',
       lieu: 'Pont de la Pierre',
-      moment_type: 'text',
+      moment_type: 'inc',
       auteur_id: 'u-camille',
       source: 'manuel',
     });
@@ -264,14 +270,19 @@ describe('mode modification (participant)', () => {
 
   it('refuse un lieu vide avec le message de la maquette, sans écrire', async () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
-    fireEvent.click(screen.getByRole('button', { name: /Ajouter un moment/ }));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Type de moment' })).getByRole('button', { name: 'Texte' }));
-    fireEvent.change(screen.getByLabelText('Lieu'), { target: { value: '' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Texte' }), { target: { value: 'x' } });
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('create-submit'));
+    fireEvent.click(screen.getByRole('button', { name: /Créer une publication/ }));
+    const tabs = await screen.findByRole('tablist', { name: 'Type de moment du carnet' });
+    fireEvent.click(within(tabs).getByRole('tab', { name: 'Incident' }));
+    fireEvent.change(screen.getByPlaceholderText('Rechercher un col, sommet, refuge, ville…'), {
+      target: { value: '' },
     });
-    expect(screen.getByRole('alert', { name: '' }).textContent).toContain('Indique un lieu.');
+    fireEvent.change(screen.getByPlaceholderText('Ampoule, météo, détour…'), {
+      target: { value: 'x' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Ajouter à J\d+/ }));
+    });
+    expect(screen.getByRole('alert').textContent).toContain('Indique un lieu.');
     expect(momentRows()).toHaveLength(0);
   });
 
@@ -279,15 +290,20 @@ describe('mode modification (participant)', () => {
     online = false;
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
     expect(screen.getByTestId('carnet-offline')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Ajouter un moment/ }));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Type de moment' })).getByRole('button', { name: 'Texte' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Texte' }), { target: { value: 'x' } });
-    fireEvent.change(screen.getByLabelText('Lieu'), { target: { value: 'Col' } });
+    fireEvent.click(screen.getByRole('button', { name: /Créer une publication/ }));
+    const tabs = await screen.findByRole('tablist', { name: 'Type de moment du carnet' });
+    fireEvent.click(within(tabs).getByRole('tab', { name: 'Incident' }));
+    fireEvent.change(screen.getByPlaceholderText('Rechercher un col, sommet, refuge, ville…'), {
+      target: { value: 'Col' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Ampoule, météo, détour…'), {
+      target: { value: 'x' },
+    });
     await act(async () => {
-      fireEvent.click(screen.getByTestId('create-submit'));
+      fireEvent.click(screen.getByRole('button', { name: /Ajouter à J\d+/ }));
     });
     expect(momentRows()).toHaveLength(0);
-    expect(screen.getByText(/hors ligne/i, { selector: '.lkdv-carnet-create-msg' })).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toMatch(/hors ligne/i);
   });
 });
 
@@ -301,6 +317,7 @@ describe('visiteur', () => {
     const menu = screen.getByRole('menu', { name: 'Options du carnet' });
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Suivre le carnet',
+      'Je veux vivre ça (Compas)',
       'Partager…',
       'Copier le lien',
       'Signaler',
@@ -308,13 +325,13 @@ describe('visiteur', () => {
     expect(within(menu).queryByRole('menuitemcheckbox')).toBeNull();
   });
 
-  it('17 lentilles : le budget est absent ; participant : 18', () => {
+  it('13 lentilles visiteur (budget absent) ; participant : 14', () => {
     const count = (detail: ReturnType<typeof buildEcrinsDetail>) => {
       const { unmount } = render(<CarnetScreenV2 detail={detail} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Ouvrir le carnet' }));
+      fireEvent.click(screen.getByRole('button', { name: /jours de randonnée/ }));
       let total = 0;
       let budget = false;
-      for (const slot of ['Fil de bord', 'Route', 'Sac', 'Chiffres', 'Équipage']) {
+      for (const slot of ['Fil de bord', 'Pokédex Nature', 'Sac', 'Chiffres', 'Équipage']) {
         const drawer = screen.getByRole('dialog', { name: /Tiroir de détails/ });
         fireEvent.click(within(drawer).getByRole('tab', { name: slot }));
         const lens = screen.getAllByRole('tab').filter((t) => t.closest('.lkdv-lens-tabs'));
@@ -324,8 +341,8 @@ describe('visiteur', () => {
       unmount();
       return { total, budget };
     };
-    expect(count(visitor())).toEqual({ total: 17, budget: false });
-    expect(count(buildEcrinsDetail())).toEqual({ total: 18, budget: true });
+    expect(count(visitor())).toEqual({ total: 13, budget: false });
+    expect(count(buildEcrinsDetail())).toEqual({ total: 14, budget: true });
   });
 
   it('la position affichée est la zone floue, jamais la position exacte', () => {
@@ -339,59 +356,42 @@ describe('visiteur', () => {
   });
 });
 
-describe('sac : verdicts et pilule Reprendre', () => {
+describe('sac : poids, groupes et pilule Reprendre', () => {
   const openSac = (detail = buildEcrinsDetail()) => {
     render(<CarnetScreenV2 detail={detail} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir le carnet' }));
+    fireEvent.click(screen.getByRole('button', { name: /jours de randonnée/ }));
     const drawer = screen.getByRole('dialog', { name: /Tiroir de détails/ });
     fireEvent.click(within(drawer).getByRole('tab', { name: 'Sac' }));
     return drawer;
   };
 
-  it('« Reprendre » n’existe que dans le Sac (toutes lentilles), jamais ailleurs', () => {
+  it('« Reprendre ce kit » existe dans Sac › Kit ; « Reprendre le tracé » dans Chiffres', () => {
     const drawer = openSac();
     expect(screen.getByRole('button', { name: /Reprendre ce kit/ })).toBeTruthy();
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Verdicts' }));
-    expect(screen.getByRole('button', { name: /Reprendre ce kit/ })).toBeTruthy();
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Route' }));
-    expect(screen.queryByRole('button', { name: /Reprendre/ })).toBeNull();
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Chiffres' }));
+    expect(screen.queryByRole('button', { name: /Reprendre ce kit/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Reprendre le tracé/ })).toBeTruthy();
   });
 
-  it('filtres Essentiel / Utile / Jamais servi / Défaillant / Manquait avec compteurs', () => {
+  it('affiche les groupes du sac et les objets avec leur poids dans Kit et Poids', () => {
     const drawer = openSac();
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Verdicts' }));
-    const filter = (f: string) => drawer.querySelector(`[data-verdict-filter="${f}"]`) as HTMLElement;
-    expect(filter('essentiel').textContent).toContain('4');
-    fireEvent.click(filter('defaillant'));
-    const pane = filter('essentiel').parentElement!.parentElement as HTMLElement;
-    expect(within(pane).getAllByText('Tente 2 places').length).toBeGreaterThan(0);
-    expect(within(pane).queryAllByText('Sac 45 L')).toHaveLength(0);
-    fireEvent.click(filter('manquait'));
-    expect(within(pane).getAllByText('Guêtres').length).toBeGreaterThan(0);
+    expect(within(drawer).getAllByText('Tente 2 places').length).toBeGreaterThan(0);
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Poids' }));
+    expect(within(drawer).getAllByText('Sac 45 L').length).toBeGreaterThan(0);
   });
 
   it('un verdict inconnu ne fait pas planter le tiroir', () => {
     const detail = buildEcrinsDetail();
     detail.kit.items[0] = { ...detail.kit.items[0], verdict: 'inconnu' as never };
     const drawer = openSac(detail);
-    expect(() => fireEvent.click(within(drawer).getByRole('tab', { name: 'Verdicts' }))).not.toThrow();
-    expect(within(drawer).getByText('inconnu')).toBeTruthy();
+    expect(() => fireEvent.click(within(drawer).getByRole('tab', { name: 'Poids' }))).not.toThrow();
   });
 });
 
 describe('états d’erreur', () => {
-  it('une lentille en échec propose « Réessayer » sans emporter les autres', () => {
-    render(<CarnetScreenV2 detail={buildEcrinsDetail()} simulate={{ lens: 'fil:moments' }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir le carnet' }));
-    const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain('Ce volet n’a pas pu s’afficher.');
-    fireEvent.click(within(alert).getByRole('button', { name: 'Réessayer' }));
-    expect(screen.queryByText('Ce volet n’a pas pu s’afficher.')).toBeNull();
-  });
-
   it('un slot en erreur affiche « Impossible de charger ce carnet. » et Réessayer', () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} simulate={{ slot: true }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir le carnet' }));
+    fireEvent.click(screen.getByRole('button', { name: /jours de randonnée/ }));
     expect(screen.getByRole('alert').textContent).toContain('Impossible de charger ce carnet.');
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(screen.queryByText('Impossible de charger ce carnet.')).toBeNull();

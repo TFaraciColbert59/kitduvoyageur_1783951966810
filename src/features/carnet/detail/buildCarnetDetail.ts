@@ -266,16 +266,38 @@ export function buildCarnetDetail(input: BuildCarnetDetailInput): CarnetDetail {
         (metricVisibilityBySession === undefined ||
           (rawSessionsInWindow.length === sessions.length &&
             carnetMetricVisibility.distance && carnetMetricVisibility.elevationGain))));
+  const etapesDistanceKm = etapes.reduce((sum, step) => sum + (step.distanceKm ?? 0), 0);
+  const etapesElevationM = etapes.reduce((sum, step) => sum + (step.elevationM ?? 0), 0);
+  const positiveNumber = (value: unknown): number | null => {
+    const parsed = toNumber(value);
+    return parsed !== null && parsed > 0 ? parsed : null;
+  };
   const carnetMetric = (
     key: 'distance' | 'elevationGain',
     declared: unknown,
-    read: (session: HikeSessionRow) => unknown
-  ) =>
-    (canUseDeclaredTotals ? toNumber(declared) : null) ??
-    aggregateMetric(key, read) ??
-    (statsSession ? toNumber(read(statsSession)) : null);
-  const distanceKm = carnetMetric('distance', carnet.distance_km, (session) => session.distance_km);
-  const elevationM = carnetMetric('elevationGain', carnet.denivele_m, (session) => session.elevation_gain_m);
+    read: (session: HikeSessionRow) => unknown,
+    etapesTotal: number
+  ) => {
+    const headerVal = canUseDeclaredTotals ? positiveNumber(declared) : null;
+    const sessionAgg = positiveNumber(aggregateMetric(key, read));
+    const singleSession = statsSession ? positiveNumber(read(statsSession)) : null;
+    const stageVal =
+      sessionsComplete && carnetMetricVisibility[key] && etapesTotal > 0 ? etapesTotal : null;
+    const exactOrZero = canUseDeclaredTotals ? toNumber(declared) : null;
+    return headerVal ?? sessionAgg ?? singleSession ?? stageVal ?? exactOrZero;
+  };
+  const distanceKm = carnetMetric(
+    'distance',
+    carnet.distance_km,
+    (session) => session.distance_km,
+    Math.round(etapesDistanceKm * 10) / 10
+  );
+  const elevationM = carnetMetric(
+    'elevationGain',
+    carnet.denivele_m,
+    (session) => session.elevation_gain_m,
+    Math.round(etapesElevationM)
+  );
   /*
    * Une sortie partageable mais non brute ne fournit que ses métadonnées
    * agrégées. La politique par métrique décide lesquelles : sans elle, aucune

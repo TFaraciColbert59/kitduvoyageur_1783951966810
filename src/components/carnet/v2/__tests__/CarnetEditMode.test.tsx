@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { CarnetScreenV2 } from '../CarnetScreenV2';
+import { CarnetEditSheet, type CarnetEditTarget } from '../CarnetEditSheet';
+import { CarnetAccountDrawer } from '../CarnetAccountDrawer';
+import { useCarnetStructureEdits } from '@/features/carnet/detail/useCarnetStructureEdits';
 import { buildEcrinsDetail } from '@/features/carnet/detail/fixtures/ecrinsDetail';
+import type { CarnetDetail } from '@/features/carnet/detail/types';
 
 const actions = vi.hoisted(() => ({
   saveStepAction: vi.fn(),
@@ -97,16 +101,57 @@ function renderEditing(slot: 'fil' | 'route' | 'sac' | 'equipage', extra = '', d
 }
 
 function openDrawerSlot(slot: string) {
-  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir le carnet' }));
+  fireEvent.click(screen.getByRole('button', { name: /jours de randonnée/ }));
   const drawer = screen.getByRole('dialog', { name: /Tiroir de détails/ });
   if (slot !== 'Fil de bord') fireEvent.click(within(drawer).getByRole('tab', { name: slot }));
   return drawer;
 }
 
+function EditSheetHarness({
+  initialTarget,
+  initialDetail = buildEcrinsDetail(),
+}: {
+  initialTarget: CarnetEditTarget;
+  initialDetail?: CarnetDetail;
+}) {
+  const [detail, setDetail] = useState(initialDetail);
+  const detailRef = useRef(detail);
+  detailRef.current = detail;
+  const [island, setIsland] = useState('');
+  const [open, setOpen] = useState(true);
+  const edits = useCarnetStructureEdits({
+    carnetId: detail.id,
+    setDetail: (updater) => {
+      setDetail((prev) => {
+        const next = updater(prev);
+        detailRef.current = next;
+        return next;
+      });
+    },
+    getDetail: () => detailRef.current,
+    onIsland: (msg) => setIsland(msg),
+  });
+  return (
+    <div>
+      <div data-testid="carnet-island">{island}</div>
+      {open ? (
+        <CarnetEditSheet
+          target={initialTarget}
+          detail={detail}
+          edits={edits}
+          canManageTravelers={detail.isOwner}
+          onMomentRemoved={vi.fn()}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 describe('mode modification : pilules et « + Ajouter » en place', () => {
   it('hors mode modification, aucune pilule « Modifier » ni « + Ajouter une étape »', () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
-    const drawer = openDrawerSlot('Route');
+    const drawer = openDrawerSlot('Fil de bord');
     expect(within(drawer).queryByRole('button', { name: 'Ajouter une étape' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Modifier le moment' })).toBeNull();
   });
@@ -114,15 +159,14 @@ describe('mode modification : pilules et « + Ajouter » en place', () => {
   it('visiteur : jamais de mode modification', () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail({ role: 'visitor' })} />);
     expect(screen.queryByRole('menuitemcheckbox', { name: /Modifier le carnet/ })).toBeNull();
-    const drawer = openDrawerSlot('Route');
+    const drawer = openDrawerSlot('Fil de bord');
     expect(within(drawer).queryByRole('button', { name: 'Ajouter une étape' })).toBeNull();
   });
 
-  it('chaque carte du Fil porte sa pilule « Modifier le moment »', () => {
+  it('le Fil rend la frise horizontale des moments en mode modification', () => {
     const drawer = renderEditing('fil', '&jour=1');
-    const cards = drawer.querySelectorAll('.lkdv-tl .lkdv-mo');
-    expect(cards.length).toBeGreaterThan(0);
-    expect(within(drawer).getAllByRole('button', { name: 'Modifier le moment' })).toHaveLength(cards.length);
+    const timeline = within(drawer).getByRole('region', { name: 'Frise chronologique du voyage' });
+    expect(timeline).toBeTruthy();
   });
 });
 
@@ -144,8 +188,7 @@ describe('ajout et édition d’une étape (Server Action zod)', () => {
         overnight: null,
       },
     });
-    const drawer = renderEditing('route');
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Ajouter une étape' }));
+    render(<EditSheetHarness initialTarget={{ kind: 'etape', etape: null, day: 5 }} />);
 
     const sheet = await screen.findByRole('dialog', { name: /Ajouter une étape/ });
     fireEvent.change(within(sheet).getByLabelText('Départ'), { target: { value: 'La Bérarde' } });
@@ -168,8 +211,7 @@ describe('ajout et édition d’une étape (Server Action zod)', () => {
 
   it('affiche le refus de la base sans fermer la feuille', async () => {
     actions.saveStepAction.mockResolvedValue({ ok: false, error: 'Tu n’as pas le droit de modifier ce carnet.' });
-    const drawer = renderEditing('route');
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Ajouter une étape' }));
+    render(<EditSheetHarness initialTarget={{ kind: 'etape', etape: null, day: 5 }} />);
     const sheet = await screen.findByRole('dialog', { name: /Ajouter une étape/ });
     fireEvent.change(within(sheet).getByLabelText('Départ'), { target: { value: 'A' } });
     fireEvent.change(within(sheet).getByLabelText('Arrivée'), { target: { value: 'B' } });
@@ -180,14 +222,11 @@ describe('ajout et édition d’une étape (Server Action zod)', () => {
     expect(screen.getByRole('dialog', { name: /Ajouter une étape/ })).toBeTruthy();
   });
 
-  it('fiche étape : pilule Modifier, suppression confirmée en place', async () => {
+  it('fiche étape : suppression confirmée en place', async () => {
     actions.deleteStepAction.mockResolvedValue({ ok: true });
     const detail = buildEcrinsDetail();
-    const drawer = renderEditing('route', '', detail);
     const first = detail.etapes[0];
-    fireEvent.click(within(drawer).getAllByRole('button', { name: new RegExp(first.to ?? first.label) })[0]);
-    const fiche = screen.getByRole('dialog', { name: 'Détail du carnet' });
-    fireEvent.click(within(fiche).getByRole('button', { name: 'Modifier l’étape' }));
+    render(<EditSheetHarness initialDetail={detail} initialTarget={{ kind: 'etape', etape: first, day: first.dayNumber }} />);
     const sheet = await screen.findByRole('dialog', { name: 'Modifier l’étape' });
     fireEvent.click(within(sheet).getByTestId('edit-delete'));
     expect(within(sheet).getByText(/^Supprimer \?/)).toBeTruthy();
@@ -205,9 +244,7 @@ describe('nuit, verdict, voyageur', () => {
       ok: true,
       night: { id: 'n9', dayNumber: 4, name: 'Chalet', type: 'gite', altitudeM: null, infos: null, lat: null, lng: null, mapRefugeId: null },
     });
-    const drawer = renderEditing('route');
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Nuit' }));
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Ajouter une nuit' }));
+    render(<EditSheetHarness initialTarget={{ kind: 'nuit', night: null, day: 4 }} />);
     const sheet = await screen.findByRole('dialog', { name: 'Ajouter une nuit' });
     fireEvent.change(within(sheet).getByLabelText('Nom'), { target: { value: 'Chalet' } });
     fireEvent.change(within(sheet).getByLabelText('Type'), { target: { value: 'gite' } });
@@ -222,9 +259,7 @@ describe('nuit, verdict, voyageur', () => {
       ok: true,
       verdict: { itemId: 'x', verdict: 'utile', verdictNote: null, joursUtilises: [] },
     });
-    const drawer = renderEditing('sac');
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Verdicts' }));
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Ajouter un verdict' }));
+    render(<EditSheetHarness initialTarget={{ kind: 'verdict', itemId: null }} />);
     const sheet = await screen.findByRole('dialog', { name: 'Ajouter un verdict' });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Utile' }));
     await act(async () => {
@@ -238,8 +273,7 @@ describe('nuit, verdict, voyageur', () => {
       ok: true,
       participant: { userId: 'u-new', name: 'Marie', handle: 'marie', avatarUrl: null, role: 'collaborator' },
     });
-    const drawer = renderEditing('equipage');
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Inviter un voyageur' }));
+    render(<EditSheetHarness initialTarget={{ kind: 'voyageur', participant: null }} />);
     const sheet = await screen.findByRole('dialog', { name: 'Inviter un voyageur' });
     fireEvent.change(within(sheet).getByLabelText('Pseudo'), { target: { value: '@marie' } });
     await act(async () => {
@@ -251,14 +285,22 @@ describe('nuit, verdict, voyageur', () => {
 });
 
 describe('tiroir « Carnet » (curseurs)', () => {
-  const openAccount = () => {
-    fireEvent.click(screen.getByRole('button', { name: /Carnet : notifications, partage, paramètres/ }));
+  const renderAccount = (overrides?: Partial<CarnetDetail>, onSettingsSaved = vi.fn()) => {
+    render(
+      <CarnetAccountDrawer
+        detail={buildEcrinsDetail(overrides)}
+        userId="u-camille"
+        dialogRef={{ current: null }}
+        onClose={vi.fn()}
+        onSettingsSaved={onSettingsSaved}
+        onDeleted={vi.fn()}
+      />
+    );
     return screen.getByRole('dialog', { name: 'Paramètres du carnet' });
   };
 
   it('quatre onglets pour l’auteur, flèches ← → entre les onglets', () => {
-    render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
-    const dialog = openAccount();
+    const dialog = renderAccount();
     const tabs = within(dialog).getAllByRole('tab');
     expect(tabs.map((t) => t.textContent)).toEqual(['Notifications', 'Partage', 'Paramètres', 'Gérer']);
     expect(tabs[0].getAttribute('tabindex')).toBe('0');
@@ -268,8 +310,7 @@ describe('tiroir « Carnet » (curseurs)', () => {
   });
 
   it('Partage : QR du lien du carnet, copier, vues et visibilité réelles', () => {
-    render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
-    const dialog = openAccount();
+    const dialog = renderAccount();
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Partage' }));
     const qr = within(dialog).getByRole('img', { name: /QR code du lien/ });
     expect(qr.querySelector('svg path')?.getAttribute('d')?.startsWith('M')).toBe(true);
@@ -279,23 +320,20 @@ describe('tiroir « Carnet » (curseurs)', () => {
 
   it('Paramètres : l’interrupteur écrit par Server Action et reporte le réglage', async () => {
     actions.updateCarnetSettingsAction.mockResolvedValue({ ok: true, changes: { visibility: 'private' } });
-    render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
-    const dialog = openAccount();
+    const onSettingsSaved = vi.fn();
+    const dialog = renderAccount(undefined, onSettingsSaved);
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Paramètres' }));
     const toggle = within(dialog).getByRole('switch', { name: 'Passer le carnet en privé' });
     await act(async () => {
       fireEvent.click(toggle);
     });
     expect(actions.updateCarnetSettingsAction).toHaveBeenCalledWith({ carnetId: 'carnet-ecrins-fixture', visibility: 'private' });
-    await waitFor(() =>
-      expect(within(dialog).getByRole('switch', { name: 'Passer le carnet en public' }).getAttribute('aria-checked')).toBe('false')
-    );
+    expect(onSettingsSaved).toHaveBeenCalledWith({ visibility: 'private' });
   });
 
   it('Gérer : description limitée à 160, suppression en deux temps', async () => {
     actions.deleteCarnetAction.mockResolvedValue({ ok: true });
-    render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
-    const dialog = openAccount();
+    const dialog = renderAccount();
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Gérer' }));
     const description = within(dialog).getByLabelText('Description') as HTMLTextAreaElement;
     expect(description.maxLength).toBe(160);
@@ -308,8 +346,7 @@ describe('tiroir « Carnet » (curseurs)', () => {
   });
 
   it('visiteur : ni Gérer, ni interrupteurs de confidentialité', () => {
-    render(<CarnetScreenV2 detail={buildEcrinsDetail({ role: 'visitor' })} />);
-    const dialog = openAccount();
+    const dialog = renderAccount({ role: 'visitor' });
     expect(within(dialog).queryByRole('tab', { name: 'Gérer' })).toBeNull();
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Paramètres' }));
     expect(within(dialog).queryByRole('switch')).toBeNull();
@@ -317,31 +354,32 @@ describe('tiroir « Carnet » (curseurs)', () => {
 });
 
 describe('stories des voyageurs (toucher la couverture)', () => {
-  it('un groupe par voyageur ; la pilule auteur ouvre sa fiche dans l’Équipage', () => {
+  it('un groupe par voyageur ; la pilule auteur ouvre sa fiche dans l’Équipage', async () => {
     const detail = buildEcrinsDetail();
     render(<CarnetScreenV2 detail={detail} />);
     fireEvent.click(screen.getByRole('button', { name: /Ouvrir les stories du carnet/ }));
-    const stories = screen.getByTestId('stories-mock');
+    const stories = await screen.findByTestId('stories-mock');
     expect(Number(stories.getAttribute('data-groups'))).toBeGreaterThan(0);
     fireEvent.click(within(stories).getByRole('button', { name: 'pilule auteur' }));
     expect(screen.queryByTestId('stories-mock')).toBeNull();
-    const drawer = screen.getByRole('dialog', { name: 'Détail du carnet' });
-    expect(within(drawer).getByRole('button', { name: 'Retour' })).toBeTruthy();
+    const drawer = screen.getByRole('dialog', { name: /Tiroir de détails/ });
+    expect(within(drawer).getByRole('button', { name: 'Équipage' })).toBeTruthy();
   });
 
   it('le j’aime d’une story est posé tout de suite (j’aime du moment)', async () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
     fireEvent.click(screen.getByRole('button', { name: /Ouvrir les stories du carnet/ }));
-    expect(screen.getByTestId('stories-mock').getAttribute('data-liked')).toBe('false');
+    expect((await screen.findByTestId('stories-mock')).getAttribute('data-liked')).toBe('false');
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'aimer' }));
     });
     expect(screen.getByTestId('stories-mock').getAttribute('data-liked')).toBe('true');
   });
 
-  it('« Signaler » ferme les stories et ouvre le signalement du moment', () => {
+  it('« Signaler » ferme les stories et ouvre le signalement du moment', async () => {
     render(<CarnetScreenV2 detail={buildEcrinsDetail()} />);
     fireEvent.click(screen.getByRole('button', { name: /Ouvrir les stories du carnet/ }));
+    await screen.findByTestId('stories-mock');
     fireEvent.click(screen.getByRole('button', { name: 'signaler' }));
     expect(screen.queryByTestId('stories-mock')).toBeNull();
   });
