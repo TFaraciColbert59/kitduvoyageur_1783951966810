@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { trackEvent } from '@/lib/analytics';
 import { createClient } from '@/lib/supabase/client';
+import { invalidateAllAuthCaches } from '@/lib/supabase/clubMembersCache';
 import AppShell from '@/components/shell/AppShell';
 import { Button } from '@/components/ui';
 import { useTranslation } from '@/lib/i18n/context';
@@ -57,17 +58,16 @@ function AuthForm() {
       };
       if (!response.ok || !res.success) {
         setError(res.error || t('auth.errorGeneric'));
+        setDemoLoading(false);
         return;
       }
-      // La session posée par le serveur (cookies) est relue par le client
-      // pour que le contexte d'auth se mette à jour sans recharger la page.
-      await createClient().auth.refreshSession();
+      // Vide les caches auth/clubs avant redirection pleine (fiable sur WKWebView iOS)
+      invalidateAllAuthCaches();
+      await createClient().auth.refreshSession().catch(() => undefined);
       toast(t('auth.toastWelcome'), 'success');
-      router.push(nextPath ?? '/compte');
-      router.refresh();
+      window.location.assign(nextPath ?? '/compte');
     } catch {
       setError(t('auth.errorGeneric'));
-    } finally {
       setDemoLoading(false);
     }
   };
