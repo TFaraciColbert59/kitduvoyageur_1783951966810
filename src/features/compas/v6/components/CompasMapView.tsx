@@ -15,6 +15,7 @@ import {
 } from '@/components/map/engine/createMapStyle';
 import { applyExplorerSilkyPhysics } from '@/features/explorer-v2/map/camera';
 import {
+  COMPAS_ZOOM_TIER_META,
   COMPAS_ZOOM_TIER_ORDER,
   CompasCameraDirector,
   type CameraHudCue,
@@ -179,8 +180,12 @@ export function CompasMapView({
   const [ready, setReady] = useState(false);
   const [baseStyle, setBaseStyle] = useState<BaseStyleMode>('relief');
   const [show3D, setShow3D] = useState(true);
-  const [zoomTier, setZoomTier] = useState<CompasZoomTier>('far');
+  // Démarre au palier central (« Tracé complet » : multiplicateur 1.05× du tracé)
+  const [zoomTier, setZoomTier] = useState<CompasZoomTier>('close');
+  const [tierTriggerNonce, setTierTriggerNonce] = useState(0);
   const [cameraCue, setCameraCue] = useState<CameraHudCue | null>(null);
+  const userPannedRef = useRef(false);
+  const lastCameraIntentSigRef = useRef<string | null>(null);
   const wheelAccumRef = useRef(0);
   const wheelCooldownUntilRef = useRef(0);
   const pinchStartDistRef = useRef<number | null>(null);
@@ -962,12 +967,37 @@ export function CompasMapView({
     ctrl.setItems(floating3DItems);
   }, [floating3DItems, show3D, ready]);
 
-  // Quand on clique sur un jour ou un moment 3D depuis la Vue globale, passe en Rapproché pour zoomer dessus
+  // Quand l'utilisateur clique activement sur un jour ou un moment 3D (changement post-montage),
+  // passe en niveau Rapproché (`very_close`) ; au montage initial on reste sur `close` (« Tracé complet »).
+  const prevSelectionForTierRef = useRef<{ day: number | null; decId: string | null }>({
+    day: activeDay,
+    decId: activeDecisionId,
+  });
   useEffect(() => {
-    if (activeDay != null || activeDecisionId != null) {
-      setZoomTier((curr) => (curr === 'far' ? 'close' : curr));
+    const prev = prevSelectionForTierRef.current;
+    prevSelectionForTierRef.current = { day: activeDay, decId: activeDecisionId };
+    const changed = prev.day !== activeDay || prev.decId !== activeDecisionId;
+    if (changed && (activeDay != null || activeDecisionId != null)) {
+      userPannedRef.current = false;
+      setZoomTier('very_close');
     }
   }, [activeDay, activeDecisionId]);
+
+  // Suivi du déplacement manuel sur la carte (pan/drag autorisé dans les 3 niveaux de zoom)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const onDragStart = () => {
+      userPannedRef.current = true;
+      // Ne JAMAIS passer `map` à `stopOrbit(map)` ici : appeler `map.stop()` dans `dragstart`
+      // interrompt immédiatement le geste `dragPan` natif de MapLibre dès la 1re frame !
+      directorRef.current?.stopOrbit();
+    };
+    map.on('dragstart', onDragStart);
+    return () => {
+      map.off('dragstart', onDragStart);
+    };
+  }, [ready]);
 
   // ── 5. Chorégraphie cinématique CompasCameraDirector adaptée à chaque taille de drawer & onglet ──
   useEffect(() => {
@@ -979,32 +1009,53 @@ export function CompasMapView({
     }
     const director = directorRef.current;
 
-    // En mode édition (!expanded), verrouillage balade libre : uniquement mouvements cinématiques guidés
+    // Le déplacement sur la carte (`dragPan`, `dragRotate`, clavier) reste TOUJOURS actif dans les 3 positions !
+    // En mode Compas standard, seuls `scrollZoom` / `touchZoomRotate` / `doubleClickZoom` sont gérés par
+    // nos 3 paliers calculés par multiplicateur du tracé (`Alentours` / `Tracé` / `Détail`).
     try {
       const freeExplore = expanded && sheetDetent === 'closed';
+      map.dragPan.enable();
+      map.dragRotate.enable();
+      map.keyboard.enable();
       if (!freeExplore) {
-        map.dragPan.disable();
         map.scrollZoom.disable();
-        map.dragRotate.disable();
         map.doubleClickZoom.disable();
         map.touchZoomRotate.disable();
         map.boxZoom.disable();
-        map.keyboard.disable();
       } else {
-        map.dragPan.enable();
         map.scrollZoom.enable();
-        map.dragRotate.enable();
         map.doubleClickZoom.enable();
         map.touchZoomRotate.enable();
         map.boxZoom.enable();
-        map.keyboard.enable();
       }
     } catch {
       /* ignore */
     }
 
+    const intentSig = [
+      routeSig,
+      activeDay ?? 'all',
+      activeDecisionNode?.id ?? 'none',
+      activeTab === 'securite' ? 'sec' : 'std',
+      sheetDetent,
+      zoomTier,
+      focusChapterLabel ?? '',
+      tierTriggerNonce,
+    ].join('|');
+
+    // Si l'utilisateur vient de déplacer librement la carte et que seule une micro-prop annexe a changé,
+    // on ne rappelle pas `flyTo` pour ne jamais combattre son déplacement.
+    if (lastCameraIntentSigRef.current === intentSig && userPannedRef.current) {
+      return;
+    }
+    lastCameraIntentSigRef.current = intentSig;
+
     const ctrl = threeCtrlRef.current;
     let cue: CameraHudCue | null = null;
+
+    if (zoomTier === 'far' || zoomTier === 'close') {
+      userPannedRef.current = false;
+    }
 
     if (activeDecisionNode) {
       if (ctrl) {
@@ -1033,6 +1084,16 @@ export function CompasMapView({
       } else if (target) {
         cue = director.playStageFocus(map, target, nextStage, sheetDetent, sheetHeightRatio, zoomTier, routeLineCoords);
       }
+    } else if (zoomTier === 'very_close' && userPannedRef.current && routeLineCoords.length >= 2) {
+      const centerNow = map.getCenter();
+      cue = director.playZoomAroundPoint(
+        map,
+        [centerNow.lng, centerNow.lat],
+        routeLineCoords,
+        sheetDetent,
+        sheetHeightRatio,
+        'very_close'
+      );
     } else if (activeTab === 'securite' && routeLineCoords.length >= 2) {
       ctrl?.setSelectedId(null);
       const tacticalCoords =
@@ -1059,7 +1120,7 @@ export function CompasMapView({
     if (cue) {
       setCameraCue(cue);
     }
-  }, [ready, activeDay, activeDecisionNode, activeSnappedNode, activeTab, expanded, sheetDetent, sheetHeightRatio, zoomTier, routeSig, coords, routeLineCoords, focusChapterCoords, focusChapterLabel]);
+  }, [ready, activeDay, activeDecisionNode, activeSnappedNode, activeTab, expanded, sheetDetent, sheetHeightRatio, zoomTier, tierTriggerNonce, routeSig, coords, routeLineCoords, focusChapterCoords, focusChapterLabel]);
 
   // ── 5a. Contrôle fluide au scroll & pinch des 3 niveaux uniformes (Vue globale / Rapproché / Très rapproché) ──
   useEffect(() => {
@@ -1560,11 +1621,12 @@ export function CompasMapView({
         })}
       </div>
 
-      {/* Contrôles bas-droite Liquid Glass — toujours positionnés au-dessus du tiroir (zéro occlusion 390×844) */}
+      {/* Contrôles bas Liquid Glass : 3 paliers de zoom (Alentours · Tracé · Détail) + 3D — toujours au-dessus du tiroir */}
       {sheetDetent !== 'full' && (
         <div
           style={{
             position: 'absolute',
+            left: 12,
             right: 12,
             bottom:
               externalMap
@@ -1574,44 +1636,94 @@ export function CompasMapView({
                 : 30,
             zIndex: 12,
             display: 'flex',
-            gap: 6,
-            pointerEvents: 'auto',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            pointerEvents: 'none',
           }}
         >
-          <button
-            type="button"
+          <div
             className="cp6-glass-capsule"
-            onClick={() => setShow3D((v) => !v)}
+            role="group"
+            aria-label="Niveaux de zoom du tracé"
+            data-testid="cp6-zoom-tiers"
             style={{
-              border: 0,
-              padding: '6px 12px',
-              fontSize: 12,
-              fontWeight: 600,
-              color: show3D ? '#17402C' : '#56665D',
-              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: 3,
+              gap: 2,
+              pointerEvents: 'auto',
             }}
-            aria-label="Activer ou masquer les éléments 3D"
           >
-            {show3D ? '3D actif' : '3D off'}
-          </button>
-          {!externalMap && (
+            {(['far', 'close', 'very_close'] as const).map((tier) => {
+              const active = zoomTier === tier;
+              const meta = COMPAS_ZOOM_TIER_META[tier];
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  data-testid={`cp6-zoom-tier-${tier}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    if (tier === 'far' || tier === 'close') {
+                      userPannedRef.current = false;
+                    }
+                    setZoomTier(tier);
+                    setTierTriggerNonce((n) => n + 1);
+                  }}
+                  style={{
+                    border: 0,
+                    borderRadius: 9999,
+                    padding: '5px 10px',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: active ? '#17402C' : 'transparent',
+                    color: active ? '#FBFAF6' : '#172B24',
+                    transition: 'background 160ms ease, color 160ms ease',
+                  }}
+                >
+                  {meta.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
             <button
               type="button"
               className="cp6-glass-capsule"
-              onClick={() => setBaseStyle((m) => (m === 'relief' ? 'satellite' : 'relief'))}
+              onClick={() => setShow3D((v) => !v)}
               style={{
                 border: 0,
                 padding: '6px 12px',
                 fontSize: 12,
                 fontWeight: 600,
-                color: '#17402C',
+                color: show3D ? '#17402C' : '#56665D',
                 cursor: 'pointer',
               }}
-              aria-label="Changer le fond de carte 3D"
+              aria-label="Activer ou masquer les éléments 3D"
             >
-              {baseStyle === 'relief' ? 'Satellite' : 'Relief 3D'}
+              {show3D ? '3D actif' : '3D off'}
             </button>
-          )}
+            {!externalMap && (
+              <button
+                type="button"
+                className="cp6-glass-capsule"
+                onClick={() => setBaseStyle((m) => (m === 'relief' ? 'satellite' : 'relief'))}
+                style={{
+                  border: 0,
+                  padding: '6px 12px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: '#17402C',
+                  cursor: 'pointer',
+                }}
+                aria-label="Changer le fond de carte 3D"
+              >
+                {baseStyle === 'relief' ? 'Satellite' : 'Relief 3D'}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

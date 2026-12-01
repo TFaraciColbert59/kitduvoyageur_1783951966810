@@ -1177,6 +1177,10 @@ const MapStage = React.memo(function MapStage({
 
           if (!event.point) return;
 
+          // En mode COMPAS, CompasMapView possède les clics et la caméra : ne jamais déclencher
+          // un `onRegionClick`/`onCountryClick`/`centerAt` d'Explorer qui renverrait à zoom=7 !
+          if (explorerModeRef.current === 'COMPAS') return;
+
           // Micro-VFX tactile immédiat au point de contact
           vfxRef.current?.spawnTapRipple(event.point.x, event.point.y);
 
@@ -2668,7 +2672,7 @@ const MapStage = React.memo(function MapStage({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    if (explorerMode === 'GPS_ACTIVE' || explorerMode === 'SOS') return;
+    if (explorerMode === 'GPS_ACTIVE' || explorerMode === 'SOS' || explorerMode === 'COMPAS') return;
     if (lastAppliedSheetHeightRef.current === sheetHeightPx) return;
     const prevHeight = lastAppliedSheetHeightRef.current;
     lastAppliedSheetHeightRef.current = sheetHeightPx;
@@ -2730,6 +2734,7 @@ const MapStage = React.memo(function MapStage({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || !cameraIntent) return;
+    if (explorerMode === 'COMPAS') return;
     const container = map.getContainer();
     const viewportHeightPx = container.clientHeight || 844;
     const livePadding = focusTargetPadding(sheetHeightPxRef.current, viewportHeightPx);

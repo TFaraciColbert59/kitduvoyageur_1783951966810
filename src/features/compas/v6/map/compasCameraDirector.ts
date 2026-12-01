@@ -2,41 +2,62 @@ import { LngLatBounds, type Map as MapLibreMap, type PaddingOptions } from 'mapl
 
 export type CompasSheetDetent = 'closed' | 'peek' | 'half' | 'full';
 
-/** 3 niveaux de dézoom cinématiques réglables au scroll : Très rapproché, Rapproché, Éloigné (Vue globale). */
+/** 3 niveaux de dézoom cinématiques calculés par multiplicateur sur la taille totale du tracé. */
 export type CompasZoomTier = 'very_close' | 'close' | 'far';
 
 export const COMPAS_ZOOM_TIER_ORDER: readonly CompasZoomTier[] = ['very_close', 'close', 'far'] as const;
+
+/**
+ * Convertit un multiplicateur de taille visible (ex. 2.1× = tracé + alentours, 1.05× = tracé complet,
+ * 0.35× = détail rapproché) en décalage exact de zoom Mercator (`-log2(multiplier)`).
+ */
+export function zoomDeltaForSpanMultiplier(multiplier: number): number {
+  return Number((-Math.log2(Math.max(0.05, multiplier))).toFixed(3));
+}
 
 export const COMPAS_ZOOM_TIER_META: Record<
   CompasZoomTier,
   {
     readonly label: string;
+    readonly shortLabel: string;
     readonly badge: string;
+    /** Multiplicateur de l'emprise totale du tracé (>1 = dézoom avec alentours, ~1 = tracé complet, <1 = zoom détail). */
+    readonly spanMultiplier: number;
+    readonly globeSpanMultiplier: number;
     readonly zoomDelta: number;
     readonly pitchBias: number;
     readonly durationMs: number;
   }
 > = {
   very_close: {
-    label: 'Très rapproché',
-    badge: 'Zoom · Très rapproché',
-    zoomDelta: 2.3,
-    pitchBias: 48,
-    durationMs: 900,
+    label: 'Rapproché',
+    shortLabel: 'Détail',
+    badge: 'Zoom · Détail',
+    spanMultiplier: 0.35,
+    globeSpanMultiplier: 0.35,
+    zoomDelta: zoomDeltaForSpanMultiplier(0.35),
+    pitchBias: 44,
+    durationMs: 820,
   },
   close: {
-    label: 'Rapproché',
-    badge: 'Zoom · Rapproché',
-    zoomDelta: 1.15,
-    pitchBias: 32,
-    durationMs: 860,
+    label: 'Tracé complet',
+    shortLabel: 'Tracé',
+    badge: 'Tracé complet',
+    spanMultiplier: 1.05,
+    globeSpanMultiplier: 1.0,
+    zoomDelta: zoomDeltaForSpanMultiplier(1.05),
+    pitchBias: 24,
+    durationMs: 780,
   },
   far: {
-    label: 'Vue globale',
-    badge: 'Zoom · Vue globale',
-    zoomDelta: 0,
-    pitchBias: 14,
-    durationMs: 920,
+    label: 'Vue large',
+    shortLabel: 'Alentours',
+    badge: 'Vue large · Alentours',
+    spanMultiplier: 2.1,
+    globeSpanMultiplier: 1.45,
+    zoomDelta: zoomDeltaForSpanMultiplier(2.1),
+    pitchBias: 10,
+    durationMs: 840,
   },
 };
 
@@ -86,12 +107,11 @@ export interface AdaptiveOverviewCameraResult {
 }
 
 /**
- * Calcul uniforme des 3 niveaux de zoom en mode Compas :
- * - Tous les zooms partent STRICTEMENT du `fitZoom` exact du parcours complet (`cameraForBounds`).
- * - Les 3 paliers sont TOUJOURS identiques, adaptés uniquement à la taille du parcours complet :
- *   - `far`        = `fitZoom + 0.0` (parcours complet 100 % cadré)
- *   - `close`      = `fitZoom + 1.6`
- *   - `very_close` = `fitZoom + 3.2`
+ * Calcul uniforme des 3 niveaux de zoom en mode Compas par multiplicateur sur la taille totale du tracé :
+ * - Base `fitZoom` = cadrage exact `1.0×` du parcours complet dans la fenêtre visible au-dessus du tiroir.
+ * - `far`        (Au plus loin) = multiplicateur `2.1×` (`fitZoom - log2(2.1)`) -> tout le tracé + les alentours.
+ * - `close`      (Au milieu)    = multiplicateur `1.05×` (`fitZoom - log2(1.05)`) -> le tracé complet bien cadré.
+ * - `very_close` (Rapproché)    = multiplicateur `0.35×` (`fitZoom - log2(0.35)`) -> zoom détail étape / terrain.
  */
 export function computeAdaptiveOverviewCamera(params: {
   spanKm: number;
@@ -109,9 +129,9 @@ export function computeAdaptiveOverviewCamera(params: {
   // Fallback pur proportionnel à `spanKm` si MapLibre n'a pas encore de taille canvas
   const fallbackFitZoom =
     isGlobeScale
-      ? 1.45
+      ? 1.55
       : isContinental
-        ? 3.8
+        ? 3.9
         : spanKm < 5
           ? 13.2
           : spanKm < 15
@@ -124,15 +144,18 @@ export function computeAdaptiveOverviewCamera(params: {
                   ? 7.5
                   : 6.0;
 
-  // `fitZoom` exact du parcours complet (zéro plancher arbitraire 4.6, zéro dépassement +0.72)
+  // `fitZoom` exact du parcours complet (1.0× span)
   const rawFitZoom = hasCamZoom ? boundsCamZoom : fallbackFitZoom;
   const fitZoom = isGlobeScale
-    ? Math.max(1.1, Math.min(2.35, rawFitZoom))
-    : Math.max(1.4, Math.min(14.8, rawFitZoom));
+    ? Math.max(1.05, Math.min(2.6, rawFitZoom))
+    : Math.max(1.4, Math.min(15.0, rawFitZoom));
 
-  const tierDelta = COMPAS_ZOOM_TIER_META[zoomTier].zoomDelta;
-  const maxZoomCap = isGlobeScale ? 6.0 : 17.0;
-  const zoom = Math.max(1.1, Math.min(maxZoomCap, fitZoom + tierDelta));
+  const meta = COMPAS_ZOOM_TIER_META[zoomTier];
+  const multiplier = isGlobeScale ? meta.globeSpanMultiplier : meta.spanMultiplier;
+  const tierDelta = zoomDeltaForSpanMultiplier(multiplier);
+  const minZoomCap = isGlobeScale ? 0.9 : 1.1;
+  const maxZoomCap = isGlobeScale ? 6.5 : 17.0;
+  const zoom = Math.max(minZoomCap, Math.min(maxZoomCap, fitZoom + tierDelta));
 
   const pitch = isGlobeScale
     ? 0
@@ -142,11 +165,11 @@ export function computeAdaptiveOverviewCamera(params: {
         : 8
       : isContinental
         ? zoomTier === 'far'
-          ? 8
+          ? 6
           : zoomTier === 'close'
-            ? 20
-            : 32
-        : COMPAS_ZOOM_TIER_META[zoomTier].pitchBias;
+            ? 16
+            : 30
+        : meta.pitchBias;
 
   return {
     zoom: Number(zoom.toFixed(2)),
@@ -154,10 +177,16 @@ export function computeAdaptiveOverviewCamera(params: {
     bearing: 0,
     isGlobeScale,
     scaleBadge: isGlobeScale
-      ? 'Globe Monde'
+      ? zoomTier === 'far'
+        ? 'Globe · Alentours'
+        : zoomTier === 'close'
+          ? 'Globe · Tracé complet'
+          : 'Focus région'
       : isContinental
-        ? 'Vue continentale'
-        : COMPAS_ZOOM_TIER_META[zoomTier].label,
+        ? zoomTier === 'far'
+          ? 'Vue large'
+          : meta.label
+        : meta.label,
   };
 }
 
@@ -227,9 +256,9 @@ function measureFullRouteFit(
   const padBottom =
     spanKm > 3500
       ? Math.max(40, Math.round((padding.bottom ?? 160) * 0.65))
-      : Math.max(24, padding.bottom ?? 160);
-  const visibleW = Math.max(160, totalW - 64);
-  const visibleH = Math.max(160, totalH - padTop - padBottom - 24);
+      : Math.max(56, (padding.bottom ?? 160) + 44);
+  const visibleW = Math.max(160, totalW - 72);
+  const visibleH = Math.max(150, totalH - padTop - padBottom - 28);
 
   const mercatorZoom = computeMercatorFitZoom({
     minLon: sw.lng,
@@ -240,13 +269,12 @@ function measureFullRouteFit(
     viewportHeightPx: visibleH,
   });
 
-  const base = computeAdaptiveOverviewCamera({
-    spanKm,
-    boundsCamZoom: mercatorZoom,
-    zoomTier: 'far',
-    detent: 'peek',
-  });
-  return { fitZoom: base.zoom, spanKm, bounds };
+  // Retourne le zoom de cadrage EXACT 1.0× du tracé complet (sans appliquer deux fois un delta de palier).
+  const isGlobeScale = spanKm > 3500;
+  const fitZoom = isGlobeScale
+    ? Math.max(1.05, Math.min(2.6, mercatorZoom))
+    : Math.max(1.4, Math.min(15.0, mercatorZoom));
+  return { fitZoom: Number(fitZoom.toFixed(2)), spanKm, bounds };
 }
 
 /**
@@ -276,7 +304,8 @@ export function computeDrawerCameraPadding(
       : fallbackRatio;
 
   const topBase = hasTopTooltip ? 236 : 68;
-  const rawBottom = Math.round(h * coveredRatio) + (coveredRatio <= 0.06 ? 12 : 20);
+  // Réserve la hauteur du tiroir + la barre des 3 paliers de zoom (`Alentours · Tracé · Détail`)
+  const rawBottom = Math.round(h * coveredRatio) + (coveredRatio <= 0.06 ? 56 : 56);
   // Garantie MapLibre : top + bottom ne doit jamais dépasser h - 110 px
   const maxBottom = Math.max(32, h - topBase - 110);
   const bottom = Math.min(rawBottom, maxBottom);
@@ -472,18 +501,25 @@ export class CompasCameraDirector {
     };
   }
 
-  /** 2. Focus cinématique sur une étape J1..Jn, orienté vers l'étape suivante + micro-orbite réaliste. */
+  /** 2. Focus cinématique sur une étape J1..Jn — en `far`/`close`, garde tout le tracé (ou + alentours) cadré. */
   public playStageFocus(
     map: MapLibreMap,
     stage: CameraCoord & { day: number; title: string },
     nextStage: CameraCoord | null,
     detent: CompasSheetDetent,
     sheetHeightRatio?: number,
-    zoomTier: CompasZoomTier = 'close',
+    zoomTier: CompasZoomTier = 'very_close',
     routeCoords?: readonly [number, number][]
   ): CameraHudCue {
-    if (zoomTier === 'far' && routeCoords && routeCoords.length >= 2) {
-      return this.playOverviewSweep(map, routeCoords, detent, sheetHeightRatio, 'far', `Vue globale · J${stage.day}`);
+    if ((zoomTier === 'far' || zoomTier === 'close') && routeCoords && routeCoords.length >= 2) {
+      return this.playOverviewSweep(
+        map,
+        routeCoords,
+        detent,
+        sheetHeightRatio,
+        zoomTier,
+        `${COMPAS_ZOOM_TIER_META[zoomTier].label} · J${stage.day}`
+      );
     }
     this.stopOrbit(map);
     const h = map.getContainer().clientHeight || 600;
@@ -524,11 +560,18 @@ export class CompasCameraDirector {
     to: CameraCoord & { day: number; title: string },
     detent: CompasSheetDetent,
     sheetHeightRatio?: number,
-    zoomTier: CompasZoomTier = 'close',
+    zoomTier: CompasZoomTier = 'very_close',
     routeCoords?: readonly [number, number][]
   ): CameraHudCue {
-    if (zoomTier === 'far' && routeCoords && routeCoords.length >= 2) {
-      return this.playOverviewSweep(map, routeCoords, detent, sheetHeightRatio, 'far', `Vue globale · J${to.day}`);
+    if ((zoomTier === 'far' || zoomTier === 'close') && routeCoords && routeCoords.length >= 2) {
+      return this.playOverviewSweep(
+        map,
+        routeCoords,
+        detent,
+        sheetHeightRatio,
+        zoomTier,
+        `${COMPAS_ZOOM_TIER_META[zoomTier].label} · J${to.day}`
+      );
     }
     this.stopOrbit(map);
     const h = map.getContainer().clientHeight || 600;
@@ -569,11 +612,18 @@ export class CompasCameraDirector {
     moment: CameraCoord & { badge: string; title: string; impactLabel: string },
     detent: CompasSheetDetent,
     sheetHeightRatio?: number,
-    zoomTier: CompasZoomTier = 'close',
+    zoomTier: CompasZoomTier = 'very_close',
     routeCoords?: readonly [number, number][]
   ): CameraHudCue {
-    if (zoomTier === 'far' && routeCoords && routeCoords.length >= 2) {
-      return this.playOverviewSweep(map, routeCoords, detent, sheetHeightRatio, 'far', `Vue globale · ${moment.badge}`);
+    if ((zoomTier === 'far' || zoomTier === 'close') && routeCoords && routeCoords.length >= 2) {
+      return this.playOverviewSweep(
+        map,
+        routeCoords,
+        detent,
+        sheetHeightRatio,
+        zoomTier,
+        `${COMPAS_ZOOM_TIER_META[zoomTier].label} · ${moment.badge}`
+      );
     }
     this.stopOrbit(map);
     const h = map.getContainer().clientHeight || 600;
@@ -607,17 +657,55 @@ export class CompasCameraDirector {
     };
   }
 
-  /** 5. Orbite douce sur le hub principal (onglets Budget / Réservations). */
+  /** 5. Zoom détaillé sur un point libre (ex. après déplacement manuel sur la carte). */
+  public playZoomAroundPoint(
+    map: MapLibreMap,
+    point: [number, number],
+    routeCoords: readonly [number, number][],
+    detent: CompasSheetDetent,
+    sheetHeightRatio?: number,
+    zoomTier: CompasZoomTier = 'very_close'
+  ): CameraHudCue {
+    this.stopOrbit(map);
+    const h = map.getContainer().clientHeight || 600;
+    const padding = computeDrawerCameraPadding(h, detent, false, sheetHeightRatio);
+    const tierMeta = COMPAS_ZOOM_TIER_META[zoomTier];
+    const { fitZoom, spanKm } = measureFullRouteFit(map, routeCoords, padding);
+    const adaptive = computeAdaptiveOverviewCamera({
+      spanKm,
+      boundsCamZoom: fitZoom,
+      zoomTier,
+      detent,
+    });
+    map.flyTo({
+      center: point,
+      zoom: adaptive.zoom,
+      pitch: adaptive.pitch,
+      bearing: map.getBearing?.() ?? 0,
+      padding,
+      curve: 1.25,
+      duration: this.prefersReducedMotion ? 0 : tierMeta.durationMs,
+      easing: easeRealisticGimbal,
+      essential: true,
+    });
+    return {
+      kind: 'stage_focus',
+      badge: tierMeta.badge,
+      title: 'Exploration libre du tracé',
+    };
+  }
+
+  /** 5b. Orbite douce sur le hub principal (onglets Budget / Réservations). */
   public playHubOrbit(
     map: MapLibreMap,
     hub: CameraCoord & { title: string },
     detent: CompasSheetDetent,
     sheetHeightRatio?: number,
-    zoomTier: CompasZoomTier = 'close',
+    zoomTier: CompasZoomTier = 'very_close',
     routeCoords?: readonly [number, number][]
   ): CameraHudCue {
-    if (zoomTier === 'far' && routeCoords && routeCoords.length >= 2) {
-      return this.playOverviewSweep(map, routeCoords, detent, sheetHeightRatio, 'far', 'Vue globale');
+    if ((zoomTier === 'far' || zoomTier === 'close') && routeCoords && routeCoords.length >= 2) {
+      return this.playOverviewSweep(map, routeCoords, detent, sheetHeightRatio, zoomTier, COMPAS_ZOOM_TIER_META[zoomTier].label);
     }
     this.stopOrbit(map);
     const h = map.getContainer().clientHeight || 600;
