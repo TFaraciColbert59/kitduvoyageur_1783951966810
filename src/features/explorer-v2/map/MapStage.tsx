@@ -1385,30 +1385,41 @@ const MapStage = React.memo(function MapStage({
       );
     });
 
-    const reportBearing = () => {
+    let lastBearingReportMs = 0;
+    let lastReportedBearing = Number.NaN;
+    const reportBearing = (force = false) => {
       const bearing = map.getBearing();
-      if (Number.isFinite(bearing)) onBearingChangeRef.current?.(bearing);
+      if (!Number.isFinite(bearing)) return;
+      if (!force) {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (now - lastBearingReportMs < 140 && Math.abs(bearing - lastReportedBearing) < 3) {
+          return;
+        }
+        lastBearingReportMs = now;
+      }
+      lastReportedBearing = bearing;
+      onBearingChangeRef.current?.(bearing);
     };
     const reportUserPan = () => {
       const bearing = map.getBearing();
       onUserPanRef.current?.(Number.isFinite(bearing) ? bearing : 0);
     };
-    // `rotate` couvre le geste et les `easeTo` de la boussole ; `moveend`
-    // rattrape une rotation terminée sans dernier événement intermédiaire.
     const onMoveStartActivity = () => {
-      setHoverTip(null);
+      setHoverTip((prev) => (prev ? null : prev));
       three3DRef.current?.setMoving(true);
-      emitMapActivity({ isMoving: true });
     };
     let tilesLoadingTimer: number | null = null;
     const onDataLoadingActivity = (ev?: { dataType?: string }) => {
       if (ev?.dataType === 'source' || ev?.dataType === 'style') {
-        // Debounce transient tile loads so panning never spams React re-renders
-        if (tilesLoadingTimer === null && !mapActivityRef.current.tilesLoading) {
+        if (
+          tilesLoadingTimer === null &&
+          !mapActivityRef.current.tilesLoading &&
+          !three3DRef.current
+        ) {
           tilesLoadingTimer = window.setTimeout(() => {
             tilesLoadingTimer = null;
             emitMapActivity({ tilesLoading: true });
-          }, 220);
+          }, 350);
         }
       }
     };
@@ -1418,44 +1429,26 @@ const MapStage = React.memo(function MapStage({
         tilesLoadingTimer = null;
       }
       three3DRef.current?.setMoving(false);
-      emitMapActivity({ tilesLoading: false, isMoving: false });
-    };
-
-    // Progressive throttled viewport streaming during continuous pan so new elements
-    // start loading while the user keeps moving (never blocking gesture frames!)
-    let lastPanViewportMs = 0;
-    let panViewportTimer: number | null = null;
-    const onMoveProgressViewport = () => {
-      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      if (now - lastPanViewportMs >= 420) {
-        lastPanViewportMs = now;
-        reportViewport();
-      } else if (panViewportTimer === null) {
-        panViewportTimer = window.setTimeout(() => {
-          panViewportTimer = null;
-          lastPanViewportMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-          reportViewport();
-        }, 420 - (now - lastPanViewportMs));
+      if (mapActivityRef.current.tilesLoading || mapActivityRef.current.isMoving) {
+        emitMapActivity({ tilesLoading: false, isMoving: false });
       }
     };
 
-    map.on('rotate', reportBearing);
+    const onRotateThrottled = () => reportBearing(false);
+    map.on('rotate', onRotateThrottled);
     map.on('dragstart', reportUserPan);
     map.on('rotatestart', reportUserPan);
     map.on('movestart', onMoveStartActivity);
-    map.on('move', onMoveProgressViewport);
     map.on('dataloading', onDataLoadingActivity as never);
     map.on('idle', onMapIdleActivity);
-    reportBearing();
+    reportBearing(true);
 
     map.on('moveend', () => {
-      if (panViewportTimer !== null) {
-        window.clearTimeout(panViewportTimer);
-        panViewportTimer = null;
-      }
       three3DRef.current?.setMoving(false);
-      emitMapActivity({ isMoving: false });
-      reportBearing();
+      if (mapActivityRef.current.isMoving) {
+        emitMapActivity({ isMoving: false });
+      }
+      reportBearing(true);
       reportViewport();
       if (suppressMoveEnd.current) return;
       const c = map.getCenter();
@@ -1468,13 +1461,11 @@ const MapStage = React.memo(function MapStage({
     return () => {
       if (startupTimer) window.clearTimeout(startupTimer);
       if (tilesLoadingTimer !== null) window.clearTimeout(tilesLoadingTimer);
-      if (panViewportTimer !== null) window.clearTimeout(panViewportTimer);
       if (orbitTimerRef.current) window.clearInterval(orbitTimerRef.current);
-      map.off('rotate', reportBearing);
+      map.off('rotate', onRotateThrottled);
       map.off('dragstart', reportUserPan);
       map.off('rotatestart', reportUserPan);
       map.off('movestart', onMoveStartActivity);
-      map.off('move', onMoveProgressViewport);
       map.off('dataloading', onDataLoadingActivity as never);
       map.off('idle', onMapIdleActivity);
       const cleanupGlb = (map as unknown as { __unsubGlbPending?: (() => void) | null }).__unsubGlbPending;
@@ -2296,29 +2287,15 @@ const MapStage = React.memo(function MapStage({
     } else {
       map.setLayoutProperty(RING_LAYER_ID, 'visibility', 'visible');
     }
-
-    if (reducedMotion) return;
-
-    let rafId = 0;
-    const startMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const animatePulse = (nowMs: number) => {
-      const elapsed = (nowMs - startMs) % 1800;
-      const t = (Math.sin((elapsed / 1800) * Math.PI * 2) + 1) / 2;
-      try {
-        if (map.getLayer(HALO_LAYER_ID)) {
-          map.setPaintProperty(HALO_LAYER_ID, 'circle-radius', 15 + t * 9);
-          map.setPaintProperty(HALO_LAYER_ID, 'circle-opacity', 0.28 - t * 0.14);
-        }
-      } catch {
-        return;
+    // Halo statique haute lisibilité : zéro boucle rAF `setPaintProperty` à 120 Hz sur MapLibre.
+    try {
+      if (map.getLayer(HALO_LAYER_ID)) {
+        map.setPaintProperty(HALO_LAYER_ID, 'circle-radius', 19);
+        map.setPaintProperty(HALO_LAYER_ID, 'circle-opacity', 0.22);
       }
-      rafId = window.requestAnimationFrame(animatePulse);
-    };
-    rafId = window.requestAnimationFrame(animatePulse);
-
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
+    } catch {
+      /* ignore */
+    }
   }, [ready, selectedFeature, reducedMotion, explorerMode]);
 
   // ── synchronisation de la couche Three.js 3D flottante (Neopolis) ──────
@@ -3040,18 +3017,25 @@ const MapStage = React.memo(function MapStage({
     };
 
     project();
-    map.on('move', schedule);
-    map.on('zoom', schedule);
-    map.on('moveend', schedule);
+    const hasProjectedDom =
+      Boolean(me && Number.isFinite(me.lng) && Number.isFinite(me.lat)) ||
+      Boolean(distanceMarkers && distanceMarkers.length > 0);
+    if (hasProjectedDom) {
+      map.on('move', schedule);
+      map.on('zoom', schedule);
+      map.on('moveend', schedule);
+    }
     window.addEventListener('resize', measureChrome);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
-      map.off('move', schedule);
-      map.off('zoom', schedule);
-      map.off('moveend', schedule);
+      if (hasProjectedDom) {
+        map.off('move', schedule);
+        map.off('zoom', schedule);
+        map.off('moveend', schedule);
+      }
       window.removeEventListener('resize', measureChrome);
     };
-  }, [distanceMarkers, level, me, pins, ready, sheetHeightPx]);
+  }, [distanceMarkers, level, me, ready, sheetHeightPx]);
 
   return (
     <div
@@ -3062,17 +3046,17 @@ const MapStage = React.memo(function MapStage({
       data-ready={ready ? '1' : '0'}
       data-pins={pins.length}
       onPointerMove={(event) => {
+        // Desktop-only pointer hover tooltip & interactive cursor feedback (zero getBoundingClientRect reflow on touch!)
+        if (event.pointerType !== 'mouse') return;
+        const now = performance.now();
+        if (now - lastHoverCheckRef.current < 40) return;
+        lastHoverCheckRef.current = now;
+
         const rect = containerRef.current?.getBoundingClientRect();
         if (!rect) return;
         const rx = event.clientX - rect.left;
         const ry = event.clientY - rect.top;
         three3DRef.current?.setPointerScreenPos(rx, ry);
-
-        // Desktop-only pointer hover tooltip & interactive cursor feedback (throttled to 40 ms)
-        if (event.pointerType !== 'mouse') return;
-        const now = performance.now();
-        if (now - lastHoverCheckRef.current < 40) return;
-        lastHoverCheckRef.current = now;
 
         const map = mapRef.current;
         const canvas = map?.getCanvas?.();

@@ -25,7 +25,7 @@ const EASE = 'var(--motion-ease-standard)';
 
 const OWN_GESTURES =
   'input, textarea, select, [contenteditable="true"], video, canvas, .maplibregl-map, .leaflet-container, ' +
-  '.lkdv-feed-post, .lkdv-cd, [role="dialog"], [aria-modal="true"], .lkdv-floating-tabbar, [data-no-tab-swipe]';
+  '.xp-map, .xp20-drawer, .lkdv-feed-post, .lkdv-cd, [role="dialog"], [aria-modal="true"], .lkdv-floating-tabbar, [data-no-tab-swipe]';
 
 const OPEN_LAYERS =
   '.lkdv-cd, [aria-modal="true"], .lkdv-compte-overlay, .lkdv-drawer-layer, .lkdv-form-layer, ' +
@@ -112,9 +112,19 @@ export default function TabSwipeNavigator() {
   }, []);
 
   useEffect(() => {
+    // Sur /explorer, toute la surface appartient à la carte 3D et à son tiroir :
+    // aucun listener `touchmove { passive: false }` ne doit freiner le thread compositeur iOS.
+    if (pathname === '/explorer') return;
     const index = DESTINATIONS.findIndex((destination) => destination.href === pathname);
     if (index < 0) return;
     let swipe: Swipe | null = null;
+    let moveAttached = false;
+
+    const detachMove = () => {
+      if (!moveAttached) return;
+      moveAttached = false;
+      document.removeEventListener('touchmove', onMove);
+    };
 
     const reset = (s: Swipe) => {
       for (const el of [s.page, s.canvas]) {
@@ -200,11 +210,18 @@ export default function TabSwipeNavigator() {
         offset: 0,
         lens: null,
       };
+      if (!moveAttached) {
+        moveAttached = true;
+        document.addEventListener('touchmove', onMove, { passive: false });
+      }
     };
 
     const onMove = (event: TouchEvent) => {
       const s = swipe;
-      if (!s) return;
+      if (!s) {
+        detachMove();
+        return;
+      }
       const touch = event.touches[0];
       const dx = touch.clientX - s.x;
       const dy = touch.clientY - s.y;
@@ -212,6 +229,7 @@ export default function TabSwipeNavigator() {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
         if (Math.abs(dx) < Math.abs(dy) * 1.2 || ownsHorizontal(s.target, dx)) {
           swipe = null;
+          detachMove();
           return;
         }
         begin(s, dx);
@@ -229,6 +247,7 @@ export default function TabSwipeNavigator() {
     };
 
     const onEnd = () => {
+      detachMove();
       const s = swipe;
       swipe = null;
       if (!s?.locked) return;
@@ -275,12 +294,11 @@ export default function TabSwipeNavigator() {
     };
 
     document.addEventListener('touchstart', onStart, { passive: true });
-    document.addEventListener('touchmove', onMove, { passive: false });
-    document.addEventListener('touchend', onEnd);
-    document.addEventListener('touchcancel', onEnd);
+    document.addEventListener('touchend', onEnd, { passive: true });
+    document.addEventListener('touchcancel', onEnd, { passive: true });
     return () => {
       document.removeEventListener('touchstart', onStart);
-      document.removeEventListener('touchmove', onMove);
+      detachMove();
       document.removeEventListener('touchend', onEnd);
       document.removeEventListener('touchcancel', onEnd);
       if (swipe?.locked) reset(swipe);

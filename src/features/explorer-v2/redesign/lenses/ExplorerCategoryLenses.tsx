@@ -986,6 +986,7 @@ export function ExplorerSpotsLens({
               style={{
                 position: 'relative',
                 width: '100%',
+                minHeight: 88,
                 aspectRatio: '16 / 10',
                 borderRadius: 13,
                 background: '#EFF4EE',
@@ -993,7 +994,12 @@ export function ExplorerSpotsLens({
                 boxShadow: 'inset 0 0 0 0.5px rgba(23, 64, 44, 0.08)',
               }}
             >
-              <RouteMiniTraceSvg geojson={route.geojson} />
+              <RouteMiniTraceSvg
+                geojson={route.geojson}
+                osmRelationId={(route as { osmRelationId?: number }).osmRelationId}
+                waymarkedTheme={(route as { waymarkedTheme?: string }).waymarkedTheme}
+                routeId={route.id > 0 ? route.id : undefined}
+              />
               <span
                 style={{
                   position: 'absolute',
@@ -1824,7 +1830,14 @@ export function ExplorerRouteDetailView({
                 display: 'block',
               }}
             >
-              <RouteMiniTraceSvg geojson={route.geojson} width={320} height={112} />
+              <RouteMiniTraceSvg
+                geojson={route.geojson}
+                osmRelationId={(route as { osmRelationId?: number }).osmRelationId}
+                waymarkedTheme={(route as { waymarkedTheme?: string }).waymarkedTheme}
+                routeId={route.id > 0 ? route.id : undefined}
+                width={320}
+                height={112}
+              />
             </button>
           )}
         </div>

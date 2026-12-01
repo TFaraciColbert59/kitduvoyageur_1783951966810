@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 export interface RouteMiniTraceSvgProps {
   geojson: unknown;
@@ -8,12 +8,50 @@ export interface RouteMiniTraceSvgProps {
   height?: number;
   strokeColor?: string;
   className?: string;
+  /** Optional OSM relation ID + Waymarked theme for automatic lazy GeoJSON preview hydration when `geojson` is null. */
+  osmRelationId?: number | null;
+  waymarkedTheme?: 'hiking' | 'cycling' | 'mtb' | 'slopes' | string | null;
+  /** Optional PostGIS route ID for automatic lazy GeoJSON preview hydration when `geojson` is null. */
+  routeId?: number | string | null;
+}
+
+const PREVIEW_GEOJSON_CACHE = new Map<string, unknown>();
+const PREVIEW_INFLIGHT = new Map<string, Promise<unknown>>();
+
+function fetchPreviewGeometryLazy(
+  key: string,
+  loader: () => Promise<unknown>,
+): Promise<unknown> {
+  if (PREVIEW_GEOJSON_CACHE.has(key)) {
+    return Promise.resolve(PREVIEW_GEOJSON_CACHE.get(key));
+  }
+  const existing = PREVIEW_INFLIGHT.get(key);
+  if (existing) return existing;
+  const run = loader()
+    .then((geo) => {
+      if (geo) PREVIEW_GEOJSON_CACHE.set(key, geo);
+      return geo ?? null;
+    })
+    .catch(() => null)
+    .finally(() => {
+      PREVIEW_INFLIGHT.delete(key);
+    });
+  PREVIEW_INFLIGHT.set(key, run);
+  return run;
 }
 
 type LngLat = [number, number];
 
 function extractLineSegments(geojson: unknown): LngLat[][] {
-  if (!geojson || typeof geojson !== 'object') return [];
+  if (!geojson) return [];
+  if (typeof geojson === 'string') {
+    try {
+      return extractLineSegments(JSON.parse(geojson));
+    } catch {
+      return [];
+    }
+  }
+  if (typeof geojson !== 'object') return [];
   const obj = geojson as Record<string, unknown>;
   const type = typeof obj.type === 'string' ? obj.type : null;
 
@@ -157,14 +195,83 @@ export function RouteMiniTraceSvg({
   height = 100,
   strokeColor = '#17402C',
   className,
+  osmRelationId,
+  waymarkedTheme,
+  routeId,
 }: RouteMiniTraceSvgProps) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const lazyKey = useMemo(() => {
+    if (osmRelationId && waymarkedTheme) return `osm:${waymarkedTheme}:${osmRelationId}`;
+    if (routeId != null && Number(routeId) > 0) return `pg:${routeId}`;
+    return null;
+  }, [osmRelationId, waymarkedTheme, routeId]);
+
+  const [lazyGeojson, setLazyGeojson] = useState<unknown>(() =>
+    lazyKey ? PREVIEW_GEOJSON_CACHE.get(lazyKey) ?? null : null,
+  );
+
+  useEffect(() => {
+    if (geojson || !lazyKey) return;
+    const cached = PREVIEW_GEOJSON_CACHE.get(lazyKey);
+    if (cached) {
+      setLazyGeojson(cached);
+      return;
+    }
+    let cancelled = false;
+    const hydrate = () => {
+      const loader =
+        osmRelationId && waymarkedTheme
+          ? async () => {
+              const res = await fetch(
+                `/api/explorer/v2/outdoor-routes?detailId=${encodeURIComponent(String(osmRelationId))}&theme=${encodeURIComponent(String(waymarkedTheme))}`,
+              );
+              if (!res.ok) return null;
+              const data = (await res.json()) as { detail?: { geojson?: unknown } };
+              return data?.detail?.geojson ?? null;
+            }
+          : async () => {
+              const res = await fetch(`/api/explorer/v2/routes/${encodeURIComponent(String(routeId))}`);
+              if (!res.ok) return null;
+              const data = (await res.json()) as { geojson?: unknown; route?: { geojson?: unknown } };
+              return data?.geojson ?? data?.route?.geojson ?? null;
+            };
+      void fetchPreviewGeometryLazy(lazyKey, loader).then((loaded) => {
+        if (!cancelled && loaded) setLazyGeojson(loaded);
+      });
+    };
+
+    const el = svgRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      hydrate();
+      return () => {
+        cancelled = true;
+      };
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          hydrate();
+        }
+      },
+      { rootMargin: '120px' },
+    );
+    io.observe(el);
+    return () => {
+      cancelled = true;
+      io.disconnect();
+    };
+  }, [geojson, lazyKey, osmRelationId, waymarkedTheme, routeId]);
+
+  const effectiveGeojson = geojson ?? lazyGeojson;
   const projected = useMemo(() => {
-    const segments = extractLineSegments(geojson);
+    const segments = extractLineSegments(effectiveGeojson);
     return projectSegments(segments, width, height);
-  }, [geojson, width, height]);
+  }, [effectiveGeojson, width, height]);
 
   return (
     <svg
+      ref={svgRef}
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
       height="100%"
@@ -172,7 +279,7 @@ export function RouteMiniTraceSvg({
       className={className}
       aria-hidden="true"
       focusable="false"
-      style={{ display: 'block' }}
+      style={{ display: 'block', width: '100%', height: '100%', minHeight: Math.min(height, 44) }}
     >
       {/* Subtle topographic contour lines */}
       <g fill="none" stroke="#17402C" strokeOpacity={0.075} strokeWidth={1}>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Compass, Footprints, Layers, Leaf, ShieldAlert, Users } from 'lucide-react';
 import {
@@ -120,8 +120,7 @@ export function ExplorerGlassDrawer({
   hidden = false,
   hudContrast = 'standard',
 }: ExplorerGlassDrawerProps) {
-  const [dragging, setDragging] = useState(false);
-  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const dragRef = useRef<{
     pointerId: number;
     startY: number;
@@ -204,8 +203,10 @@ export function ExplorerGlassDrawer({
     } catch {
       // Ignore capture errors in synthetic test environments
     }
-    setDragging(true);
-    setDragOffsetY(0);
+    if (sectionRef.current) {
+      sectionRef.current.setAttribute('data-dragging', 'true');
+      sectionRef.current.style.setProperty('--xp20-y', '0px');
+    }
   }, []);
 
   const handleGrabberPointerMove = useCallback(
@@ -218,14 +219,15 @@ export function ExplorerGlassDrawer({
         stateRef.moved = true;
       }
 
-      // Apply light rubber-band damping beyond physical detent limits.
+      // Apply light rubber-band damping beyond physical detent limits (direct DOM update = 0 React re-renders at 120 Hz!).
       let clampedDy = rawDy;
       if (detent === 'full' && rawDy < 0) {
         clampedDy = rawDy * 0.2;
       } else if (detent === 'peek' && rawDy > 0) {
         clampedDy = rawDy * 0.2;
       }
-      setDragOffsetY(Math.max(-280, Math.min(280, clampedDy)));
+      const bounded = Math.max(-280, Math.min(280, clampedDy));
+      sectionRef.current?.style.setProperty('--xp20-y', `${bounded}px`);
     },
     [detent],
   );
@@ -242,8 +244,10 @@ export function ExplorerGlassDrawer({
       } catch {
         // Ignore release errors in synthetic test environments
       }
-      setDragging(false);
-      setDragOffsetY(0);
+      if (sectionRef.current) {
+        sectionRef.current.setAttribute('data-dragging', 'false');
+        sectionRef.current.style.setProperty('--xp20-y', '0px');
+      }
 
       if (cancelled || !stateRef.moved) return;
 
@@ -265,14 +269,6 @@ export function ExplorerGlassDrawer({
     }
     onDetentChange(nextTapDetent(detent));
   }, [detent, onDetentChange]);
-
-  const drawerStyle = useMemo(
-    () =>
-      ({
-        '--xp20-y': `${dragOffsetY}px`,
-      }) as React.CSSProperties,
-    [dragOffsetY],
-  );
 
   const topSelector = (
     <div className="xp20-drawer-head-row">
@@ -302,12 +298,13 @@ export function ExplorerGlassDrawer({
     >
       <style dangerouslySetInnerHTML={{ __html: DRAWER_V2_CSS }} />
       <section
+        ref={sectionRef}
         className="xp20-drawer"
         data-detent={detent}
-        data-dragging={dragging ? 'true' : 'false'}
+        data-dragging="false"
         data-has-overlay={overlayView && detent !== 'peek' ? 'true' : 'false'}
         data-hud-contrast={hudContrast !== 'standard' ? hudContrast : undefined}
-        style={drawerStyle}
+        style={{ '--xp20-y': '0px' } as React.CSSProperties}
         aria-label="Tiroir Explorer"
         data-testid="xp20-glass-drawer"
       >

@@ -1493,7 +1493,18 @@ export function createExplorerThree3DLayer(): ExplorerThree3DController {
       if (sparks3D[i].active) return true;
     }
     for (let i = 0; i < entries.length; i += 1) {
-      if (entries[i].exiting || entries[i].appearDelaySec > 0) return true;
+      const entry = entries[i];
+      if (entry.exiting || entry.appearDelaySec > 0) return true;
+      const st = springStates.get(entry.item.id);
+      if (
+        st &&
+        (Math.abs(1 - st.spawnScale) > 0.015 ||
+          Math.abs(st.spawnVel) > 0.02 ||
+          Math.abs(st.tapScale - 1) > 0.01 ||
+          Math.abs(st.tapVel) > 0.02)
+      ) {
+        return true;
+      }
     }
     return false;
   };
@@ -1506,14 +1517,12 @@ export function createExplorerThree3DLayer(): ExplorerThree3DController {
       rafId = 0;
       if (!renderer || !mapRef || !enabled || entries.length === 0) return;
       if (typeof document === 'undefined' || !document.hidden) {
-        // Full 60 FPS during pans, transitions & tap VFX; calm ~24 FPS while settled so mobile stays cool!
-        const minIntervalMs = hasActiveBurstOrTransition() ? 0 : isMobileLike ? 42 : 28;
-        if (minIntervalMs === 0 || lastRenderMs === 0 || nowMs - lastRenderMs >= minIntervalMs) {
-          needsImmediateFrame = false;
-          renderFrame(nowMs);
-        }
+        needsImmediateFrame = false;
+        renderFrame(nowMs);
       }
-      if (!reducedMotion || needsImmediateFrame) {
+      // Demand-driven loop: 60/120 FPS during camera motion, spawn/exit springs & tap bursts,
+      // then 0 FPS when settled so iOS CoreAnimation never re-blurs Liquid Glass panels at rest!
+      if (!reducedMotion && hasActiveBurstOrTransition()) {
         rafId = window.requestAnimationFrame(tick);
       }
     };

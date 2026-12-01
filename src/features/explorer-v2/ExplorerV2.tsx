@@ -4360,6 +4360,81 @@ function ExplorerV2Inner({
       setHasInteracted(true);
       setSelectedRoute(route);
       useExplorerStore.getState().select({ kind: 'trail', id: String(route.id) }, 'trail', 'mid');
+      if (route.geojson) {
+        useExplorerStore.setState({
+          trailRoute: {
+            id: String(route.id),
+            name: route.name,
+            geojson: route.geojson,
+            status: 'ready',
+          },
+        });
+      } else {
+        const osmRelId = (route as { osmRelationId?: number }).osmRelationId;
+        const wmTheme = (route as { waymarkedTheme?: string }).waymarkedTheme;
+        if (osmRelId && wmTheme) {
+          void fetch(
+            `/api/explorer/v2/outdoor-routes?detailId=${encodeURIComponent(String(osmRelId))}&theme=${encodeURIComponent(wmTheme)}`,
+          )
+            .then((r) => (r.ok ? r.json() : null))
+            .then(
+              (
+                payload: {
+                  detail?: {
+                    geojson?: unknown;
+                    distanceKm?: number | null;
+                    elevGainM?: number | null;
+                    center?: [number, number] | null;
+                  };
+                } | null,
+              ) => {
+                const detail = payload?.detail;
+                if (!detail?.geojson) return;
+                const enriched: ExplorerSpotRoute = {
+                  ...route,
+                  geojson: detail.geojson,
+                  distance_km: detail.distanceKm ?? route.distance_km,
+                  elev_gain_m: detail.elevGainM ?? route.elev_gain_m,
+                };
+                setSelectedRoute(enriched);
+                useExplorerStore.setState({
+                  trailRoute: {
+                    id: String(route.id),
+                    name: route.name,
+                    geojson: detail.geojson,
+                    status: 'ready',
+                  },
+                });
+                if (detail.center) {
+                  useExplorerStore
+                    .getState()
+                    .setCamera({ type: 'reveal', center: detail.center, zoom: 12.5 });
+                }
+              },
+            )
+            .catch(() => undefined);
+        } else if (route.id > 0) {
+          void fetchRouteGeometry(String(route.id))
+            .then((geojson) => {
+              if (!geojson) return;
+              const enriched: ExplorerSpotRoute = { ...route, geojson };
+              setSelectedRoute(enriched);
+              useExplorerStore.setState({
+                trailRoute: {
+                  id: String(route.id),
+                  name: route.name,
+                  geojson,
+                  status: 'ready',
+                },
+              });
+              const c = extractRouteFirstCoord(geojson);
+              if (c) {
+                useExplorerStore.getState().setCamera({ type: 'reveal', center: c });
+              }
+            })
+            .catch(() => undefined);
+        }
+      }
       const coord = extractRouteFirstCoord(route.geojson);
       if (coord) {
         setSelectedFeature({
@@ -4540,8 +4615,54 @@ function ExplorerV2Inner({
 
   const handleMapBearingChange = useCallback((nextBearing: number) => {
     if (!Number.isFinite(nextBearing)) return;
-    setBearingDeg(((nextBearing % 360) + 360) % 360);
+    const norm = ((nextBearing % 360) + 360) % 360;
+    setBearingDeg((prev) => {
+      const diff = Math.abs(prev - norm);
+      const shortest = diff > 180 ? 360 - diff : diff;
+      return shortest < 1.5 ? prev : norm;
+    });
   }, []);
+
+  const navOnUserMapPan = navGuidance.onUserMapPan;
+  const detentRef = useRef(detent);
+  detentRef.current = detent;
+  const handleMapUserPan = useCallback(
+    (bearing: number) => {
+      setHasInteracted((prev) => (prev ? prev : true));
+      if (detentRef.current === 'full') {
+        setDetentState('peek');
+        useExplorerStore.getState().setDetent('peek');
+      }
+      navOnUserMapPan(bearing);
+    },
+    [navOnUserMapPan],
+  );
+
+  const handleMapStageClick = useCallback((coords: [number, number]) => {
+    if (useExplorerStore.getState().plannerMapPick) {
+      haptic('pin');
+      window.dispatchEvent(
+        new CustomEvent('lkdv:planner-map-pick', {
+          detail: { lon: coords[0], lat: coords[1] },
+        }),
+      );
+    }
+  }, []);
+
+  const handleSelectMapItinerary = useCallback((id: string) => {
+    haptic('tab');
+    setSelectedItineraryId(id);
+  }, []);
+
+  const mapPoiItineraries = useMemo(
+    () =>
+      overlayMode === 'poi-routing' && poiRoutePlan
+        ? [poiRoutePlan.recommended, ...poiRoutePlan.alternatives]
+        : isGpsLive && activeGuidedItinerary
+          ? [activeGuidedItinerary]
+          : null,
+    [overlayMode, poiRoutePlan, isGpsLive, activeGuidedItinerary],
+  );
 
   const handleUnifiedLayerEvict = useCallback((evicted: string[]) => {
     useExplorerStore.getState().showToast({
@@ -7085,28 +7206,12 @@ function ExplorerV2Inner({
         accessRouteGeometry={navGuidance.guidance.accessRouteGeoJson}
         offlineCoverage={offlineCoverageGeoJson}
         showOfflineCoverage={coverageVisible}
-        onUserPan={(bearing) => {
-          setHasInteracted(true);
-          if (detent === 'full') {
-            setDetentState('peek');
-            useExplorerStore.getState().setDetent('peek');
-          }
-          navGuidance.onUserMapPan(bearing);
-        }}
+        onUserPan={handleMapUserPan}
         plannerDraft={isPlanMode ? (state.plannerDraft ?? null) : null}
         plannerLineHidden={Boolean(state.plannerLineHidden)}
         plannerMapPick={Boolean(isPlanMode && state.plannerMapPick)}
         onMapInstanceReady={setLiveMapInstance}
-        onMapClick={(coords) => {
-          if (useExplorerStore.getState().plannerMapPick) {
-            haptic('pin');
-            window.dispatchEvent(
-              new CustomEvent('lkdv:planner-map-pick', {
-                detail: { lon: coords[0], lat: coords[1] },
-              }),
-            );
-          }
-        }}
+        onMapClick={handleMapStageClick}
         profileCursor={state.profileCursor ?? null}
         highlightedSegment={state.highlightedSegment ?? null}
         explorerMode={explorerMode}
@@ -7116,13 +7221,7 @@ function ExplorerV2Inner({
         unifiedGeojson={suppressExplorerMapPois ? EMPTY_UNIFIED_GEOJSON : unifiedGeojson}
         onUnifiedLayerEvict={handleUnifiedLayerEvict}
         activeCategory={category}
-        poiItineraries={
-          overlayMode === 'poi-routing' && poiRoutePlan
-            ? [poiRoutePlan.recommended, ...poiRoutePlan.alternatives]
-            : isGpsLive && activeGuidedItinerary
-              ? [activeGuidedItinerary]
-              : null
-        }
+        poiItineraries={mapPoiItineraries}
         selectedItineraryId={
           overlayMode === 'poi-routing'
             ? selectedItineraryId
@@ -7131,10 +7230,7 @@ function ExplorerV2Inner({
               : null
         }
         showItineraryAlternatives={overlayMode === 'poi-routing' && showRouteAlternativesOnMap}
-        onSelectItinerary={(id) => {
-          haptic('tab');
-          setSelectedItineraryId(id);
-        }}
+        onSelectItinerary={handleSelectMapItinerary}
         onMapActivityChange={handleMapActivityChange}
       />
 

@@ -506,8 +506,8 @@ export async function GET(request: NextRequest) {
       scored.sort((a, b) => b.score - a.score);
       const top = scored.slice(0, limit);
 
-      // Hydrate exact GeoJSON geometry + length in parallel for the top 8 routes (fast & immediately visible on 3D map!)
-      const HYDRATE_COUNT = Math.min(8, top.length);
+      // Hydrate exact GeoJSON geometry + length in parallel for the top 16 routes (fast & immediately visible in drawers & 3D map!)
+      const HYDRATE_COUNT = Math.min(16, top.length);
       const hydratedDetails = await Promise.all(
         top
           .slice(0, HYDRATE_COUNT)

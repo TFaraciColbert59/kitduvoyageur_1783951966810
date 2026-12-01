@@ -4979,6 +4979,8 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
   align-items: center;
   justify-content: center;
   width: 100%;
+  height: 48px;
+  min-height: 48px;
 }
 
 .xp20-act-trace-fallback {

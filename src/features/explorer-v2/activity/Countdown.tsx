@@ -85,29 +85,32 @@ export function Countdown({
 export function useLongPress(onLongPress: () => void, durationMs = 600) {
   const timer = useRef<number | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
+  const cbRef = useRef(onLongPress);
+  cbRef.current = onLongPress;
 
-  const clear = () => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = null;
-    origin.current = null;
-  };
-
-  return {
-    onPointerDown: (event: React.PointerEvent) => {
-      clear();
-      origin.current = { x: event.clientX, y: event.clientY };
-      timer.current = window.setTimeout(() => {
-        onLongPress();
-        haptic('activity-start');
-      }, durationMs);
-    },
-    onPointerMove: (event: React.PointerEvent) => {
-      if (!origin.current) return;
-      // Un geste de carte (déplacement > 8 px) annule l'appui long.
-      if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 8) clear();
-    },
-    onPointerUp: clear,
-    onPointerLeave: clear,
-    onPointerCancel: clear,
-  };
+  return React.useMemo(() => {
+    const clear = () => {
+      if (timer.current) window.clearTimeout(timer.current);
+      timer.current = null;
+      origin.current = null;
+    };
+    return {
+      onPointerDown: (event: React.PointerEvent) => {
+        clear();
+        origin.current = { x: event.clientX, y: event.clientY };
+        timer.current = window.setTimeout(() => {
+          cbRef.current();
+          haptic('activity-start');
+        }, durationMs);
+      },
+      onPointerMove: (event: React.PointerEvent) => {
+        if (!origin.current) return;
+        // Un geste de carte (déplacement > 8 px) annule l'appui long.
+        if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 8) clear();
+      },
+      onPointerUp: clear,
+      onPointerLeave: clear,
+      onPointerCancel: clear,
+    };
+  }, [durationMs]);
 }

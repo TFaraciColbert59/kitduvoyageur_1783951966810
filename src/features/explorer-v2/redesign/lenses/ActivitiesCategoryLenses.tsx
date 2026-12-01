@@ -473,11 +473,15 @@ export function ActivitiesRoutesLens({
                     </button>
 
                     <div className="xp20-act-trace-box">
-                      {route.geojson ? (
-                        <RouteMiniTraceSvg geojson={route.geojson} width={120} height={46} />
-                      ) : (
-                        <Route size={24} className="xp20-act-trace-fallback" aria-hidden="true" />
-                      )}
+                      <RouteMiniTraceSvg
+                        geojson={route.geojson}
+                        osmRelationId={route.osmRelationId}
+                        waymarkedTheme={route.waymarkedTheme}
+                        routeId={route.source === 'postgis' ? route.id : undefined}
+                        strokeColor={discMeta.color}
+                        width={120}
+                        height={46}
+                      />
                     </div>
                   </div>
 
