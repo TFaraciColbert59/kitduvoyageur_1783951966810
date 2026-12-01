@@ -69,93 +69,66 @@ export default function ManifestePage() {
         suppressHydrationWarning
       />
 
-      {/* ── DESKTOP ── */}
-      <div className="hidden md:block">
-        <div data-lkv-material-theme="light" className="h-dvh overflow-hidden relative">
+      {/* ── RESPONSIVE UNIQUE (1 seul H1, zéro blur empilé) ── */}
+      <div data-lkv-material-theme="light" className="min-h-screen relative">
+        <div className="hidden md:block">
           <Header />
-          <main className="h-full overflow-y-auto max-w-[var(--page-max-w)] mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20">
+        </div>
+        <AppShell>
+          <div className="mx-auto flex w-full max-w-[var(--page-max-w)] flex-col gap-4 px-3 pb-24 pt-3 md:gap-6 md:px-6 md:pb-20 md:pt-24 lg:px-8">
             <PageHeader
               variant="large"
-              className="mb-3"
+              className="md:mb-3"
               title="Un sac. Une carte. Le reste vient de vous."
             />
-            <p className="mb-8 max-w-2xl text-base text-[color:var(--lkv-text-secondary)]">
+            <p className="hidden max-w-2xl text-base text-[color:var(--lkv-text-secondary)] md:block">
               Le Kit du Voyageur est né à Grenoble, entre les massifs et les gares : aider chacun
               à partir mieux équipé, plus léger, et entouré.
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
               {PRINCIPES.map((principe) => (
                 <Card
                   key={principe.nom}
                   as="article"
                   variant="interactive"
                   tone="sage"
-                  className="p-6 flex flex-col gap-4"
+                  className="flex flex-col gap-3 p-4 !bg-[color:var(--lkv-surface-card)] ![backdrop-filter:none] ![-webkit-backdrop-filter:none] md:gap-4 md:p-6"
                 >
-                  <principe.icone size={22} className="text-[color:var(--lkv-text-primary)]" aria-hidden />
-                  <h2 className="font-display font-bold text-xl text-[color:var(--lkv-text-primary)]">{principe.nom}</h2>
-                  <p className="text-sm text-[color:var(--lkv-text-secondary)] leading-relaxed">{principe.description}</p>
+                  <div className="flex items-center gap-2 md:flex-col md:items-start md:gap-4">
+                    <principe.icone size={20} className="text-[color:var(--lkv-text-primary)]" aria-hidden />
+                    <h2 className="font-display text-[17px] font-bold text-[color:var(--lkv-text-primary)] md:text-xl">
+                      {principe.nom}
+                    </h2>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[color:var(--lkv-text-secondary)] md:text-sm">
+                    {principe.description}
+                  </p>
                 </Card>
               ))}
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/explorer" className="glass-capsule-btn primary">
+            <div className="mt-2 flex flex-wrap gap-3 md:mt-4">
+              <Link
+                href="/explorer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[color:var(--lkv-primary)] px-5 text-sm font-semibold text-[color:var(--lkv-on-primary)] no-underline shadow-elevation-1"
+              >
                 <span>Voir la boutique</span>
                 <Icon name="arrow-right" size={14} />
               </Link>
-              <Link href="/explorer" className="glass-capsule-btn secondary">
+              <Link
+                href="/explorer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[color:var(--lkv-border)] bg-[color:var(--lkv-surface-card)] px-5 text-sm font-semibold text-[color:var(--lkv-text-primary)] no-underline"
+              >
                 <span>Explorer les aventures</span>
                 <Icon name="arrow-right" size={14} />
               </Link>
             </div>
-          </main>
-          <Footer />
-        </div>
-      </div>
-
-      {/* ── MOBILE (COCKPIT LIQUID GLASS) ── */}
-      <div className="block md:hidden">
-        <AppShell>
-          <div className="px-3 pt-3 pb-24 flex flex-col gap-4">
-            <PageHeader
-              variant="large"
-              title="Un sac. Une carte. Le reste vient de vous."
-            />
-
-            <div className="flex flex-col gap-3">
-              {PRINCIPES.map((principe) => (
-                <Card
-                  key={principe.nom}
-                  as="article"
-                  variant="interactive"
-                  tone="sage"
-                  className="p-4 flex flex-col gap-3"
-                >
-                  <div className="flex items-center gap-2">
-                    <principe.icone size={18} className="text-[color:var(--lkv-text-primary)]" aria-hidden />
-                    <h2 className="font-display font-bold text-[17px] text-[color:var(--lkv-text-primary)]">
-                      {principe.nom}
-                    </h2>
-                  </div>
-                  <p className="text-xs text-[color:var(--lkv-text-secondary)] leading-relaxed">{principe.description}</p>
-                </Card>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <Link href="/explorer" className="glass-capsule-btn primary">
-                <span>Voir la boutique</span>
-                <Icon name="arrow-right" size={13} />
-              </Link>
-              <Link href="/explorer" className="glass-capsule-btn secondary">
-                <span>Explorer</span>
-                <Icon name="arrow-right" size={13} />
-              </Link>
-            </div>
           </div>
         </AppShell>
+        <div className="hidden md:block">
+          <Footer />
+        </div>
       </div>
     </>
   );

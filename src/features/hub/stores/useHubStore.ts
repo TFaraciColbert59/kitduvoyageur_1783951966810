@@ -227,13 +227,13 @@ useHubStore.getState = () => {
   return originalGetState();
 };
 
-const HUB_ONLINE_LISTENER_KEY = '__lkdvHubOnlineListenersAttached';
+const HUB_ONLINE_LISTENER_KEY = Symbol.for('hub.onlineListenersAttached');
 if (
   typeof window !== 'undefined' &&
   typeof window.addEventListener === 'function' &&
-  !(window as unknown as Record<string, unknown>)[HUB_ONLINE_LISTENER_KEY]
+  !(window as unknown as Record<symbol, unknown>)[HUB_ONLINE_LISTENER_KEY]
 ) {
-  (window as unknown as Record<string, unknown>)[HUB_ONLINE_LISTENER_KEY] = true;
+  (window as unknown as Record<symbol, unknown>)[HUB_ONLINE_LISTENER_KEY] = true;
   const syncOnline = () => {
     useHubStore.setState({
       isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,

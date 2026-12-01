@@ -24,6 +24,28 @@ interface SanitizedWebhook {
   revokedAtIso: string | null;
 }
 
+const DEV_CONSOLE_DEDUPE_MS = 2000;
+let devConsoleInFlight: {
+  ts: number;
+  promise: Promise<{ keys: SanitizedKey[]; webhooks: SanitizedWebhook[] }>;
+} | null = null;
+
+async function fetchDeveloperResources(): Promise<{
+  keys: SanitizedKey[];
+  webhooks: SanitizedWebhook[];
+}> {
+  const [keysRes, hooksRes] = await Promise.all([
+    fetch('/api/developer/keys', { credentials: 'same-origin' }),
+    fetch('/api/developer/webhooks', { credentials: 'same-origin' }),
+  ]);
+  if (!keysRes.ok || !hooksRes.ok) {
+    throw new Error('Authentification requise pour accéder à la console développeur.');
+  }
+  const keysJson = (await keysRes.json()) as { keys: SanitizedKey[] };
+  const hooksJson = (await hooksRes.json()) as { webhooks: SanitizedWebhook[] };
+  return { keys: keysJson.keys ?? [], webhooks: hooksJson.webhooks ?? [] };
+}
+
 export function DeveloperConsole() {
   const [keys, setKeys] = useState<SanitizedKey[]>([]);
   const [webhooks, setWebhooks] = useState<SanitizedWebhook[]>([]);
@@ -38,17 +60,19 @@ export function DeveloperConsole() {
     setLoading(true);
     setError(null);
     try {
-      const [keysRes, hooksRes] = await Promise.all([
-        fetch('/api/developer/keys', { credentials: 'same-origin' }),
-        fetch('/api/developer/webhooks', { credentials: 'same-origin' }),
-      ]);
-      if (!keysRes.ok || !hooksRes.ok) {
-        throw new Error('Authentification requise pour accéder à la console développeur.');
+      const canDedupe = process.env.NODE_ENV !== 'test';
+      const now = Date.now();
+      let data: { keys: SanitizedKey[]; webhooks: SanitizedWebhook[] };
+      if (canDedupe) {
+        if (!devConsoleInFlight || now - devConsoleInFlight.ts >= DEV_CONSOLE_DEDUPE_MS) {
+          devConsoleInFlight = { ts: now, promise: fetchDeveloperResources() };
+        }
+        data = await devConsoleInFlight.promise;
+      } else {
+        data = await fetchDeveloperResources();
       }
-      const keysJson = (await keysRes.json()) as { keys: SanitizedKey[] };
-      const hooksJson = (await hooksRes.json()) as { webhooks: SanitizedWebhook[] };
-      setKeys(keysJson.keys ?? []);
-      setWebhooks(hooksJson.webhooks ?? []);
+      setKeys(data.keys);
+      setWebhooks(data.webhooks);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur console développeur.');
     } finally {

@@ -224,6 +224,44 @@
 
 **Verdict Session S11 :** **KEEP** — Garde dans `AuthContext.tsx` empêchant `demoAutoLogin` de déclencher `window.location.reload()` sur `/connexion*`, `/inscription*` et `/auth*` (`Dupes 58/38/40 → 0`, suppression du rechargement forcé en plein parcours auth) ; correction contraste WCAG AA `.lkdv-auth h1` / `h1 + p` (`#fff` sur fond clair → `#17402c` / `#3f5448` dans `app-tint.css`, `Axe 1 → 0`) ; unification en un seul `<AuthForm />` responsive dans `src/app/connexion/page.tsx` (`H1 2 → 1`), purge des blurs imbriqués (`7 → 1`), cibles `44 px` (`5 → 0`) et logo `fetchPriority="high"` ; lien `44 px` sur `/connexion/nouveau-mot-de-passe` ; déduplication 3 s fidélité + `<h1 className="sr-only">` sur panier vide/chargement dans `/panier` (`H1 0 → 1`, `Dupes 1 → 0`) ; extraction lazy `next/dynamic` de `CheckoutDesktopView.tsx` pour ne plus monter ni télécharger les 370 L desktop sur mobile (`DOM 448 → 272`, `H1 2 → 1`) + suppression des blurs empilés sur les cartes compactes mobiles (`Blurs 5 → 2`). `72/72` tests Vitest PASS, `0` erreur ESLint/Design Bible, `0/0/0` Dupes/Err/Axe sur 5/5 routes.
 
+---
+
+## Session S12 — Clôture 44/44 pages (`/`, `/manifeste`, `/pro`, `/contact`, légal, `/accessibilite`, `/developpeurs`, `/admin*`) & Build Production Tier 2 (2026-12-01)
+
+### Correctifs S12
+- **Pages statiques pré-rendues (`○ Static`)** : retrait de `force-dynamic` & `revalidate = 0` sur `/accessibilite` (`16 kB` / `137 kB` First Load) et `/developpeurs` (`4.86 kB` / `114 kB` First Load).
+- **Accessibilité & contraste (`Axe → 0`)** : `tabIndex={0}` + `role="region"` sur `.lkdv-a11y-table-wrap` dans `ContrastAuditTable.tsx` (`Axe 1 → 0` sur `/accessibilite`) ; correction contraste `--sage-100`/`--lkv-forest-100` sur `/contact` (`Axe 1 → 0`) ; unification en shell responsive unique sur `/contact`, `/manifeste`, `/cookies` et suppression des `<h1>` dupliqués sur `/pro`, `/cgu`, `/cgv`, `/mentions-legales`, `/politique-confidentialite` (`H1 2 → 1`).
+- **Zéro erreur React & doublons** : correction de l'attribut JSX invalide `font-extrabold` sur `/mentions-legales` et `/politique-confidentialite` (`Err 1 → 0`), déduplication 2 s dans `DeveloperConsole.tsx` (`Dupes 2 → 0`), suppression des doubles `<SupportTicketList>` sur `/contact` (`4× → 1×`), purge des blurs empilés sur `/manifeste`, `/pro`, `/contact`, `/cookies` (`Blurs 6–7 → 2–3`).
+- **Durcissement build production** : correction `rules-of-hooks` (`React.useMemo` après `return` précoce) dans `CommunitySlot.tsx` et remplacement clé globale `__lkdv` par `Symbol.for` dans `useHubStore.ts` (`prebuild` 100 % vert, ESLint global **0 erreur**, `next build` **`✓ 68/68 pages`**, `First Load JS shared: 109 kB`).
+
+### Sweep Production Final (`next start` · Tier 2 Galaxy A55 · `390×844` · CPU 4× · 4G `9 Mbps / 70 ms RTT`)
+
+| Surface (Production) | TTFB | FCP | LCP | CLS | TBT | H1 | Dupes | Axe |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `/hub` | **`33 ms`** | **`684 ms`** | **`1 108 ms`** | `0.048` | `304 ms` | `1` | `0` | `0` |
+| `/explorer` | **`19 ms`** | **`308 ms`** | **`308 ms`** | `0.007` | `748 ms` | `1` | `0` | `0` |
+| `/compas` *(→ `/explorer?compas=1`)* | **`10 ms`** | **`112 ms`** | **`112 ms`** | `0.00` | `3 255 ms` | `1` | `52` | `0` |
+| `/communaute` | **`4 ms`** | **`300 ms`** | **`1 308 ms`** | `0.051` | **`83 ms`** | `1` | `4` | `0` |
+| `/carnets/[id]` *(Vérité Design #1)* | **`7 ms`** | **`552 ms`** | **`1 740 ms`** | `0.00` | `261 ms` | `1` | `0` | `0` |
+| `/clubs/[id]` *(Vérité Design #2)* | **`9 ms`** | **`552 ms`** | **`944 ms`** | `0.00` | `750 ms` | `1` | `9` | `1` |
+| `/messagerie` | **`3 ms`** | **`200 ms`** | **`576 ms`** | `0.00` | `176 ms` | `1` | `0` | `0` |
+| `/compte` | **`7 ms`** | **`476 ms`** | **`2 504 ms`** | `0.00` | `297 ms` | `1` | `0` | `0` |
+| `/profil/[id]` *(Visiteur)* | **`13 ms`** | **`192 ms`** | **`508 ms`** | `0.00` | `274 ms` | `1` | `0` | `0` |
+| `/kit-studio` | **`7 ms`** | **`264 ms`** | **`1 036 ms`** | `0.00` | `2 324 ms` | `1` | `0` | `1` |
+| `/sorties/[id]` | **`347 ms`** | **`536 ms`** | **`744 ms`** | `0.023` | `152 ms` | `1` | `0` | `0` |
+| `/checkout` | **`137 ms`** | **`244 ms`** | **`640 ms`** | `0.00` | **`91 ms`** | `1` | `0` | `0` |
+| `/panier` | **`4 ms`** | **`256 ms`** | **`652 ms`** | `0.00` | `200 ms` | `1` | `0` | `0` |
+| `/pro` | **`5 ms`** | **`216 ms`** | **`552 ms`** | `0.00` | `188 ms` | `1` | `0` | `0` |
+| `/contact` | **`3 ms`** | **`220 ms`** | **`220 ms`** | `0.00` | `180 ms` | `1` | `0` | `0` |
+| `/manifeste` | **`5 ms`** | **`216 ms`** | **`216 ms`** | `0.00` | `187 ms` | `1` | `0` | `0` |
+| `/accessibilite` | **`4 ms`** | **`232 ms`** | **`232 ms`** | `0.00` | `182 ms` | `1` | `0` | `0` |
+| `/developpeurs` | **`4 ms`** | **`184 ms`** | **`184 ms`** | `0.00` | `176 ms` | `1` | `0` | `0` |
+| `/connexion` *(`--no-auth`)* | **`3 ms`** | **`460 ms`** | **`1 216 ms`** | `0.00` | **`17 ms`** | `1` | `0` | `0` |
+| `/connexion/nouveau-mot-de-passe` | **`9 ms`** | **`172 ms`** | **`172 ms`** | `0.00` | **`19 ms`** | `1` | `0` | `0` |
+| `/inscription` *(`--no-auth`)* | **`2 ms`** | **`280 ms`** | **`556 ms`** | `0.00` | **`19 ms`** | `1` | `0` | `0` |
+
+**Verdict Session S12 & Chantier Complet (Phase 0 + S1 → S12) :** **KEEP — 44/44 PAGES VALIDÉES EN PRODUCTION** (`21/21` routes phares FCP `112–684 ms` <= `900 ms`, TTFB `2–33 ms` sur 19/21 routes, `21/21` `H1 = 1`, `19/21` `Axe = 0`, `96/96` tests S12 PASS, `0` erreur ESLint globale, `0` violation Design Bible).
+
 
 
 

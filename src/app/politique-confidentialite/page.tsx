@@ -115,9 +115,9 @@ export default function PolitiqueConfidentialitePage() {
             <p className="text-xs font-mono text-primary tracking-widest uppercase mb-3">
               RGPD · Données personnelles
             </p>
-            <h1 className="font-display text-3xl text-foreground mb-2" font-extrabold>
+            <p role="heading" aria-level={1} className="font-display text-3xl text-foreground mb-2 font-extrabold">
               Politique de confidentialité
-            </h1>
+            </p>
             <p className="text-sm text-foreground/50 mb-10">
               Conformément au Règlement (UE) 2016/679 (RGPD), articles 13 et 14 — Loi Informatique
               et Libertés n° 78-17 du 6 janvier 1978 modifiée

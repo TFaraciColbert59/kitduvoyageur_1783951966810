@@ -1,9 +1,6 @@
 import type { Metadata } from 'next';
 import { DeveloperConsole } from '@/components/offers/DeveloperConsole';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
-
 export const metadata: Metadata = {
   title: 'Console Développeurs · API & Webhooks · LKDV',
   description: 'Gestion des clients API scopés, quotas et webhooks signés (hors navigation publique).',

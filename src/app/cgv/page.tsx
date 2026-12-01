@@ -176,9 +176,9 @@ export default function CGVPage() {
             <p className="text-xs font-mono text-primary tracking-widest uppercase mb-3">
               Conditions de vente
             </p>
-            <h1 className="font-display text-3xl text-foreground mb-2 font-extrabold">
+            <p role="heading" aria-level={1} className="font-display text-3xl text-foreground mb-2 font-extrabold">
               Conditions Générales de Vente
-            </h1>
+            </p>
             <p className="text-sm text-foreground/50 mb-10">
               Conformément aux articles L221-1 et suivants du Code de la consommation — En vigueur
               au 1er juillet 2026

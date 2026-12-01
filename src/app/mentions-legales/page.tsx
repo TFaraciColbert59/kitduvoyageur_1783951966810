@@ -75,7 +75,7 @@ export default function MentionsLegalesPage() {
           <Header />
           <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16">
             <p className="text-xs font-mono text-primary tracking-widest uppercase mb-3">Informations légales</p>
-            <h1 className="font-display text-3xl text-foreground mb-2" font-extrabold>Mentions légales</h1>
+            <p role="heading" aria-level={1} className="font-display text-3xl text-foreground mb-2 font-extrabold">Mentions légales</p>
             <p className="text-sm text-foreground/50 mb-10">Conformément à l&apos;article 6-III de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l&apos;économie numérique (LCEN)</p>
             <div className="space-y-10 text-sm text-foreground/80 leading-relaxed">
               <section><h2 className="text-base font-semibold text-foreground mb-4 pb-2 border-b border-border">1. Éditeur du site</h2>

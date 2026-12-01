@@ -268,19 +268,6 @@ function ClubsLens({ clubs }: { clubs: Club[] }) {
   const openClub = openClubId ? clubs.find((club) => club.id === openClubId) ?? null : null;
   const closeDrawer = React.useCallback(() => setOpenClubId(null), []);
 
-  if (clubs.length === 0) {
-    return (
-      <div className="lkdv-comm">
-        <CommunityEmpty icon="○">
-          <p>Aucun club.</p>
-          <Link className="lkdv-comm-link" href="/communaute">
-            Découvrir des clubs
-          </Link>
-        </CommunityEmpty>
-      </div>
-    );
-  }
-
   const adminClubs = React.useMemo(
     () =>
       clubs.filter((c) => {
@@ -301,6 +288,19 @@ function ClubsLens({ clubs }: { clubs: Club[] }) {
     () => clubs.filter((c) => Boolean(c.nextEvent)).length,
     [clubs],
   );
+
+  if (clubs.length === 0) {
+    return (
+      <div className="lkdv-comm">
+        <CommunityEmpty icon="○">
+          <p>Aucun club.</p>
+          <Link className="lkdv-comm-link" href="/communaute">
+            Découvrir des clubs
+          </Link>
+        </CommunityEmpty>
+      </div>
+    );
+  }
 
   return (
     <div className="lkdv-comm">

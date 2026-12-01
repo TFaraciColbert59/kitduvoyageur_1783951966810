@@ -201,7 +201,12 @@ export function ContrastAuditTable({
             {report.compliantAA ? ' · Aucun échec AA' : ` · ${report.failedAA.length} échec(s) AA`}
           </p>
 
-          <div className="lkdv-a11y-table-wrap">
+          <div
+            className="lkdv-a11y-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Tableau d’audit de contraste"
+          >
             <table className="lkdv-a11y-table">
               <caption>
                 Résultats de contraste : {report.passedAA} conformes AA sur {report.total}.

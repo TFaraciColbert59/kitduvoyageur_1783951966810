@@ -29,7 +29,7 @@ export default function B2BPage() {
               <div className="max-w-7xl mx-auto relative">
                 <div className="max-w-2xl">
                   <div className="flex items-center gap-2 mb-5"><span className="tag-badge bg-primary/20 text-primary border border-primary/30 text-[10px]">PHASE 2</span><span className="text-white/50 text-xs font-mono-data">ESPACE PROFESSIONNEL B2B</span></div>
-                  <h1 className="text-hero text-white mb-4">L&apos;équipement outdoor<br />pour les pros</h1>
+                  <p role="heading" aria-level={1} className="text-hero text-white mb-4">L&apos;équipement outdoor<br />pour les pros</p>
                   <p className="text-white/60 text-lg max-w-xl mb-8">Tarifs préférentiels, commandes groupées et outils dédiés.</p>
                   <div className="flex gap-4"><button onClick={() => setShowContactModal(true)} className="glass-capsule-btn primary py-3.5 px-7"><Icon name="BuildingOfficeIcon" size={18} />Demander un accès pro</button><button onClick={() => setActiveTab('catalogue')} className="glass-capsule-btn py-3.5 px-7">Voir le catalogue pro</button></div>
                 </div>
@@ -55,19 +55,19 @@ export default function B2BPage() {
             <h1 className="mb-[var(--space-4)] text-[20px] font-extrabold text-[color:var(--lkv-text-primary)]">Espace Pro B2B</h1>
             <p className="mb-[var(--space-5)] text-[13px] text-[color:var(--lkv-text-secondary)]">Tarifs préférentiels pour les professionnels.</p>
             <div className="mb-[var(--space-5)] flex gap-[var(--space-2)]">
-              <button onClick={() => setActiveTab('plans')} className={`glass-capsule-btn ${activeTab === 'plans' ? 'primary' : ''}`}>Offres</button>
-              <button onClick={() => setActiveTab('catalogue')} className={`glass-capsule-btn ${activeTab === 'catalogue' ? 'primary' : ''}`}>Catalogue</button>
+              <button type="button" onClick={() => setActiveTab('plans')} className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${activeTab === 'plans' ? 'bg-[color:var(--lkv-primary)] text-[color:var(--lkv-on-primary)]' : 'border border-[color:var(--lkv-border)] bg-[color:var(--lkv-surface-card)] text-[color:var(--lkv-text-primary)]'}`}>Offres</button>
+              <button type="button" onClick={() => setActiveTab('catalogue')} className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${activeTab === 'catalogue' ? 'bg-[color:var(--lkv-primary)] text-[color:var(--lkv-on-primary)]' : 'border border-[color:var(--lkv-border)] bg-[color:var(--lkv-surface-card)] text-[color:var(--lkv-text-primary)]'}`}>Catalogue</button>
             </div>
             {activeTab === 'plans' && PRO_PLANS.map((plan) => (
-              <div key={plan.id} className="glass mb-[var(--space-3)] rounded-[var(--lkv-radius-sm)] p-[var(--space-4)]">
-                <h3 className="mb-1 text-[16px] font-bold text-[color:var(--lkv-text-primary)]">{plan.name}</h3>
+              <div key={plan.id} className="mb-[var(--space-3)] rounded-[var(--lkv-radius-md)] border border-[color:var(--lkv-border)] bg-[color:var(--lkv-surface-card)] p-[var(--space-4)] shadow-elevation-1">
+                <h2 className="mb-1 text-[16px] font-bold text-[color:var(--lkv-text-primary)]">{plan.name}</h2>
                 <p className="mb-[var(--space-2)] text-[13px] text-[color:var(--lkv-text-muted)]">{plan.description}</p>
                 <p className="mb-[var(--space-3)] text-[28px] font-extrabold text-[color:var(--lkv-text-primary)]">{plan.price}€<span className="text-[13px] font-normal">/{plan.period}</span></p>
                 <ul className="mb-[var(--space-3)]">{plan.features.map((f) => <li key={f} className="py-0.5 text-[13px] text-[color:var(--lkv-text-secondary)]">✓ {f}</li>)}</ul>
-                <button onClick={() => setShowContactModal(true)} className="glass-capsule-btn primary w-full">Choisir cette offre</button>
+                <button type="button" onClick={() => setShowContactModal(true)} className="min-h-[44px] w-full rounded-full bg-[color:var(--lkv-primary)] px-4 text-sm font-semibold text-[color:var(--lkv-on-primary)]">Choisir cette offre</button>
               </div>
             ))}
-            <button onClick={() => setShowContactModal(true)} className="glass-capsule-btn primary w-full">Demander un accès pro</button>
+            <button type="button" onClick={() => setShowContactModal(true)} className="min-h-[44px] w-full rounded-full bg-[color:var(--lkv-primary)] px-4 text-sm font-semibold text-[color:var(--lkv-on-primary)]">Demander un accès pro</button>
           </div>
         </AppShell>
         

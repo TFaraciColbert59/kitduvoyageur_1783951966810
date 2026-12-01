@@ -49,7 +49,7 @@ export default function CookiesPage() {
   };
 
   const preferences = (
-    <Card variant="compact" className="bg-[color:var(--glass-bg-medium)] border border-[color:var(--glass-border)] backdrop-blur-[var(--glass-blur-sm)] saturate-[var(--glass-sat)] lkv-rim-inset p-[var(--space-5)]">
+    <Card variant="compact" className="border border-[color:var(--glass-border)] !bg-[color:var(--lkv-surface-card)] ![backdrop-filter:none] ![-webkit-backdrop-filter:none] p-[var(--space-5)]">
       <h2 className="mb-1 text-[length:var(--lkv-text-body-sm)] font-semibold text-[color:var(--lkv-text-primary)]">
         Gérer mes préférences
       </h2>
@@ -60,7 +60,7 @@ export default function CookiesPage() {
       </p>
 
       <div className="mb-[var(--space-5)] space-y-[var(--space-3)]">
-        <div className="flex items-center justify-between gap-[var(--space-4)] rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] backdrop-blur-[var(--glass-blur-sm)] saturate-[var(--glass-sat)] lkv-rim-inset p-[var(--space-3)]">
+        <div className="flex items-center justify-between gap-[var(--space-4)] rounded-[var(--lkv-radius-sm)] border border-[color:var(--lkv-border)] bg-[color:var(--lkv-surface-muted)] p-[var(--space-3)]">
           <div>
             <p className="text-[length:var(--lkv-text-body-sm)] font-medium text-[color:var(--lkv-text-primary)]">
               Cookies nécessaires
@@ -77,7 +77,7 @@ export default function CookiesPage() {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-[var(--space-4)] rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] backdrop-blur-[var(--glass-blur-sm)] saturate-[var(--glass-sat)] lkv-rim-inset p-[var(--space-3)]">
+        <div className="flex items-center justify-between gap-[var(--space-4)] rounded-[var(--lkv-radius-sm)] border border-[color:var(--lkv-border)] bg-[color:var(--lkv-surface-muted)] p-[var(--space-3)]">
           <div>
             <p className="text-[length:var(--lkv-text-body-sm)] font-medium text-[color:var(--lkv-text-primary)]">
               Cookies analytiques
@@ -93,7 +93,7 @@ export default function CookiesPage() {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-[var(--space-4)] rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] backdrop-blur-[var(--glass-blur-sm)] saturate-[var(--glass-sat)] lkv-rim-inset p-[var(--space-3)]">
+        <div className="flex items-center justify-between gap-[var(--space-4)] rounded-[var(--lkv-radius-sm)] border border-[color:var(--lkv-border)] bg-[color:var(--lkv-surface-muted)] p-[var(--space-3)]">
           <div>
             <p className="text-[length:var(--lkv-text-body-sm)] font-medium text-[color:var(--lkv-text-primary)]">
               Cookies marketing
@@ -197,57 +197,34 @@ export default function CookiesPage() {
     </div>
   );
 
-  const desktopContent = (
-    <div className="min-h-screen bg-background text-foreground">
-      <Header />
-      <main className="mx-auto max-w-3xl px-4 pb-16 pt-28 sm:px-6 lg:px-8">
-        <p className="mb-3 font-mono text-[length:var(--lkv-text-caption-1)] uppercase tracking-widest text-[color:var(--lkv-text-primary)]">
-          Cookies &amp; Traceurs
-        </p>
-        <h1 className="mb-2 font-display text-[length:var(--lkv-text-title-lg)] font-extrabold text-[color:var(--lkv-text-primary)]">
-          Politique de gestion des cookies
-        </h1>
-        <p className="mb-10 text-[length:var(--lkv-text-footnote)] text-[color:var(--lkv-text-muted)]">
-          Conformément aux recommandations de la CNIL (délibération n° 2020-091 du 17 septembre 2020)
-          et à l&apos;article 82 de la loi Informatique et Libertés
-        </p>
-
-        <div className="flex flex-col gap-[var(--space-8)]">
-          {preferences}
-          {sections}
-          {legalNav}
-        </div>
-      </main>
-      <Footer />
-    </div>
-  );
-
-  const mobileContent = (
-    <div className="p-[var(--space-4)]">
-      <p className="mb-[var(--space-3)] font-mono text-[length:var(--lkv-text-caption-2)] uppercase tracking-[0.14em] text-[color:var(--lkv-text-primary)]">
-        Cookies &amp; Traceurs
-      </p>
-      <h1 className="mb-[var(--space-2)] font-display text-[length:var(--lkv-text-title-lg)] font-extrabold text-[color:var(--lkv-text-primary)]">
-        Politique de gestion des cookies
-      </h1>
-      <p className="mb-[var(--space-6)] text-[length:var(--lkv-text-caption-1)] text-[color:var(--lkv-text-muted)]">
-        Conformément aux recommandations de la CNIL
-      </p>
-      <div className="mb-[var(--space-6)]">{preferences}</div>
-      {sections}
-      {legalNav}
-    </div>
-  );
-
   return (
-    <>
-      {/* DESKTOP */}
-      <div className="hidden md:block">{desktopContent}</div>
-
-      {/* MOBILE */}
-      <div className="block md:hidden">
-        <AppShell>{mobileContent}</AppShell>
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="hidden md:block">
+        <Header />
       </div>
-    </>
+      <AppShell>
+        <div className="mx-auto max-w-3xl p-[var(--space-4)] md:px-6 md:pb-16 md:pt-28 lg:px-8">
+          <p className="mb-3 font-mono text-[length:var(--lkv-text-caption-2)] uppercase tracking-[0.14em] text-[color:var(--lkv-text-primary)] md:text-[length:var(--lkv-text-caption-1)] md:tracking-widest">
+            Cookies &amp; Traceurs
+          </p>
+          <h1 className="mb-2 font-display text-[length:var(--lkv-text-title-lg)] font-extrabold text-[color:var(--lkv-text-primary)]">
+            Politique de gestion des cookies
+          </h1>
+          <p className="mb-6 text-[length:var(--lkv-text-caption-1)] text-[color:var(--lkv-text-muted)] md:mb-10 md:text-[length:var(--lkv-text-footnote)]">
+            Conformément aux recommandations de la CNIL (délibération n° 2020-091 du 17 septembre 2020)
+            et à l&apos;article 82 de la loi Informatique et Libertés
+          </p>
+
+          <div className="flex flex-col gap-[var(--space-6)] md:gap-[var(--space-8)]">
+            {preferences}
+            {sections}
+            {legalNav}
+          </div>
+        </div>
+      </AppShell>
+      <div className="hidden md:block">
+        <Footer />
+      </div>
+    </div>
   );
 }

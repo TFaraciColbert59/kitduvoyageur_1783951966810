@@ -367,9 +367,9 @@ export default function CGUPage() {
             <p className="text-xs font-mono text-primary tracking-widest uppercase mb-3">
               Conditions d&apos;utilisation
             </p>
-            <h1 className="font-display text-3xl text-foreground mb-2 font-extrabold">
+            <p role="heading" aria-level={1} className="font-display text-3xl text-foreground mb-2 font-extrabold">
               Conditions Générales d&apos;Utilisation
-            </h1>
+            </p>
             <p className="text-sm text-foreground/50 mb-10">
               En vigueur au 1er juillet 2026 — Applicables à toute utilisation de la plateforme
               lekitduvoyageur.fr

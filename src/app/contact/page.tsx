@@ -90,7 +90,7 @@ export default function ContactPage() {
         <a key={c.href} href={c.href} className="block no-underline">
           <Card
             variant="interactive"
-            className="flex items-start gap-[var(--space-4)] p-[var(--space-4)]"
+            className="flex items-start gap-[var(--space-4)] p-[var(--space-4)] !bg-[color:var(--lkv-surface-card)] ![backdrop-filter:none] ![-webkit-backdrop-filter:none]"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--lkv-radius-sm)] bg-[color:var(--glass-bg-medium)]">
               <Icon
@@ -210,24 +210,26 @@ export default function ContactPage() {
     </form>
   );
 
-  const desktopContent = (
-    <div data-lkv-material-theme="light" className="h-dvh overflow-hidden bg-transparent">
-      <Header />
-      <main className="h-full overflow-hidden pt-20">
-        <div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-[var(--space-5)] px-[var(--space-6)] pb-[var(--space-6)]">
+  return (
+    <div data-lkv-material-theme="light" className="min-h-screen bg-transparent">
+      <div className="hidden md:block">
+        <Header />
+      </div>
+      <AppShell>
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-[var(--space-5)] p-[var(--space-4)] md:px-[var(--space-6)] md:pb-[var(--space-10)] md:pt-24">
           <div className="shrink-0">
-            <p className="mb-2 font-mono text-[length:var(--lkv-text-caption-1)] uppercase tracking-widest text-[color:var(--sage-100)]">
+            <p className="mb-2 font-mono text-[length:var(--lkv-text-caption-2)] uppercase tracking-[0.14em] text-[color:var(--lkv-secondary-ink)]">
               Support &amp; Contact
             </p>
-            <h1 className="mb-2 font-display text-[length:var(--lkv-text-title-lg)] font-bold tracking-tight text-[color:var(--lkv-text-primary)]">
+            <h1 className="mb-2 font-display text-[24px] font-extrabold tracking-tight text-[color:var(--lkv-text-primary)] md:text-[length:var(--lkv-text-title-lg)] md:font-bold">
               Contactez-nous
             </h1>
-            <p className="max-w-xl text-[length:var(--lkv-text-footnote)] leading-[var(--leading-relaxed)] text-[color:var(--lkv-forest-100)]">
+            <p className="max-w-xl text-[length:var(--lkv-text-caption-1)] leading-[var(--leading-relaxed)] text-[color:var(--lkv-text-secondary)] md:text-[length:var(--lkv-text-footnote)]">
               Enregistrez une demande et consultez son traitement depuis votre compte.
             </p>
           </div>
 
-          <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-[var(--space-6)] overflow-y-auto pb-2 pr-1 lg:grid-cols-2">
+          <div className="grid grid-cols-1 content-start gap-[var(--space-6)] lg:grid-cols-2">
             <div className="flex flex-col gap-[var(--space-3)]">
               <h2 className="text-[length:var(--lkv-text-body-sm)] font-semibold text-[color:var(--lkv-text-primary)]">
                 Nos équipes
@@ -243,33 +245,7 @@ export default function ContactPage() {
             </div>
           </div>
         </div>
-      </main>
+      </AppShell>
     </div>
-  );
-
-  const mobileContent = (
-    <div className="p-[var(--space-4)]">
-      <p className="mb-[var(--space-3)] font-mono text-[length:var(--lkv-text-caption-2)] uppercase tracking-[0.14em] text-[color:var(--sage-100)]">
-        Support &amp; Contact
-      </p>
-      <h1 className="mb-[var(--space-2)] font-display text-[24px] font-extrabold text-[color:var(--lkv-text-primary)]">
-        Contactez-nous
-      </h1>
-      <p className="mb-[var(--space-6)] text-[length:var(--lkv-text-caption-1)] text-[color:var(--lkv-forest-100)]">
-        Enregistrez une demande et consultez son traitement depuis votre compte.
-      </p>
-      <div className="mb-[var(--space-6)]">{contactsList}</div>
-      {submitted ? successCard : messageForm}
-      <SupportTicketList refreshKey={refreshKey} />
-    </div>
-  );
-
-  return (
-    <>
-      <div className="hidden md:block">{desktopContent}</div>
-      <div className="block md:hidden">
-        <AppShell>{mobileContent}</AppShell>
-      </div>
-    </>
   );
 }
