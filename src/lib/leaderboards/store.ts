@@ -16,7 +16,7 @@ import type {
  * Persistance de travail du lot S02-UI.
  *
  * Le contrat `src/features/leaderboards` est pur : ce module fournit la couche
- * d'accueil serveur des routes `/api/leaderboards` et des écrans
+ * d'accueil serveur des routes `/api/leaderboards/segments` et `/api/leaderboards/filters` et des écrans
  * `/classements`. Le stockage est un singleton de processus (dev / aperçu),
  * volontairement remplaçable par une implémentation Supabase sans toucher aux
  * routes ni aux composants. Aucune donnée n'est fabriquée : un catalogue vide

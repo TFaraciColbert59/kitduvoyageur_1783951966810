@@ -425,7 +425,7 @@ export const FreedomCommentsDrawer: React.FC<FreedomCommentsDrawerProps> = ({
           onClick={(e) => {
             e.stopPropagation();
             haptic('light');
-            router.push(`/materiel?product=${encodeURIComponent(att.product!.id || att.product!.name)}`);
+            router.push(`/hub?section=materiel&product=${encodeURIComponent(att.product!.id || att.product!.name)}`);
           }}
           className={ATTACHMENT_CARD_CLASS}
           aria-label={`Voir le produit ${att.product.name}`}

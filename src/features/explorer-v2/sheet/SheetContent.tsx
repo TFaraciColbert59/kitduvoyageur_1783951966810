@@ -2491,7 +2491,7 @@ function ToolsTabs(ctx: SheetContext, kind: string): SheetTab[] {
                   }}
                 />
               </XpRows>
-              <RouteExportButtons routeId={route.id} routeName={route.name} />
+              <RouteExportButtons routeId={route.id} routeName={route.name} geojson={route.geojson} />
               <TrailCommunityPanel
                 ctx={ctx}
                 routeId={String(route.id)}

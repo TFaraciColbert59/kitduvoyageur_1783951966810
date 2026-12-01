@@ -210,7 +210,7 @@ export default function CompletionView({
             Votre sortie crédite vos compétences <strong className="text-white">Explorer</strong> et <strong className="text-white">Se préparer</strong> ainsi que votre classement de saison.
           </p>
           <Link
-            href="/progression"
+            href="/compte?tab=progression"
             className="mt-3 flex items-center justify-between text-xs font-semibold text-[color:var(--lkv-forest-200)] hover:text-[color:var(--lkv-forest-100)] transition-colors pt-2 border-t border-white/10"
           >
             <span>Consulter mon niveau et mes classements</span>

@@ -75,7 +75,7 @@ export function mapSearchRows(rows: SearchRows): SearchResult[] {
       kind: 'sortie' as const,
       title: row.title,
       meta: [row.location, row.event_date].filter(Boolean).join(' · '),
-      href: '/evenements',
+      href: '/communaute?tab=sorties',
       cover: null,
     })),
     ...(rows.members ?? []).map((row) => ({

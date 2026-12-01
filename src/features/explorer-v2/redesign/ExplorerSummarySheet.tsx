@@ -1096,7 +1096,7 @@ export function ExplorerSummarySheet({
                       </button>
                     ) : null}
 
-                    <Link href="/progression" className="xp20-sum-row">
+                    <Link href="/compte?tab=progression" className="xp20-sum-row">
                       <span className="xp20-sum-row-ico" style={{ background: 'rgba(124, 58, 237, 0.13)', color: '#6D28D9' }}>
                         <Award size={16} aria-hidden="true" />
                       </span>

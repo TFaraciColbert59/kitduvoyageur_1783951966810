@@ -478,7 +478,7 @@ export function SortieCreateForm({
                 <InlineError message={errors.waitlist?.message} />
 
                 </details>
-                <Link className="lkdv-form-link" href="/evenements" onClick={api.flushDraft}>
+                <Link className="lkdv-form-link" href="/communaute?tab=sorties" onClick={api.flushDraft}>
                   Voir les sorties
                 </Link>
               </div>

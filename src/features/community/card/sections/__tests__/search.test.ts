@@ -18,7 +18,7 @@ describe('mapSearchRows', () => {
   it('construit titre, méta, lien et visuel de chaque type', () => {
     expect(results[0]).toMatchObject({ title: 'Bivouac au lac Blanc', href: '/communaute?post=p1', cover: 'https://cdn/x.jpg' });
     expect(results[2]).toMatchObject({ meta: '12 membres · Randonnée', href: '/clubs/cordee' });
-    expect(results[3]).toMatchObject({ meta: 'Chamonix · 2026-07-01', href: '/evenements' });
+    expect(results[3]).toMatchObject({ meta: 'Chamonix · 2026-07-01', href: '/communaute?tab=sorties' });
     expect(results[4]).toMatchObject({ title: '@camille', meta: '@camille · Lyon', href: '/profil/m1' });
   });
 

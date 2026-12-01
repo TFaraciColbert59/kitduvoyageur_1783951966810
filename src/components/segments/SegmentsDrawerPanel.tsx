@@ -325,17 +325,23 @@ export function SegmentsDrawerPanel({
 
     for (const id of new Set([...prevStarred, ...nextStarred])) {
       if (prevStarred.has(id) !== nextStarred.has(id)) {
-        await apiRequest(`/api/segments/${encodeURIComponent(id)}/star`, {
-          method: 'POST',
-          body: JSON.stringify({ starred: nextStarred.has(id) }),
+        await apiRequest('/api/segments/preferences', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            segmentId: id,
+            action: nextStarred.has(id) ? 'star' : 'unstar',
+          }),
         }).catch(() => undefined);
       }
     }
     for (const id of new Set([...prevHidden, ...nextHidden])) {
       if (prevHidden.has(id) !== nextHidden.has(id)) {
-        await apiRequest(`/api/segments/${encodeURIComponent(id)}/hide`, {
-          method: 'POST',
-          body: JSON.stringify({ hidden: nextHidden.has(id) }),
+        await apiRequest('/api/segments/preferences', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            segmentId: id,
+            action: nextHidden.has(id) ? 'hide' : 'unhide',
+          }),
         }).catch(() => undefined);
       }
     }

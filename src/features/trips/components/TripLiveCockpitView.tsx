@@ -609,7 +609,7 @@ export function TripLiveCockpitView({
           </Button>
 
           <Link
-            href="/progression"
+            href="/compte?tab=progression"
             className="inline-flex min-h-[var(--control-height-sm)] items-center gap-[var(--space-2)] rounded-full border border-[color:var(--glass-border)] bg-[color:var(--card-tint-strong)] px-[var(--space-4)] text-[length:var(--lkv-text-footnote)] font-semibold text-[color:var(--card-content)] backdrop-blur-[var(--blur-md)] transition-colors hover:bg-[color:var(--lkv-hover-surface)]"
           >
             <Icon name="award" size={14} />

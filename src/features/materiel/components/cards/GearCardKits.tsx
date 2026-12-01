@@ -45,7 +45,7 @@ export function GearCardKits({ data, className }: { data: KitsData; className?: 
               Aucun kit configuré.
             </p>
             <Link
-              href="/hub/materiel/kits/nouveau"
+              href="/hub?section=materiel&action=new-kit"
               className="glass-capsule-btn primary w-full flex justify-center items-center gap-1.5 !min-h-[44px] !text-[11px] !font-bold shadow-sm"
             >
               <Icon name="plus" size={12} />

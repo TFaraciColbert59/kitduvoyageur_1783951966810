@@ -53,7 +53,7 @@ export function OrdersPane({ filter = 0 }: { filter?: number }) {
           }
           action={
             orders.length === 0 ? (
-              <Link href="/boutique" className="lkdv-apill is-primary has-text">
+              <Link href="/hub?section=materiel" className="lkdv-apill is-primary has-text">
                 <ShoppingBag aria-hidden="true" /> <span>Boutique</span>
               </Link>
             ) : undefined

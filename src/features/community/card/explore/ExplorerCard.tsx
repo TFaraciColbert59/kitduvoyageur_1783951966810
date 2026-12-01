@@ -46,7 +46,7 @@ export function itemMeta(item: ExplorerItem): string {
 export function itemHref(item: ExplorerItem): string {
   if (item.kind === 'carnet') return `/carnets/${item.row.id}`;
   if (item.kind === 'club') return `/clubs/${item.row.slug || item.row.id}`;
-  return '/evenements';
+  return '/communaute?tab=sorties';
 }
 
 /** Verbe de l'action principale selon l'état de la personne ; `null` pour un carnet (lecture seule). */

@@ -120,7 +120,7 @@ export function TrekPlanView({
             entitlements du plan {requiredPlan ?? 'expedition'}.
           </p>
           <a
-            href="/tarifs"
+            href="/compte?panel=abonnement"
             className="mt-2 inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--lkv-text-primary)] underline-offset-2 active:opacity-70"
           >
             Voir les plans →

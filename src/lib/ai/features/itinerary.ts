@@ -182,7 +182,7 @@ const OUTPUT_CONTRACT = [
 
 // Le vocabulaire des types d etape, annonce comme une liste fermee.
 //
-// Mesure live du 2026-09-28 (probe `/api/dev/prep-ai-probe`) : le gabarit
+// Mesure live du 2026-09-28 (sonde de préparation IA retirée) : le gabarit
 // portait « "kind": "trajet|arret|repos|nuit|ravitaillement" ». Lu comme une
 // alternative, il a appris au modele qu un type invente etait acceptable : la
 // reponse contenait « arrivee » et « randonnee ». Le schema, lui, n accepte

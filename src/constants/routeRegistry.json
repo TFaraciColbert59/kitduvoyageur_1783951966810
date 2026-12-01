@@ -192,12 +192,6 @@
       "note": "Page createurs supprimee : la communaute porte les createurs."
     },
     {
-      "source": "/materiel",
-      "destination": "/hub",
-      "permanent": true,
-      "note": "Surface materiel supprimee : le hub porte l'inventaire et les kits."
-    },
-    {
       "source": "/kits/:path*",
       "destination": "/hub",
       "permanent": true,

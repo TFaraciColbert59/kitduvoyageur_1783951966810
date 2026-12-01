@@ -11,6 +11,8 @@
 
 import React from 'react';
 import { XpEmpty, XpEyebrow, XpMetrics, XpRow, XpRows } from './blocks';
+import { buildRouteGpx, buildRouteTcx } from '@/features/hiking/import/routeImport';
+import type { GeoCoord } from '@/features/hiking/import/snapToTrails';
 import { useExplorerStore } from '../state/store';
 import type { ActivityState, Sport, SportSelection } from '../state/types';
 import {
@@ -489,15 +491,55 @@ export function SummarySpecializedPanel({ summary }: { summary: ActivityState })
   return null;
 }
 
+function extractGeoCoords(geometry: unknown, out: GeoCoord[] = []): GeoCoord[] {
+  if (!geometry || typeof geometry !== 'object') return out;
+  const geo = geometry as {
+    type?: string;
+    coordinates?: unknown;
+    geometry?: unknown;
+    features?: Array<{ geometry?: unknown }>;
+  };
+  if (geo.type === 'Feature' && geo.geometry) {
+    return extractGeoCoords(geo.geometry, out);
+  }
+  if (geo.type === 'FeatureCollection' && Array.isArray(geo.features)) {
+    for (const f of geo.features) {
+      if (f?.geometry) extractGeoCoords(f.geometry, out);
+    }
+    return out;
+  }
+  const pushPair = (c: unknown) => {
+    if (Array.isArray(c) && c.length >= 2 && typeof c[0] === 'number' && typeof c[1] === 'number') {
+      out.push({
+        lat: c[1],
+        lng: c[0],
+        ...(typeof c[2] === 'number' ? { altitudeM: c[2] } : {}),
+      });
+    }
+  };
+  if (geo.type === 'LineString' && Array.isArray(geo.coordinates)) {
+    for (const c of geo.coordinates) pushPair(c);
+  } else if (geo.type === 'MultiLineString' && Array.isArray(geo.coordinates)) {
+    for (const line of geo.coordinates) {
+      if (Array.isArray(line)) {
+        for (const c of line) pushPair(c);
+      }
+    }
+  }
+  return out;
+}
+
 /**
- * K6.05 / S3.27 — Export GPX et TCX d'un itinéraire OSM dans le drawer Parcours.
+ * K6.05 / S3.27 — Export GPX et TCX d'un itinéraire dans le drawer Parcours.
  */
 export function RouteExportButtons({
   routeId,
   routeName,
+  geojson,
 }: {
   routeId: string | number;
   routeName?: string | null;
+  geojson?: unknown;
 }) {
   const [downloading, setDownloading] = React.useState<'gpx' | 'tcx' | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -507,14 +549,30 @@ export function RouteExportButtons({
     setDownloading(format);
     try {
       const cleanId = String(routeId).replace(/^osm:relation:/, '');
-      const url = `/api/explorer/osm/route/${encodeURIComponent(cleanId)}/export?format=${format}`;
-      const res = await fetch(url);
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(body?.error ?? `Export ${format.toUpperCase()} indisponible.`);
+      let points = extractGeoCoords(geojson);
+      if (points.length < 2 && /^\d+$/.test(cleanId)) {
+        const res = await fetch(`/api/explorer/v2/routes/${encodeURIComponent(cleanId)}/geometry`);
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          setError(body?.error ?? `Export ${format.toUpperCase()} indisponible.`);
+          return;
+        }
+        const payload = (await res.json().catch(() => null)) as { geojson?: unknown } | null;
+        points = extractGeoCoords(payload?.geojson);
+      }
+      if (points.length < 2) {
+        setError(`Export ${format.toUpperCase()} indisponible : tracé trop court.`);
         return;
       }
-      const blob = await res.blob();
+      const routePayload = {
+        id: cleanId,
+        name: routeName ?? `Parcours ${cleanId}`,
+        points,
+      };
+      const xml = format === 'gpx' ? buildRouteGpx(routePayload) : buildRouteTcx(routePayload);
+      const blob = new Blob([xml], {
+        type: format === 'gpx' ? 'application/gpx+xml;charset=utf-8' : 'application/vnd.garmin.tcx+xml;charset=utf-8',
+      });
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       const safeName = (routeName ?? `parcours-${cleanId}`)

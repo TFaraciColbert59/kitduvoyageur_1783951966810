@@ -476,7 +476,7 @@ export function MemoriesSlot({
         <SlotEmpty
           title="Aucun carnet publié"
           action={
-            <Link className="lkdv-slot-empty-cta" href="/carnets/nouveau">
+            <Link className="lkdv-slot-empty-cta" href="/communaute?create=carnet">
               Créer un carnet
             </Link>
           }

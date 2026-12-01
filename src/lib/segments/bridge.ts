@@ -92,7 +92,7 @@ function mapEffortToLeaderboard(segment: SegmentDefinition, effort: SegmentEffor
 
 /**
  * Synchronise un ou plusieurs segments S01 + leurs efforts vers le store S02
- * (`/api/leaderboards`). Enforces C-PRIV: privé, supprimé ou fusionné ne
+ * (`/api/leaderboards/segments`). Enforces C-PRIV: privé, supprimé ou fusionné ne
  * restent jamais visibles publiquement ; un segment dangereux est marqué
  * `isHazardous: true` (pas de KOM/Local Legend).
  */

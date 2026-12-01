@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { NextRequest } from 'next/server';
 import {
   ACTIVE_ROUTES,
   BLOCKED_ROUTES,
@@ -9,6 +10,7 @@ import {
   buildRedirects,
 } from '@/constants/routeRegistry';
 import { LEGACY_REDIRECTS } from '@/lib/hub/hubRedirects';
+import { config as middlewareConfig, middleware } from '@/middleware';
 
 /**
  * P6 — Routage : aucune destination cassee, aucune chaine, aucun lien mort.
@@ -189,6 +191,89 @@ describe('P6 — next.config.mjs est genere, pas ecrit en dur', () => {
       expect(redirect.source.startsWith('/')).toBe(true);
       expect(redirect.destination.startsWith('/')).toBe(true);
       expect(typeof redirect.permanent).toBe('boolean');
+    }
+  });
+});
+
+describe('P1 — aucun lien interne mort ou obsolète dans src/', () => {
+  const DEPRECATED_TARGETS = new Set([
+    '/progression',
+    '/boutique',
+    '/materiel',
+    '/hub/materiel/kits/nouveau',
+    '/communaute/publier',
+    '/evenements',
+    '/carnets',
+    '/carnets/nouveau',
+    '/clubs',
+    '/compte/modifier',
+    '/compte/voyageur',
+    '/tarifs',
+  ]);
+
+  function walkSrc(dir: string, acc: string[] = []): string[] {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === '__tests__' || entry.name === 'node_modules') continue;
+        walkSrc(full, acc);
+        continue;
+      }
+      if (!/\.(ts|tsx|js|jsx|mjs)$/.test(entry.name)) continue;
+      if (/\.(test|spec)\.[^.]+$/.test(entry.name)) continue;
+      acc.push(full);
+    }
+    return acc;
+  }
+
+  it('aucun composant ou runtime ne pointe vers une route interne obsolète', () => {
+    const srcRoot = path.join(ROOT, 'src');
+    const linkRe = /(?:href\s*[:=]\s*|router\.(?:push|replace)\s*\(\s*|data-v\s*=\s*|externalUrl:\s*)(["'`])(\/[^"'`?#\s]*)/g;
+    const violations: Array<{ file: string; line: number; target: string }> = [];
+
+    for (const file of walkSrc(srcRoot)) {
+      const rel = path.relative(ROOT, file);
+      if (
+        rel.includes('routeRegistry') ||
+        rel.includes('hubRedirects') ||
+        rel === 'src/middleware.ts' ||
+        rel.includes('destinationRegistry')
+      ) {
+        continue;
+      }
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      lines.forEach((line, idx) => {
+        linkRe.lastIndex = 0;
+        let match: RegExpExecArray | null;
+        while ((match = linkRe.exec(line)) !== null) {
+          const target = match[2].replace(/\/+$/, '') || '/';
+          if (DEPRECATED_TARGETS.has(target)) {
+            violations.push({ file: rel, line: idx + 1, target });
+          }
+        }
+      });
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it('redirige /clubs, /carnets et /boutique en 301 instantané sans session ni rendu SSR', async () => {
+    expect(middlewareConfig.matcher).toEqual(
+      expect.arrayContaining(['/clubs', '/carnets', '/boutique']),
+    );
+
+    const cases: Array<[string, string]> = [
+      ['/clubs', '/communaute'],
+      ['/carnets', '/communaute'],
+      ['/boutique', '/explorer'],
+    ];
+
+    for (const [source, destination] of cases) {
+      const req = new NextRequest(`http://localhost:4000${source}`);
+      const res = await middleware(req);
+      expect(res.status, `${source} -> 301`).toBe(301);
+      const location = res.headers.get('location');
+      expect(location ? new URL(location).pathname : null).toBe(destination);
     }
   });
 });

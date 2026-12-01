@@ -23,12 +23,23 @@ const APP_ROUTES = [
   '/compte',
   '/compas',
   '/carnets/',
-  '/clubs',
+  '/clubs/',
   '/sorties',
   '/profil',
   '/panier',
   '/carte-interactive',
 ];
+
+/**
+ * Redirections 301 instantanées pour les alias racine dépréciés (miroir de
+ * `src/constants/routeRegistry.json`). Exécutées avant le contrôle de session
+ * et sans compiler de page SSR.
+ */
+const INSTANT_REDIRECTS: Record<string, string> = {
+  '/clubs': '/communaute',
+  '/carnets': '/communaute',
+  '/boutique': '/explorer',
+};
 
 function isAppRoute(pathname: string) {
   return APP_ROUTES.some((r) =>
@@ -57,6 +68,14 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = '/hub';
     return NextResponse.redirect(url, { status: 302 });
+  }
+
+  // ─── Instant 301 for deprecated top-level aliases (before auth/SSR) ──────
+  const instantTarget = INSTANT_REDIRECTS[pathname];
+  if (instantTarget) {
+    const url = request.nextUrl.clone();
+    url.pathname = instantTarget;
+    return NextResponse.redirect(url, { status: 301 });
   }
 
   // ─── Profil public : /compte/<id|handle> → /profil/<id|handle> (301) ──────
@@ -185,6 +204,9 @@ export const config = {
     '/compte',
     '/compas',
     '/compas/:path*',
+    '/clubs',
+    '/carnets',
+    '/boutique',
     '/carnets/:path*',
     '/clubs/:path*',
     '/sorties/:path*',

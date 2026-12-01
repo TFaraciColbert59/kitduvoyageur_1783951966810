@@ -1497,7 +1497,7 @@ let defs = function() {
               <div class="oc-r">${isDraft ? `<button class="mbtn p" data-a="pubdraft" data-v="${c.id}">Publier</button>` : `<b>♥ ${c.likes || 0}</b><small>${c.views || 0} vues</small>`}</div>
             </div>`;
           }) : [
-            `<div style="padding:28px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;"><b style="font:600 14px var(--sf);color:var(--label);">Aucun carnet publié</b><p style="font:400 12px/1.4 var(--sf);color:var(--label2);max-width:240px;margin:0 auto;">Racontez vos aventures en montagne, partagez vos photos et vos traces GPS vérifiées.</p><a href="/carnets/nouveau" class="mbtn p" style="text-decoration:none;height:30px;padding:0 14px;font-size:12px;">+ Rédiger un carnet</a></div>`
+            `<div style="padding:28px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;"><b style="font:600 14px var(--sf);color:var(--label);">Aucun carnet publié</b><p style="font:400 12px/1.4 var(--sf);color:var(--label2);max-width:240px;margin:0 auto;">Racontez vos aventures en montagne, partagez vos photos et vos traces GPS vérifiées.</p><a href="/communaute?create=carnet" class="mbtn p" style="text-decoration:none;height:30px;padding:0 14px;font-size:12px;">+ Rédiger un carnet</a></div>`
           ]
         })},
         { l: "Sources", r: () => ({
@@ -1682,7 +1682,7 @@ let defs = function() {
             </div>
             <div class="oc-r"><b>${fmtE(o.price)}</b></div>
           </div>`) : [
-            `<div style="padding:28px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;"><div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.7);display:grid;place-items:center;color:#17402C">${ic(IC.bag, "s")}</div><b style="font:600 14px var(--sf);color:var(--label);">Aucune commande passée</b><p style="font:400 12.5px/1.4 var(--sf);color:var(--label2);max-width:240px;margin:0 auto;">Vos commandes d'équipement et réservations d'hébergements apparaîtront ici.</p><a href="/boutique" class="mbtn p" style="text-decoration:none;height:30px;padding:0 14px;font-size:12px;">Visiter la boutique</a></div>`
+            `<div style="padding:28px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;"><div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.7);display:grid;place-items:center;color:#17402C">${ic(IC.bag, "s")}</div><b style="font:600 14px var(--sf);color:var(--label);">Aucune commande passée</b><p style="font:400 12.5px/1.4 var(--sf);color:var(--label2);max-width:240px;margin:0 auto;">Vos commandes d'équipement et réservations d'hébergements apparaîtront ici.</p><a href="/hub?section=materiel" class="mbtn p" style="text-decoration:none;height:30px;padding:0 14px;font-size:12px;">Visiter la boutique</a></div>`
           ]
         })},
         { l: "Sources", r: () => ({
@@ -1696,7 +1696,7 @@ let defs = function() {
           rows: [
             swRow("Partage de position en sortie active", "Envoie votre trace en direct à vos proches dès le départ", S.sosShare, "sos", "1"),
             `<div class="li nt"><div><div class="ttl"><span>Secours en montagne (Europe)</span></div><div class="s2">112 · SMS d'urgence avec coordonnées GPS hors-ligne</div></div><span class="tg confirmed">Prêt</span></div>`,
-            `<div class="li nt"><div><div class="ttl"><span>Contact d'urgence SOS</span></div><div class="s2">Alerte automatique si retard après l'heure d'arrivée prévue</div></div><a href="/compte/modifier" class="tg p" style="text-decoration:none">Configurer</a></div>`
+            `<div class="li nt"><div><div class="ttl"><span>Contact d'urgence SOS</span></div><div class="s2">Alerte automatique si retard après l'heure d'arrivée prévue</div></div><a href="/compte?panel=edit" class="tg p" style="text-decoration:none">Configurer</a></div>`
           ]
         })},
         { l: "Préférences", r: () => ({
@@ -4100,9 +4100,9 @@ const EXK = {
         rows: [
           `<div class="li nt" data-a="openTraceImport" style="cursor:pointer"><div><div class="ttl"><span>Importer une trace GPX/FIT/TCX</span></div><div class="s2">Aperçu local, waypoints, recadrage sentier ou lot multi-fichiers</div></div><span class="tg p">Trace</span></div>`,
           `<div class="li nt" data-a="openManualActivity" style="cursor:pointer"><div><div class="ttl"><span>Ajouter une activité manuelle</span></div><div class="s2">Séance indoor, piscine, renforcement ou rééducation sans GPS</div></div><span class="tg p">Manuel</span></div>`,
-          `<div class="li nt" data-a="navtab" data-v="/carnets/nouveau" style="cursor:pointer"><div><div class="ttl"><span>Nouveau carnet de voyage</span></div><div class="s2">Raconte une expédition avec photos géolocalisées et tracé</div></div><span class="tg p">Carnet</span></div>`,
+          `<div class="li nt" data-a="navtab" data-v="/communaute?create=carnet" style="cursor:pointer"><div><div class="ttl"><span>Nouveau carnet de voyage</span></div><div class="s2">Raconte une expédition avec photos géolocalisées et tracé</div></div><span class="tg p">Carnet</span></div>`,
           `<div class="li nt" data-a="navtab" data-v="/voyages" style="cursor:pointer"><div><div class="ttl"><span>Nouveau voyage / sortie GPS</span></div><div class="s2">Importe un fichier GPX ou planifie un trek avec le Compas</div></div><span class="tg p">Tracé</span></div>`,
-          `<div class="li nt" data-a="navtab" data-v="/materiel" style="cursor:pointer"><div><div class="ttl"><span>Nouveau kit de matériel</span></div><div class="s2">Compose un sac ultraléger personnalisé avec jauge d'endurance</div></div><span class="tg p">Kit</span></div>`,
+          `<div class="li nt" data-a="navtab" data-v="/hub?section=materiel" style="cursor:pointer"><div><div class="ttl"><span>Nouveau kit de matériel</span></div><div class="s2">Compose un sac ultraléger personnalisé avec jauge d'endurance</div></div><span class="tg p">Kit</span></div>`,
           `<div class="li nt" data-a="navtab" data-v="/communaute" style="cursor:pointer"><div><div class="ttl"><span>Nouveau club ou tribu</span></div><div class="s2">Rassemble ta cordée, partage ton inventaire et lance des sorties</div></div><span class="tg p">Club</span></div>`,
           `<div class="li nt" data-a="openHighlight" data-v="hl5" style="cursor:pointer"><div><div class="ttl"><span>Nouvelle story à la une</span></div><div class="s2">Épingle un souvenir terrain marquant directement sur ton profil</div></div><span class="tg p">Story</span></div>`
         ]
@@ -4326,7 +4326,7 @@ const EXK = {
     `<button class="mbtn ${S.invs.some(p => p.id === SCAN_DB.id) ? 'soft' : 'p'}" style="width:100%;justify-content:center;height:34px" data-a="additem" data-sim="1" ${S.invs.some(p => p.id === SCAN_DB.id) ? 'disabled' : ''}>${S.invs.some(p => p.id === SCAN_DB.id) ? 'Ajouté au kit actif' : 'Ajouter au kit Trek 3 saisons'}</button>`,
     note('Le poids est repris de la base constructeur et rattaché au kit actif du Compas.')] : [
     `<div class="scanbox"><span>Scanner un code-barres ou une facture</span></div>`,
-    `<button class="mbtn p" style="width:100%;justify-content:center;height:34px" data-a="navtab" data-v="/materiel">Ouvrir le scanner matériel</button>`] }) }] })
+    `<button class="mbtn p" style="width:100%;justify-content:center;height:34px" data-a="navtab" data-v="/hub?section=materiel">Ouvrir le scanner matériel</button>`] }) }] })
 };
 const _defs = defs;
 const wrapFlow = (f, fn) => { const r = f.r; f.r = () => fn(r()); };

@@ -120,6 +120,7 @@ function CommunauteFeedContent() {
     const tabParam = searchParams.get('tab')?.trim().toLowerCase() ?? null;
 
     if (
+      createParam === '1' ||
       createParam === 'carnet' ||
       createParam === 'post' ||
       createParam === 'story' ||

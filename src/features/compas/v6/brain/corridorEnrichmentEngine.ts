@@ -535,7 +535,7 @@ export async function buildCorridorDecisionNodes(params: {
           deltaDplusM: 0,
           deltaMin: 0,
         },
-        externalUrl: '/clubs',
+        externalUrl: '/communaute?tab=clubs',
         provenanceBadge: isMyClub ? 'Sortie de ton club LKDV' : 'Sortie Club ouverte LKDV',
         costDeltaEur: 0,
         author: {

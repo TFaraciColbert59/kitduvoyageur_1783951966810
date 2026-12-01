@@ -154,8 +154,8 @@ export function CarnetScreen({ detail }: CarnetScreenProps) {
     [detail.title, detail.trace],
   );
 
-  const goToCarnets = useCallback(() => router.push('/carnets'), [router]);
-  const goToNewCarnet = useCallback(() => router.push('/carnets/nouveau'), [router]);
+  const goToCarnets = useCallback(() => router.push('/communaute?tab=carnets'), [router]);
+  const goToNewCarnet = useCallback(() => router.push('/communaute?create=carnet'), [router]);
 
   /* La couverture du carnet est le fond de page, derrière un voile dégradé qui
      garde le texte lisible. Sans couverture — ou si l'URL ne se charge pas
