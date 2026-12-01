@@ -235,10 +235,22 @@ function useSettledValue<T>(value: T, key: string, delayMs: number, paused = fal
   return settled;
 }
 
+let countriesGeoPromise: Promise<GeoCollection> | null = null;
+
+function loadCountriesGeoOnce(): Promise<GeoCollection> {
+  if (!countriesGeoPromise) {
+    countriesGeoPromise = fetchJson<GeoCollection>('/data/explorer-v2/countries.geojson').catch((err) => {
+      countriesGeoPromise = null;
+      throw err;
+    });
+  }
+  return countriesGeoPromise;
+}
+
 export function useCountriesGeo() {
   return useQuery({
     queryKey: ['xp', 'countries-geo'],
-    queryFn: ({ signal }) => fetchJson<GeoCollection>('/data/explorer-v2/countries.geojson', signal),
+    queryFn: () => loadCountriesGeoOnce(),
     staleTime: 24 * 60 * 60 * 1000,
     gcTime: 24 * 60 * 60 * 1000,
   });

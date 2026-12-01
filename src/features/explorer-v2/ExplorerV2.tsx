@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import './map/prefetchMapStage';
 import type { MapPin } from './map/MapStage';
-import { normalize3DEntityKind } from './map/explorerThree3DLayer';
+import { normalize3DEntityKind } from './map/entityKind3D';
 import type { MapInteractiveSelection } from './map/featurePicking';
 import { type ClubIslandToast } from '@/components/clubs/drawer/ClubIsland';
 import { useAuth } from '@/contexts/AuthContext';
@@ -45,32 +45,49 @@ const DiscoveryActivitiesHubDrawer = dynamic(
     ),
   { ssr: false }
 );
-import { ExplorerSportLaunchSheet } from './redesign/ExplorerSportLaunchSheet';
+const ExplorerSportLaunchSheet = dynamic(
+  () => import('./redesign/ExplorerSportLaunchSheet').then((m) => m.ExplorerSportLaunchSheet),
+  { ssr: false },
+);
 import { createRouteDraft, type RouteDraft } from '@/features/adventure-prep/routeRevision';
 import { saveRouteToLibrary } from '@/features/routes/library/routeLibrary';
-import { ExplorerPreFlightSheet } from './redesign/ExplorerPreFlightSheet';
-import {
-  ExplorerGpsDrawer,
-  type ExplorerGpsClimbCard,
-  type ExplorerGpsReroute,
-  type ExplorerGpsTurnByTurn,
-  type QuickWaypointKind,
+const ExplorerPreFlightSheet = dynamic(
+  () => import('./redesign/ExplorerPreFlightSheet').then((m) => m.ExplorerPreFlightSheet),
+  { ssr: false },
+);
+import type {
+  ExplorerGpsClimbCard,
+  ExplorerGpsReroute,
+  ExplorerGpsTurnByTurn,
+  QuickWaypointKind,
 } from './redesign/ExplorerGpsDrawer';
-import {
-  ExplorerSearchSheet,
-  type ExplorerSearchResultItem,
-} from './redesign/ExplorerSearchSheet';
+const ExplorerGpsDrawer = dynamic(
+  () => import('./redesign/ExplorerGpsDrawer').then((m) => m.ExplorerGpsDrawer),
+  { ssr: false },
+);
+import type { ExplorerSearchResultItem } from './redesign/ExplorerSearchSheet';
+const ExplorerSearchSheet = dynamic(
+  () => import('./redesign/ExplorerSearchSheet').then((m) => m.ExplorerSearchSheet),
+  { ssr: false },
+);
 import { evaluateProximityOpportunities } from './redesign/proximityResupplyEngine';
-import {
-  ExplorerSummarySheet,
-  type ExplorerSummaryPoint,
-  type ExplorerSummaryWaypoint,
+import type {
+  ExplorerSummaryPoint,
+  ExplorerSummaryWaypoint,
 } from './redesign/ExplorerSummarySheet';
-import { SavedPlacesDrawer } from './redesign/SavedPlacesDrawer';
-import {
-  SafetyReportModal,
-  type SafetyReportOfflinePayload,
-} from './redesign/SafetyReportModal';
+const ExplorerSummarySheet = dynamic(
+  () => import('./redesign/ExplorerSummarySheet').then((m) => m.ExplorerSummarySheet),
+  { ssr: false },
+);
+const SavedPlacesDrawer = dynamic(
+  () => import('./redesign/SavedPlacesDrawer').then((m) => m.SavedPlacesDrawer),
+  { ssr: false },
+);
+import type { SafetyReportOfflinePayload } from './redesign/SafetyReportModal';
+const SafetyReportModal = dynamic(
+  () => import('./redesign/SafetyReportModal').then((m) => m.SafetyReportModal),
+  { ssr: false },
+);
 import { buildGpxXml, downloadGpxFile, parseGpxXml } from './redesign/routing/gpxExport';
 import { parseExplorerDeepLink, resolveCountryCenter } from './deepLink';
 import {
@@ -7024,6 +7041,7 @@ function ExplorerV2Inner({
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-units={unitsForCountry}
     >
+      <h1 className="sr-only">Explorer la carte outdoor</h1>
       {/* 100% Viewport 3D MapStage */}
       <MapStage
         level={state.level}

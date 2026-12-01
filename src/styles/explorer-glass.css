@@ -75,9 +75,7 @@
   max-width: min(176px, calc(50vw - 48px));
   padding: 2px 8px;
   border-radius: 9999px;
-  background: rgba(251, 250, 246, 0.88);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
-  backdrop-filter: blur(12px) saturate(150%);
+  background: rgba(251, 250, 246, 0.92);
   border: 0.5px solid rgba(23, 43, 36, 0.12);
   color: #3f4f46;
   font-size: 9.5px;
@@ -212,15 +210,13 @@
 
 .xp20-loc-pill {
   pointer-events: auto;
-  height: 38px;
-  max-width: min(252px, calc(100vw - 88px));
+  height: 44px;
+  max-width: min(252px, calc(100vw - 96px));
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.82);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(255, 255, 255, 0.92);
   border: 0.5px solid rgba(23, 43, 36, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
     0 6px 18px rgba(23, 43, 36, 0.12);
   color: #172b24;
   font: 600 13.5px/1 var(--font-sans, -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif);
@@ -328,11 +324,11 @@
 /* ── Top-Right Compact Vertical Map Stack ──────────────────────────────── */
 
 .xp20-map-stack {
-  width: 38px;
+  width: 44px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.82);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(175%);
   border: 0.5px solid rgba(23, 43, 36, 0.12);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
@@ -346,8 +342,8 @@
 
 .xp20-map-stack-btn {
   position: relative;
-  width: 38px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 0;
   padding: 0;
   border-radius: 9999px;
@@ -683,11 +679,10 @@
 
 .xp20-root .xp-pin {
   gap: 5px;
-  padding: 2.5px 8px 2.5px 3px;
+  min-height: 44px;
+  padding: 4px 10px 4px 5px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
+  background: rgba(255, 255, 255, 0.94);
   border: 0.5px solid rgba(23, 43, 36, 0.14);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
@@ -747,9 +742,9 @@
 }
 
 .xp20-root .xp-cluster {
-  width: 36px;
-  height: 36px;
-  margin: -18px 0 0 -18px;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
   background: linear-gradient(180deg, #21573c 0%, #17402c 100%);
   border: 2.5px solid rgba(255, 255, 255, 0.96);
   box-shadow:
@@ -1150,9 +1145,7 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
   height: 50px;
   border-radius: 9999px;
   border: 0.5px solid rgba(23, 64, 44, 0.22);
-  background: rgba(235, 245, 238, 0.8);
-  -webkit-backdrop-filter: blur(20px) saturate(190%);
-  backdrop-filter: blur(20px) saturate(190%);
+  background: rgba(235, 245, 238, 0.94);
   color: var(--tint, #17402c);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
@@ -4253,12 +4246,10 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
 .xp20-loc-perm-pill {
   pointer-events: auto;
   margin-top: 8px;
-  max-width: min(332px, calc(100vw - 84px));
+  max-width: min(332px, calc(100vw - 96px));
   border-radius: 18px;
   padding: 9px 11px;
-  background: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: blur(22px) saturate(1.3);
-  backdrop-filter: blur(22px) saturate(1.3);
+  background: rgba(255, 255, 255, 0.95);
   border: 0.5px solid rgba(23, 64, 44, 0.16);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
@@ -4319,8 +4310,8 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
 
 .xp20-loc-perm-cta {
   flex: none;
-  height: 30px;
-  padding: 0 11px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 0;
   border-radius: 9999px;
   background: #17402c;
@@ -4338,8 +4329,8 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
 
 .xp20-loc-perm-close {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 9999px;
@@ -4733,8 +4724,8 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
 /* Legacy .xp20-planner-* styles migrated to src/styles/explorer-planner-v2.css */
 
 .xp20-root .xp20-sport-launch-btn.xp20-top-launch-btn {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
     0 6px 18px rgba(23, 64, 44, 0.16);

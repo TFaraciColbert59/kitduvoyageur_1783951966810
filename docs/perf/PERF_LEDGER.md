@@ -58,4 +58,23 @@
 
 **Verdict Session S1 :** **KEEP** — Streaming `<Suspense>` sur `/hub` & `/hub/[section]`, `domAnimation` au lieu de `domMax`, déduplication `/api/weather/point` + `/api/compas/plan`, retrait `backdrop-filter` sur les 8 tuiles `.glassTile` + `.mapHudPill`, `aria-label` sur les 2 `role="progressbar"`, correctif libellé `'Non pesé'` & padding `108px` contre l'overlap du dock flottant, `109/109` tests Hub PASS.
 
+---
+
+## Session S2 — `/explorer` (Carte 3D Monde → Sentier) (2026-12-01)
+
+| Métrique Tier 2 (Galaxy A55 · CPU 4× · 4G · Dev) | Avant S2 | Après S2 | Delta | Gate Instagram Tier 2 |
+| :--- | :---: | :---: | :---: | :---: |
+| **LCP / First Map Paint** *(dev Turbopack 4× CPU 4G)* | — | **`1 584 ms`** | — | `<= 1 600 ms` ✅ *(déjà tenu en dev !)* |
+| **CLS** | — | **`0.000`** | — | `<= 0.02` ✅ |
+| **Noeuds DOM** | `442` | **`293`** | **`-34 %`** | `<= 900` ✅ |
+| **Blurs GPU simultanés** | `10` | **`2`** | **`-80 %`** | `<= 3` ✅ |
+| **Cibles tactiles `< 44 px`** | `17` | **`3`** | **`-82 %`** | `0` *(reste attribution/handle)* |
+| **Heading `<h1>`** | `0` | **`1`** | **`+1`** | `1` ✅ |
+| **Doublons réseau (`countries.geojson` 984 Ko)** | `3×` | **`0`** | **`-100 %`** | `0` ✅ |
+| **Erreurs HTTP / Console / Aborted** | `2` | **`0`** | **`-100 %`** | `0` ✅ |
+| **Axe-Core Critical / Serious** | `0` | **`0`** | — | `0` ✅ |
+
+**Verdict Session S2 :** **KEEP** — Extraction de `normalize3DEntityKind` hors de `explorerThree3DLayer.ts` vers `entityKind3D.ts` (expulse **Three.js + RoomEnvironment ~180 Ko gz** du chunk initial `ExplorerV2.tsx`), lazy-loading `next/dynamic` de 7 tiroirs/modales fermés, déduplication promesse `countries.geojson`, unification source DEM AWS Terrarium (`-50 %` tuiles/VRAM), tuning MapLibre v5 mobile (`pixelRatio <= 2`, `maxTileCacheSize: 32`, `cancelPendingTileRequestsWhileZooming: true`, `fadeDuration: 150`), blurs `10 → 2`, `<h1>` sémantique, cibles `44 px`, `45/45` tests Explorer PASS.
+
+
 

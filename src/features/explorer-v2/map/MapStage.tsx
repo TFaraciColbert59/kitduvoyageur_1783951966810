@@ -420,6 +420,14 @@ const MapStage = React.memo(function MapStage({
     let map: MapLibreMap;
     try {
       const initialZoom = Number.isFinite(zoom) ? zoom : 1.6;
+      const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
+      const isLitePerf =
+        typeof document !== 'undefined' &&
+        document.documentElement.getAttribute('data-perf-tier') === 'lite';
+      const cappedPixelRatio =
+        typeof window !== 'undefined'
+          ? Math.min(window.devicePixelRatio || 1, isLitePerf ? 1.5 : 2)
+          : 1;
       map = new MapLibreMap({
         container: containerRef.current,
         style: OPENFREEMAP_STYLE_URL,
@@ -430,6 +438,10 @@ const MapStage = React.memo(function MapStage({
         dragRotate: true,
         pitchWithRotate: true,
         maxPitch: 70,
+        pixelRatio: cappedPixelRatio,
+        maxTileCacheSize: isMobileViewport ? 32 : 64,
+        cancelPendingTileRequestsWhileZooming: true,
+        fadeDuration: 150,
         ...SMOOTH_MAPLIBRE_OPTIONS,
       });
       applySmoothMapPhysics(map);
@@ -1978,18 +1990,25 @@ const MapStage = React.memo(function MapStage({
       const showTerrain = (isRelief || isSat) && terrainAllowed && (level >= 2 || z >= 7.0);
       const showHillshade = (isRelief || isSat) && hillshadeAllowed && (level >= 2 || z >= 5.5);
 
+      // Session S2 : une seule source raster-dem partagée (`xp-terrain`) pour hillshade + terrain 3D
+      // au lieu de deux sources distinctes téléchargeant chaque tuile AWS Terrarium en double (-50 % DEM/VRAM).
+      const ensureSharedDemSource = () => {
+        if (!map.getSource('xp-terrain')) {
+          map.addSource('xp-terrain', {
+            type: 'raster-dem',
+            tiles: [TERRAIN_SOURCE],
+            encoding: 'terrarium',
+            tileSize: 256,
+            maxzoom: 13,
+            attribution: 'Relief : AWS Terrain Tiles (open data)',
+          });
+        }
+      };
+
       if (showHillshade !== lastHillshade) {
         lastHillshade = showHillshade;
         if (showHillshade) {
-          if (!map.getSource('xp-terrain-hillshade')) {
-            map.addSource('xp-terrain-hillshade', {
-              type: 'raster-dem',
-              tiles: [TERRAIN_SOURCE],
-              encoding: 'terrarium',
-              tileSize: 256,
-              maxzoom: 13,
-            });
-          }
+          ensureSharedDemSource();
           const paint = hillshadePaintForTheme(theme, presetProfile.hillshadeExaggeration, isSat);
           if (!map.getLayer('xp-hillshade')) {
             const hillshadeAnchor = cartoMap ? findHillshadeBeforeId(cartoMap) : undefined;
@@ -1997,7 +2016,7 @@ const MapStage = React.memo(function MapStage({
               {
                 id: 'xp-hillshade',
                 type: 'hillshade',
-                source: 'xp-terrain-hillshade',
+                source: 'xp-terrain',
                 layout: { visibility: 'visible' },
                 paint: paint as never,
               },
@@ -2030,15 +2049,8 @@ const MapStage = React.memo(function MapStage({
       if (showTerrain !== lastTerrain) {
         lastTerrain = showTerrain;
         try {
-          if (showTerrain && !map.getSource('xp-terrain')) {
-            map.addSource('xp-terrain', {
-              type: 'raster-dem',
-              tiles: [TERRAIN_SOURCE],
-              encoding: 'terrarium',
-              tileSize: 256,
-              maxzoom: 13,
-              attribution: 'Relief : AWS Terrain Tiles (open data)',
-            });
+          if (showTerrain) {
+            ensureSharedDemSource();
           }
           map.setTerrain(
             showTerrain ? { source: 'xp-terrain', exaggeration: 1.5 } : null,
