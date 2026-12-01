@@ -1079,6 +1079,9 @@ let lensFilter = function(w, h, r, bz, sc) {
   defs.appendChild(f); LENS.made[id] = 1; return id;
 }
 let lensAll = function() {
+  /* Session S8 perf: neutralise les filtres SVG <feDisplacementMap> + canvas base64
+     (reflows + backdrop-filter !important inline sur chaque contrôle). */
+  return;
   if (!LENS.on) return;
   const ph = $("phone");
   if (!ph) return;
@@ -3607,7 +3610,7 @@ card = function () {
     '<div class="ig-left">' +
       '<button class="ig-avi-wrap ' + (unseen() ? 'live' : '') + '" data-a="openStep" data-v="0:2" aria-label="' + (me ? (handleSlug ? "Avatar et Sceau d'empreinte de " + handleSlug : "Avatar et Sceau d'empreinte") : "Avatar du club " + (club?.n || '')) + '">' +
         '<span class="ig-avi-in">' + (me ? aviImg : cover(club?.id || 'cl', 62)) + '</span>' +
-        '<span class="ig-seal-bdg" data-a="sealzoom" role="button" title="Agrandir le Sceau d\'empreinte (ADR-010)">' + renderSeal(16, 0.85) + '</span>' +
+        '<span class="ig-seal-bdg" aria-hidden="true">' + renderSeal(16, 0.85) + '</span>' +
       '</button>' +
     '</div>' +
     '<div class="ig-right">' +

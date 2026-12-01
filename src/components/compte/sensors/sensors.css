@@ -17,6 +17,16 @@
   padding: var(--space-4);
   border-radius: var(--lkv-radius-card);
   color: var(--lkv-text-primary);
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.lkdv-sensors .lkv-glass,
+.lkdv-sensors .segc,
+.lkdv-sensors button {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .lkdv-sensors-hero > span {

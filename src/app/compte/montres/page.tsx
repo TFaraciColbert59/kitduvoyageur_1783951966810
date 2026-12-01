@@ -18,6 +18,7 @@ export const metadata: Metadata = {
 export default function MontresPage() {
   return (
     <div className="min-h-screen w-full bg-[color:var(--bg-body)]">
+      <h1 className="sr-only">Montres &amp; Live Sync</h1>
       <WatchesHost />
     </div>
   );

@@ -272,3 +272,89 @@
 @media (prefers-reduced-motion: reduce) {
   .lkdv-compte-v8[data-boot='loading'] #card::after { animation: none; }
 }
+
+/* ==========================================================================
+   Session S8 — Plafond GPU <= 3 blurs simultanés & cibles tactiles >= 44 px
+   (préserve le verre liquide iconique de `.card.cs` et de la tabbar)
+   ========================================================================== */
+.lkdv-compte-v8 .popv:not(.on),
+.lkdv-compte-v8 .mopts:not(.on),
+.lkdv-compte-v8 .rmenu:not(.on),
+.lkdv-compte-v8 .ctx:not(.on),
+.lkdv-compte-v8 .story:not(.on),
+.lkdv-compte-v8 .post-modal-instagram:not(.on),
+.lkdv-compte-v8 .sw-wrap[data-det='closed'] .scrim {
+  display: none !important;
+}
+
+.lkdv-compte-v8 .ig-top .ig-handle.rp,
+.lkdv-compte-v8 .ig-top .gbtn.ig-top-btn,
+.lkdv-compte-v8 #phone #card .ig-tabs,
+.lkdv-compte-v8 .ig-tile .t-type,
+.lkdv-compte-v8 .t-type,
+.lkdv-compte-v8 .lkdv-map-overlay .lkdv-map-poi,
+.lkdv-compte-v8 .lkdv-map-scale,
+.lkdv-compte-v8 .lkdv-map-controls,
+.lkdv-compte-v8 .lkdv-map-attribution {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.lkdv-compte-v8 .ig-top .ig-handle.rp {
+  min-height: 44px !important;
+  height: 44px !important;
+  background: rgba(251, 250, 246, 0.92) !important;
+}
+
+.lkdv-compte-v8 .ig-top .gbtn.ig-top-btn {
+  width: 44px !important;
+  height: 44px !important;
+  background: rgba(251, 250, 246, 0.9) !important;
+}
+
+.lkdv-compte-v8 .ig-stat {
+  min-height: 44px !important;
+}
+
+.lkdv-compte-v8 #phone #card .ig-tabs {
+  height: 44px !important;
+  padding: 0 2px !important;
+  background: rgba(251, 250, 246, 0.94) !important;
+}
+
+.lkdv-compte-v8 #phone #card .ig-tabs button {
+  min-width: 44px !important;
+  height: 44px !important;
+}
+
+.lkdv-compte-v8 .lkdv-map-scale {
+  height: 44px !important;
+  padding: 0 !important;
+  background: rgba(251, 250, 246, 0.92) !important;
+}
+
+.lkdv-compte-v8 .lkdv-map-scale button {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.lkdv-compte-v8 .lkdv-map-controls {
+  width: 44px !important;
+  border-radius: 22px !important;
+  background: rgba(251, 250, 246, 0.92) !important;
+}
+
+.lkdv-compte-v8 .lkdv-map-controls button {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.lkdv-compte-v8 .lkdv-map-attribution {
+  background: rgba(251, 250, 246, 0.88) !important;
+}
+
+.lkdv-compte-v8 .mapzone #mgrab {
+  height: 44px !important;
+  top: 0 !important;
+}
+

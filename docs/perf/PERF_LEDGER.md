@@ -163,6 +163,22 @@
 
 **Verdict Session S7 :** **KEEP** — Neutralisation de `refreshLiquidLenses` (filtres SVG `<feDisplacementMap>` + canvas base64) dans `src/design/account/liquid-lens.ts`, montage conditionnel de `.scrim` quand `open` dans `AccountDrawerHost.tsx` + `display: none` sur `.sw-wrap[data-det='closed']` (suppression de 4 blurs plein écran invisibles et de 7 cibles fantômes), `next/dynamic` sur 5 sous-composants lourds (`SharedPostEmbed`, `AttachmentDrawer`, `NewConversationModal`, `TraceMap`, `AudioPlayerBubble`) dans `MessagesScreen.tsx`, garde `loading && !user` + `<h1>` squelette dans `src/app/messagerie/page.tsx`, accord singulier/pluriel `"1 non lue"` dans `NotificationBell.tsx`, purge des blurs sur `.map`/`.bub`/`.mfilters`/topbar (`11 → 2`), padding bas `68 px` anti-occlusion de la ligne `TMB 2027` par `.mfilters`, toutes cibles à `44 px` (`18 → 1`), `17/17` tests Messagerie PASS.
 
+---
+
+## Session S8 — `/compte` + 5 sous-pages (`activites`, `connecteurs`, `montres`, `sensors`, `suivi-en-direct`) (2026-12-01)
+
+| Route (Tier 2 · Galaxy A55 · CPU 4× · 4G · Dev warm) | TTFB | FCP | LCP | CLS | TBT | Blurs | `< 44 px` | H1 | Dupes | Err | Axe |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`/compte` (Avant S8)** | `502 ms` | — | `~7 400 ms` | `0.00` | `2 793 ms` | `28` | `45` | `1` *(faux `<aside>`)* | `20` | `6` | `0` |
+| **`/compte` (Après S8)** | **`96 ms`** | **`2 152 ms`** | **`2 152 ms`** | **`0.00`** | **`311 ms`** | **`3`** | **`2`** | **`1`** | **`0`** | **`0`** | **`0`** |
+| `/compte/activites` | `99 ms` | `316 ms` | `1 972 ms` | `0.00` | `162 ms` | `2` | `1` | `1` | `0` | `0` | **`0`** *(fix contraste)* |
+| `/compte/connecteurs` | `268 ms` | `528 ms` | `528 ms` | `0.00` | `247 ms` | `2` | `1` | `1` | `0` | `0` | `0` |
+| `/compte/montres` | `356 ms` | `592 ms` | `2 208 ms` | `0.00` | `168 ms` | `1` | `1` | **`1`** *(ajouté)* | `3` | `0` | `0` |
+| `/compte/sensors` | `96 ms` | `356 ms` | `356 ms` | `0.00` | `188 ms` | **`2`** *(8→2)* | `2` | `1` | `1` | `0` | `0` |
+| `/compte/suivi-en-direct` | `93 ms` | `360 ms` | `360 ms` | `0.05` | `208 ms` | `2` | `1` | `1` | `1` | `0` | `0` |
+
+**Verdict Session S8 :** **KEEP** — Parallélisation des 17 lectures indépendantes dès `t=0` dans `loadAccountBootstrap` (`accountBootstrap.ts`), lancement concurrent de `/api/compte/bootstrap` dès `t=0` + déduplication module `COMPTE_SYNC_DEDUPE_MS` + remplacement des 2 `HEAD user_follows` en échec (`ERR_ABORTED`) par `GET` + retrait du bloc mort `sr-only` (8 `backdrop-blur-md` + 10 boutons) et `<aside class="notes">` remplacé par `<h1 className="sr-only">` + `next/dynamic` sur `CompteOverlayHost` dans `CompteLiquidGlassV8.tsx`, neutralisation de `lensAll()` (SVG `<feDisplacementMap>`) et retrait du `role="button"` imbriqué `.ig-seal-bdg` dans `compte-liquid-glass-v8-runtime.js`, `display: none` sur overlays fermés (`.scrim`/`.ctx` `390×844` + popovers) et blurs `28 → 3` + cibles `44 px` (`45 → 2`) dans `compte-drawers.css`, tuning mobile `CompteMap.tsx` (`pixelRatio <= 2`, `maxTileCacheSize: 32`), pause `visibilitychange` sur `LiveTrackingPanel.tsx`, fix contraste `.lkv-life__eyebrow` (`Axe 1 → 0`), `<h1>` `/compte/montres`, blurs `8 → 2` sur `/compte/sensors`, `47/47` tests PASS.
+
 
 
 

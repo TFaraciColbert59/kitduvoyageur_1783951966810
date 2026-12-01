@@ -1730,58 +1730,12 @@ export async function loadAccountBootstrap(supabase: SupabaseLike) {
   const user = authData?.user;
   if (!user) return { authenticated: false as const };
 
-  const [
-    profileRes,
-    followerRowsResult,
-    followingRowsResult,
-    outgoingRequestRowsResult,
-    profileTimeZone,
-  ] = await Promise.all([
-    supabase.from('user_profiles').select('*').eq('id', user.id).maybeSingle(),
-    safeRowsOrNull<{ follower_id?: string | null }>(
-      supabase.from('user_follows').select('follower_id').eq('following_id', user.id)
-    ),
-    safeRowsOrNull<{ following_id?: string | null }>(
-      supabase.from('user_follows').select('following_id').eq('follower_id', user.id)
-    ),
-    safeRowsOrNull<OutgoingFollowRequestRow>(
-      supabase
-        .from('follow_requests')
-        .select('target_id, status')
-        .eq('requester_id', user.id)
-        .eq('status', 'pending')
-    ),
-    // Fuseau choisi par la personne (RLS propriétaire) :
-    // sert au découpage civil du calendrier et des périodes. Absent : l'UI
-    // retombe sur le fuseau du navigateur, puis UTC, en le disant.
-    readProfileTimeZone(supabase, user.id),
-  ]);
-
-  // `null` = lecture en échec, `[]` = lecture réussie mais vide. Les états de
-  // suivi ne doivent jamais confondre les deux : un échec ne doit pas faire
-  // croire que l'utilisateur ne suit personne.
-  const followerRows = followerRowsResult ?? [];
-  const followingRows = followingRowsResult ?? [];
-  const outgoingRequestRows = outgoingRequestRowsResult ?? [];
-  // Les listes/compteurs et les états de suivi ont des dépendances distinctes.
-  // Un échec de `follow_requests` ne doit pas vider les listes. En revanche,
-  // sans la lecture des suivis (`followingRowsResult`), une demande `pending`
-  // résiduelle ne peut pas être écartée : les états seront invalidés plus bas.
-  // Chaque lecture de liste garde son propre indicateur : un échec des abonnés
-  // ne doit pas jeter la liste des suivis (et inversement).
-  const followersUnavailable = followerRowsResult === null;
-  const followingUnavailable = followingRowsResult === null;
-
-  const profile = (profileRes.data ?? null) as AccountProfileRow | null;
-  // Un échec de `user_profiles` ne doit jamais devenir un faux profil
-  // « Voyageur » : le client conservera l'identité connue.
-  const profileUnavailable = profileRes.error != null;
+  /* Session S8 perf : toutes les lectures indépendantes partent dès t=0 en
+     parallèle de la vague 1 (profil + follows) au lieu d'attendre un aller-retour
+     séquentiel avant de lancer les 17 requêtes de collections. */
   const sportBySessionPromise = loadSportBySession(supabase, user.id).catch(
     () => new Map<string, string>()
   );
-  // S2.19 : objectifs privés du propriétaire. La lecture est tolérante pour
-  // qu'une base antérieure à la migration additive reste utilisable ; une
-  // ligne illisible est ignorée plutôt que convertie en objectif par défaut.
   const progressionGoalRowsPromise = safeRows<ProgressionGoalRow>(
     supabase
       .from('progression_goals')
@@ -1790,57 +1744,7 @@ export async function loadAccountBootstrap(supabase: SupabaseLike) {
       .order('period', { ascending: true })
       .order('created_at', { ascending: true })
   );
-  const followerIds = [
-    ...new Set(
-      followerRows
-        .map((row) => row.follower_id)
-        .filter((id): id is string => typeof id === 'string' && id.length > 0)
-    ),
-  ];
-  const followingIds = [
-    ...new Set(
-      followingRows
-        .map((row) => row.following_id)
-        .filter((id): id is string => typeof id === 'string' && id.length > 0)
-    ),
-  ];
-  // Les demandes sortantes déjà satisfaites par un suivi réel ne doivent pas
-  // repeindre le bouton en « Demande envoyée » (propagation en cours).
-  const pendingFollowTargetIds = [
-    ...new Set(
-      outgoingRequestRows
-        .filter((row) => row.status === 'pending')
-        .map((row) => row.target_id)
-        .filter(
-          (id): id is string =>
-            typeof id === 'string' && id.length > 0 && !followingIds.includes(id)
-        )
-    ),
-  ];
-  const followers = followerIds.length;
-
-  const [
-    postRowsResult,
-    outingsResult,
-    statsSessionsResult,
-    orderRowsResult,
-    notificationRowsResult,
-    followingProfiles,
-    followerProfiles,
-    outgoingRequestProfiles,
-    clubMembersResult,
-    kitRowsResult,
-    storyRowsResult,
-    badgeRowsResult,
-    userBadgeRowsResult,
-    challengeRowsResult,
-    userChallengeRowsResult,
-    progressionRowsResult,
-    userProgressionRowsResult,
-    ownershipRowsResult,
-    loanRowsResult,
-    highlightRowsResult,
-  ] = await Promise.all([
+  const collectionsPromise = Promise.all([
     safeRowsOrNull<PostRow>(
       supabase
         .from('community_posts')
@@ -1860,9 +1764,6 @@ export async function loadAccountBootstrap(supabase: SupabaseLike) {
         .order('started_at', { ascending: false })
         .limit(24)
     ),
-    // Agrégats Vitrine, Passeport et Cordée : toutes les sessions, sans
-    // plafond de liste. La trace GPS est lue pour vérifier les tampons ;
-    // `duration_seconds` et `title` alimentent le calendrier S2.17/S2.18.
     safeRowsOrNull<StatsHikeRow>(
       supabase
         .from('hike_sessions_participant')
@@ -1882,33 +1783,6 @@ export async function loadAccountBootstrap(supabase: SupabaseLike) {
         .order('created_at', { ascending: false })
         .limit(20)
     ),
-    followingIds.length
-      ? safeRowsOrNull<FollowProfileRow>(
-          supabase
-            .from('public_profiles')
-            .select('id,handle,full_name,avatar_url,trust_score,location')
-            .in('id', followingIds)
-        )
-      : Promise.resolve([] as FollowProfileRow[]),
-    followerIds.length
-      ? safeRowsOrNull<FollowProfileRow>(
-          supabase
-            .from('public_profiles')
-            .select('id,handle,full_name,avatar_url,trust_score,location')
-            .in('id', followerIds)
-        )
-      : Promise.resolve([] as FollowProfileRow[]),
-    // Cibles des demandes sortantes : la vue `public_profiles` applique déjà
-    // les règles de visibilité (public, soi, ou privé avec invitation
-    // acceptée). Une cible privée non invitée reste donc sans handle.
-    pendingFollowTargetIds.length
-      ? safeRowsOrNull<FollowProfileRow>(
-          supabase
-            .from('public_profiles')
-            .select('id,handle')
-            .in('id', pendingFollowTargetIds)
-        )
-      : Promise.resolve([] as FollowProfileRow[]),
     safeRowsOrNull<ClubMemberRow>(supabase.from('club_members').select('club_id,role,status').eq('user_id', user.id)),
     safeRowsOrNull<KitRow>(
       supabase
@@ -1985,6 +1859,119 @@ export async function loadAccountBootstrap(supabase: SupabaseLike) {
         .eq('owner_id', user.id)
         .order('position', { ascending: true })
     ),
+  ]);
+
+  const [
+    profileRes,
+    followerRowsResult,
+    followingRowsResult,
+    outgoingRequestRowsResult,
+    profileTimeZone,
+  ] = await Promise.all([
+    supabase.from('user_profiles').select('*').eq('id', user.id).maybeSingle(),
+    safeRowsOrNull<{ follower_id?: string | null }>(
+      supabase.from('user_follows').select('follower_id').eq('following_id', user.id)
+    ),
+    safeRowsOrNull<{ following_id?: string | null }>(
+      supabase.from('user_follows').select('following_id').eq('follower_id', user.id)
+    ),
+    safeRowsOrNull<OutgoingFollowRequestRow>(
+      supabase
+        .from('follow_requests')
+        .select('target_id, status')
+        .eq('requester_id', user.id)
+        .eq('status', 'pending')
+    ),
+    // Fuseau choisi par la personne (RLS propriétaire) :
+    // sert au découpage civil du calendrier et des périodes. Absent : l'UI
+    // retombe sur le fuseau du navigateur, puis UTC, en le disant.
+    readProfileTimeZone(supabase, user.id),
+  ]);
+
+  const followerRows = followerRowsResult ?? [];
+  const followingRows = followingRowsResult ?? [];
+  const outgoingRequestRows = outgoingRequestRowsResult ?? [];
+  const followersUnavailable = followerRowsResult === null;
+  const followingUnavailable = followingRowsResult === null;
+
+  const profile = (profileRes.data ?? null) as AccountProfileRow | null;
+  const profileUnavailable = profileRes.error != null;
+  const followerIds = [
+    ...new Set(
+      followerRows
+        .map((row) => row.follower_id)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    ),
+  ];
+  const followingIds = [
+    ...new Set(
+      followingRows
+        .map((row) => row.following_id)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    ),
+  ];
+  const pendingFollowTargetIds = [
+    ...new Set(
+      outgoingRequestRows
+        .filter((row) => row.status === 'pending')
+        .map((row) => row.target_id)
+        .filter(
+          (id): id is string =>
+            typeof id === 'string' && id.length > 0 && !followingIds.includes(id)
+        )
+    ),
+  ];
+  const followers = followerIds.length;
+
+  const [
+    [
+      postRowsResult,
+      outingsResult,
+      statsSessionsResult,
+      orderRowsResult,
+      notificationRowsResult,
+      clubMembersResult,
+      kitRowsResult,
+      storyRowsResult,
+      badgeRowsResult,
+      userBadgeRowsResult,
+      challengeRowsResult,
+      userChallengeRowsResult,
+      progressionRowsResult,
+      userProgressionRowsResult,
+      ownershipRowsResult,
+      loanRowsResult,
+      highlightRowsResult,
+    ],
+    followingProfiles,
+    followerProfiles,
+    outgoingRequestProfiles,
+  ] = await Promise.all([
+    collectionsPromise,
+    followingIds.length
+      ? safeRowsOrNull<FollowProfileRow>(
+          supabase
+            .from('public_profiles')
+            .select('id,handle,full_name,avatar_url,trust_score,location')
+            .in('id', followingIds)
+        )
+      : Promise.resolve([] as FollowProfileRow[]),
+    followerIds.length
+      ? safeRowsOrNull<FollowProfileRow>(
+          supabase
+            .from('public_profiles')
+            .select('id,handle,full_name,avatar_url,trust_score,location')
+            .in('id', followerIds)
+        )
+      : Promise.resolve([] as FollowProfileRow[]),
+    pendingFollowTargetIds.length
+      ? safeRowsOrNull<FollowProfileRow>(
+          supabase
+            .from('public_profiles')
+            .select('id,handle')
+            .in('id', pendingFollowTargetIds)
+        )
+      : Promise.resolve([] as FollowProfileRow[]),
   ]);
 
   // `null` = lecture en échec ; les tableaux restent utilisables par les

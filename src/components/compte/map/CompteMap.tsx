@@ -432,6 +432,7 @@ export function CompteMap({
     }
 
     setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
     const instance = new MapLibreMap({
       container: containerRef.current,
       style: createMapStyle('satellite'),
@@ -444,6 +445,12 @@ export function CompteMap({
       renderWorldCopies: false,
       locale: { 'Map.Title': 'Carte du compte' },
       ...SMOOTH_MAPLIBRE_OPTIONS,
+      ...(isMobileViewport
+        ? {
+            pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+            maxTileCacheSize: 32,
+          }
+        : {}),
     });
     applySmoothMapPhysics(instance);
     mapRef.current = instance;

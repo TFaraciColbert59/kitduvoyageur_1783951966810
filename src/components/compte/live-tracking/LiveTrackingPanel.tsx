@@ -130,8 +130,19 @@ export function LiveTrackingPanel({
   }, [initialStatus, refresh]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
+    const tick = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      setNowMs(Date.now());
+    };
+    const timer = window.setInterval(tick, 30_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') setNowMs(Date.now());
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   const startSessionIfNeeded = useCallback(async (): Promise<string | null> => {

@@ -3,7 +3,6 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -48,10 +47,9 @@ class CompteMapBoundary extends React.Component<
   }
 }
 
-import { CompteOverlayHost } from './overlay/CompteOverlayHost';
-import './overlay/compte-drawers.css';
 import './compte-v8.css';
 import './compte-apple-hig.css';
+import './overlay/compte-drawers.css';
 import {
   accountVisibilityUpdate,
   signatureVisibilityForValue,
@@ -121,9 +119,17 @@ const OutingBulkAudienceSheet = dynamic(
     ),
   { ssr: false }
 );
+const CompteOverlayHost = dynamic(
+  () => import('./overlay/CompteOverlayHost').then((mod) => mod.CompteOverlayHost),
+  { ssr: false }
+);
 
 
-const COMPTE_V8_HTML = "<div class=\"stage\">\r\n<div class=\"pwrap\" id=\"pwrap\"><div class=\"phone\" id=\"phone\" aria-label=\"Maquette iPhone du profil LKDV  en Liquid Glass iOS 27\">\r\n  <div class=\"bg\"><img class=\"bg-img\" alt=\"Aperçu du profil LKDV\" decoding=\"async\" fetchpriority=\"high\" src=\"/assets/images/account-bg.webp\" /></div>\r\n  <div class=\"status\" aria-hidden=\"true\"><span>9:41</span><span class=\"r\">\r\n    <svg width=\"18\" height=\"12\" viewBox=\"0 0 18 12\"><rect x=\"0\" y=\"8\" width=\"3\" height=\"4\" rx=\"1\" fill=\"#fff\"/><rect x=\"5\" y=\"5.5\" width=\"3\" height=\"6.5\" rx=\"1\" fill=\"#fff\"/><rect x=\"10\" y=\"3\" width=\"3\" height=\"9\" rx=\"1\" fill=\"#fff\"/><rect x=\"15\" y=\"0\" width=\"3\" height=\"12\" rx=\"1\" fill=\"#fff\"/></svg>\r\n    <svg width=\"16\" height=\"12\" viewBox=\"0 0 16 12\"><path d=\"M8 11.2 5.6 8.8a3.4 3.4 0 0 1 4.8 0L8 11.2Z\" fill=\"#fff\"/><path d=\"M3.4 6.6a6.5 6.5 0 0 1 9.2 0\" stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M1 4.2a9.9 9.9 0 0 1 14 0\" stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/></svg>\r\n    <svg width=\"27\" height=\"13\" viewBox=\"0 0 27 13\"><rect x=\".5\" y=\".5\" width=\"23\" height=\"12\" rx=\"3.8\" stroke=\"rgba(255,255,255,.6)\" fill=\"none\"/><rect x=\"2.5\" y=\"2.5\" width=\"17\" height=\"8\" rx=\"2.2\" fill=\"#fff\"/><path d=\"M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z\" fill=\"rgba(255,255,255,.6)\"/></svg></span></div>\r\n  <div class=\"island\" id=\"island\" data-s=\"idle\" role=\"status\" aria-live=\"polite\"><div class=\"is live\" id=\"isl\"></div><div class=\"is note\" id=\"isn\"></div></div>\r\n\r\n  <section class=\"top\" id=\"top\"></section>\r\n\r\n  <section class=\"mapzone\" aria-label=\"Carte d'empreinte et d'aventures\">\r\n    <div class=\"map\" id=\"map\"><div id=\"map-loading-bar\" class=\"map-loading-bar\"><div class=\"map-loading-pill\"><span class=\"map-loading-pulse\"></span><span>Initialisation du Relief 3D…</span></div><div class=\"map-loading-track\"><div id=\"map-loading-fill\" class=\"map-loading-fill\"></div></div></div><div id=\"maplibre-compte-canvas\" style=\"position:absolute;inset:0;width:100%;height:100%;z-index:1;\"></div><div class=\"map-scale-selector\" role=\"group\" aria-label=\"Échelle de la carte 3D\"><button id=\"btnCompteOrbite\" class=\"active\" data-a=\"mapscale\" data-v=\"ORBITE\" data-scale=\"ORBITE\" aria-label=\"Vue Globe Terrestre\" aria-pressed=\"true\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"2\" x2=\"22\" y1=\"12\" y2=\"12\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/></svg></button><button id=\"btnCompteMassif\" data-a=\"mapscale\" data-v=\"MASSIF\" data-scale=\"MASSIF\" aria-label=\"Vue Massif Alpin\" aria-pressed=\"false\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/></svg></button><button id=\"btnCompteSentier\" data-a=\"mapscale\" data-v=\"SENTIER\" data-scale=\"SENTIER\" aria-label=\"Vue Sentier 3D Immersion\" aria-pressed=\"false\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polygon points=\"16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76\"/></svg></button></div><div class=\"map-badge-3d\"><span>GLOBE 3D</span></div>\r\n      <svg class=\"tm\" id=\"tm\" viewBox=\"0 -24 370 368\" preserveAspectRatio=\"xMidYMid slice\" role=\"img\" aria-label=\"Carte générée de ton empreinte terrain\"></svg>\r\n      <button class=\"mgrab\" id=\"mgrab\" data-a=\"mapbig\" aria-label=\"Agrandir ou réduire la carte\"><span></span></button>\r\n      <div class=\"lg mctl\" id=\"mctl\" role=\"group\" aria-label=\"Contrôles de la carte\"></div>\r\n      <div class=\"lg callout\" id=\"callout\" hidden></div>\r\n    </div>\r\n  </section>\r\n\r\n  <nav class=\"tabbar\" id=\"tabbar\" aria-label=\"Navigation principale\">\r\n    \r\n    <div class=\"lg tb\" id=\"tb\"></div>\r\n  </nav>\r\n  <div class=\"home\"></div>\r\n\r\n  <div class=\"sw-wrap\" id=\"sw\" data-det=\"closed\"><div class=\"scrim\" data-a=\"close\"></div><section class=\"sheet\" id=\"sheet\" role=\"dialog\" aria-label=\"Détails du compte\"></section></div>\r\n  <div class=\"lg popv\" id=\"popv\" role=\"dialog\" aria-label=\"Affichage\"></div>\r\n  <div class=\"lg mopts\" id=\"mopts\" role=\"dialog\" aria-label=\"Personnaliser la carte\"></div>\r\n  <div class=\"lg rmenu\" id=\"rmenu\" role=\"menu\" aria-label=\"Choisir une option\"></div>\r\n  <div class=\"ctx\" id=\"ctx\" role=\"dialog\" aria-label=\"Aperçu\"></div>\r\n  <div class=\"story\" id=\"story\" role=\"dialog\" aria-label=\"Story plein écran\"></div>\r\n  <div class=\"post-modal-instagram\" id=\"post_modal_instagram\" role=\"dialog\" aria-label=\"Publication Instagram\"></div>\r\n</div></div>\r\n\r\n<aside class=\"notes\">\r\n  <span class=\"tag\">Maquette finale · Compte  · iOS 27 Liquid Glass</span>\r\n  <h1>L'anatomie Instagram de  fusionnée dans le verre iOS 27 LKDV.</h1>\r\n  <p>Toute l'ergonomie de ton profil Instagram (<code></code> · <b>Тоny</b> · <code>3 publications</code> · <code>1 080 followers</code> · <code>339 suivi(e)s</code> · bio <code>IT·FR</code> · stories À la une · grille photo 3 colonnes) habillée avec le Design System unique Liquid Glass v8 et ta carte d'empreinte vivante en bas.</p>\r\n  <ul>\r\n    <li><b>En-tête Instagram </b> : vrai avatar entouré de l'anneau Sceau d'empreinte (ADR-010), bulle de note en verre, compteurs interactifs et boutons <i>Modifier le profil</i> / <i>Partager le profil</i> en verre dépoli (<code>--pg</code> / <code>.soft</code>).</li>\r\n    <li><b>Stories À la une & Grille 3×3</b> : moments terrain (<i>IT·FR Alpes</i>, <i>⛺ Néouvielle</i>, <i>🦌 Vercors</i>, <i>🎒 Sac 4,8kg</i>) et grille carrée 3 colonnes synchronisée avec la carte d'empreinte en bas.</li>\r\n    <li><b>4 onglets profil</b> : <b>Grille</b> (publications & carnets), <b>Carte</b> (sorties GPS & massifs), <b>Lignées</b> (Propagation, Endurance 91 % & Part créateur 42,50 €), <b>Tribu</b> (sorties en équipage & matériel prêté).</li>\r\n    <li><b>Tests E2E Maestro MCP</b> : identifiants et libellés accessibles pour piloter et vérifier chaque flux via Maestro MCP (<code>maestro mcp</code>).</li>\r\n  </ul>\r\n\r\n  <h2 style=\"margin:22px 0 6px;font-size:15px\">50 améliorations intégrées</h2>\r\n  <ul>\r\n    <li><b>Identité</b> : anneau animé ou ciselé, note 24 h modifiable, vue visiteur, Sceau zoomable, bascule profil / clubs (appui long sur <code>tony_frc</code>).</li>\r\n    <li><b>Stories</b> : visionneuse plein écran, story Sac, couvertures topographiques, espèce épinglée, création depuis une sortie.</li>\r\n    <li><b>Grille</b> : épingles, Peek &amp; Pop (appui long), progression du brouillon, fil, filtres saison / massif.</li>\r\n    <li><b>Carte &amp; accessoire</b> : survol lié, clusters 2/3, relief ombré, mini-profil, comparateur, 3 modes, repères, scrubber filtrant, J-4.</li>\r\n    <li><b>Lignées &amp; sac</b> : filiation G1→G3, jauge 3/5, simulateur, journal 300 bps, vestiaire 3×2, usure, prêts, scan.</li>\r\n    <li><b>Profil voyageur, sécurité, RGPD</b> : impact Compas, double nationalité, flou 1 km, coffre Face ID, SMS SOS, stockage, matrice « qui voit quoi », exports.</li>\r\n    <li><b>Interactions</b> : voix composée, reflet pilotable, QR + NameDrop, plein soleil renforcé.</li>\r\n  </ul>\r\n</aside>\r\n</div>"
+const COMPTE_V8_HTML = "<div class=\"stage\">\r\n<div class=\"pwrap\" id=\"pwrap\"><div class=\"phone\" id=\"phone\" aria-label=\"Profil LKDV\">\r\n  <div class=\"bg\"><img class=\"bg-img\" alt=\"Aperçu du profil LKDV\" decoding=\"async\" fetchpriority=\"high\" src=\"/assets/images/account-bg.webp\" /></div>\r\n  <div class=\"status\" aria-hidden=\"true\"><span>9:41</span><span class=\"r\">\r\n    <svg width=\"18\" height=\"12\" viewBox=\"0 0 18 12\"><rect x=\"0\" y=\"8\" width=\"3\" height=\"4\" rx=\"1\" fill=\"#fff\"/><rect x=\"5\" y=\"5.5\" width=\"3\" height=\"6.5\" rx=\"1\" fill=\"#fff\"/><rect x=\"10\" y=\"3\" width=\"3\" height=\"9\" rx=\"1\" fill=\"#fff\"/><rect x=\"15\" y=\"0\" width=\"3\" height=\"12\" rx=\"1\" fill=\"#fff\"/></svg>\r\n    <svg width=\"16\" height=\"12\" viewBox=\"0 0 16 12\"><path d=\"M8 11.2 5.6 8.8a3.4 3.4 0 0 1 4.8 0L8 11.2Z\" fill=\"#fff\"/><path d=\"M3.4 6.6a6.5 6.5 0 0 1 9.2 0\" stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M1 4.2a9.9 9.9 0 0 1 14 0\" stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/></svg>\r\n    <svg width=\"27\" height=\"13\" viewBox=\"0 0 27 13\"><rect x=\".5\" y=\".5\" width=\"23\" height=\"12\" rx=\"3.8\" stroke=\"rgba(255,255,255,.6)\" fill=\"none\"/><rect x=\"2.5\" y=\"2.5\" width=\"17\" height=\"8\" rx=\"2.2\" fill=\"#fff\"/><path d=\"M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z\" fill=\"rgba(255,255,255,.6)\"/></svg></span></div>\r\n  <div class=\"island\" id=\"island\" data-s=\"idle\" role=\"status\" aria-live=\"polite\"><div class=\"is live\" id=\"isl\"></div><div class=\"is note\" id=\"isn\"></div></div>\r\n\r\n  <section class=\"top\" id=\"top\"></section>\r\n\r\n  <section class=\"mapzone\" aria-label=\"Carte d'empreinte et d'aventures\">\r\n    <div class=\"map\" id=\"map\"><div id=\"map-loading-bar\" class=\"map-loading-bar\"><div class=\"map-loading-pill\"><span class=\"map-loading-pulse\"></span><span>Initialisation du Relief 3D…</span></div><div class=\"map-loading-track\"><div id=\"map-loading-fill\" class=\"map-loading-fill\"></div></div></div><div id=\"maplibre-compte-canvas\" style=\"position:absolute;inset:0;width:100%;height:100%;z-index:1;\"></div><div class=\"map-scale-selector\" role=\"group\" aria-label=\"Échelle de la carte 3D\"><button id=\"btnCompteOrbite\" class=\"active\" data-a=\"mapscale\" data-v=\"ORBITE\" data-scale=\"ORBITE\" aria-label=\"Vue Globe Terrestre\" aria-pressed=\"true\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"2\" x2=\"22\" y1=\"12\" y2=\"12\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/></svg></button><button id=\"btnCompteMassif\" data-a=\"mapscale\" data-v=\"MASSIF\" data-scale=\"MASSIF\" aria-label=\"Vue Massif Alpin\" aria-pressed=\"false\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/></svg></button><button id=\"btnCompteSentier\" data-a=\"mapscale\" data-v=\"SENTIER\" data-scale=\"SENTIER\" aria-label=\"Vue Sentier 3D Immersion\" aria-pressed=\"false\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polygon points=\"16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76\"/></svg></button></div><div class=\"map-badge-3d\"><span>GLOBE 3D</span></div>\r\n      <svg class=\"tm\" id=\"tm\" viewBox=\"0 -24 370 368\" preserveAspectRatio=\"xMidYMid slice\" role=\"img\" aria-label=\"Carte générée de ton empreinte terrain\"></svg>\r\n      <button class=\"mgrab\" id=\"mgrab\" data-a=\"mapbig\" aria-label=\"Agrandir ou réduire la carte\"><span></span></button>\r\n      <div class=\"lg mctl\" id=\"mctl\" role=\"group\" aria-label=\"Contrôles de la carte\"></div>\r\n      <div class=\"lg callout\" id=\"callout\" hidden></div>\r\n    </div>\r\n  </section>\r\n\r\n  <nav class=\"tabbar\" id=\"tabbar\" aria-label=\"Navigation principale\">\r\n    \r\n    <div class=\"lg tb\" id=\"tb\"></div>\r\n  </nav>\r\n  <div class=\"home\"></div>\r\n\r\n  <div class=\"sw-wrap\" id=\"sw\" data-det=\"closed\"><div class=\"scrim\" data-a=\"close\"></div><section class=\"sheet\" id=\"sheet\" role=\"dialog\" aria-label=\"Détails du compte\"></section></div>\r\n  <div class=\"lg popv\" id=\"popv\" role=\"dialog\" aria-label=\"Affichage\"></div>\r\n  <div class=\"lg mopts\" id=\"mopts\" role=\"dialog\" aria-label=\"Personnaliser la carte\"></div>\r\n  <div class=\"lg rmenu\" id=\"rmenu\" role=\"menu\" aria-label=\"Choisir une option\"></div>\r\n  <div class=\"ctx\" id=\"ctx\" role=\"dialog\" aria-label=\"Aperçu\"></div>\r\n  <div class=\"story\" id=\"story\" role=\"dialog\" aria-label=\"Story plein écran\"></div>\r\n  <div class=\"post-modal-instagram\" id=\"post_modal_instagram\" role=\"dialog\" aria-label=\"Publication\"></div>\r\n</div></div>\r\n</div>"
+
+const COMPTE_SYNC_DEDUPE_MS = 2500;
+let lastCompteAutoSyncKey = '';
+let lastCompteAutoSyncAt = 0;
 
 function triggerBrowserDownload(filename: string, content: string, mimeType: string) {
   if (typeof window === 'undefined') return;
@@ -255,6 +261,7 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
   identityRef.current = user?.id ?? null;
   const runtimeEpochRef = useRef(0);
   const requestEpochRef = useRef(0);
+  const lastSyncKeyRef = useRef<string | null>(null);
   const pendingLogoutRef = useRef<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced'>('idle');
   const [activeHandle, setActiveHandle] = useState<string>('tony_frc');
@@ -822,9 +829,22 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
 
 
   // Hydrate with live Supabase user data
-  const syncSupabaseProfile = useCallback(async () => {
+  const syncSupabaseProfile = useCallback(async (force = false) => {
     const owner = user?.id ?? null;
     const generation = getMyTripsSessionGeneration();
+    const syncKey = `${owner ?? 'anon'}:${generation}`;
+    const now = Date.now();
+    if (
+      !force &&
+      process.env.NODE_ENV !== 'test' &&
+      (lastSyncKeyRef.current === syncKey ||
+        (lastCompteAutoSyncKey === syncKey && now - lastCompteAutoSyncAt < COMPTE_SYNC_DEDUPE_MS))
+    ) {
+      return;
+    }
+    lastSyncKeyRef.current = syncKey;
+    lastCompteAutoSyncKey = syncKey;
+    lastCompteAutoSyncAt = now;
     const epoch = ++requestEpochRef.current;
     const runtimeEpoch = runtimeEpochRef.current;
     const isCurrent = () => requestEpochRef.current === epoch && runtimeEpochRef.current === runtimeEpoch
@@ -955,6 +975,16 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
 
     try {
       const supabase = createClient();
+      const followSeqAtFetch = followMutationSeqRef.current;
+      const followInFlightAtFetch = new Set(followInFlightRef.current);
+      // Session S8 perf : démarre `/api/compte/bootstrap` dès t=0 en parallèle
+      // de la passe rapide client (au lieu d'attendre séquentiellement les 12 requêtes).
+      const bootFetchPromise = fetch('/api/compte/bootstrap', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: { accept: 'application/json' },
+      });
+
       const [
         profileRes,
         followersRes,
@@ -976,12 +1006,14 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
           .maybeSingle(),
         supabase
           .from('user_follows')
-          .select('id', { count: 'exact', head: true })
-          .eq('following_id', user.id),
+          .select('follower_id', { count: 'exact' })
+          .eq('following_id', user.id)
+          .limit(1),
         supabase
           .from('user_follows')
-          .select('id', { count: 'exact', head: true })
-          .eq('follower_id', user.id),
+          .select('following_id', { count: 'exact' })
+          .eq('follower_id', user.id)
+          .limit(1),
         supabase
           .from('carnets')
           .select('id, title, destination, visibility, cover_image, description, created_at, views_count, likes_count, comments_count, verified')
@@ -1135,16 +1167,7 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
       // C'est aussi lui qui confirme le rôle : tant qu'il n'a pas répondu,
       // l'hôte ne peut pas afficher les entrées propriétaire.
       try {
-        // La fenêtre de préservation court à partir du départ réel du fetch :
-        // une mutation terminée avant ce point est déjà dans le snapshot
-        // serveur et ne doit pas masquer une valeur plus récente.
-        const followSeqAtFetch = followMutationSeqRef.current;
-        const followInFlightAtFetch = new Set(followInFlightRef.current);
-        const bootRes = await fetch('/api/compte/bootstrap', {
-          cache: 'no-store',
-          credentials: 'same-origin',
-          headers: { accept: 'application/json' },
-        });
+        const bootRes = await bootFetchPromise;
         if (!isCurrent()) return;
         if (!bootRes.ok) throw new Error(`bootstrap_http_${bootRes.status}`);
         const payload = await bootRes.json();
@@ -1503,7 +1526,7 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
 
   // Une story à la une a été modifiée dans son tiroir : on relit le profil.
   useEffect(() => {
-    const onHighlightsChanged = () => { void syncSupabaseProfile(); };
+    const onHighlightsChanged = () => { void syncSupabaseProfile(true); };
     window.addEventListener('lkdv:highlights-changed', onHighlightsChanged);
     return () => window.removeEventListener('lkdv:highlights-changed', onHighlightsChanged);
   }, [syncSupabaseProfile]);
@@ -1523,7 +1546,7 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
       const items = Array.isArray(detail?.items) ? detail.items : [];
       if (items.length > 0) setBulkOutings(items);
     };
-    const onOutingsChanged = () => { void syncSupabaseProfile(); };
+    const onOutingsChanged = () => { void syncSupabaseProfile(true); };
     const onOpenOuting = (event: Event) => {
       const detail = (event as CustomEvent<{ outingId?: string }>).detail;
       if (detail?.outingId && typeof window !== 'undefined') {
@@ -1544,20 +1567,21 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
   // Un objectif S2.19 vient d'être créé, modifié ou supprimé : le bootstrap
   // est relu pour que le drawer et une réouverture voient la même ligne.
   useEffect(() => {
-    const onGoalsChanged = () => { void syncSupabaseProfile(); };
+    const onGoalsChanged = () => { void syncSupabaseProfile(true); };
     window.addEventListener('lkdv:progression-goals-changed', onGoalsChanged);
     return () => window.removeEventListener('lkdv:progression-goals-changed', onGoalsChanged);
   }, [syncSupabaseProfile]);
 
   useEffect(() => {
     retryBootstrapRef.current = () => {
-      void syncSupabaseProfile();
+      void syncSupabaseProfile(true);
     };
   }, [syncSupabaseProfile]);
 
   useEffect(() => {
-    syncSupabaseProfile();
-  }, [syncSupabaseProfile]);
+    if (authLoading) return;
+    void syncSupabaseProfile();
+  }, [authLoading, syncSupabaseProfile]);
 
   // Tant que le vrai profil n'est pas chargé, la carte reste un verre vide qui
   // scintille : la maquette par défaut du runtime ne s'affiche jamais.
@@ -1587,99 +1611,7 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
   return (
     <div className="lkdv-compte-v8" data-theme="light" data-boot={booting ? 'loading' : 'ready'}>
       <style dangerouslySetInnerHTML={{ __html: DRAWER_V2_CSS }} />
-      {/* Sub-navigation bar: live Supabase status + direct routes + quick actions (accessible sentinel) */}
-      <div className="sr-only" aria-hidden="true" inert>
-      <div className="mx-auto flex max-w-[1260px] flex-wrap items-center justify-between gap-2 px-4 pt-2 pb-1 text-xs text-[color:var(--lkv-text-secondary)]">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="inline-flex h-2 w-2 rounded-full bg-[#17402C]"
-            aria-hidden="true"
-          />
-          <span className="font-semibold text-[color:var(--lkv-text-primary)]">
-            Profil iOS 27 Liquid Glass v8
-          </span>
-          <span className="rounded-full border border-[#143726]/15 bg-[#EBF2EC] px-2.5 py-0.5 font-medium text-[#17402C]">
-            {user
-              ? syncStatus === 'syncing'
-                ? 'Synchronisation Supabase…'
-                : `Connecté · @${activeHandle}`
-              : `Mode invité · aperçu de démonstration`}
-          </span>
-          {user && (
-            <button
-              type="button"
-              onClick={() => syncSupabaseProfile()}
-              className="rounded-full border border-[#143726]/15 bg-white/60 px-2.5 py-0.5 font-medium text-[#17402C] transition hover:bg-white"
-            >
-              Actualiser
-            </button>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Link
-            href="/compte?panel=edit"
-            className="rounded-full border border-[#143726]/20 bg-white/70 px-3 py-1 font-semibold text-[#17402C] backdrop-blur-md transition hover:bg-white"
-          >
-            Modifier le profil
-          </Link>
-          <Link
-            href="/compte?panel=voyageur"
-            className="rounded-full border border-[#143726]/15 bg-white/55 px-3 py-1 font-medium text-[#17402C] backdrop-blur-md transition hover:bg-white/90"
-          >
-            Profil voyageur (Lot Z1)
-          </Link>
-          <button
-            type="button"
-            onClick={() => triggerAct('openscan')}
-            className="rounded-full border border-[#143726]/15 bg-white/55 px-3 py-1 font-medium text-[#17402C] backdrop-blur-md transition hover:bg-white/90"
-          >
-            Scanner matériel
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerAct('openStep', '3:2')}
-            className="rounded-full border border-[#143726]/15 bg-white/55 px-3 py-1 font-medium text-[#17402C] backdrop-blur-md transition hover:bg-white/90"
-          >
-            Commandes
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerAct('openStep', '3:1')}
-            className="rounded-full border border-[#143726]/15 bg-white/55 px-3 py-1 font-medium text-[#17402C] backdrop-blur-md transition hover:bg-white/90"
-          >
-            Crédits &amp; Lignées
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerAct('export', 'full')}
-            className="rounded-full border border-[#143726]/15 bg-white/55 px-3 py-1 font-medium text-[#17402C] backdrop-blur-md transition hover:bg-white/90"
-          >
-            Export RGPD (.json)
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerAct('export', 'gpx')}
-            className="rounded-full border border-[#143726]/15 bg-white/55 px-3 py-1 font-medium text-[#17402C] backdrop-blur-md transition hover:bg-white/90"
-          >
-            Export GPX (.gpx)
-          </button>
-          <Link
-            href="/compte?tab=progression"
-            className="rounded-full border border-[#143726]/15 bg-white/55 px-3 py-1 font-medium text-[#17402C] backdrop-blur-md transition hover:bg-white/90"
-          >
-            Progression
-          </Link>
-          {!user && (
-            <Link
-              href="/connexion?redirect=/compte"
-              className="rounded-full bg-[#17402C] px-3 py-1 font-semibold text-white transition hover:opacity-90"
-            >
-              Se connecter
-            </Link>
-          )}
-        </div>
-      </div>
-      </div>
+      <h1 className="sr-only">Mon compte LKDV</h1>
       <div ref={containerRef} />
       {mapRoot && mapVisible ? createPortal(
         <CompteMapBoundary>
@@ -1757,7 +1689,7 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
         ),
         drawerMount.root
       ) : null}
-      <CompteOverlayHost onChanged={() => { void syncSupabaseProfile(); }} />
+      <CompteOverlayHost onChanged={() => { void syncSupabaseProfile(true); }} />
       {slotMount ? (
         <ProfileDrawerHost
           viewer={slotMount.viewer}

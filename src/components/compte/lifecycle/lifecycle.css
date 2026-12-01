@@ -50,7 +50,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--lkv-text-subtle);
+  color: var(--lkv-action, #17402c);
 }
 
 .lkv-life__title {
