@@ -326,6 +326,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const isStaleTestUser = user?.email === 'tony.tony@tony.tony';
     if (!isStaleTestUser && process.env.NEXT_PUBLIC_DEMO_AUTO_LOGIN !== 'true') return;
     if (loading || (user && !isStaleTestUser) || demoAutoLoginTried.current) return;
+    if (!isStaleTestUser && typeof window !== 'undefined') {
+      const p = window.location.pathname;
+      if (p.startsWith('/connexion') || p.startsWith('/inscription') || p.startsWith('/auth')) return;
+    }
     demoAutoLoginTried.current = true;
     if (!isStaleTestUser) {
       try {

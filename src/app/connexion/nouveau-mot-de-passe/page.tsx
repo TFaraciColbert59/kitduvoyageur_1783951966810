@@ -70,7 +70,12 @@ export default async function NewPasswordPage({ searchParams }: { searchParams: 
                 {lien === 'echec' ? PASSWORD_RESET_TEXT.linkFailed : PASSWORD_RESET_TEXT.signedOut}
               </p>
               <p style={P}>
-                <Link href={PASSWORD_FORGOT_PATH}>Demander un nouveau lien</Link>
+                <Link
+                  href={PASSWORD_FORGOT_PATH}
+                  style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--lkv-touch-min)' }}
+                >
+                  Demander un nouveau lien
+                </Link>
               </p>
             </>
           )}

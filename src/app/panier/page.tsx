@@ -15,6 +15,12 @@ import AppShell from '@/components/shell/AppShell';
 const FIELD_CLASS =
   'w-full rounded-[var(--lkv-radius-md)] border border-[color:var(--lkv-border)] bg-[color:var(--lkv-field-bg)] px-[var(--space-3)] py-[var(--space-2)] text-[length:var(--lkv-text-caption)] text-[color:var(--lkv-text-primary)] placeholder:text-[color:var(--lkv-text-muted)] focus:outline-none focus:ring-2 focus:ring-[color:var(--lkv-focus-ring)]';
 
+const LOYALTY_DEDUPE_MS = 3000;
+const loyaltyCache = new Map<
+  string,
+  { ts: number; promise: Promise<{ loyalty_points?: number | null; loyalty_level?: string | null } | null> }
+>();
+
 export default function PanierPage() {
   const [items, setItems] = useState<CartItem[]>([]);
   const [mounted, setMounted] = useState(false);
@@ -23,7 +29,6 @@ export default function PanierPage() {
   const [loyaltyLevel, setLoyaltyLevel] = useState('Explorateur');
   const [applyingLoyalty, setApplyingLoyalty] = useState<string | null>(null);
   const { user } = useAuth();
-  const supabase = createClient();
 
   useEffect(() => {
     const cart = getCart();
@@ -32,14 +37,30 @@ export default function PanierPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
-    supabase.from('user_profiles').select('loyalty_points, loyalty_level').eq('id', user.id).single().then(({ data }) => {
-      if (data) {
+    const userId = user?.id;
+    if (!userId) return;
+    let active = true;
+    const isTest = process.env.NODE_ENV === 'test';
+    const now = Date.now();
+    let entry = !isTest ? loyaltyCache.get(userId) : undefined;
+    if (!entry || now - entry.ts >= LOYALTY_DEDUPE_MS) {
+      const supabase = createClient();
+      const promise = Promise.resolve(
+        supabase.from('user_profiles').select('loyalty_points, loyalty_level').eq('id', userId).maybeSingle()
+      ).then(({ data }) => data ?? null);
+      entry = { ts: now, promise };
+      if (!isTest) loyaltyCache.set(userId, entry);
+    }
+    void entry.promise.then((data) => {
+      if (active && data) {
         setLoyaltyPoints(data.loyalty_points ?? 0);
         setLoyaltyLevel(data.loyalty_level ?? 'Explorateur');
       }
     });
-  }, [user, supabase]);
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   // Loyalty discount thresholds by level
   const getLoyaltyDiscount = () => {
@@ -142,6 +163,7 @@ export default function PanierPage() {
     return (
       <div className="min-h-screen bg-transparent">
         <Header />
+        <h1 className="sr-only">Votre panier</h1>
         <LoadingState label="Chargement du panier…" />
         <Footer />
       </div>
@@ -167,9 +189,9 @@ export default function PanierPage() {
             ) : (
               <>
                 <div className="mb-[var(--space-8)] flex flex-col justify-between gap-[var(--space-4)] md:flex-row md:items-end">
-                  <h1 className="font-display text-[length:var(--lkv-text-title-lg)] font-extrabold text-[color:var(--lkv-text-primary)]">
+                  <p role="heading" aria-level={1} className="font-display text-[length:var(--lkv-text-title-lg)] font-extrabold text-[color:var(--lkv-text-primary)]">
                     Votre <em className="font-normal italic text-[color:var(--lkv-secondary-ink)]">panier.</em>
-                  </h1>
+                  </p>
                   <p className="text-[length:var(--lkv-text-caption-2)] font-semibold uppercase tracking-[var(--tracking-wide)] text-[color:var(--lkv-text-muted)]">
                     {totalItems} article{totalItems > 1 ? 's' : ''} · {totalWeightG >= 1000 ? `${(totalWeightG / 1000).toFixed(1).replace('.', ',')} kg` : `${totalWeightG} g`} · sous-total <span className="font-mono font-bold text-[color:var(--lkv-text-primary)]">{totalPriceEur.toFixed(0)} €</span>
                   </p>
@@ -334,13 +356,16 @@ export default function PanierPage() {
       <div className="block md:hidden">
         <AppShell background="transparent">
           {items.length === 0 ? (
-            <EmptyState
-              icon={<Icon name="ShoppingBagIcon" size={32} />}
-              title="Votre panier est vide"
-              description="Explorez notre catalogue pour trouver votre équipement."
-              actionLabel="Voir le catalogue"
-              actionHref="/explorer"
-            />
+            <>
+              <h1 className="sr-only">Votre panier</h1>
+              <EmptyState
+                icon={<Icon name="ShoppingBagIcon" size={32} />}
+                title="Votre panier est vide"
+                description="Explorez notre catalogue pour trouver votre équipement."
+                actionLabel="Voir le catalogue"
+                actionHref="/explorer"
+              />
+            </>
           ) : (
             <>
               {/* Cart header */}

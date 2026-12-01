@@ -210,6 +210,20 @@
 
 **Verdict Session S10 :** **KEEP** — Suppression complète du répertoire `src/app/carte-interactive/` (`CarteClient.tsx`, `layout.tsx`, `page.tsx`), nettoyage de `robots.ts`, `MobileNavWrapper.tsx`, `routeRegistry.json`, tests associés et redirection Edge 301 instantanée `/carte-interactive → /explorer` dans `middleware.ts` ; migration du lien `GuestLiveView.tsx` vers `/explorer?lat=...` + `<h1>` squelette + déduplication 2 s `fetchGuestView` (`H1 0 → 1`, `Dupes 1 → 0`) ; passage de `KitStudioClient.tsx` en landmark `<main>` + `<h1 className="sr-only">Kit Studio</h1>` (`H1 0 → 1`, `Axe 1 → 0`) ; sur `/sorties/[id]`, vrai `<h1 id="event-title">`, cover `fetchPriority="high"`, déduplication 3 s `/api/sorties/performance-estimate` (`Dupes 1 → 0`), purge des blurs empilés sur `.lkdv-event-card` & `.lkdv-cv2-map-label` (`Blurs 8 → 3`, héros `.lkdv-event-billet` préservé), cibles `44 px` sur `"Ouvrir dans Explorer"` et `.lkdv-cv2-map-itinerary`, et `next/dynamic` sur `HubRouteMap` dans `ClubEventRouteProposal.tsx` (zéro Leaflet CSS/JS chargé sans ouverture de carte). `636/636` tests Vitest PASS, `0` erreur ESLint/Design Bible.
 
+---
+
+## Session S11 — `/connexion`, `/connexion/nouveau-mot-de-passe`, `/inscription`, `/panier`, `/checkout` (2026-12-01)
+
+| Route (Tier 2 · Galaxy A55 · CPU 4× · 4G · Dev warm) | TTFB | FCP | LCP | CLS | TBT | DOM | Blurs | `< 44 px` | H1 | Dupes | Err | Axe |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `/connexion` *(Avant → Après, `--no-auth`)* | `172 → 467 ms` | `428 → 992 ms` | `992 ms` | `0.00` | `204 ms` | `251` | **`7 → 1`** | **`5 → 0`** | **`2 → 1`** | **`58 → 0`** | `0` | **`1 → 0`** |
+| `/connexion/nouveau-mot-de-passe` *(Avant → Après, `--no-auth`)* | `173 → 309 ms` | **`0 → 528 ms`** | **`528 ms`** | `0.00` | `160 ms` | `155` | **`1`** | **`0`** | **`0 → 1`** | **`38 → 0`** | `0` | `0` |
+| `/inscription` *(Avant → Après, `--no-auth`)* | `97 → 134 ms` | **`0 → 680 ms`** | **`680 ms`** | `0.00` | `163 ms` | `250` | **`1`** | **`0`** | **`0 → 1`** | **`40 → 0`** | `0` | `0` |
+| `/panier` *(Avant → Après)* | `1 518 → 850 ms` | `2 028 → 1 288 ms` | `3 696 → 3 056 ms` | `0.00` | `470 → 287 ms` | `321` | `2` | `1` | **`0 → 1`** | **`1 → 0`** | `0` | `0` |
+| `/checkout` *(Avant → Après)* | `1 328 → 256 ms` | `1 620 → 484 ms` | `3 580 → 2 164 ms` | `0.00` | `433 → 270 ms` | **`448 → 272`** | **`5 → 2`** | `1` | **`2 → 1`** | `0` | `0` | `0` |
+
+**Verdict Session S11 :** **KEEP** — Garde dans `AuthContext.tsx` empêchant `demoAutoLogin` de déclencher `window.location.reload()` sur `/connexion*`, `/inscription*` et `/auth*` (`Dupes 58/38/40 → 0`, suppression du rechargement forcé en plein parcours auth) ; correction contraste WCAG AA `.lkdv-auth h1` / `h1 + p` (`#fff` sur fond clair → `#17402c` / `#3f5448` dans `app-tint.css`, `Axe 1 → 0`) ; unification en un seul `<AuthForm />` responsive dans `src/app/connexion/page.tsx` (`H1 2 → 1`), purge des blurs imbriqués (`7 → 1`), cibles `44 px` (`5 → 0`) et logo `fetchPriority="high"` ; lien `44 px` sur `/connexion/nouveau-mot-de-passe` ; déduplication 3 s fidélité + `<h1 className="sr-only">` sur panier vide/chargement dans `/panier` (`H1 0 → 1`, `Dupes 1 → 0`) ; extraction lazy `next/dynamic` de `CheckoutDesktopView.tsx` pour ne plus monter ni télécharger les 370 L desktop sur mobile (`DOM 448 → 272`, `H1 2 → 1`) + suppression des blurs empilés sur les cartes compactes mobiles (`Blurs 5 → 2`). `72/72` tests Vitest PASS, `0` erreur ESLint/Design Bible, `0/0/0` Dupes/Err/Axe sur 5/5 routes.
+
 
 
 

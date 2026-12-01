@@ -171,7 +171,7 @@ function AuthForm() {
       <div className="w-full max-w-[420px]">
         <div className="mb-[var(--space-6)] text-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- logo local de l'app */}
-          <img className="lkdv-auth-logo" src="/assets/images/lkdv-boot-logo.webp" alt="Le Kit du Voyageur" width={96} height={96} />
+          <img className="lkdv-auth-logo" src="/assets/images/lkdv-boot-logo.webp" alt="Le Kit du Voyageur" width={96} height={96} fetchPriority="high" />
           <h1 className="text-[length:var(--lkv-text-title-sm)] font-bold tracking-tight text-[color:var(--glass-label)] sm:text-[length:var(--lkv-text-title-lg)]">
             {t(mode === 'connexion' ? 'auth.signInTitle' : 'auth.signUpTitle')}
           </h1>
@@ -181,7 +181,7 @@ function AuthForm() {
         </div>
 
         {/* Segmented Control iOS fluide */}
-        <div className="mb-[var(--space-6)] flex rounded-[var(--lkv-radius-md)] border border-[color:var(--lkv-border-subtle)] bg-black/5 p-1 backdrop-blur-[var(--blur-md)] dark:bg-white/10">
+        <div className="mb-[var(--space-6)] flex rounded-[var(--lkv-radius-md)] border border-[color:var(--lkv-border-subtle)] bg-[color:var(--glass-bg-medium)] p-1">
           {(['connexion', 'inscription'] as const).map((m) => {
             const isActive = mode === m && !forgotPasswordOpen;
             return (
@@ -195,9 +195,9 @@ function AuthForm() {
                   setConfirmationSent(false);
                   setForgotPasswordOpen(false);
                 }}
-                className={`flex-1 rounded-[var(--lkv-radius-control)] py-2.5 text-[length:var(--lkv-text-footnote)] font-semibold transition-colors [transition-duration:var(--motion-control-duration)] ${
+                className={`min-h-[44px] flex-1 rounded-[var(--lkv-radius-control)] py-2.5 text-[length:var(--lkv-text-footnote)] font-semibold transition-colors [transition-duration:var(--motion-control-duration)] ${
                   isActive
-                    ? 'bg-[color:var(--btn-tint)] border border-[color:var(--btn-glass-border)] backdrop-blur-[var(--btn-blur)] saturate-[var(--btn-saturate)] text-[color:var(--lkv-text-primary)] shadow-elevation-1'
+                    ? 'bg-[color:var(--btn-tint)] border border-[color:var(--btn-glass-border)] text-[color:var(--lkv-text-primary)] shadow-elevation-1'
                     : 'text-[color:var(--lkv-text-muted)] hover:text-[color:var(--lkv-text-primary)]'
                 }`}
               >
@@ -256,7 +256,7 @@ function AuthForm() {
                       placeholder={t('auth.emailPlaceholder')}
                       autoComplete="email"
                       required
-                      className="min-h-[var(--lkv-touch-min)] w-full rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] px-[14px] py-2.5 text-[length:var(--lkv-text-body-sm)] text-[color:var(--glass-label)] placeholder:text-[color:var(--glass-label-muted)] backdrop-blur-[var(--glass-blur-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+                      className="min-h-[var(--lkv-touch-min)] w-full rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] px-[14px] py-2.5 text-[length:var(--lkv-text-body-sm)] text-[color:var(--glass-label)] placeholder:text-[color:var(--glass-label-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lkv-focus-ring)]"
                     />
                   </div>
                   {error && (
@@ -284,14 +284,14 @@ function AuthForm() {
                   <label htmlFor={`${uid}-name`} className="mb-1 block text-[length:var(--lkv-text-caption-1)] font-semibold text-[color:var(--lkv-text-primary)]">
                     {t('auth.name')}
                   </label>
-                  <input id={`${uid}-name`} type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('auth.namePlaceholder')} className="min-h-[var(--lkv-touch-min)] w-full rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] px-[14px] py-2.5 text-[length:var(--lkv-text-body-sm)] text-[color:var(--glass-label)] placeholder:text-[color:var(--glass-label-muted)] backdrop-blur-[var(--glass-blur-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30" />
+                  <input id={`${uid}-name`} type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('auth.namePlaceholder')} className="min-h-[var(--lkv-touch-min)] w-full rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] px-[14px] py-2.5 text-[length:var(--lkv-text-body-sm)] text-[color:var(--glass-label)] placeholder:text-[color:var(--glass-label-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lkv-focus-ring)]" />
                 </div>
               )}
               <div>
                 <label htmlFor={`${uid}-email`} className="mb-1 block text-[length:var(--lkv-text-caption-1)] font-semibold text-[color:var(--lkv-text-primary)]">
                   {t('auth.email')}
                 </label>
-                <input id={`${uid}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} autoComplete="email" required className="min-h-[var(--lkv-touch-min)] w-full rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] px-[14px] py-2.5 text-[length:var(--lkv-text-body-sm)] text-[color:var(--glass-label)] placeholder:text-[color:var(--glass-label-muted)] backdrop-blur-[var(--glass-blur-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30" />
+                <input id={`${uid}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} autoComplete="email" required className="min-h-[var(--lkv-touch-min)] w-full rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] px-[14px] py-2.5 text-[length:var(--lkv-text-body-sm)] text-[color:var(--glass-label)] placeholder:text-[color:var(--glass-label-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lkv-focus-ring)]" />
               </div>
 
               <div>
@@ -303,7 +303,7 @@ function AuthForm() {
                     <button
                       type="button"
                       onClick={() => { setForgotPasswordOpen(true); setError(''); }}
-                      className="cursor-pointer text-[length:var(--lkv-text-caption-2)] text-[color:var(--lkv-text-muted)] underline hover:text-[color:var(--glass-label)]"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center px-1 text-[length:var(--lkv-text-caption-2)] text-[color:var(--lkv-text-muted)] underline hover:text-[color:var(--glass-label)]"
                     >
                       {t('auth.forgotPasswordLink')}
                     </button>
@@ -318,13 +318,13 @@ function AuthForm() {
                     placeholder={mode === 'inscription' ? t('auth.passwordMinPlaceholder') : t('auth.passwordPlaceholder')}
                     autoComplete={mode === 'inscription' ? 'new-password' : 'current-password'}
                     required
-                    className="min-h-[var(--lkv-touch-min)] w-full rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] py-2.5 pl-[14px] pr-11 text-[length:var(--lkv-text-body-sm)] text-[color:var(--glass-label)] placeholder:text-[color:var(--glass-label-muted)] backdrop-blur-[var(--glass-blur-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+                    className="min-h-[var(--lkv-touch-min)] w-full rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--glass-bg-medium)] py-2.5 pl-[14px] pr-12 text-[length:var(--lkv-text-body-sm)] text-[color:var(--glass-label)] placeholder:text-[color:var(--glass-label-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lkv-focus-ring)]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center border-none bg-transparent text-[color:var(--lkv-text-muted)]"
+                    className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center border-none bg-transparent text-[color:var(--lkv-text-muted)]"
                   >
                     {showPassword ? (
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
@@ -366,7 +366,7 @@ function AuthForm() {
                   if (!demoLoading) void handleDemoLogin();
                 }}
                 aria-disabled={demoLoading}
-                className="flex min-h-[44px] w-full items-center justify-center rounded-full border border-[color:var(--lkv-border-subtle)] bg-white/60 px-4 py-3 text-[length:var(--lkv-text-body-sm)] font-semibold text-[#17402C] shadow-elevation-1 backdrop-blur-md"
+                className="flex min-h-[44px] w-full items-center justify-center rounded-full border border-[color:var(--lkv-border-subtle)] bg-white/85 px-4 py-3 text-[length:var(--lkv-text-body-sm)] font-semibold text-[#17402C] shadow-elevation-1"
               >
                 {demoLoading ? 'Connexion démo…' : 'Connexion démo'}
               </a>
@@ -377,7 +377,7 @@ function AuthForm() {
                   if (!adminLoading) void handleAdminLogin();
                 }}
                 aria-disabled={adminLoading}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#17402C]/25 bg-[#17402C]/10 px-4 py-3 text-[length:var(--lkv-text-body-sm)] font-semibold text-[#17402C] shadow-elevation-1 backdrop-blur-md transition-colors hover:bg-[#17402C]/15"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#17402C]/25 bg-[#17402C]/10 px-4 py-3 text-[length:var(--lkv-text-body-sm)] font-semibold text-[#17402C] shadow-elevation-1 transition-colors hover:bg-[#17402C]/15"
               >
                 {adminLoading ? 'Connexion admin…' : 'Connexion admin'}
               </a>
@@ -397,7 +397,7 @@ function AuthForm() {
                   setConfirmationSent(false);
                   setForgotPasswordOpen(false);
                 }}
-                className="cursor-pointer px-[var(--space-3)] py-1 text-[length:var(--lkv-text-caption-1)] font-semibold text-[color:var(--glass-label)] underline"
+                className="inline-flex min-h-[44px] cursor-pointer items-center px-[var(--space-3)] py-1 text-[length:var(--lkv-text-caption-1)] font-semibold text-[color:var(--glass-label)] underline"
               >
                 {mode === 'connexion' ? t('auth.registerLink') : t('auth.signIn')}
               </button>
@@ -411,23 +411,18 @@ function AuthForm() {
 
 export default function AuthPage() {
   return (
-    <>
-      {/* DESKTOP */}
+    <div className="min-h-screen bg-transparent md:bg-background">
       <div className="hidden md:block">
-        <div className="min-h-screen bg-background">
-          <Header />
-          <Suspense fallback={<div className="min-h-screen" />}><AuthForm /></Suspense>
-          <Footer />
-        </div>
+        <Header />
       </div>
-
-      {/* MOBILE */}
-      <div className="block md:hidden">
-        <AppShell>
-          <Suspense fallback={<div />}><AuthForm /></Suspense>
-        </AppShell>
-        
+      <AppShell hasBottomNav={false}>
+        <Suspense fallback={<div className="min-h-screen" />}>
+          <AuthForm />
+        </Suspense>
+      </AppShell>
+      <div className="hidden md:block">
+        <Footer />
       </div>
-    </>
+    </div>
   );
 }
