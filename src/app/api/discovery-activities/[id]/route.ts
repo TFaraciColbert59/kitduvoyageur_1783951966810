@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import {
+  DISCOVERY_ACTIVITY_COLUMNS,
+  DISCOVERY_REVISION_COLUMNS,
   loadAuthorsMap,
   mapActivityRow,
   mapRevisionRow,
@@ -21,10 +23,10 @@ export async function GET(
 
   const supabase = await createClient();
   const [{ data: row, error }, { data: revRows }, { data: authData }] = await Promise.all([
-    supabase.from('discovery_activities').select('*').eq('id', id).maybeSingle(),
+    supabase.from('discovery_activities').select(DISCOVERY_ACTIVITY_COLUMNS).eq('id', id).maybeSingle(),
     supabase
       .from('discovery_activity_revisions')
-      .select('*')
+      .select(DISCOVERY_REVISION_COLUMNS)
       .eq('activity_id', id)
       .order('created_at', { ascending: false })
       .limit(50),

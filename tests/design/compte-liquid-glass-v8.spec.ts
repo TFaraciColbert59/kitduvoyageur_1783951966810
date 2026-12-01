@@ -26,8 +26,8 @@ describe('Compte iOS 27 Liquid Glass v8 (@tony_frc + 50 improvements + Live Supa
     expect(v8Source).toContain('Modifier le profil');
   });
 
-  it('includes the E2E account sentinel link a[href="/compte/modifier"]', () => {
-    expect(v8Source).toContain('href="/compte/modifier"');
+  it('includes the E2E account sentinel link a[href="/compte?panel=edit"]', () => {
+    expect(v8Source).toContain('href="/compte?panel=edit"');
     expect(maquetteSource).toContain('href="/compte/modifier"');
   });
 
@@ -51,7 +51,7 @@ describe('Compte iOS 27 Liquid Glass v8 (@tony_frc + 50 improvements + Live Supa
     expect(v8Source).toContain(".from('carnets')");
     expect(v8Source).toContain(".eq('author_id', user.id)");
     expect(v8Source).toContain(".from('travel_groups')");
-    expect(v8Source).toContain(".from('club_members')");
+    expect(v8Source).toContain('fetchUserClubMemberships');
     expect(v8Source).toContain(".from('product_ownership')");
     expect(v8Source).toContain(".from('orders')");
     expect(v8Source).toContain('/api/identity/signature');

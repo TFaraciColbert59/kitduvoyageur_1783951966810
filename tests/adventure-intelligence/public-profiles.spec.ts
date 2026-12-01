@@ -127,8 +127,6 @@ describe('F1 — profils publics (TEST-A10-F1)', () => {
       'src/lib/queries-crews.ts',
       'src/lib/queries/groupe.ts',
       'src/app/communaute/page.tsx',
-      'src/components/pays/PaysCarnetsList.tsx',
-      'src/components/pays/BouteilleALaMer.tsx',
       'src/app/clubs/[id]/page.tsx',
       'src/components/groupes/VoyageursCard.tsx',
       'src/components/groupes/TachesCard.tsx',

@@ -39,6 +39,8 @@ export default defineConfig({
       'tests/e2e-compas-full/**',
       // Specs Playwright de l'Explorer v2 (exécutées par Playwright, pas Vitest).
       'tests/explorer-v2/**/*.e2e.spec.ts',
+      // Specs Playwright de fidélité & a11y (exécutées par Playwright, pas Vitest).
+      'tests/fidelity/**',
       // Specs chantiers communauté & compte antérieures en cours d'alignement
       'tests/design/compte-refonte-*.spec.ts',
       'tests/design/create-*.spec.tsx',
@@ -47,9 +49,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, 'src'),
+      '@': path.resolve(import.meta.dirname, 'src'),
       // 'server-only' lève une exception hors RSC — stub neutre en test.
-      'server-only': path.resolve(__dirname, 'tests/mocks/server-only.ts'),
+      'server-only': path.resolve(import.meta.dirname, 'tests/mocks/server-only.ts'),
     },
   },
 });

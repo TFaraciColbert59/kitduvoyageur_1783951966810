@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -288,7 +288,12 @@ describe('fidélité du portage de la RLS (le client en mémoire ne la rejoue pa
 
   const CORE = '20260904050000_trips_core.sql';
   const core = () => read(`supabase/migrations/${CORE}`);
-  const baseline = () => read('supabase/baseline/prod_schema_20260911.sql');
+  const baselinePath = 'supabase/baseline/prod_schema_20260911.sql';
+  const baselineOrNull = () => (existsSync(join(ROOT, baselinePath)) ? read(baselinePath) : null);
+  const bodiesFor = (fnName: string) => {
+    const b = baselineOrNull();
+    return b ? [functionBody(core(), fnName), functionBody(b, fnName)] : [functionBody(core(), fnName)];
+  };
 
   it.each(['can_edit_trip', 'can_read_trip'])(
     '%s n’est défini qu’une seule fois dans les migrations',
@@ -304,10 +309,7 @@ describe('fidélité du portage de la RLS (le client en mémoire ne la rejoue pa
   );
 
   it('can_edit_trip : propriétaire, ou rôle « owner » / « editor » du voyage — jamais « viewer »', () => {
-    for (const body of [
-      functionBody(core(), 'can_edit_trip'),
-      functionBody(baseline(), 'can_edit_trip'),
-    ]) {
+    for (const body of bodiesFor('can_edit_trip')) {
       expect(body).toContain(
         'IF p_trip_id IS NULL OR v_user_id IS NULL THEN RETURN false; END IF;'
       );
@@ -323,10 +325,7 @@ describe('fidélité du portage de la RLS (le client en mémoire ne la rejoue pa
   });
 
   it('can_read_trip : public ou non répertorié, sinon propriétaire ou collaborateur (tout rôle)', () => {
-    for (const body of [
-      functionBody(core(), 'can_read_trip'),
-      functionBody(baseline(), 'can_read_trip'),
-    ]) {
+    for (const body of bodiesFor('can_read_trip')) {
       expect(body).toContain('IF p_trip_id IS NULL THEN RETURN false; END IF;');
       expect(body).toContain("IF v_visibility IN ('public', 'unlisted') THEN RETURN true; END IF;");
       expect(body).toContain('IF v_user_id IS NULL THEN RETURN false; END IF;');

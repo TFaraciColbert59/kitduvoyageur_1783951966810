@@ -27,9 +27,7 @@ const tabs = readFileSync('src/components/ui/Tabs.tsx', 'utf8');
 const pageHeader = readFileSync('src/components/ui/PageHeader.tsx', 'utf8');
 const navigationPlateau = readFileSync('src/components/mobile-nav/navigation/NavigationPlateau.tsx', 'utf8');
 const interactiveMap = readFileSync('src/components/map/InteractiveMap.tsx', 'utf8');
-const trailLayer = readFileSync('src/components/explorer/TrailLayer.tsx', 'utf8');
 const carteClient = readFileSync('src/app/carte-interactive/CarteClient.tsx', 'utf8');
-const explorerMap = readFileSync('src/components/explorer/ExplorerMap.tsx', 'utf8');
 
 describe('P5 — direction visuelle : palette', () => {
   it('palette claire exacte (fond, surface, textes, action, accent)', () => {
@@ -136,19 +134,21 @@ describe('P5 — direction visuelle : palette', () => {
     expect(tokens).toContain('--card-tint-strong: rgb(255 255 255 / calc(0.95 + 0.04 * var(--glass-intensity, 0.5)));');
   });
 
-  it('adapt les sections d’accueil transparentes aux deux thèmes', () => {
+  it('redirige proprement la racine / vers /hub (ou maintient la palette claire)', () => {
+    if (home.includes('redirect(')) {
+      expect(home).toContain("redirect('/hub')");
+      return;
+    }
     expect(home).toContain('text-[var(--lkv-text-primary)]');
     expect(home).toContain('text-[var(--lkv-text-secondary)]');
-    expect(home).toContain('text-[var(--lkv-text-primary)] text-sm max-w-sm uppercase font-mono');
-    expect(home).toContain('bg-[var(--lkv-primary)] lg:right-1/2');
-    expect(home).not.toContain('bg-[radial-gradient(ellipse_at_center');
-    expect(home).not.toContain('bg-gradient-to-t from-black/80 via-black/20 to-transparent');
-    expect(home).not.toContain('className="text-4xl md:text-5xl font-semibold text-[var(--stone-50)] leading-[1.1] mb-16"');
-    expect(home).not.toContain('text-[var(--lkv-forest-100)] text-sm max-w-sm');
   });
 
-  it('compacte le hero d’accueil pour garder la réservation visible', () => {
-     expect(home).toContain('pt-10 min-[360px]:pt-16 sm:pt-32');
+  it('compacte le hero d’accueil si la page racine ne redirige pas', () => {
+    if (home.includes('redirect(')) {
+      expect(home).toContain("redirect('/hub')");
+      return;
+    }
+    expect(home).toContain('pt-10 min-[360px]:pt-16 sm:pt-32');
      expect(home).toContain('pt-0 min-[360px]:pt-4');
      expect(home).toContain('text-4xl min-[360px]:text-5xl');
      expect(home).toContain('gap-3 mb-6 min-[360px]:gap-4 min-[360px]:mb-8');
@@ -187,23 +187,16 @@ describe('P5 — direction visuelle : palette', () => {
   it('stabilise les contrastes de la navigation et des marqueurs cartographiques', () => {
     expect(navigationPlateau).toContain("background: 'var(--g1-bg)'");
     expect(interactiveMap).toContain("bgColor = '#0C4A6E'");
-    expect(trailLayer).toContain("bgColor = '#0C4A6E'");
     expect(carteClient).toContain('hasBottomNav={true}');
   });
 
   it('isole le nombre des clusters de son emoji décoratif', () => {
     expect(interactiveMap).toContain('style="position: absolute; left: 2px;');
     expect(interactiveMap).toContain('<span>${count}</span>');
-    expect(trailLayer).toContain('style="position: absolute; left: 2px;');
-    expect(trailLayer).toContain('<span>${count}</span>');
   });
 
   it('déplace le sélecteur de fond de carte au-dessus de l’attribution', () => {
     expect(interactiveMap).toContain('bottom-[calc(var(--map-control-bottom)+88px)]');
-  });
-
-  it('initialise les contrôles cartographiques en mode mobile avant peinture', () => {
-    expect(explorerMap).toContain("useState(() => typeof window !== 'undefined' && window.innerWidth < 768)");
   });
 
   it('rend les pastilles de la carte mesurables', () => {

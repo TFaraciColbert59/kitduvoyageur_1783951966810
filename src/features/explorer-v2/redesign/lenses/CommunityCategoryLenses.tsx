@@ -11,7 +11,6 @@ import {
   Check,
   Compass,
   Flag,
-  Heart,
   Lock,
   MapPin,
   MessageCircle,
@@ -23,6 +22,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { LikeIcon } from '@/components/social-kit/LikeIcon';
 import type { SlotLens } from '@/components/compte/drawer/SlotShell';
 import {
   CarnetHorizontalTimeline,
@@ -30,6 +30,7 @@ import {
 } from '@/components/carnet/v2/CarnetHorizontalTimeline';
 import { useAuth } from '@/contexts/AuthContext';
 import { createClient } from '@/lib/supabase/client';
+import { fetchUserClubMemberships } from '@/lib/supabase/clubMembersCache';
 import type { GeoJsonFeatureCollection } from '@/lib/explorer/edgeCache';
 
 export const COMMUNITY_CATEGORY_LENSES: SlotLens[] = [
@@ -1335,7 +1336,7 @@ export function CommunityCarnetsLens({
 
                 <div className="xp20-carnet-ig-foot-right">
                   <span className="xp20-carnet-ig-likes" aria-label={`${likes} j’aime`}>
-                    <Heart size={13} aria-hidden="true" />
+                    <LikeIcon size={13} />
                     <span>{likes}</span>
                   </span>
                   <Link
@@ -1398,14 +1399,11 @@ export function CommunityClubsLens({
     let cancelled = false;
     const loadRelations = async () => {
       try {
-        const [membersRes, regsRes] = await Promise.all([
-          clubIdsKey
-            ? supabase
-                .from('club_members')
-                .select('club_id, status')
-                .eq('user_id', user.id)
-                .in('club_id', clubIdsKey.split(','))
-            : Promise.resolve({ data: [] as Array<{ club_id: string; status: string }> }),
+        const clubIdSet = clubIdsKey ? new Set(clubIdsKey.split(',')) : null;
+        const [memberships, regsRes] = await Promise.all([
+          clubIdSet
+            ? fetchUserClubMemberships(supabase, user.id)
+            : Promise.resolve([]),
           eventIdsKey
             ? supabase
                 .from('club_event_registrations')
@@ -1419,9 +1417,9 @@ export function CommunityClubsLens({
 
         const nextJoined = new Set<string>();
         const nextReq = new Set<string>();
-        for (const row of membersRes.data ?? []) {
+        for (const row of memberships) {
           const cid = String(row.club_id ?? '');
-          if (!cid) continue;
+          if (!cid || (clubIdSet && !clubIdSet.has(cid))) continue;
           if (row.status === 'active') nextJoined.add(cid);
           else if (row.status === 'pending') nextReq.add(cid);
         }

@@ -60,9 +60,9 @@ describe('Performance non-regression gates (Mission Plus Rapide qu’Instagram)'
     expect(src).toContain('dynamic(');
   });
 
-  it('ExplorerV2.tsx charge ExplorerSheetHost et offlineRuntimeStore en dynamique', () => {
+  it('ExplorerV2.tsx charge MapStage, ExplorerCompasHud et offlineRuntimeStore en dynamique', () => {
     const src = read('src/features/explorer-v2/ExplorerV2.tsx');
-    expect(src).toContain("import('./sheet/ExplorerSheetHost')");
+    expect(src).toContain("import('./map/MapStage')");
     expect(src).toContain("import('@/features/offline/offlineRuntimeStore')");
     expect(src).not.toMatch(/^\s*import\s+\{\s*getOfflineRuntimeStore\s*\}\s+from/m);
   });

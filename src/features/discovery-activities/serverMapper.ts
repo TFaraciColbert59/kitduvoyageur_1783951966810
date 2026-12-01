@@ -9,6 +9,12 @@ import type {
   DiscoveryTrustStatus,
 } from './types';
 
+export const DISCOVERY_ACTIVITY_COLUMNS =
+  'id,name,activity_type,description,lat,lon,location_label,country_code,price_label,price_eur,opening_hours,website_url,phone,access_notes,duration_min,best_seasons,recommended_gear_ids,tags,cover_image_url,upvotes_count,downvotes_count,score,verifications_count,trust_status,revision_count,linked_post_id,created_by,last_edited_by,created_at,updated_at';
+
+export const DISCOVERY_REVISION_COLUMNS =
+  'id,activity_id,author_id,field_name,old_value,new_value,reason,status,upvotes_count,downvotes_count,score,created_at,applied_at';
+
 export interface DiscoveryActivityRow {
   id: string;
   name: string;

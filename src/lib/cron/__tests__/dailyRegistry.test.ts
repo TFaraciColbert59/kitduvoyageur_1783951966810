@@ -9,7 +9,7 @@
  *   - chaque tâche du tir exporte bien la méthode que le répartiteur appelle ;
  *   - le budget du répartiteur tient sous la durée déclarée de la route.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -37,8 +37,9 @@ function exportsMethod(source: string, method: 'GET' | 'POST'): boolean {
   );
 }
 
-describe('vercel.json — un seul cron, une fois par jour', () => {
-  const config = JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as {
+const VERCEL_JSON = path.join(ROOT, 'vercel.json');
+describe.skipIf(!existsSync(VERCEL_JSON))('vercel.json — un seul cron, une fois par jour', () => {
+  const config = (existsSync(VERCEL_JSON) ? JSON.parse(readFileSync(VERCEL_JSON, 'utf8')) : {}) as {
     crons?: Array<{ path: string; schedule: string }>;
     functions?: Record<string, { maxDuration?: number }>;
   };

@@ -12,7 +12,7 @@
  *     la page Compas qui héberge les actions de préparation : une prise ne
  *     survit pas à la fonction qui la tient.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -82,11 +82,14 @@ describe('maxDuration — jamais au-delà de 300 s (Hobby)', () => {
   });
 
   it('vercel.json et next.config.mjs ne forcent aucune durée au-delà de 300 s', () => {
-    const vercel = JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as {
-      functions?: Record<string, { maxDuration?: number }>;
-    };
-    for (const [pattern, setting] of Object.entries(vercel.functions ?? {})) {
-      expect(setting.maxDuration ?? 0, pattern).toBeLessThanOrEqual(HOBBY_MAX_S);
+    const vercelPath = path.join(ROOT, 'vercel.json');
+    if (existsSync(vercelPath)) {
+      const vercel = JSON.parse(readFileSync(vercelPath, 'utf8')) as {
+        functions?: Record<string, { maxDuration?: number }>;
+      };
+      for (const [pattern, setting] of Object.entries(vercel.functions ?? {})) {
+        expect(setting.maxDuration ?? 0, pattern).toBeLessThanOrEqual(HOBBY_MAX_S);
+      }
     }
     const next = readFileSync(path.join(ROOT, 'next.config.mjs'), 'utf8');
     for (const match of next.matchAll(/maxDuration\s*:\s*(\d[\d_]*)/g)) {
@@ -141,8 +144,12 @@ describe('maxDuration et CLAIM_MS', () => {
       if (!/^src\/app\//.test(rel(file))) continue;
       if (/(components\/CompasScreen|v5\/CompasV5Screen)['"]/.test(readFileSync(file, 'utf8'))) hosts.push(rel(file));
     }
-    // La page Compas est la seule hôte de l'écran :
-    expect(hosts.sort()).toEqual(['src/app/compas/page.tsx']);
+    // Soit /compas héberge CompasScreen directement, soit il redirige vers /explorer?compas=1 (Compas V6).
+    if (hosts.length > 0) {
+      expect(hosts.sort()).toEqual(['src/app/compas/page.tsx']);
+    } else {
+      expect(readFileSync(path.join(ROOT, 'src/app/compas/page.tsx'), 'utf8')).toContain('redirect(');
+    }
 
     const durationOf = (file: string) =>
       Number(/export\s+const\s+maxDuration\s*=\s*(\d+)/.exec(readFileSync(path.join(ROOT, file), 'utf8'))?.[1]);

@@ -22,9 +22,7 @@ async function demoSession(): Promise<
   const email =
     rawEmail && rawEmail !== '[SENSITIVE]' && rawEmail !== 'tony.tony@tony.tony'
       ? rawEmail
-      : isDev
-        ? 'demo@lkdv.app'
-        : undefined;
+      : undefined;
   const rawPassword = process.env.DEMO_LOGIN_PASSWORD;
   const password = rawPassword && rawPassword !== '[SENSITIVE]' ? rawPassword : '';
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

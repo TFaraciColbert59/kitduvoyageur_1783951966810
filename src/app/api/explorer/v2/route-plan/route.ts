@@ -14,6 +14,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { overpassPost, serializeOverpass } from '@/lib/overpass';
 import {
   routeAttempt,
   routeAttemptForSport,
@@ -424,15 +425,13 @@ async function findNearestApproachHub(
       : `node["highway"="bus_stop"](${bbox});node["railway"~"^(station|halt)$"](${bbox});`;
   const q = `[out:json][timeout:4];(${filter});out body 25;`;
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-      body: `data=${encodeURIComponent(q)}`,
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
+    const res = await serializeOverpass(
+      () =>
+        overpassPost(q, {
+          signal: AbortSignal.timeout(3500),
+        }),
+      { maxWaitMs: 4500 },
+    );
     if (!res.ok) return null;
     const data = (await res.json()) as {
       elements?: Array<{ lat?: number; lon?: number; tags?: Record<string, string> }>;

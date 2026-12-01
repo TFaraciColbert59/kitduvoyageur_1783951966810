@@ -71,7 +71,7 @@ const CALLED: Array<{ named: string; file: string; pattern: RegExp }> = [
   { named: 'Viator', file: 'src/features/discovery/providers/viator/viatorClient.ts', pattern: /api\.viator\.com/ },
   { named: 'hCaptcha', file: 'src/lib/captcha/hcaptcha.ts', pattern: /js\.hcaptcha\.com/ },
   { named: 'Google Analytics', file: 'src/components/GoogleAnalytics.tsx', pattern: /googletagmanager\.com/ },
-  { named: 'unpkg', file: 'src/components/explorer/ExplorerMap.tsx', pattern: /unpkg\.com\/leaflet@/ },
+  { named: 'unpkg', file: 'src/components/map/InteractiveMap.tsx', pattern: /unpkg\.com\/leaflet@/ },
 ];
 
 describe('destinataires : chacun est réellement appelé par le code', () => {

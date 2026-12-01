@@ -36,6 +36,9 @@ const postHighlightSchema = z.discriminatedUnion('action', [
     .strict(),
 ]);
 
+const HIGHLIGHT_COLUMNS =
+  'id,club_id,author_id,title,tip,category,lat,lng,photo_url,upvotes_count,created_at';
+
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -51,7 +54,7 @@ export async function GET(
 
     const { data: highlights, error } = await supabase
       .from('club_highlights')
-      .select('*')
+      .select(HIGHLIGHT_COLUMNS)
       .eq('club_id', id)
       .order('upvotes_count', { ascending: false })
       .order('created_at', { ascending: false })
@@ -111,7 +114,7 @@ export async function POST(
           lng,
           photo_url: photoUrl ?? null,
         })
-        .select('*')
+        .select(HIGHLIGHT_COLUMNS)
         .single();
       if (error) return dbFailure('POST club_highlights', error);
       return json({ highlight: created }, 201);

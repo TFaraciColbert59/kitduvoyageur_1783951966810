@@ -15,8 +15,7 @@ import {
   buildRouteTcx,
   validateRouteImportInput,
 } from '@/features/hiking/import/routeImport';
-import { osmRouteDetailCache } from '@/lib/geo/cacheService';
-import { GET as exportOsmRoute } from '@/app/api/explorer/osm/route/[id]/export/route';
+import { extractGeoCoords } from '@/features/explorer-v2/sheet/SpecializedModePanels';
 import { TraceImportDrawer } from '@/components/compte/drawer/sortie/TraceImportDrawer';
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -128,42 +127,23 @@ describe('Lot A03 — Import et export des traces GPX / FIT / TCX (11 IDs)', () 
     expect(validated.waypoints).toHaveLength(1);
   });
 
-  it('K6.05 / S3.27 : exporte un parcours en GPX 1.1 et TCX v2 depuis /api/explorer/osm/route/[id]/export', async () => {
-    osmRouteDetailCache.set('route-detail:998877', {
-      route: {
-        id: 'osm:relation:998877',
-        name: 'Sentier des Balcons',
-        geometry: {
-          type: 'LineString',
-          coordinates: [
-            [5.5, 45.1, 1100],
-            [5.51, 45.11, 1320],
-          ],
-        },
-      },
-    } as never);
-
-    const gpxRes = await exportOsmRoute(
-      new Request('http://localhost/api/explorer/osm/route/998877/export?format=gpx') as never,
-      { params: Promise.resolve({ id: '998877' }) }
-    );
-    expect(gpxRes.status).toBe(200);
-    const gpxText = await gpxRes.text();
+  it('K6.05 / S3.27 : exporte un parcours en GPX 1.1 et TCX v2 côté client', () => {
+    const coords = extractGeoCoords({
+      type: 'LineString',
+      coordinates: [
+        [5.5, 45.1, 1100],
+        [5.51, 45.11, 1320],
+      ],
+    });
+    expect(coords).toHaveLength(2);
+    const gpxText = buildRouteGpx({ id: 'osm:relation:998877', name: 'Sentier des Balcons', points: coords });
     expect(gpxText).toContain('<gpx version="1.1"');
     expect(gpxText).toContain('Sentier des Balcons');
+    expect(gpxText).toContain('<trkpt');
 
-    const tcxRes = await exportOsmRoute(
-      new Request('http://localhost/api/explorer/osm/route/998877/export?format=tcx') as never,
-      { params: Promise.resolve({ id: '998877' }) }
-    );
-    expect(tcxRes.status).toBe(200);
-    const tcxText = await tcxRes.text();
+    const tcxText = buildRouteTcx({ id: 'osm:relation:998877', name: 'Sentier des Balcons', points: coords });
     expect(tcxText).toContain('<TrainingCenterDatabase');
     expect(tcxText).toContain('<Courses><Course>');
-
-    // Vérification directe des helpers purs
-    expect(buildRouteGpx({ id: 'r1', name: 'Test', points: [{ lat: 45, lng: 5 }] })).toContain('<trkpt');
-    expect(buildRouteTcx({ id: 'r1', name: 'Test', points: [{ lat: 45, lng: 5 }] })).toContain('<Course>');
   });
 
   it('S1.16 / K6.01 / K6.03 / K6.04 : TraceImportDrawer gère l’import en lot multi-fichiers GPX + prévisualisation', async () => {

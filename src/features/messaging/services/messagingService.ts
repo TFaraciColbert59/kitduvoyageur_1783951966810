@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { getCachedAuthUser } from '@/lib/supabase/authCache';
 import { fetchPublicProfilesWith } from '@/lib/queries/publicProfilesCore';
 import { resolveGearImage } from '@/features/materiel/services/gearImageResolver';
 import type { Conversation, Message, UserProfileSummary, MessageReaction, MessageType, ConversationMember } from '../types/messaging.types';
@@ -870,7 +871,7 @@ export const messagingService = {
     }
 
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCachedAuthUser(supabase);
     if (!user) {
       console.error('uploadAttachment: session absente, upload refusé.');
       return null;

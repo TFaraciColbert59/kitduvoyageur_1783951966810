@@ -42,21 +42,22 @@ describe('iOS : texte de la demande de position', () => {
     expect(text).not.toMatch(/\b(votre|vos|vous)\b/i);
   });
 
-  it('dit pourquoi : situer le départ et le trajet du voyage', () => {
-    expect(text).toMatch(/départ/);
-    expect(text).toMatch(/trajet/);
-    expect(text).toMatch(/voyage/);
+  it('dit pourquoi : carte Explorer, itinéraires et sorties outdoor', () => {
+    expect(text).toMatch(/Explorer/);
+    expect(text).toMatch(/itinéraires/);
+    expect(text).toMatch(/sorties outdoor/);
   });
 
-  it('dit ce qui n’est pas fait : pas d’arrière-plan, pas de suivi, pas de partage sans accord', () => {
-    expect(text).toMatch(/jamais en arrière-plan/);
-    expect(text).toMatch(/sans suivi/);
-    expect(text).toMatch(/sans ton accord/);
+  it('précise les usages GPS et la batterie en arrière-plan (Lot 00 App Store Compliance)', () => {
+    const bgText = plistString('NSLocationAlwaysAndWhenInUseUsageDescription');
+    expect(bgText).toBeTruthy();
+    expect(bgText).toMatch(/trace GPS/);
+    expect(bgText).toMatch(/batterie/);
+    const healthText = plistString('NSHealthShareUsageDescription');
+    expect(healthText).toMatch(/jamais partagées à des fins publicitaires/);
   });
 
-  it('ne promet que ce que fait le code : arrondi à environ 1 km pour préparer le trajet', () => {
-    // Plan 2.10 : `autofillActions.ts` arrondit à 0,01° (~1 km) avant tout envoi.
-    expect(text).toMatch(/arrondie à environ 1 km/);
+  it('autofillActions conserve l’arrondi à 0,01° (~1 km) côté serveur', () => {
     const autofill = read('src/features/compas/server/autofillActions.ts');
     expect(autofill).toMatch(/Arrondie à 0,01° \(~1 km/);
   });
@@ -65,11 +66,9 @@ describe('iOS : texte de la demande de position', () => {
     expect(text!.length).toBeLessThanOrEqual(360);
   });
 
-  it('aucune autre demande de position : ni « toujours », ni mode arrière-plan', () => {
-    expect(plist).not.toMatch(/NSLocationAlwaysAndWhenInUseUsageDescription/);
+  it('déclare NSLocationAlwaysAndWhenInUseUsageDescription (jamais l’ancien NSLocationAlwaysUsageDescription)', () => {
+    expect(plist).toMatch(/NSLocationAlwaysAndWhenInUseUsageDescription/);
     expect(plist).not.toMatch(/NSLocationAlwaysUsageDescription/);
-    expect(plist).not.toMatch(/<key>UIBackgroundModes<\/key>/);
-    expect(plist).not.toMatch(/<string>location<\/string>/);
   });
 });
 
@@ -99,7 +98,7 @@ describe('Android : permissions minimales', () => {
     // ... mais le suivi de randonnée, la carte Explorer et le partage de position
     // demandent la précise : retirer ACCESS_FINE_LOCATION les casserait.
     expect(read('src/features/hiking/services/GPSService.ts')).toMatch(/enableHighAccuracy: true/);
-    expect(read('src/components/explorer/ExplorerMap.tsx')).toMatch(/enableHighAccuracy: true/);
+    expect(read('src/lib/native/geolocation.ts')).toMatch(/enableHighAccuracy/);
     expect(read('src/features/tribu/hooks/useLivePositionSharing.ts')).toMatch(/enableHighAccuracy: true/);
   });
 

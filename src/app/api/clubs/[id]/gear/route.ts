@@ -83,6 +83,13 @@ async function canManageClubGear(
   return Boolean(member.canManageGear);
 }
 
+const CLUB_GEAR_ITEM_COLUMNS =
+  'id,club_id,owner_id,ownership_scope,name,brand,category,weight_g,available,quantity_total,quantity_available,condition_status,deposit_cents,is_epi,last_inspected_at,epi_expires_at,description,image_url,created_at';
+const CLUB_STANDARD_KIT_COLUMNS =
+  'id,club_id,title,season,total_weight_g,items,created_by,created_at';
+const CLUB_GEAR_LOAN_COLUMNS =
+  'id,gear_item_id,club_id,borrower_id,status,needed_from,needed_until,note,created_at';
+
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -99,13 +106,13 @@ export async function GET(
     const [{ data: items, error: itemsErr }, { data: kits, error: kitsErr }] = await Promise.all([
       supabase
         .from('club_gear_items')
-        .select('*')
+        .select(CLUB_GEAR_ITEM_COLUMNS)
         .eq('club_id', id)
         .order('created_at', { ascending: false })
         .limit(400),
       supabase
         .from('club_standard_kits')
-        .select('*')
+        .select(CLUB_STANDARD_KIT_COLUMNS)
         .eq('club_id', id)
         .order('created_at', { ascending: false })
         .limit(30),
@@ -118,7 +125,7 @@ export async function GET(
     if (user) {
       const { data: loanRows } = await supabase
         .from('club_gear_loans')
-        .select('*')
+        .select(CLUB_GEAR_LOAN_COLUMNS)
         .eq('club_id', id)
         .order('created_at', { ascending: false })
         .limit(150);
@@ -203,7 +210,7 @@ export async function POST(
           description: description ?? null,
           image_url: imageUrl ?? null,
         })
-        .select('*')
+        .select(CLUB_GEAR_ITEM_COLUMNS)
         .single();
       if (error) return dbFailure('POST club_gear_items', error);
       return json({ item }, 201);

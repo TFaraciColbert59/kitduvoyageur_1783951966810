@@ -17,7 +17,8 @@ describe('auto-login démo', () => {
   it('le client ne tente la connexion qu’une fois et ne porte aucun secret', () => {
     const auth = read('src/contexts/AuthContext.tsx');
     expect(auth).toContain("process.env.NEXT_PUBLIC_DEMO_AUTO_LOGIN !== 'true'");
-    expect(auth).toContain("fetch('/api/auth/demo'");
+    expect(auth).toContain("'/api/auth/demo'");
+    expect(auth).toContain('fetch(endpoint');
     expect(auth).toContain('lkdv.demoAutoLogin');
     expect(auth).not.toContain('DEMO_LOGIN_PASSWORD');
     expect(auth).not.toContain('DEMO_LOGIN_EMAIL');

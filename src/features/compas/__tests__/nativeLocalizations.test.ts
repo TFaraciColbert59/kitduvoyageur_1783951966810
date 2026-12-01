@@ -60,7 +60,12 @@ describe('iOS : InfoPlist.strings en français et en anglais', () => {
   it('les mêmes clés, toutes présentes dans Info.plist', () => {
     expect(Object.keys(fr).sort()).toEqual([
       'CFBundleDisplayName',
+      'NSBluetoothAlwaysUsageDescription',
+      'NSHealthShareUsageDescription',
+      'NSHealthUpdateUsageDescription',
+      'NSLocationAlwaysAndWhenInUseUsageDescription',
       'NSLocationWhenInUseUsageDescription',
+      'NSMotionUsageDescription',
     ]);
     expect(Object.keys(en).sort()).toEqual(Object.keys(fr).sort());
     for (const k of Object.keys(fr)) expect(plistString(k)).toBeTruthy();
@@ -74,10 +79,8 @@ describe('iOS : InfoPlist.strings en français et en anglais', () => {
     const t = en.NSLocationWhenInUseUsageDescription;
     expect(t).not.toMatch(FRENCH_WORDS);
     expect(t).toMatch(/your location/);
-    expect(t).toMatch(/never in the background/);
-    expect(t).toMatch(/without tracking/);
-    expect(t).toMatch(/about 1 km/);
-    expect(t).toMatch(/without your consent/);
+    expect(t).toMatch(/Explorer map/);
+    expect(t).toMatch(/outdoor activities/);
     expect(t.length).toBeLessThanOrEqual(360);
     // Le nom de l'app est une marque : il ne se traduit pas.
     expect(en.CFBundleDisplayName).toBe(plistString('CFBundleDisplayName'));
@@ -125,15 +128,15 @@ describe('Android : values-fr et values-en', () => {
  */
 const NEW_NATIVE = {
   es: {
-    words: [/su ubicación/, /nunca en segundo plano/, /sin seguimiento/, /aproximadamente 1 km/, /sin su consentimiento/],
+    words: [/su ubicación/, /mapa Explorer/, /itinerarios/, /salidas outdoor/],
     informal: /(?<![\p{L}])(tú|tu|tus|te|ti|contigo|tienes|puedes)(?![\p{L}])/iu,
   },
   de: {
-    words: [/Ihren Standort/, /niemals im Hintergrund/, /ohne Verfolgung/, /etwa 1 km/, /ohne Ihre Zustimmung/],
+    words: [/Ihren Standort/, /Explorer-Karte/, /Routen/, /Outdoor-Aktivitäten/],
     informal: /(?<![\p{L}])(du|dich|dir|dein|deine|deinen|deinem|deiner|deines)(?![\p{L}])/iu,
   },
   it: {
-    words: [/la Sua posizione/, /mai in secondo piano/, /senza tracciamento/, /circa 1 km/, /senza il Suo consenso/],
+    words: [/la Sua posizione/, /mappa Explorer/, /itinerari/, /uscite outdoor/],
     informal: /(?<![\p{L}])(tu|tuo|tua|tuoi|tue|ti|puoi|vuoi|hai)(?![\p{L}])/iu,
   },
 } as const;

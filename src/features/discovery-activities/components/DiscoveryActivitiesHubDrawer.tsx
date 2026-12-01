@@ -20,6 +20,7 @@ import {
 import { resolveDiscoveryPoiVisual } from '../poiVisuals';
 import { DiscoveryActivityDrawer } from './DiscoveryActivityDrawer';
 import { DiscoveryActivityCreateDrawer } from './DiscoveryActivityCreateDrawer';
+import { fetchDiscoveryActivitiesCached } from '@/features/explorer-v2/data/hooks';
 import './discovery-activities.css';
 
 export interface DiscoveryActivitiesHubDrawerProps {
@@ -63,13 +64,9 @@ export function DiscoveryActivitiesHubDrawer({
     try {
       const qs = new URLSearchParams({ sort, limit: '40' });
       if (typeFilter !== 'all') qs.set('type', typeFilter);
-      const res = await fetch(`/api/discovery-activities?${qs.toString()}`, { signal });
-      if (signal?.aborted) return;
-      const json = (await res.json().catch(() => null)) as {
-        activities?: DiscoveryActivity[];
-      } | null;
-      if (!signal?.aborted && res.ok && Array.isArray(json?.activities)) {
-        setItems(json.activities);
+      const list = await fetchDiscoveryActivitiesCached<DiscoveryActivity>(qs.toString(), signal);
+      if (!signal?.aborted && Array.isArray(list)) {
+        setItems(list);
       }
     } catch {
       // ignore abort / offline

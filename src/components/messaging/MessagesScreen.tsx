@@ -31,6 +31,7 @@ import type { ReportTarget } from '@/components/ui/ReportBlockModal';
 import { lkvConfirm } from '@/components/ui/dialogs';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { createClient } from '@/lib/supabase/client';
+import { fetchUserClubMemberships } from '@/lib/supabase/clubMembersCache';
 import { useConversations } from '@/features/messaging/hooks/useConversations';
 import { useMessages } from '@/features/messaging/hooks/useMessages';
 import { useRealtimeMessaging } from '@/features/messaging/hooks/useRealtimeMessaging';
@@ -1402,12 +1403,8 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
       active ??
       (async (): Promise<ClubItemData[]> => {
         const supabase = createClient();
-        const { data: memberships } = await supabase
-          .from('club_members')
-          .select('club_id, role, can_manage_gear, can_manage_stories')
-          .eq('user_id', currentUserId)
-          .eq('status', 'active')
-          .limit(50);
+        const allMemberships = await fetchUserClubMemberships(supabase, currentUserId);
+        const memberships = allMemberships.filter((m) => !m.status || m.status === 'active').slice(0, 50);
         const ids = Array.isArray(memberships)
           ? memberships.map((m) => String(m.club_id)).filter(Boolean)
           : [];

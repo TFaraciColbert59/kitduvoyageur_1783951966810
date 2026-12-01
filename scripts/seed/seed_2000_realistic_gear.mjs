@@ -19,7 +19,11 @@ const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_
   auth: { persistSession: false },
 });
 
-const STORAGE = 'https://icxyvwzfjbflcbqukpfz.supabase.co/storage/v1/object/public/product-images';
+const SUPABASE_URL = (env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
+if (!SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+  throw new Error('NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY requis dans .env.local');
+}
+const STORAGE = `${SUPABASE_URL}/storage/v1/object/public/product-images`;
 
 const IMG = {
   sac: `${STORAGE}/sac-a-dos-de-randonnee-categorie-bigbuy/01.jpg`,

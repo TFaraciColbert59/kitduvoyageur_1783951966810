@@ -8,7 +8,6 @@ import {
   Camera,
   CloudSun,
   Compass,
-  Heart,
   Link2,
   MoreHorizontal,
   Mountain,
@@ -20,6 +19,7 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react';
+import { LikeIcon } from '@/components/social-kit/LikeIcon';
 import type { StoryFormValuesV2, StoryTextLayerV2 } from '../engine/createSchemasV2';
 import {
   type PhotoEditorCategory,
@@ -676,7 +676,7 @@ export function StoryHeroPreview({
             </div>
             <div className="lkdv-story-preview-actions">
               <span className="lkdv-story-preview-action-btn">
-                <Heart size={12} />
+                <LikeIcon size={12} />
               </span>
               <span className="lkdv-story-preview-action-btn">
                 <Share2 size={12} />

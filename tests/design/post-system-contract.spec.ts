@@ -19,8 +19,9 @@ describe('socle de post partagé', () => {
     const panel = read('src/features/posts/ui/PostGlassPanel.tsx');
     expect(panel).toContain('headerRect.bottom - articleRect.top + 8');
     expect(panel).toContain('--post-panel-top');
-    // Fermeture par balayage horizontal vers la gauche.
-    expect(panel).toContain('isHorizontalSwipe(dx, dy) && dx < -40');
+    // Fermeture par balayage horizontal vers la gauche (déléguée à useTouchSwipe).
+    expect(panel).toContain('useTouchSwipe');
+    expect(panel).toContain('onSwipeLeft');
   });
 
   it('le fil garde le header au-dessus du panneau', () => {

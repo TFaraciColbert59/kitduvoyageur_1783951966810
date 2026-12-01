@@ -19,7 +19,12 @@ export async function GET() {
     return NextResponse.json({ error: 'Accès interdit : Administrateurs uniquement' }, { status: 403 });
   }
 
-  const { data, error } = await supabase.from('hub_dashboard_kpis').select('*').single();
+  const { data, error } = await supabase
+    .from('hub_dashboard_kpis')
+    .select(
+      'dau_hub_pct_7d,switcher_usage_pct_7d,median_time_to_section_seconds_7d,section_visit_ratio_7d'
+    )
+    .single();
   if (error) return NextResponse.json({ error: 'KPI indisponibles' }, { status: 503 });
   return NextResponse.json(data);
 }

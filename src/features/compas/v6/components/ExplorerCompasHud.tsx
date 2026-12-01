@@ -24,6 +24,7 @@ import {
 } from '../map/compasLiveBuildChoreographer';
 import { getSharedActiveTripId, setSharedActiveTripId } from '../engine/activeTripSync';
 import { reconcilePlanDestination } from '../engine/realStagesFallback';
+import { fetchMyTripsCoalesced } from '@/features/trips/client/fetchMyTrips';
 import { CompasLivingWorkspace } from './CompasLivingWorkspace';
 import { HardSettingsDrawer } from './HardSettingsDrawer';
 import { TripsSwitcherDrawer } from './TripsSwitcherDrawer';
@@ -266,8 +267,8 @@ export function ExplorerCompasHud({
             })
         : null;
 
-    void fetch('/api/voyages/mine')
-      .then((res) => (res.ok ? res.json() : null))
+    const controller = new AbortController();
+    void fetchMyTripsCoalesced(controller.signal)
       .then((json: { trips?: CompasTripChoice[]; items?: CompasTripChoice[] } | null) => {
         if (!active || !json) return;
         const list = Array.isArray(json.trips)
@@ -324,6 +325,7 @@ export function ExplorerCompasHud({
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [initialTripId, forceNewPrompt, initialBoot.plan]);
 

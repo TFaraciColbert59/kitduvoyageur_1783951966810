@@ -24,6 +24,7 @@ const EXPECTED_SPECS: Record<string, { tier: string; maxReasoningBudget: number;
   'chat-completion': { tier: 'heavy', maxReasoningBudget: 4096, cacheTtlSeconds: 0, maxPerUserPerDay: 100 },
   diagnostic: { tier: 'heavy', maxReasoningBudget: 512, cacheTtlSeconds: 0, maxPerUserPerDay: 50 },
   'compas-autofill': { tier: 'heavy', maxReasoningBudget: 2000, cacheTtlSeconds: 0, maxPerUserPerDay: 120 },
+  'compas-strategic-dispatcher': { tier: 'heavy', maxReasoningBudget: 1024, cacheTtlSeconds: 1800, maxPerUserPerDay: 60 },
   'compas-intent': { tier: 'fast', maxReasoningBudget: 0, cacheTtlSeconds: 86_400, maxPerUserPerDay: 200 },
   'compas-verdict': { tier: 'fast', maxReasoningBudget: 0, cacheTtlSeconds: 86_400, maxPerUserPerDay: 120 },
   'trajectoire-narration': { tier: 'fast', maxReasoningBudget: 0, cacheTtlSeconds: 3_600, maxPerUserPerDay: 100 },

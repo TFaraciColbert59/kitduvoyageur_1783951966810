@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { fetchUserClubMemberships } from '@/lib/supabase/clubMembersCache';
 import { fetchPublicProfilesWith } from '@/lib/queries/publicProfilesCore';
 import {
   projectActivityShare,
@@ -247,12 +248,9 @@ export function useCommunityFeed(userId?: string, authReady = true) {
                 .abortSignal(controller.signal)
             : Promise.resolve({ data: [] as Array<{ following_id: string }> }),
           userId && hasActivityShares
-            ? supabase
-                .from('club_members')
-                .select('club_id')
-                .eq('user_id', userId)
-                .eq('status', 'active')
-                .abortSignal(controller.signal)
+            ? fetchUserClubMemberships(supabase, userId, { signal: controller.signal }).then((rows) => ({
+                data: rows.filter((r) => r.status === 'active').map((r) => ({ club_id: r.club_id })),
+              }))
             : Promise.resolve({ data: [] as Array<{ club_id: string }> }),
           userId && hasActivityShares && authorIds.length > 0
             ? supabase

@@ -115,7 +115,7 @@ describe('A13 (S3) — UI groupe', () => {
       <GroupPlanSummary plan={null} state="denied" requiredPlan="group" />
     );
     expect(denied).toContain('Réservé au plan group');
-    expect(denied).toContain('href="/tarifs"');
+    expect(denied).toContain('href="/compte?panel=abonnement"');
 
     const error = renderToStaticMarkup(
       <GroupPlanSummary plan={null} state="error" error="Boom" onCompute={() => {}} />

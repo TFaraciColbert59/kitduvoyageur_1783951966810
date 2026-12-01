@@ -8,6 +8,8 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { createClient } from '@/lib/supabase/client';
+import { getCachedAuthUser } from '@/lib/supabase/authCache';
+import { fetchUserClubMembershipsResult } from '@/lib/supabase/clubMembersCache';
 import { followErrorMessage, loadFollowState, setFollow, type FollowState } from '@/features/compte/client/followClient';
 import { requestCarnetPublicationAward } from '@/lib/progression-award-requests';
 import type { ProgressionSession } from '@/features/compte/progression/engine';
@@ -529,8 +531,7 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
       const previous = confirmedFollowState(targetHandle, followed);
       try {
         const supabase = createClient();
-        const { data: auth } = await supabase.auth.getUser();
-        const me = auth?.user;
+        const me = await getCachedAuthUser(supabase);
         if (!isCurrent() || !me || me.id !== owner) {
           return {
             ok: false,
@@ -993,11 +994,10 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
           .eq('owner_id', user.id)
           .order('departure_date', { ascending: false })
           .limit(10),
-        supabase
-          .from('club_members')
-          .select('role, club:clubs(id, name, slug, description, category, members_count, cover_image, created_at)')
-          .eq('user_id', user.id)
-          .limit(8),
+        fetchUserClubMembershipsResult(supabase, user.id).then(({ data, error }) => ({
+          data: error ? null : data.slice(0, 8).map((r) => ({ role: r.role, club: r.club })),
+          error,
+        })),
         supabase
           .from('product_ownership')
           .select('id, name, brand, category, weight_g, price_cents, condition, is_lent, created_at')

@@ -9,6 +9,8 @@ import {
 import { outingVisibilityErrorMessage } from '@/features/compte/client/outingVisibility';
 import { DrawerButton, OverlaySheet } from '@/components/compte/overlay/OverlaySheet';
 import { createClient } from '@/lib/supabase/client';
+import { getCachedAuthUser } from '@/lib/supabase/authCache';
+import { fetchUserClubMemberships } from '@/lib/supabase/clubMembersCache';
 import type { ShareAudience } from '@/features/community/g01/contracts';
 import type { ActivityShareMeta } from '@/features/community/g01/activityShare';
 import { OutingAudienceOptions } from './OutingAudienceOptions';
@@ -167,18 +169,12 @@ export function OutingAudienceSheet({
 
     if (outingId && canEdit) {
       const supabase = createClient();
-      void supabase.auth.getUser().then(async ({ data: auth }) => {
-        if (!auth.user) return;
-        const { data: rows } = await supabase
-          .from('club_members')
-          .select('club_id, clubs(id, name)')
-          .eq('user_id', auth.user.id)
-          .eq('status', 'active')
-          .limit(20);
+      void getCachedAuthUser(supabase).then(async (authUser) => {
+        if (!authUser) return;
+        const rows = await fetchUserClubMemberships(supabase, authUser.id);
         const choices: ClubChoice[] = [];
-        for (const r of (rows ?? []) as Array<{ club_id?: string; clubs?: { id?: string; name?: string } | Array<{ id?: string; name?: string }> | null }>) {
-          const c = Array.isArray(r.clubs) ? r.clubs[0] : r.clubs;
-          if (c?.id && c?.name) choices.push({ id: c.id, name: c.name });
+        for (const r of rows.filter((m) => m.status === 'active').slice(0, 20)) {
+          if (r.club?.id && r.club?.name) choices.push({ id: r.club.id, name: r.club.name });
         }
         setShareClubs(choices);
         if (choices.length > 0 && !shareClubId) setShareClubId(choices[0].id);

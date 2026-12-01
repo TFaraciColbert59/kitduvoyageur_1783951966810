@@ -35,8 +35,6 @@ export function providerChain(_tier?: 'heavy' | 'fast', opts: { expert?: boolean
   // Savoir d'un grand modèle demandé (`AIRequest.expert`) : Nemotron 3 Ultra d'abord, Lightning en relais.
   if (opts.expert && nvidiaExpertProvider.isAvailable()) disponibles.push(nvidiaExpertProvider);
   if (nvidiaProvider.isAvailable()) disponibles.push(nvidiaProvider);
-  // Relais OpenRouter (:free, budget 0 €) si NVIDIA est lent ou indisponible.
-  if (openrouterProvider.isAvailable()) disponibles.push(openrouterProvider);
   if (disponibles.length === 0) return [noopProvider];
   return [...disponibles, noopProvider];
 }

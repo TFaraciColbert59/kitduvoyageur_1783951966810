@@ -7,6 +7,8 @@ import {
   evaluateRevisionConsensus,
 } from '@/features/discovery-activities/consensusEngine';
 import {
+  DISCOVERY_ACTIVITY_COLUMNS,
+  DISCOVERY_REVISION_COLUMNS,
   syncLinkedPostSnapshot,
   type DiscoveryActivityRow,
   type DiscoveryRevisionRow,
@@ -63,7 +65,7 @@ export async function POST(
 
   const { data: revData, error: revReadErr } = await supabase
     .from('discovery_activity_revisions')
-    .select('*')
+    .select(DISCOVERY_REVISION_COLUMNS)
     .eq('id', revisionId)
     .eq('activity_id', id)
     .maybeSingle();
@@ -152,7 +154,7 @@ export async function POST(
           updated_at: nowIso,
         })
         .eq('id', id)
-        .select('*')
+        .select(DISCOVERY_ACTIVITY_COLUMNS)
         .maybeSingle();
 
       if (patched) {

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import {
   Check,
   FileSpreadsheet,
-  Heart,
+  HeartOff,
   Image as ImageIcon,
   Link2,
   Pencil,
@@ -284,7 +284,7 @@ export function AdminLiveRightPanel({
                       className="inline-flex items-center gap-1 rounded-full bg-[#F39E9E]/25 px-2.5 py-0.5 text-[11px] font-medium text-[#7A2929] transition-colors hover:bg-[#F39E9E]/45"
                       title="Écarter"
                     >
-                      <Heart size={10.5} className="fill-[#F39E9E] text-[#F39E9E]" /> Rejeter
+                      <HeartOff size={10.5} className="text-[#F39E9E]" /> Rejeter
                     </button>
                     <button
                       type="button"

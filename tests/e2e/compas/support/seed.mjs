@@ -21,7 +21,7 @@ export function assertLocalDatabase(databaseUrl) {
     url.searchParams.has(key),
   );
   if (!isPostgres || !isLoopback || overridesConnection) {
-    throw new Error('[e2e] DATABASE_URL doit désigner directement une base PostgreSQL locale.');
+    throw new Error('[e2e] REFUS : DATABASE_URL doit désigner directement une base PostgreSQL locale.');
   }
 }
 

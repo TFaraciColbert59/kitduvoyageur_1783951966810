@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { rateLimit, rateLimitHeaders } from '@/lib/rate-limit';
 import { computeActivityTrustStatus } from '@/features/discovery-activities/consensusEngine';
 import {
+  DISCOVERY_ACTIVITY_COLUMNS,
   syncLinkedPostSnapshot,
   type DiscoveryActivityRow,
 } from '@/features/discovery-activities/serverMapper';
@@ -59,7 +60,7 @@ export async function POST(
 
   const { data: existing, error: readErr } = await supabase
     .from('discovery_activities')
-    .select('*')
+    .select(DISCOVERY_ACTIVITY_COLUMNS)
     .eq('id', id)
     .maybeSingle();
 
@@ -124,7 +125,7 @@ export async function POST(
       updated_at: new Date().toISOString(),
     })
     .eq('id', id)
-    .select('*')
+    .select(DISCOVERY_ACTIVITY_COLUMNS)
     .maybeSingle();
 
   if (updated) {

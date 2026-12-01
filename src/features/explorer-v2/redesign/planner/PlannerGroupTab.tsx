@@ -12,6 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { getCachedAuthUser } from '@/lib/supabase/authCache';
+import { fetchUserClubMemberships } from '@/lib/supabase/clubMembersCache';
 import { haptic } from '../../state/haptics';
 
 export interface PlannerFollowerCandidate {
@@ -182,21 +184,17 @@ export function PlannerGroupTab({
 
     async function loadClubs() {
       try {
-        const { data: authData } = await supabase.auth.getUser();
-        const userId = authData.user?.id;
+        const authUser = await getCachedAuthUser(supabase);
+        const userId = authUser?.id;
         if (!userId) return;
 
-        const { data: memberships } = await supabase
-          .from('club_members')
-          .select('club_id, role, clubs(id, name)')
-          .eq('user_id', userId)
-          .limit(20);
+        const memberships = await fetchUserClubMemberships(supabase, userId);
 
         if (active && Array.isArray(memberships)) {
           const mapped: PlannerClubContext[] = memberships
-            .map((m: { club_id?: string; role?: string | null; clubs?: { id?: string; name?: string } | { id?: string; name?: string }[] | null }) => {
-              const clubObj = Array.isArray(m.clubs) ? m.clubs[0] : m.clubs;
-              const id = clubObj?.id || m.club_id;
+            .slice(0, 20)
+            .map((m) => {
+              const id = m.club?.id || m.club_id;
               if (!id) return null;
               const rawRole = String(m.role ?? 'member').toLowerCase();
               const role: ClubMemberRole =
@@ -207,7 +205,7 @@ export function PlannerGroupTab({
                     : rawRole === 'guide' || rawRole === 'moderator'
                       ? 'guide'
                       : 'member';
-              return { id, name: clubObj?.name || 'Mon Club', role };
+              return { id, name: m.club?.name || 'Mon Club', role };
             })
             .filter((c): c is PlannerClubContext => Boolean(c));
           setClubs(mapped);

@@ -115,8 +115,8 @@ export const LARGEURS: readonly LargeurReference[] = [
       { type: 'viewport', fichier: 'playwright.visual.config.ts', largeurPx: 1440 },
       {
         type: 'css',
-        fichier: 'src/components/dev/glass/glassLab.module.css',
-        motif: 'max-width: 1440px',
+        fichier: 'src/styles/tailwind.css',
+        motif: 'max-width',
       },
     ],
   },

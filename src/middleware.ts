@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { resolveLegacyRedirect } from '@/lib/hub/hubRedirects';
+import { clientIpFromHeaders, rateLimit, rateLimitHeaders } from '@/lib/rate-limit';
 
 const PROTECTED_ROUTES = ['/admin', '/checkout'];
 const ADMIN_ROUTES = ['/admin'];
@@ -60,8 +61,46 @@ function isAdmin(pathname: string) {
   );
 }
 
+const API_COMPUTE_PREFIXES = [
+  '/api/ai/',
+  '/api/compas/',
+  '/api/explorer/v2/route-plan',
+  '/api/adventure-intelligence/',
+];
+
+function isEdgeRateLimitExcluded(pathname: string): boolean {
+  return pathname === '/api/csp-report' || pathname === '/api/health';
+}
+
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  // ─── Edge burst protection for /api/* ─────────────────────────────────────
+  if (pathname.startsWith('/api/')) {
+    if (isEdgeRateLimitExcluded(pathname)) {
+      return NextResponse.next();
+    }
+    const ip = clientIpFromHeaders(request.headers);
+    const isCompute = API_COMPUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+    const isWrite =
+      request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS';
+    const scope = isCompute ? 'edge-api-compute' : isWrite ? 'edge-api-write' : 'edge-api-read';
+    const limit = isCompute ? 60 : isWrite ? 90 : 360;
+    const rl = await rateLimit({
+      key: `${scope}:${ip}`,
+      limit,
+      windowMs: 60_000,
+      failMode: 'open',
+      env: {},
+    });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Trop de requêtes', details: `${scope}_rate_limited` },
+        { status: 429, headers: rateLimitHeaders(rl) },
+      );
+    }
+    return NextResponse.next();
+  }
 
   // ─── Root redirect to /hub ────────────────────────────────────────────────
   if (pathname === '/') {
@@ -190,6 +229,7 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/',
+    '/api/:path*',
     '/admin',
     '/admin/:path*',
     '/checkout/:path*',

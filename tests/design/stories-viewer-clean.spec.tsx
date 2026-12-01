@@ -37,9 +37,10 @@ describe('StoriesViewer — version épurée', () => {
     expect(screen.getByRole('link', { name: /Léa Martin/ }).getAttribute('href')).toBe('/profil/author');
     expect(document.querySelector('.lkdv-post-author')).toBeTruthy();
     const buttons = screen.getAllByRole('button');
-    expect(buttons).toHaveLength(3);
+    expect(buttons).toHaveLength(4);
     expect(screen.getByRole('button', { name: 'Options de la story' })).toBeTruthy();
     expect(screen.getByLabelText('Aimer cette story')).toBeTruthy();
+    expect(screen.getByLabelText('Partager la story')).toBeTruthy();
     expect(screen.getByLabelText('Envoyer la réponse')).toBeTruthy();
     expect(screen.queryByLabelText(/Fermer les stories/)).toBeNull();
     expect(screen.queryByText('Un texte de story')).toBeNull();

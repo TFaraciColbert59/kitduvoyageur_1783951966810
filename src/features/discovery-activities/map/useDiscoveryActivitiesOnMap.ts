@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Marker, type Map as MapLibreMap } from 'maplibre-gl';
 import type { DiscoveryActivity } from '../types';
 import { createDiscoveryPoiMarkerElement } from '../poiVisuals';
+import { fetchDiscoveryActivitiesCached } from '@/features/explorer-v2/data/hooks';
 
 interface UseDiscoveryActivitiesOnMapOptions {
   map: MapLibreMap | null;
@@ -103,11 +104,10 @@ export function useDiscoveryActivitiesOnMap({
           qs.set('bbox', key);
         }
 
-        void fetch(`/api/discovery-activities?${qs.toString()}`, { signal: ctrl.signal })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((json: { activities?: DiscoveryActivity[] } | null) => {
-            if (cancelled || !json || !Array.isArray(json.activities)) return;
-            setActivities(json.activities);
+        void fetchDiscoveryActivitiesCached<DiscoveryActivity>(qs.toString(), ctrl.signal)
+          .then((list) => {
+            if (cancelled || !Array.isArray(list)) return;
+            setActivities(list);
           })
           .catch(() => {
             /* ignore abort / offline */

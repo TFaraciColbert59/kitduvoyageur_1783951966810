@@ -49,7 +49,6 @@ describe('chaîne des zones sûres du Compas', () => {
 
   it('chaque page du Compas passe par AppShell avec ses zones sûres (jamais safeTop={false})', () => {
     for (const f of [
-      'src/app/compas/page.tsx',
       'src/app/compas/loading.tsx',
       'src/app/compas/error.tsx',
     ]) {
@@ -57,6 +56,8 @@ describe('chaîne des zones sûres du Compas', () => {
       expect(src, f).toContain('<AppShell');
       expect(src, f).not.toMatch(/safeTop=\{false\}/);
     }
+    // /compas/page.tsx redirige désormais vers /explorer?compas=1
+    expect(read('src/app/compas/page.tsx')).toContain("redirect(`/explorer?");
   });
 
   it('.compas se cale sur le décalage du shell et sur la réserve de la barre, sans valeur en dur', () => {

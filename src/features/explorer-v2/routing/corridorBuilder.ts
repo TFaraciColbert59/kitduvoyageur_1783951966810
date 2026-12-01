@@ -9,6 +9,7 @@
  */
 
 import { decodePngRgba } from '@/lib/geo/decodePng';
+import { overpassPost, serializeOverpass } from '@/lib/overpass';
 import { computeEffectiveRidgeWind, computeOfflineDaylight } from '../adaptive/environment';
 import {
   decodeTerrariumTile,
@@ -66,10 +67,7 @@ export interface BuiltCorridorResult {
   cacheHit: boolean;
 }
 
-const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-];
+// All Overpass calls go through the site-wide serialized queue (`@/lib/overpass`).
 
 // ── Simple Bounded LRU Caches ────────────────────────────────────────────────
 
@@ -326,30 +324,25 @@ async function queryOverpassCorridor(
     node["railway"~"^(station|halt)$"](${bbox});
   );(._;>;);out body;`;
 
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-          'User-Agent': 'LeKitDuVoyageur-ExplorerV2/2.0 (https://lekitduvoyageur.fr)',
-        },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (!res.ok) continue;
-      const json = (await res.json()) as { elements?: OverpassElement[] };
-      if (Array.isArray(json.elements) && json.elements.length > 0) {
-        return json.elements;
-      }
-    } catch {
-      continue;
-    }
+  try {
+    return await serializeOverpass(
+      async () => {
+        const res = await overpassPost(query, {
+          userAgent: 'LeKitDuVoyageur-ExplorerV2/2.0 (https://lekitduvoyageur.fr)',
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!res.ok) return null;
+        const json = (await res.json()) as { elements?: OverpassElement[] };
+        if (Array.isArray(json.elements) && json.elements.length > 0) {
+          return json.elements;
+        }
+        return null;
+      },
+      { maxWaitMs: 6000 },
+    );
+  } catch {
+    return null;
   }
-  return null;
 }
 
 function computeMainComponentNodes(

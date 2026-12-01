@@ -93,6 +93,7 @@ vi.mock('@/features/explorer-v2/data/hooks', () => ({
   useCommunityHeatmap: () => ({ data: null, isPending: false, isError: false }),
   usePersonalHeatmap: () => ({ data: null, isPending: false, isError: false, error: null }),
   useBikePois: () => ({ data: null, isPending: false }),
+  useSavedPlaces: () => ({ data: undefined, isPending: false }),
   useFireIncidents: () => ({ data: null, isPending: false }),
   useRouteSurfaces: () => ({ data: null, isPending: false }),
   useRouteHighlights: () => ({ data: null }),

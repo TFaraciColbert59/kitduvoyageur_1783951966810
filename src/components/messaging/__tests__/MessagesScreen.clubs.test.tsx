@@ -23,14 +23,12 @@ vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     from: (table: string) => {
       if (table === 'club_members') {
+        const chain: any = {
+          eq: () => chain,
+          limit: async () => ({ data: mockMembershipRows, error: null }),
+        };
         return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                limit: async () => ({ data: mockMembershipRows, error: null }),
-              }),
-            }),
-          }),
+          select: () => chain,
         };
       }
       if (table === 'clubs') {

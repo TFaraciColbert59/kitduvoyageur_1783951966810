@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { fetchUserClubMemberships } from '@/lib/supabase/clubMembersCache';
 import { fetchPublicProfilesWith } from '@/lib/queries/publicProfilesCore';
 
 export interface CarnetRow {
@@ -106,15 +107,11 @@ export function useCommunitySections(
       let registeredIds = new Set<string>();
       if (user?.id) {
         const [memberships, registrations] = await Promise.all([
-          supabase
-            .from('club_members')
-            .select('club_id')
-            .eq('user_id', user.id)
-            .eq('status', 'active'),
+          fetchUserClubMemberships(supabase, user.id),
           supabase.from('event_participants').select('event_id').eq('user_id', user.id),
         ]);
         memberIds = new Set(
-          (memberships.data ?? []).map((row: { club_id: string }) => row.club_id)
+          memberships.filter((row) => row.status === 'active').map((row) => row.club_id)
         );
         registeredIds = new Set(
           (registrations.data ?? []).map((row: { event_id: string }) => row.event_id)

@@ -8,6 +8,8 @@ import {
   shouldApplyRevisionImmediately,
 } from '@/features/discovery-activities/consensusEngine';
 import {
+  DISCOVERY_ACTIVITY_COLUMNS,
+  DISCOVERY_REVISION_COLUMNS,
   loadAuthorsMap,
   mapRevisionRow,
   readFieldAsString,
@@ -98,7 +100,7 @@ export async function POST(
 
   const { data: existing, error: readErr } = await supabase
     .from('discovery_activities')
-    .select('*')
+    .select(DISCOVERY_ACTIVITY_COLUMNS)
     .eq('id', id)
     .maybeSingle();
 
@@ -139,7 +141,7 @@ export async function POST(
       score: 1,
       applied_at: applyNow ? nowIso : null,
     })
-    .select('*')
+    .select(DISCOVERY_REVISION_COLUMNS)
     .single();
 
   if (revErr || !revInserted) {
@@ -179,7 +181,7 @@ export async function POST(
         updated_at: nowIso,
       })
       .eq('id', id)
-      .select('*')
+      .select(DISCOVERY_ACTIVITY_COLUMNS)
       .maybeSingle();
 
     if (patched) {

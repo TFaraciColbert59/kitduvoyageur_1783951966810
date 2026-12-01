@@ -35,8 +35,10 @@ describe('Compas : thème clair uniquement', () => {
     expect(layout).toContain('tokens.generated.css');
     const theme = read('src/features/compas/components/CompasLightTheme.tsx');
     expect(theme).toContain('apply(false)');
-    for (const page of ['page.tsx', 'loading.tsx', 'error.tsx']) {
+    for (const page of ['loading.tsx', 'error.tsx']) {
       expect(read(`src/app/compas/${page}`)).toContain('<CompasLightTheme />');
     }
+    // /compas/page.tsx redirige désormais vers /explorer?compas=1 (fusion Compas V6 × Explorer)
+    expect(read('src/app/compas/page.tsx')).toContain("redirect(`/explorer?");
   });
 });

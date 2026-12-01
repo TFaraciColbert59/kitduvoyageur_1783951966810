@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { fetchUserClubMemberships } from '@/lib/supabase/clubMembersCache';
 
 export interface MyClubV2 {
   id: string;
@@ -29,30 +30,23 @@ export function useMyClubsV2(userId: string | null | undefined) {
     setError(null);
     try {
       const supabase = createClient();
-      const { data } = await supabase
-        .from('club_members')
-        .select('club_id, clubs(id, name, slug, avatar_url, activity)')
-        .eq('user_id', userId)
-        .eq('status', 'active')
-        .limit(20);
-      const rows = Array.isArray(data) ? data : [];
+      const rows = await fetchUserClubMemberships(supabase, userId);
       setClubs(
         rows
+          .filter((row) => row.status === 'active')
+          .slice(0, 20)
           .map((row) => {
-            const raw = (row as { clubs?: unknown }).clubs;
-            const club = Array.isArray(raw) ? raw[0] : raw;
-            if (!club || typeof club !== 'object') return null;
-            const record = club as Record<string, unknown>;
-            if (typeof record.id !== 'string') return null;
+            const club = row.club;
+            if (!club?.id) return null;
             return {
-              id: record.id,
-              name: String(record.name ?? 'Club'),
-              slug: String(record.slug ?? ''),
-              avatarUrl: typeof record.avatar_url === 'string' ? record.avatar_url : null,
-              activity: typeof record.activity === 'string' ? record.activity : null,
+              id: club.id,
+              name: String(club.name ?? 'Club'),
+              slug: String(club.slug ?? ''),
+              avatarUrl: typeof club.avatar_url === 'string' ? club.avatar_url : null,
+              activity: typeof club.activity === 'string' ? club.activity : null,
             };
           })
-          .filter((entry) => entry !== null),
+          .filter((entry): entry is NonNullable<typeof entry> => entry !== null),
       );
     } catch {
       setClubs([]);

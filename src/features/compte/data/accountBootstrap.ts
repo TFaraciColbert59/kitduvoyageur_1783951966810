@@ -1685,6 +1685,46 @@ async function safeRows<T>(
   return (await safeRowsOrNull(query)) ?? [];
 }
 
+function isMissingSchemaObjectError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = (error as { code?: unknown }).code;
+  return code === 'PGRST205' || code === '42P01';
+}
+
+async function loadEffectiveClubEventRegistrations(
+  supabase: SupabaseLike,
+  clubEventIds: string[],
+  userId: string
+): Promise<ClubEventParticipantRow[]> {
+  if (clubEventIds.length === 0) return [];
+  try {
+    const { data, error } = await supabase
+      .from('club_event_registrations_effective')
+      .select('event_id,user_id,status')
+      .in('event_id', clubEventIds)
+      .eq('user_id', userId);
+    if (!error) return (data ?? []) as ClubEventParticipantRow[];
+    if (isMissingSchemaObjectError(error)) {
+      return await safeRows<ClubEventParticipantRow>(
+        supabase
+          .from('club_event_registrations')
+          .select('event_id,user_id,status')
+          .in('event_id', clubEventIds)
+          .eq('user_id', userId)
+      );
+    }
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('[compte] lecture bootstrap ignorée', error);
+    }
+    return [];
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('[compte] lecture bootstrap échouée', error);
+    }
+    return [];
+  }
+}
+
 export async function loadAccountBootstrap(supabase: SupabaseLike) {
   const { data: authData } = await supabase.auth.getUser();
   const user = authData?.user;
@@ -2286,15 +2326,7 @@ export async function loadAccountBootstrap(supabase: SupabaseLike) {
         )
       : Promise.resolve([] as GeoMassifRow[]),
     // Inscription effective de l'appelant, y compris la liste d'attente.
-    clubEventIds.length
-      ? safeRows<ClubEventParticipantRow>(
-          supabase
-            .from('club_event_registrations_effective')
-            .select('event_id,user_id,status')
-            .in('event_id', clubEventIds)
-            .eq('user_id', user.id)
-        )
-      : Promise.resolve([] as ClubEventParticipantRow[]),
+    loadEffectiveClubEventRegistrations(supabase, clubEventIds, user.id),
     recommendedKitIds.length
       ? safeRows<ClubKitCatalogRow>(
           supabase

@@ -17,6 +17,7 @@ import type { CreateNavV2 } from '@/features/community/v2/create/engine/nav';
 import { stepAriaLabel } from '@/features/community/v2/create/engine/steps';
 import type { CreateKindV2 } from '@/features/community/v2/create/engine/createSchemasV2';
 import { createClient } from '@/lib/supabase/client';
+import { getCachedAuthUser } from '@/lib/supabase/authCache';
 import type { FeedPost } from '@/features/community/feed/useCommunityFeed';
 
 const PostFormV2 = dynamic(
@@ -61,8 +62,8 @@ export function PlannerSocialBridge({
   useEffect(() => {
     let active = true;
     const supabase = createClient();
-    void supabase.auth.getUser().then(({ data }) => {
-      if (active) setUser(data.user ?? null);
+    void getCachedAuthUser(supabase).then((authUser) => {
+      if (active) setUser(authUser ?? null);
     });
     return () => {
       active = false;

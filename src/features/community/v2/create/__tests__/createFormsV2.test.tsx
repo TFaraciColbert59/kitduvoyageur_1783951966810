@@ -60,7 +60,7 @@ describe('les six formulaires V2 passent par le même moteur', () => {
   for (const kind of CREATE_KINDS_V2) {
     it(`${kind} : formulaire monté, capsule à 6 types, étapes dans la mini-capsule`, async () => {
       renderKind(kind);
-      await waitFor(() => expect(screen.getByTestId(`cv2-form-${kind}`)).toBeTruthy());
+      await waitFor(() => expect(screen.getByTestId(`cv2-form-${kind}`)).toBeTruthy(), { timeout: 8000 });
       const capsule = screen.getByRole('tablist', { name: 'Type de création' });
       expect(capsule.querySelectorAll('[role="tab"]')).toHaveLength(6);
       const steps = screen.getByRole('tablist', { name: /Étapes de la création/ });

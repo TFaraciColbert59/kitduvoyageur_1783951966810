@@ -1105,3 +1105,94 @@ export function useRouteHighlights(routeId: string | null, enabled: boolean) {
     retry: 1,
   });
 }
+
+export interface RemoteSavedPlaceRow {
+  place_id?: string;
+  kind?: string;
+  name?: string;
+  lat?: number;
+  lng?: number;
+  metadata?: Record<string, unknown> | null;
+  created_at?: string;
+}
+
+/**
+ * Shared TanStack Query hook for `/api/explorer/v2/saved-places`
+ * (deduplicates across mounts/StrictMode with 60s staleTime + AbortSignal).
+ */
+export function useSavedPlaces(
+  userKey: string | null,
+  getToken: () => Promise<string | null>,
+) {
+  return useQuery({
+    queryKey: ['xp', 'saved-places', userKey ?? 'guest'],
+    enabled: Boolean(userKey),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      const token = await getToken();
+      const res = await fetch('/api/explorer/v2/saved-places', {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        signal,
+      });
+      if (!res.ok) return [] as RemoteSavedPlaceRow[];
+      const data = (await res.json()) as { places?: RemoteSavedPlaceRow[] };
+      return Array.isArray(data?.places) ? data.places : [];
+    },
+  });
+}
+
+const DISCOVERY_ACTIVITIES_TTL_MS = 60_000;
+const discoveryActivitiesCache = new Map<string, { at: number; data: unknown[] }>();
+const discoveryActivitiesInFlight = new Map<string, Promise<unknown[]>>();
+
+export function invalidateDiscoveryActivitiesCache(): void {
+  discoveryActivitiesCache.clear();
+  discoveryActivitiesInFlight.clear();
+}
+
+/**
+ * Coalesces `/api/discovery-activities` GET bursts sharing identical query params
+ * within a 60s window while respecting caller AbortSignal.
+ */
+export async function fetchDiscoveryActivitiesCached<T = unknown>(
+  queryString: string,
+  signal?: AbortSignal,
+): Promise<T[] | null> {
+  if (signal?.aborted) return null;
+
+  const hit = discoveryActivitiesCache.get(queryString);
+  if (hit && Date.now() - hit.at < DISCOVERY_ACTIVITIES_TTL_MS) {
+    return hit.data as T[];
+  }
+
+  let promise = discoveryActivitiesInFlight.get(queryString);
+  if (!promise) {
+    promise = (async () => {
+      try {
+        const res = await fetch(`/api/discovery-activities?${queryString}`, {
+          headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) return [];
+        const json = (await res.json().catch(() => null)) as { activities?: unknown[] } | null;
+        const list = Array.isArray(json?.activities) ? json.activities : [];
+        if (discoveryActivitiesCache.size > 40) {
+          const oldest = discoveryActivitiesCache.keys().next().value;
+          if (oldest) discoveryActivitiesCache.delete(oldest);
+        }
+        discoveryActivitiesCache.set(queryString, { at: Date.now(), data: list });
+        return list;
+      } finally {
+        if (discoveryActivitiesInFlight.get(queryString) === promise) {
+          discoveryActivitiesInFlight.delete(queryString);
+        }
+      }
+    })();
+    discoveryActivitiesInFlight.set(queryString, promise);
+  }
+
+  const list = await promise;
+  if (signal?.aborted) return null;
+  return list as T[];
+}

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Camera, Heart, MapPin, MessageCircle, Play, Sparkles } from 'lucide-react';
+import { Camera, MapPin, MessageCircle, Play, Sparkles } from 'lucide-react';
+import { LikeIcon } from '@/components/social-kit/LikeIcon';
 import type { ClubOutingData, ClubPostData } from '../ClubDrawerTypes';
 import { cleanOutingTitle } from './outingUtils';
 
@@ -280,7 +281,7 @@ export function OutingMemoriesLens({
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 2, fontSize: 11, color: '#56665d' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <Heart size={12} /> {post.likes}
+                      <LikeIcon size={12} /> {post.likes}
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       <MessageCircle size={12} /> {commentsCount}

@@ -19,7 +19,7 @@ import {
   ChevronDown,
   ChevronUp,
   Flame,
-  Heart,
+  HeartPulse,
   Mountain,
   Sliders,
   Zap,
@@ -254,7 +254,7 @@ export function PhysioLoadPanel({
       <section className="xp20-exp-card">
         <div className="xp20-exp-card-head">
           <div className="xp20-exp-card-title">
-            <Heart size={14} aria-hidden="true" />
+            <HeartPulse size={14} aria-hidden="true" />
             <span>Distribution des zones d’intensité</span>
           </div>
         </div>

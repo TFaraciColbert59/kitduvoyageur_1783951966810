@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 
 /**
  * Compas V6 est désormais fusionné nativement dans Explorer v2 (HUD dédié + génération cinématique live).

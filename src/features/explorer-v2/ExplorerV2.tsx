@@ -283,6 +283,7 @@ import {
   useRouteDetail,
   useRouteHighlights,
   useRouteSurfaces,
+  useSavedPlaces,
   useSystemTheme,
   useWeather,
   type CountryFeatureProperties,
@@ -1609,7 +1610,7 @@ function ExplorerV2Inner({
     livePlaceLat,
     livePlaceLng,
     livePlaceZoom,
-    !isGpsLive && canFetchExplorerData,
+    !isGpsLive && canFetchExplorerData && explorerMode !== 'COMPAS',
     { paused: false, debounceMs: 180 },
   );
   const place = placeQuery.data;
@@ -2131,71 +2132,49 @@ function ExplorerV2Inner({
 
   // ── Secondary Overlays (strictly gated on canFetchExplorerData) ─────────
   // Scope savedPlaces strictly per authenticated user account (invariant C-PRIV) + cloud sync
+  const savedPlacesQuery = useSavedPlaces(savedPlacesUserKey, defaultAccessToken);
+
   useEffect(() => {
     useExplorerStore.getState().hydrateSavedPlaces(savedPlacesUserKey);
-    if (!savedPlacesUserKey) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const token = await defaultAccessToken();
-        const res = await fetch('/api/explorer/v2/saved-places', {
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        });
-        if (!res.ok || cancelled) return;
-        const data = (await res.json()) as {
-          places?: Array<{
-            place_id?: string;
-            kind?: string;
-            name?: string;
-            lat?: number;
-            lng?: number;
-            metadata?: Record<string, unknown> | null;
-            created_at?: string;
-          }>;
-        };
-        if (cancelled || !Array.isArray(data.places)) return;
-        const remotePlaces: SavedPlace[] = [];
-        for (const row of data.places) {
-          if (
-            typeof row.place_id !== 'string' ||
-            typeof row.name !== 'string' ||
-            typeof row.lat !== 'number' ||
-            typeof row.lng !== 'number' ||
-            !Number.isFinite(row.lat) ||
-            !Number.isFinite(row.lng)
-          ) {
-            continue;
-          }
-          const meta = (row.metadata ?? {}) as Record<string, unknown>;
-          remotePlaces.push({
-            id: row.place_id,
-            name: row.name,
-            kind: normalizeSavedPlaceKind(row.kind),
-            subtype: typeof meta.subtype === 'string' ? meta.subtype : undefined,
-            lat: row.lat,
-            lng: row.lng,
-            eleM: typeof meta.eleM === 'number' ? meta.eleM : null,
-            areaLabel: typeof meta.areaLabel === 'string' ? meta.areaLabel : null,
-            savedAt: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
-          });
-        }
-        const local = useExplorerStore.getState().savedPlaces ?? [];
-        const byId = new Map<string, SavedPlace>();
-        for (const item of remotePlaces) byId.set(item.id, item);
-        for (const item of local) {
-          if (!byId.has(item.id)) byId.set(item.id, item);
-        }
-        const merged = Array.from(byId.values()).slice(0, 200);
-        writeSavedPlaces(merged, savedPlacesUserKey);
-        useExplorerStore.setState({ savedPlaces: merged });
-      } catch {
-        /* keep local savedPlaces offline */
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
   }, [savedPlacesUserKey]);
+
+  useEffect(() => {
+    if (!savedPlacesUserKey || !Array.isArray(savedPlacesQuery.data)) return;
+    const remotePlaces: SavedPlace[] = [];
+    for (const row of savedPlacesQuery.data) {
+      if (
+        typeof row.place_id !== 'string' ||
+        typeof row.name !== 'string' ||
+        typeof row.lat !== 'number' ||
+        typeof row.lng !== 'number' ||
+        !Number.isFinite(row.lat) ||
+        !Number.isFinite(row.lng)
+      ) {
+        continue;
+      }
+      const meta = (row.metadata ?? {}) as Record<string, unknown>;
+      remotePlaces.push({
+        id: row.place_id,
+        name: row.name,
+        kind: normalizeSavedPlaceKind(row.kind),
+        subtype: typeof meta.subtype === 'string' ? meta.subtype : undefined,
+        lat: row.lat,
+        lng: row.lng,
+        eleM: typeof meta.eleM === 'number' ? meta.eleM : null,
+        areaLabel: typeof meta.areaLabel === 'string' ? meta.areaLabel : null,
+        savedAt: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
+      });
+    }
+    const local = useExplorerStore.getState().savedPlaces ?? [];
+    const byId = new Map<string, SavedPlace>();
+    for (const item of remotePlaces) byId.set(item.id, item);
+    for (const item of local) {
+      if (!byId.has(item.id)) byId.set(item.id, item);
+    }
+    const merged = Array.from(byId.values()).slice(0, 200);
+    writeSavedPlaces(merged, savedPlacesUserKey);
+    useExplorerStore.setState({ savedPlaces: merged });
+  }, [savedPlacesUserKey, savedPlacesQuery.data]);
 
   const toggleSavedPlaceSynced = useCallback(
     (candidate: Omit<SavedPlace, 'savedAt'>): boolean => {

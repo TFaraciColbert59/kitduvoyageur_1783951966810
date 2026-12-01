@@ -9,6 +9,7 @@ import {
 } from '@/features/discovery-activities/types';
 import { sanitizeWebsiteUrl } from '@/features/discovery-activities/consensusEngine';
 import {
+  DISCOVERY_ACTIVITY_COLUMNS,
   buildDiscoveryFeedSnapshot,
   loadAuthorsMap,
   mapActivityRow,
@@ -55,7 +56,7 @@ export async function GET(req: NextRequest) {
 
   let query = supabase
     .from('discovery_activities')
-    .select('*')
+    .select(DISCOVERY_ACTIVITY_COLUMNS)
     .neq('trust_status', 'ferme')
     .limit(limit);
 
@@ -216,7 +217,7 @@ export async function POST(req: NextRequest) {
       created_by: user.id,
       last_edited_by: user.id,
     })
-    .select('*')
+    .select(DISCOVERY_ACTIVITY_COLUMNS)
     .single();
 
   if (insertErr || !inserted) {

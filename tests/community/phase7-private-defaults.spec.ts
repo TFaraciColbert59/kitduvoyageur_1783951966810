@@ -73,7 +73,7 @@ describe('Phase 7 — privé par défaut et publication figée (contrats)', () =
   it('4. plus aucune fusion silencieuse localStorage ↔ serveur dans le flux communauté', () => {
     const files = [
       'src/app/communaute/page.tsx',
-      'src/components/carnets/CreateCarnetView.tsx',
+      'src/features/community/v2/create/carnet/DaysPaneV2.tsx',
       'src/components/clubs/CreateClubView.tsx',
     ];
     const offenders: string[] = [];
@@ -88,7 +88,7 @@ describe('Phase 7 — privé par défaut et publication figée (contrats)', () =
 
   it('5. aucun identifiant fantôme de type carnet-/club-/grp-/local- en cas d\'échec d\'insertion', () => {
     const files = [
-      'src/components/carnets/CreateCarnetView.tsx',
+      'src/features/community/v2/create/carnet/DaysPaneV2.tsx',
       'src/components/clubs/CreateClubView.tsx',
       'src/app/api/hike-sessions/route.ts',
     ];

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, ReactNode, useMemo, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { setMyTripsAuthUser, invalidateMyTripsSession } from '@/features/trips/client/fetchMyTrips';
+import { invalidateAllAuthCaches } from '@/lib/supabase/clubMembersCache';
 import type { User, Session } from '@supabase/supabase-js';
 
 interface UserProfile {
@@ -150,6 +151,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Invalidate before publishing state: already-resolved requests can resume
     // before React renders/unmounts the previous account's providers.
     setMyTripsAuthUser(nextId, newSession);
+    if (previousId !== nextId || newSession) {
+      invalidateAllAuthCaches();
+    }
     let hasFreshCachedProfile = false;
     if (previousId !== nextId || newSession) {
       identity.current = { userId: nextId, generation: identity.current.generation + 1 };
@@ -271,6 +275,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     profileRequest.current = null;
     setMyTripsAuthUser(null);
     invalidateMyTripsSession();
+    invalidateAllAuthCaches();
     setSession(null);
     setUser(null);
     setProfile(null);

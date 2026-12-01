@@ -255,15 +255,17 @@ export async function loadEventRegistrations(
   supabase: SupabaseClient,
   eventId: string,
 ): Promise<EventRegistration[]> {
+  const cols =
+    'event_id,user_id,status,pace_group_id,invited_by_user_id,invite_id,registered_at,updated_at';
   let { data, error } = await supabase
     .from('club_event_registrations_effective')
-    .select('*')
+    .select(cols)
     .eq('event_id', eventId)
     .limit(1000);
   if (error) {
     const fallback = await supabase
       .from('club_event_registrations')
-      .select('*')
+      .select(cols)
       .eq('event_id', eventId)
       .limit(1000);
     if (fallback.error) return [];
@@ -278,7 +280,7 @@ export async function loadAttendanceRecords(
 ): Promise<EventAttendanceRecord[]> {
   const { data, error } = await supabase
     .from('club_event_attendance')
-    .select('*')
+    .select('event_id,user_id,activity_id,consent_granted,activity_visibility,matched_at')
     .eq('event_id', eventId)
     .limit(1000);
   if (error) return [];

@@ -102,6 +102,7 @@ vi.mock('@/features/explorer-v2/data/hooks', () => ({
   useRouteHighlights: () => ({ data: null }),
   usePoiDetail: () => ({ data: null, isPending: false }),
   useRouteDetail: () => ({ data: null, isPending: false }),
+  useSavedPlaces: () => ({ data: undefined, isPending: false }),
 }));
 vi.mock('@/features/explorer-v2/data/unifiedLayersHooks', () => ({
   useExplorerHazards: () => ({ data: null, isPending: false, isFetching: false }),

@@ -33,9 +33,9 @@ export async function GET() {
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(500),
-      supabase.from('user_privacy_zones').select('*').eq('user_id', user.id),
+      supabase.from('user_privacy_zones').select('*').eq('user_id', user.id).limit(500),
       supabase.from('gear_usage_ledger').select('*').eq('user_id', user.id).limit(1000),
-      supabase.from('user_health_consents').select('*').eq('user_id', user.id),
+      supabase.from('user_health_consents').select('*').eq('user_id', user.id).limit(100),
     ]);
 
     const bundle = {
