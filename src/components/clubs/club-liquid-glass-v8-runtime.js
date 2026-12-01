@@ -730,6 +730,10 @@ let lensFilter = function(w, h, r, bz, sc) {
   defs.appendChild(f); LENS.made[id] = 1; return id;
 }
 let lensAll = function() {
+  /* Session S6 perf: les filtres SVG <feDisplacementMap> + canvas base64 par élément
+     saturent le CPU/GPU mobile (reflows + 6-12 backdrop-filter !important inline).
+     Le verre liquide iconique est porté par `.card.cs` et la tabbar en CSS natif. */
+  return;
   if (!LENS.on) return;
   const ph = $("phone");
   if (!ph) return;
@@ -2778,7 +2782,7 @@ card = function () {
     '<div class="ig-left">' +
       '<button class="ig-avi-wrap live" data-a="openClubDailyStory" data-v="daily" aria-label="Stories du jour du club @' + P.handle + '">' +
         '<span class="ig-avi-in">' + (me ? aviImg : cover(club?.id || 'cl', 62)) + '</span>' +
-        '<span class="ig-seal-bdg" data-a="sealzoom" role="button" title="Agrandir le Sceau d\'empreinte du club">' + renderSeal(16, 0.85) + '</span>' +
+        '<span class="ig-seal-bdg" aria-hidden="true">' + renderSeal(16, 0.85) + '</span>' +
       '</button>' +
     '</div>' +
     '<div class="ig-right">' +

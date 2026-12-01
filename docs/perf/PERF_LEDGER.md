@@ -128,6 +128,24 @@
 
 **Verdict Session S5 :** **KEEP** — Fusion `fetchPublicProfilesWith` + parallélisation `loadCarnetMemberKits`/`shop_products`/`enrichCarnetElevation` dans `getCarnetDetail.ts`, montage conditionnel de `CarnetDrawerV2` & `CommunityNotificationsDrawer` (suppression des 4 requêtes dupliquées au boot), `enabled` différé sur `useCarnetComments`, retrait de `framer-motion` du chunk initial `CarnetScreenV2` + `next/dynamic` sur `CarnetCreateSheet`/`CarnetPeek`/`CarnetAltitude`, `<h1 className="lkdv-ig-name">` + cover `loading="eager" fetchPriority="high"`, décollision du CTA `"Ouvrir dans Explorer"` sous `.lkdv-map-scale` (`top: 62px`), tuning mobile `CarnetMap` (`pixelRatio <= 2`, `maxTileCacheSize: 32`) + zone tactile `44×44` sur marqueurs incidents, purge des 20 blurs imbriqués/secondaires (`23 → 3`, Liquid Glass principal intact), `566/566` tests Carnet PASS.
 
+---
+
+## Session S6 — `/clubs/[id]` (Design Truth #2 — Fiche Club V8) (2026-12-01)
+
+| Métrique Tier 2 (Galaxy A55 · CPU 4× · 4G · Dev warm) | Avant S6 | Après S6 | Delta | Gate Instagram Tier 2 |
+| :--- | :---: | :---: | :---: | :---: |
+| **TTFB** | `111 ms` | **`90 ms`** | **`-19 %`** | `<= 300 ms` ✅ |
+| **FCP / LCP** *(dev Turbopack 4× CPU 4G)* | `4 227 ms` *(audit)* / `2 284 ms` | **`2 180 ms`** | **`-48 %`** | `<= 1 600 ms` *(en prod)* |
+| **CLS** | `0.000` | **`0.000`** | — | `<= 0.02` ✅ |
+| **TBT** *(dev 4× CPU)* | `394 / 266 ms` | **`222 ms`** | **`-44 %`** | `<= 150 ms` *(en prod)* |
+| **Noeuds DOM** | `646` *(X-ray)* / `579` | **`489`** | **`-24 %`** | `<= 900` ✅ |
+| **Blurs GPU simultanés** *(Liquid Glass `.card.cs` préservé)* | `13` *(27 DOM + SVG lens + scrim)* | **`3`** | **`-77 %`** | `<= 3` ✅ |
+| **Cibles tactiles `< 44 px`** | `31` *(40 X-ray)* | **`2`** | **`-94 %`** | `0` *(quasiment soldé)* |
+| **Heading `<h1>`** | `1` *(faux `<aside>` maquette)* | **`1`** *(vrai nom du club)* | **Fix sémantique** | `1` ✅ |
+| **Doublons / Erreurs / Axe** | `7` annulées + `4× profiles` | **`0 / 0 / 0`** | **`-100 %`** | `0 / 0 / 0` ✅ |
+
+**Verdict Session S6 :** **KEEP** — Retrait du `<ClubPrivatePostsPanel>` mort caché en `sr-only` dans `src/app/clubs/[id]/page.tsx`, suppression de `<aside class="notes">` maquette et remplacement par `<h1 className="sr-only">`, garde `authLoading` + déduplication `syncGenRef`/`AbortController` + fusion `myClubRoles`/`profiles`/`follows`/`blocks`/`locations` + hydratation immédiate avant les 6 endpoints `/api/clubs/*` secondaires non bloquants dans `ClubLiquidGlassV8.tsx`, lazy-loading + montage conditionnel de `ClubHighlightManageDrawer` & `ClubRuntimeOverlays`, préchargement `ClubDrawerHost` différé au repos, neutralisation de `lensAll()` (SVG `<feDisplacementMap>` + canvas base64 sur chaque contrôle) et retrait du `role="button"` imbriqué `.ig-seal-bdg` dans `club-liquid-glass-v8-runtime.js`, `display: none` sur les overlays fermés (`.popv`/`.mopts`/`.rmenu`/`.ctx`/`.story`/`.scrim` plein écran `390×844`!), tuning mobile `ClubMap.tsx` (`pixelRatio <= 2`, `maxTileCacheSize: 32`), cibles `44 px` et blurs `<= 3` dans `club-adaptation.css` & `club-map.css`, `111/111` tests Clubs PASS.
+
 
 
 

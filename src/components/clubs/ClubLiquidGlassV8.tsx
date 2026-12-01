@@ -3,7 +3,6 @@
 
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -33,7 +32,6 @@ import type {
   ClubRichMapPayload,
 } from './map/clubMapTypes';
 import type { ArchivedStoryItem } from '@/app/api/stories/archive/route';
-import { ClubHighlightManageDrawer } from './feed/ClubHighlightManageDrawer';
 import { buildOutingTrackGeometry, snapPointAlongTrack } from './map/clubTrackGeometry';
 import { fetchPublicProfilesWith } from '@/lib/queries/publicProfilesCore';
 import { createGroupFromClub } from '@/features/tribu/actions/createGroupFromClub';
@@ -50,7 +48,6 @@ import { METRIC_LABELS, METRIC_UNITS } from './g02/model';
 import type { ClubG02Section } from './g02/ClubG02Screen';
 import { ClubIsland, type ClubIslandToast } from './drawer/ClubIsland';
 import { useClubCapabilities } from './drawer/admin/useClubCapabilities';
-import { ClubRuntimeOverlays } from './drawer/ClubRuntimeOverlays';
 import { resolveMassifCoords } from './drawer/ClubSharedUi';
 import type {
   ClubItemData,
@@ -151,8 +148,16 @@ const CreateSheetV2 = dynamic(
   { ssr: false },
 );
 const StoriesViewer = dynamic(() => import('@/components/communaute/StoriesViewer'), { ssr: false });
+const ClubHighlightManageDrawer = dynamic(
+  () => import('./feed/ClubHighlightManageDrawer').then((m) => ({ default: m.ClubHighlightManageDrawer })),
+  { ssr: false },
+);
+const ClubRuntimeOverlays = dynamic(
+  () => import('./drawer/ClubRuntimeOverlays').then((m) => ({ default: m.ClubRuntimeOverlays })),
+  { ssr: false },
+);
 
-const COMPTE_V8_HTML = "<div class=\"stage\">\r\n<div class=\"pwrap\" id=\"pwrap\"><div class=\"phone\" id=\"phone\" aria-label=\"Maquette iPhone du profil LKDV  en Liquid Glass iOS 27\">\r\n  <div class=\"bg\" aria-hidden=\"true\" style=\"background-image:url(/assets/images/account-bg.webp)\"></div>\r\n  <div class=\"status\" aria-hidden=\"true\"><span>9:41</span><span class=\"r\">\r\n    <svg width=\"18\" height=\"12\" viewBox=\"0 0 18 12\"><rect x=\"0\" y=\"8\" width=\"3\" height=\"4\" rx=\"1\" fill=\"#fff\"/><rect x=\"5\" y=\"5.5\" width=\"3\" height=\"6.5\" rx=\"1\" fill=\"#fff\"/><rect x=\"10\" y=\"3\" width=\"3\" height=\"9\" rx=\"1\" fill=\"#fff\"/><rect x=\"15\" y=\"0\" width=\"3\" height=\"12\" rx=\"1\" fill=\"#fff\"/></svg>\r\n    <svg width=\"16\" height=\"12\" viewBox=\"0 0 16 12\"><path d=\"M8 11.2 5.6 8.8a3.4 3.4 0 0 1 4.8 0L8 11.2Z\" fill=\"#fff\"/><path d=\"M3.4 6.6a6.5 6.5 0 0 1 9.2 0\" stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M1 4.2a9.9 9.9 0 0 1 14 0\" stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/></svg>\r\n    <svg width=\"27\" height=\"13\" viewBox=\"0 0 27 13\"><rect x=\".5\" y=\".5\" width=\"23\" height=\"12\" rx=\"3.8\" stroke=\"rgba(255,255,255,.6)\" fill=\"none\"/><rect x=\"2.5\" y=\"2.5\" width=\"17\" height=\"8\" rx=\"2.2\" fill=\"#fff\"/><path d=\"M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z\" fill=\"rgba(255,255,255,.6)\"/></svg></span></div>\r\n  <div class=\"island\" id=\"island\" data-s=\"idle\" role=\"status\" aria-live=\"polite\"><div class=\"is live\" id=\"isl\"></div><div class=\"is note\" id=\"isn\"></div></div>\r\n\r\n  <section class=\"top\" id=\"top\"></section>\r\n\r\n  <section class=\"mapzone\" aria-label=\"Carte d'empreinte et d'aventures de \">\r\n    <div class=\"map\" id=\"map\"><div id=\"map-loading-bar\" class=\"map-loading-bar\"><div class=\"map-loading-pill\"><span class=\"map-loading-pulse\"></span><span>Initialisation du Relief 3D…</span></div><div class=\"map-loading-track\"><div id=\"map-loading-fill\" class=\"map-loading-fill\"></div></div></div><div id=\"maplibre-compte-canvas\" style=\"position:absolute;inset:0;width:100%;height:100%;z-index:1;\"></div><div class=\"map-scale-selector\" role=\"group\" aria-label=\"Échelle de la carte 3D\"><button id=\"btnCompteOrbite\" class=\"active\" data-a=\"mapscale\" data-v=\"ORBITE\" data-scale=\"ORBITE\" aria-label=\"Vue Globe Terrestre\" aria-pressed=\"true\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"2\" x2=\"22\" y1=\"12\" y2=\"12\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/></svg></button><button id=\"btnCompteMassif\" data-a=\"mapscale\" data-v=\"MASSIF\" data-scale=\"MASSIF\" aria-label=\"Vue Massif Alpin\" aria-pressed=\"false\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/></svg></button><button id=\"btnCompteSentier\" data-a=\"mapscale\" data-v=\"SENTIER\" data-scale=\"SENTIER\" aria-label=\"Vue Sentier 3D Immersion\" aria-pressed=\"false\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polygon points=\"16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76\"/></svg></button></div><div class=\"map-badge-3d\"><span>GLOBE 3D</span></div>\r\n      <svg class=\"tm\" id=\"tm\" viewBox=\"0 -24 370 368\" preserveAspectRatio=\"xMidYMid slice\" role=\"img\" aria-label=\"Carte générée de ton empreinte terrain\"></svg>\r\n      <button class=\"mgrab\" id=\"mgrab\" data-a=\"mapbig\" aria-label=\"Agrandir ou réduire la carte\"><span></span></button>\r\n      <div class=\"lg mctl\" id=\"mctl\" role=\"group\" aria-label=\"Contrôles de la carte\"></div>\r\n      <div class=\"lg callout\" id=\"callout\" hidden></div>\r\n    </div>\r\n  </section>\r\n\r\n  <nav class=\"tabbar\" id=\"tabbar\" aria-label=\"Navigation principale\">\r\n    \r\n    <div class=\"lg tb\" id=\"tb\"></div>\r\n  </nav>\r\n  <div class=\"home\"></div>\r\n\r\n  <div class=\"sw-wrap\" id=\"sw\" data-det=\"closed\"><div class=\"scrim\" data-a=\"close\"></div><section class=\"sheet\" id=\"sheet\" role=\"dialog\" aria-label=\"Détails du compte\"></section></div>\r\n  <div class=\"lg popv\" id=\"popv\" role=\"dialog\" aria-label=\"Affichage\"></div>\r\n  <div class=\"lg mopts\" id=\"mopts\" role=\"dialog\" aria-label=\"Personnaliser la carte\"></div>\r\n  <div class=\"lg rmenu\" id=\"rmenu\" role=\"menu\" aria-label=\"Choisir une option\"></div>\r\n  <div class=\"ctx\" id=\"ctx\" role=\"dialog\" aria-label=\"Aperçu\"></div>\r\n  <div class=\"story\" id=\"story\" role=\"dialog\" aria-label=\"Story plein écran\"></div>\r\n  <div class=\"post-modal-instagram\" id=\"post_modal_instagram\" role=\"dialog\" aria-label=\"Publication Instagram\"></div>\r\n</div></div>\r\n\r\n<aside class=\"notes\">\r\n  <span class=\"tag\">Maquette finale · Compte  · iOS 27 Liquid Glass</span>\r\n  <h1>L'anatomie Instagram de  fusionnée dans le verre iOS 27 LKDV.</h1>\r\n  <p>Toute l'ergonomie de ton profil Instagram (<code></code> · <b>Тоny</b> · <code>3 publications</code> · <code>1 080 followers</code> · <code>339 suivi(e)s</code> · bio <code>IT·FR</code> · stories À la une · grille photo 3 colonnes) habillée avec le Design System unique Liquid Glass v8 et ta carte d'empreinte vivante en bas.</p>\r\n  <ul>\r\n    <li><b>En-tête Instagram </b> : vrai avatar entouré de l'anneau Sceau d'empreinte (ADR-010), bulle de note en verre, compteurs interactifs et boutons <i>Modifier le profil</i> / <i>Partager le profil</i> en verre dépoli (<code>--pg</code> / <code>.soft</code>).</li>\r\n    <li><b>Stories À la une & Grille 3×3</b> : moments terrain (<i>IT·FR Alpes</i>, <i>⛺ Néouvielle</i>, <i>🦌 Vercors</i>, <i>🎒 Sac 4,8kg</i>) et grille carrée 3 colonnes synchronisée avec la carte d'empreinte en bas.</li>\r\n    <li><b>4 onglets profil</b> : <b>Grille</b> (publications & carnets), <b>Carte</b> (sorties GPS & massifs), <b>Lignées</b> (Propagation, Endurance 91 % & Part créateur 42,50 €), <b>Tribu</b> (sorties en équipage & matériel prêté).</li>\r\n    <li><b>Tests E2E Maestro MCP</b> : identifiants et libellés accessibles pour piloter et vérifier chaque flux via Maestro MCP (<code>maestro mcp</code>).</li>\r\n  </ul>\r\n\r\n  <h2 style=\"margin:22px 0 6px;font-size:15px\">50 améliorations intégrées</h2>\r\n  <ul>\r\n    <li><b>Identité</b> : anneau animé ou ciselé, note 24 h modifiable, vue visiteur, Sceau zoomable, bascule profil / clubs (appui long sur <code>tony_frc</code>).</li>\r\n    <li><b>Stories</b> : visionneuse plein écran, story Sac, couvertures topographiques, espèce épinglée, création depuis une sortie.</li>\r\n    <li><b>Grille</b> : épingles, Peek &amp; Pop (appui long), progression du brouillon, fil, filtres saison / massif.</li>\r\n    <li><b>Carte &amp; accessoire</b> : survol lié, clusters 2/3, relief ombré, mini-profil, comparateur, 3 modes, repères, scrubber filtrant, J-4.</li>\r\n    <li><b>Lignées &amp; sac</b> : filiation G1→G3, jauge 3/5, simulateur, journal 300 bps, vestiaire 3×2, usure, prêts, scan.</li>\r\n    <li><b>Profil voyageur, sécurité, RGPD</b> : impact Compas, double nationalité, flou 1 km, coffre Face ID, SMS SOS, stockage, matrice « qui voit quoi », exports.</li>\r\n    <li><b>Interactions</b> : voix composée, reflet pilotable, QR + NameDrop, plein soleil renforcé.</li>\r\n  </ul>\r\n</aside>\r\n</div>";
+const COMPTE_V8_HTML = "<div class=\"stage\">\r\n<div class=\"pwrap\" id=\"pwrap\"><div class=\"phone\" id=\"phone\" aria-label=\"Fiche club LKDV\">\r\n  <div class=\"bg\" aria-hidden=\"true\" style=\"background-image:url(/assets/images/account-bg.webp)\"></div>\r\n  <div class=\"status\" aria-hidden=\"true\"><span>9:41</span><span class=\"r\">\r\n    <svg width=\"18\" height=\"12\" viewBox=\"0 0 18 12\"><rect x=\"0\" y=\"8\" width=\"3\" height=\"4\" rx=\"1\" fill=\"#fff\"/><rect x=\"5\" y=\"5.5\" width=\"3\" height=\"6.5\" rx=\"1\" fill=\"#fff\"/><rect x=\"10\" y=\"3\" width=\"3\" height=\"9\" rx=\"1\" fill=\"#fff\"/><rect x=\"15\" y=\"0\" width=\"3\" height=\"12\" rx=\"1\" fill=\"#fff\"/></svg>\r\n    <svg width=\"16\" height=\"12\" viewBox=\"0 0 16 12\"><path d=\"M8 11.2 5.6 8.8a3.4 3.4 0 0 1 4.8 0L8 11.2Z\" fill=\"#fff\"/><path d=\"M3.4 6.6a6.5 6.5 0 0 1 9.2 0\" stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M1 4.2a9.9 9.9 0 0 1 14 0\" stroke=\"#fff\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/></svg>\r\n    <svg width=\"27\" height=\"13\" viewBox=\"0 0 27 13\"><rect x=\".5\" y=\".5\" width=\"23\" height=\"12\" rx=\"3.8\" stroke=\"rgba(255,255,255,.6)\" fill=\"none\"/><rect x=\"2.5\" y=\"2.5\" width=\"17\" height=\"8\" rx=\"2.2\" fill=\"#fff\"/><path d=\"M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z\" fill=\"rgba(255,255,255,.6)\"/></svg></span></div>\r\n  <div class=\"island\" id=\"island\" data-s=\"idle\" role=\"status\" aria-live=\"polite\"><div class=\"is live\" id=\"isl\"></div><div class=\"is note\" id=\"isn\"></div></div>\r\n\r\n  <section class=\"top\" id=\"top\"></section>\r\n\r\n  <section class=\"mapzone\" aria-label=\"Carte du club\">\r\n    <div class=\"map\" id=\"map\"><div id=\"map-loading-bar\" class=\"map-loading-bar\"><div class=\"map-loading-pill\"><span class=\"map-loading-pulse\"></span><span>Initialisation du Relief 3D…</span></div><div class=\"map-loading-track\"><div id=\"map-loading-fill\" class=\"map-loading-fill\"></div></div></div><div id=\"maplibre-compte-canvas\" style=\"position:absolute;inset:0;width:100%;height:100%;z-index:1;\"></div><div class=\"map-scale-selector\" role=\"group\" aria-label=\"Échelle de la carte 3D\"><button id=\"btnCompteOrbite\" class=\"active\" data-a=\"mapscale\" data-v=\"ORBITE\" data-scale=\"ORBITE\" aria-label=\"Vue Globe Terrestre\" aria-pressed=\"true\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"2\" x2=\"22\" y1=\"12\" y2=\"12\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/></svg></button><button id=\"btnCompteMassif\" data-a=\"mapscale\" data-v=\"MASSIF\" data-scale=\"MASSIF\" aria-label=\"Vue Massif Alpin\" aria-pressed=\"false\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/></svg></button><button id=\"btnCompteSentier\" data-a=\"mapscale\" data-v=\"SENTIER\" data-scale=\"SENTIER\" aria-label=\"Vue Sentier 3D Immersion\" aria-pressed=\"false\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polygon points=\"16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76\"/></svg></button></div><div class=\"map-badge-3d\"><span>GLOBE 3D</span></div>\r\n      <svg class=\"tm\" id=\"tm\" viewBox=\"0 -24 370 368\" preserveAspectRatio=\"xMidYMid slice\" role=\"img\" aria-label=\"Carte du club\"></svg>\r\n      <button class=\"mgrab\" id=\"mgrab\" data-a=\"mapbig\" aria-label=\"Agrandir ou réduire la carte\"><span></span></button>\r\n      <div class=\"lg mctl\" id=\"mctl\" role=\"group\" aria-label=\"Contrôles de la carte\"></div>\r\n      <div class=\"lg callout\" id=\"callout\" hidden></div>\r\n    </div>\r\n  </section>\r\n\r\n  <nav class=\"tabbar\" id=\"tabbar\" aria-label=\"Navigation principale\">\r\n    \r\n    <div class=\"lg tb\" id=\"tb\"></div>\r\n  </nav>\r\n  <div class=\"home\"></div>\r\n\r\n  <div class=\"sw-wrap\" id=\"sw\" data-det=\"closed\"><div class=\"scrim\" data-a=\"close\"></div><section class=\"sheet\" id=\"sheet\" role=\"dialog\" aria-label=\"Détails du club\"></section></div>\r\n  <div class=\"lg popv\" id=\"popv\" role=\"dialog\" aria-label=\"Affichage\"></div>\r\n  <div class=\"lg mopts\" id=\"mopts\" role=\"dialog\" aria-label=\"Personnaliser la carte\"></div>\r\n  <div class=\"lg rmenu\" id=\"rmenu\" role=\"menu\" aria-label=\"Choisir une option\"></div>\r\n  <div class=\"ctx\" id=\"ctx\" role=\"dialog\" aria-label=\"Aperçu\"></div>\r\n  <div class=\"story\" id=\"story\" role=\"dialog\" aria-label=\"Story plein écran\"></div>\r\n  <div class=\"post-modal-instagram\" id=\"post_modal_instagram\" role=\"dialog\" aria-label=\"Publication\"></div>\r\n</div></div>\r\n</div>";
 
 function triggerBrowserDownload(filename: string, content: string, mimeType: string) {
   if (typeof window === 'undefined') return;
@@ -287,8 +292,11 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
   const pendingProfileSyncRef = useRef(false);
   const syncProfileRef = useRef<() => void>(() => {});
   const pendingDrawerIntentRef = useRef<Partial<ClubDrawerIntent> | null>(null);
+  const syncGenRef = useRef(0);
+  const syncAbortRef = useRef<AbortController | null>(null);
+  const lastSyncKeyRef = useRef<string | null>(null);
   const router = useRouter();
-  const { user, signOut } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [activeHandle, setActiveHandle] = useState<string>(clubId || '');
 
@@ -455,6 +463,7 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
     let cancelled = false;
     let cleanup: (() => void) | null = null;
     let phoneObserver: MutationObserver | null = null;
+    let preloadTimer: ReturnType<typeof setTimeout> | null = null;
 
     const onPrehydrateIntent = (ev: Event) => {
       const target = ev.target as HTMLElement | null;
@@ -738,16 +747,21 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
         syncProfileRef.current();
       }
 
-      // Précharge immédiatement le tiroir Club pour que le tout premier clic sur un tracé ouvre la fiche sans délai
-      void loadClubDrawerHost().catch(() => {});
+      // Précharge le tiroir Club au repos (ou dès le premier survol via onPrehydrateIntent)
+      preloadTimer = setTimeout(() => {
+        if (!cancelled) void loadClubDrawerHost().catch(() => {});
+      }, 2500);
     }).catch((error) => {
       console.error('[ClubLiquidGlassV8] chargement du moteur de carte impossible', error);
     });
 
     return () => {
       cancelled = true;
+      if (preloadTimer) clearTimeout(preloadTimer);
       runtimeReadyRef.current = false;
       pendingProfileSyncRef.current = false;
+      syncAbortRef.current?.abort();
+      syncAbortRef.current = null;
       el.removeEventListener('pointerenter', onPrehydrateIntent, true);
       el.removeEventListener('focusin', onPrehydrateIntent, true);
       phoneObserver?.disconnect();
@@ -758,9 +772,19 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
   }, [clubId, initialTab]);
 
   // Hydrate dynamically with live Supabase club data (2-step public_profiles resolution)
-  const syncClubProfile = useCallback(async () => {
+  const syncClubProfile = useCallback(async (force = false) => {
     const hydrate = (window as any).__lkdvHydrateCompte;
     if (typeof hydrate !== 'function') return;
+    if (authLoading) return;
+
+    const syncKey = `${clubId || ''}:${user?.id || 'anon'}`;
+    if (!force && lastSyncKeyRef.current === syncKey) return;
+    lastSyncKeyRef.current = syncKey;
+
+    syncAbortRef.current?.abort();
+    const controller = new AbortController();
+    syncAbortRef.current = controller;
+    const myGen = ++syncGenRef.current;
 
     if (!clubId) {
       setClubsDirectory([]);
@@ -849,7 +873,7 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
         return;
       }
 
-      const [membersRes, topicsRes, eventsRes, allClubsRes] = await Promise.all([
+      const [membersRes, topicsRes, eventsRes, allClubsRes, myClubRowsRes] = await Promise.all([
         supabase
           .from('club_members')
           .select('id, club_id, user_id, role, status, joined_at, muted_until, leaderboard_opt_in, can_manage_stories')
@@ -872,7 +896,17 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
           .select('id, name, slug, description, category, cover_image, members_count, privacy, rules, location_label, primary_sport, created_by, created_at')
           .order('members_count', { ascending: false })
           .limit(30),
+        user?.id
+          ? Promise.resolve(
+              supabase
+                .from('club_members')
+                .select('club_id, role, status, can_manage_stories')
+                .eq('user_id', user.id)
+                .limit(50),
+            ).catch(() => ({ data: [] as any[] }))
+          : Promise.resolve({ data: [] as any[] }),
       ]);
+      if (syncGenRef.current !== myGen) return;
 
       const rawMemberRows: any[] = membersRes.data || [];
       const memberRows = rawMemberRows.filter((m) => !m.status || m.status === 'active');
@@ -882,23 +916,12 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
 
       const myClubRoles = new Map<string, string>();
       const myClubStoryPerms = new Map<string, boolean>();
-      if (user?.id) {
-        try {
-          const { data: myRows } = await supabase
-            .from('club_members')
-            .select('club_id, role, status, can_manage_stories')
-            .eq('user_id', user.id)
-            .limit(50);
-          for (const mr of myRows || []) {
-            if (!mr.status || mr.status === 'active') {
-              myClubRoles.set(mr.club_id, mr.role || 'member');
-              if (typeof mr.can_manage_stories === 'boolean') {
-                myClubStoryPerms.set(mr.club_id, mr.can_manage_stories);
-              }
-            }
+      for (const mr of myClubRowsRes?.data || []) {
+        if (!mr.status || mr.status === 'active') {
+          myClubRoles.set(mr.club_id, mr.role || 'member');
+          if (typeof mr.can_manage_stories === 'boolean') {
+            myClubStoryPerms.set(mr.club_id, mr.can_manage_stories);
           }
-        } catch {
-          // ignore on minimal test mocks
         }
       }
 
@@ -913,17 +936,47 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
         ),
       );
       const profilesMap: Record<string, any> = {};
-      if (userIds.length > 0) {
-        const chunks: string[][] = [];
-        for (let i = 0; i < userIds.length; i += 150) {
-          chunks.push(userIds.slice(i, i + 150));
-        }
-        const chunkResults = await Promise.all(
-          chunks.map((chunk) => fetchPublicProfilesWith(supabase as any, chunk)),
-        );
-        for (const resMap of chunkResults) {
-          Object.assign(profilesMap, resMap);
-        }
+      const followedSet = new Set<string>();
+      const blockedList: string[] = [];
+      const memberLocationMap = new Map<string, { share: boolean; lat: number | null; lng: number | null }>();
+
+      const profileChunks: string[][] = [];
+      for (let i = 0; i < userIds.length; i += 150) {
+        profileChunks.push(userIds.slice(i, i + 150));
+      }
+      const memberLocIds = userIds.slice(0, 150);
+
+      const [chunkResults, followResponses, blocksRes, locRes] = await Promise.all([
+        profileChunks.length > 0
+          ? Promise.all(profileChunks.map((chunk) => fetchPublicProfilesWith(supabase as any, chunk)))
+          : Promise.resolve([] as Array<Record<string, any>>),
+        user?.id && profileChunks.length > 0
+          ? Promise.all(
+              profileChunks.map((chunk) =>
+                Promise.resolve(
+                  supabase.from('user_follows').select('following_id').eq('follower_id', user.id).in('following_id', chunk),
+                ).catch(() => ({ data: [] as any[] })),
+              ),
+            )
+          : Promise.resolve([] as Array<{ data?: any[] | null }>),
+        user?.id
+          ? Promise.resolve(
+              supabase.from('user_blocks').select('blocker_id, blocked_id').eq('blocker_id', user.id),
+            ).catch(() => ({ data: [] as any[] }))
+          : Promise.resolve({ data: [] as any[] }),
+        user?.id && memberLocIds.length > 0
+          ? Promise.resolve(
+              supabase
+                .from('user_profiles')
+                .select('id, share_club_location, last_lat, last_lng')
+                .in('id', memberLocIds),
+            ).catch(() => ({ data: [] as any[] }))
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+      if (syncGenRef.current !== myGen) return;
+
+      for (const resMap of chunkResults) {
+        Object.assign(profilesMap, resMap);
       }
       if (user?.id && !profilesMap[user.id]) {
         try {
@@ -939,50 +992,21 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
           // ignore if mock does not support user_profiles fallback
         }
       }
-
-      const followedSet = new Set<string>();
-      const blockedList: string[] = [];
-      const memberLocationMap = new Map<string, { share: boolean; lat: number | null; lng: number | null }>();
-      if (user?.id && userIds.length > 0) {
-        try {
-          const followChunks: string[][] = [];
-          for (let i = 0; i < userIds.length; i += 150) {
-            followChunks.push(userIds.slice(i, i + 150));
-          }
-          const [followResponses, blocksRes] = await Promise.all([
-            Promise.all(
-              followChunks.map((chunk) =>
-                supabase.from('user_follows').select('following_id').eq('follower_id', user.id).in('following_id', chunk),
-              ),
-            ),
-            supabase.from('user_blocks').select('blocker_id, blocked_id').eq('blocker_id', user.id),
-          ]);
-          for (const fRes of followResponses) {
-            for (const f of fRes.data || []) {
-              if (f.following_id) followedSet.add(f.following_id);
-            }
-          }
-          for (const b of blocksRes.data || []) {
-            if (b.blocked_id) blockedList.push(b.blocked_id);
-          }
-          const memberLocIds = userIds.slice(0, 150);
-          if (memberLocIds.length > 0) {
-            const { data: locRows } = await supabase
-              .from('user_profiles')
-              .select('id, share_club_location, last_lat, last_lng')
-              .in('id', memberLocIds);
-            for (const lr of locRows || []) {
-              if (lr.id && lr.share_club_location === true) {
-                memberLocationMap.set(lr.id, {
-                  share: true,
-                  lat: typeof lr.last_lat === 'number' ? lr.last_lat : null,
-                  lng: typeof lr.last_lng === 'number' ? lr.last_lng : null,
-                });
-              }
-            }
-          }
-        } catch {
-          // ignore if minimal mock does not implement .in()
+      for (const fRes of followResponses) {
+        for (const f of fRes.data || []) {
+          if (f.following_id) followedSet.add(f.following_id);
+        }
+      }
+      for (const b of blocksRes?.data || []) {
+        if (b.blocked_id) blockedList.push(b.blocked_id);
+      }
+      for (const lr of locRes?.data || []) {
+        if (lr.id && lr.share_club_location === true) {
+          memberLocationMap.set(lr.id, {
+            share: true,
+            lat: typeof lr.last_lat === 'number' ? lr.last_lat : null,
+            lng: typeof lr.last_lng === 'number' ? lr.last_lng : null,
+          });
         }
       }
       setBlockedUserIds(blockedList);
@@ -1236,221 +1260,6 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
         };
       });
 
-      let resolvedSalonsCount: number | undefined;
-      let resolvedViewerCapabilities: import('@/features/clubs/types').ClubCapability[] | undefined;
-      // Hydrate secondary club endpoints safely (strictly UUID + fetch guarded)
-      if (isUuid(clubRow.id) && typeof fetch === 'function') {
-        const requests: Array<Promise<Response | null>> = [
-          fetch(`/api/clubs/${clubRow.id}/gear`).catch(() => null),
-          fetch(`/api/clubs/${clubRow.id}/challenges`).catch(() => null),
-          fetch(`/api/clubs/${clubRow.id}/events`).catch(() => null),
-          fetch(`/api/clubs/${clubRow.id}/map`).catch(() => null),
-          user?.id && isJoined
-            ? fetch(`/api/clubs/${clubRow.id}/salons`).catch(() => null)
-            : Promise.resolve(null),
-          user?.id && isJoined
-            ? fetch(`/api/clubs/${clubRow.id}/permissions`).catch(() => null)
-            : Promise.resolve(null),
-        ];
-
-        const [gearRes, challRes, eventsApiRes, mapApiRes, salonsRes, permsRes] = await Promise.all(requests);
-        if (mapApiRes?.ok) {
-          try {
-            const mj = await mapApiRes.json();
-            const liveList = Array.isArray(mj?.data?.liveMembers)
-              ? (mj.data.liveMembers as ClubMapLiveMember[])
-              : [];
-            const pkxList = Array.isArray(mj?.data?.pokedex)
-              ? (mj.data.pokedex as ClubMapPokedexItem[])
-              : [];
-            const outingRoutes = (mj?.data?.outingRoutes &&
-            typeof mj.data.outingRoutes === 'object'
-              ? mj.data.outingRoutes
-              : {}) as Record<string, ClubMapOutingRouteHydration>;
-            if (Object.keys(outingRoutes).length > 0) {
-              mappedOutings = mappedOutings.map((o) => {
-                const hr = outingRoutes[o.id];
-                if (!hr || !Array.isArray(hr.coords) || hr.coords.length < 2) return o;
-                return {
-                  ...o,
-                  routeTrace: hr.coords,
-                  km: typeof hr.km === 'number' && hr.km > 0 ? hr.km : o.km,
-                  dplus: typeof hr.dplus === 'number' && hr.dplus > 0 ? hr.dplus : o.dplus,
-                  maxAlt: typeof hr.maxAlt === 'number' && hr.maxAlt > 0 ? hr.maxAlt : o.maxAlt,
-                  lng: hr.coords[0][0],
-                  lat: hr.coords[0][1],
-                };
-              });
-            }
-            setMapLiveMembers(liveList);
-            setClubPokedex(pkxList);
-          } catch {
-            setMapLiveMembers([]);
-            setClubPokedex([]);
-          }
-        } else {
-          setMapLiveMembers([]);
-          setClubPokedex([]);
-        }
-        if (permsRes?.ok) {
-          try {
-            const pj = await permsRes.json();
-            if (Array.isArray(pj?.data?.viewerCapabilities)) {
-              resolvedViewerCapabilities = pj.data.viewerCapabilities;
-            }
-          } catch {
-            // ignore
-          }
-        }
-
-        if (gearRes?.ok) {
-          try {
-            const gj = await gearRes.json();
-            const rawItems: any[] = gj.items || [];
-            const rawLoans: any[] = gj.loans || [];
-            const rawKits: any[] = gj.standardKits || [];
-            const ownerIds = Array.from(new Set(rawItems.map((it) => it.owner_id).filter((id) => id && !profilesMap[id])));
-            if (ownerIds.length > 0) {
-              const extraProfiles = await fetchPublicProfilesWith(supabase as any, ownerIds);
-              Object.assign(profilesMap, extraProfiles);
-            }
-            const activeLoanByItem = new Map<string, any>();
-            for (const l of rawLoans) {
-              if (l.status === 'requested' || l.status === 'approved') {
-                activeLoanByItem.set(l.gear_item_id, l);
-              }
-            }
-            setVaultGear(
-              rawItems.map((it) => {
-                const owner = profilesMap[it.owner_id];
-                const loan = activeLoanByItem.get(it.id);
-                return {
-                  id: it.id,
-                  clubId: it.club_id || clubRow.id,
-                  name: it.name,
-                  brand: it.brand || 'LKDV',
-                  category: it.category || 'Matériel',
-                  weightG: Number(it.weight_g ?? 0),
-                  ownerName: owner?.full_name || 'Membre',
-                  ownerHandle: owner?.handle || 'membre',
-                  available: Boolean(it.is_available ?? !loan),
-                  reservedByMe: Boolean(loan && user?.id && loan.borrower_id === user.id),
-                  imageUrl: it.image_url || undefined,
-                  condition: it.condition || undefined,
-                  loanId: loan?.id,
-                  loanStatus: loan?.status,
-                };
-              }),
-            );
-            setStandardKits(
-              rawKits.map((k) => {
-                const rawList = Array.isArray(k.items) ? k.items : [];
-                return {
-                  id: k.id,
-                  title: k.title,
-                  season: k.season || '4 saisons',
-                  totalWeightG: Number(k.total_weight_g ?? 0),
-                  itemsCount: rawList.length,
-                  items: rawList.map((x: any) => (typeof x === 'string' ? x : x?.name || 'Équipement')),
-                  detailedItems: rawList.filter((x: any) => typeof x === 'object' && x !== null),
-                };
-              }),
-            );
-          } catch {
-            // ignore parse failure
-          }
-        }
-
-        if (challRes?.ok) {
-          try {
-            const cj = await challRes.json();
-            const summaries: ClubChallengeSummary[] = cj?.data?.summaries || [];
-            setChallenges(
-              summaries.map((s) => ({
-                id: s.challenge.id,
-                title: s.challenge.title,
-                subtitle: s.challenge.description || METRIC_LABELS[s.challenge.metric],
-                current:
-                  s.challenge.metric === 'distance_m'
-                    ? Math.round(s.totalProgressValue / 1000)
-                    : s.challenge.metric === 'duration_s'
-                      ? Math.round(s.totalProgressValue / 3600)
-                      : Math.round(s.totalProgressValue),
-                target:
-                  s.challenge.metric === 'distance_m'
-                    ? Math.round(s.challenge.targetValue / 1000)
-                    : s.challenge.metric === 'duration_s'
-                      ? Math.round(s.challenge.targetValue / 3600)
-                      : Math.round(s.challenge.targetValue),
-                unit: METRIC_UNITS[s.challenge.metric] || '',
-                rewardBadge: s.challenge.badgeTitle || 'Défi club',
-              })),
-            );
-          } catch {
-            // ignore
-          }
-        }
-
-        if (eventsApiRes?.ok) {
-          try {
-            const ej = await eventsApiRes.json();
-            const regs: any[] = ej?.data?.registrations || [];
-            const eventCounts: Record<string, { registered?: number }> = ej?.data?.eventCounts || {};
-            const myRegIds = new Set(
-              regs
-                .filter((r) => user?.id && r.userId === user.id && r.status !== 'cancelled')
-                .map((r) => r.eventId),
-            );
-            mappedOutings = mappedOutings.map((o) => ({
-              ...o,
-              rsvpJoined: myRegIds.has(o.id),
-              participantsCount: eventCounts[o.id]?.registered ?? o.participantsCount,
-            }));
-          } catch {
-            // ignore
-          }
-        }
-
-        if (salonsRes?.ok) {
-          try {
-            const sj = await salonsRes.json();
-            const msgs: any[] = sj?.data?.messages || [];
-            const channelsArr: any[] = Array.isArray(sj?.data?.channels) ? sj.data.channels : [];
-            resolvedSalonsCount = channelsArr.length;
-            const channelId: string | null = sj?.data?.activeChannelId || channelsArr[0]?.id || null;
-            setActiveSalonChannelId(channelId);
-            const msgAuthorIds = Array.from(new Set(msgs.map((m) => m.authorId).filter((id) => id && !profilesMap[id])));
-            if (msgAuthorIds.length > 0) {
-              const extra = await fetchPublicProfilesWith(supabase as any, msgAuthorIds);
-              Object.assign(profilesMap, extra);
-            }
-            setChatMessages(
-              msgs.map((m) => {
-                const author = profilesMap[m.authorId];
-                return {
-                  id: m.id,
-                  authorId: m.authorId,
-                  channelId: m.channelId,
-                  authorName: author?.full_name || 'Membre',
-                  authorHandle: author?.handle || 'membre',
-                  authorAvatar: author?.avatar_url || undefined,
-                  roleBadge: memberRoleByUserId.get(m.authorId),
-                  text: m.body,
-                  time: m.createdAt
-                    ? new Date(m.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-                    : '',
-                };
-              }),
-            );
-          } catch {
-            // ignore
-          }
-        }
-      } else {
-        setMapLiveMembers([]);
-        setClubPokedex([]);
-      }
-
       const upcomingSorted = mappedOutings
         .filter((o) => o.status === 'upcoming' || o.status === 'live')
         .sort((a, b) => (a.startsAtIso || '').localeCompare(b.startsAtIso || ''));
@@ -1514,13 +1323,13 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
           membersCount: resolvedMembersCount,
           poles,
           outingsCount: row.id === clubRow.id ? mappedOutings.length : 0,
-          salonsCount: row.id === clubRow.id ? resolvedSalonsCount : undefined,
+          salonsCount: undefined,
           totalKm: row.id === clubRow.id ? currentTotalKm : 0,
           totalDplus: row.id === clubRow.id ? currentTotalDplus : 0,
           joined: joinedFlag,
           role: resolvedRoleLabel,
           viewerRole: (rawRole as ClubRole) || null,
-          viewerCapabilities: row.id === clubRow.id ? resolvedViewerCapabilities : undefined,
+          viewerCapabilities: undefined,
           viewerCanManageStories:
             row.id === clubRow.id
               ? Boolean(
@@ -1575,6 +1384,7 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
         document.title = `${clubRow.name} — Club | Le Kit du Voyageur`;
       }
 
+      /* Hydratation immédiate de la fiche Club sans bloquer sur les 6 endpoints secondaires */
       hydrate({
         name: clubRow.name,
         handle: derivedHandle,
@@ -1630,10 +1440,266 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
       });
       setActiveHandle(derivedHandle);
       setSyncStatus('synced');
+
+      // Hydrate secondary club endpoints asynchronously (non-blocking for first paint & club switch)
+      if (isUuid(clubRow.id) && typeof fetch === 'function') {
+        const sig = controller.signal;
+        void Promise.all([
+          fetch(`/api/clubs/${clubRow.id}/gear`, { signal: sig }).catch(() => null),
+          fetch(`/api/clubs/${clubRow.id}/challenges`, { signal: sig }).catch(() => null),
+          fetch(`/api/clubs/${clubRow.id}/events`, { signal: sig }).catch(() => null),
+          fetch(`/api/clubs/${clubRow.id}/map`, { signal: sig }).catch(() => null),
+          user?.id && isJoined
+            ? fetch(`/api/clubs/${clubRow.id}/salons`, { signal: sig }).catch(() => null)
+            : Promise.resolve(null),
+          user?.id && isJoined
+            ? fetch(`/api/clubs/${clubRow.id}/permissions`, { signal: sig }).catch(() => null)
+            : Promise.resolve(null),
+        ]).then(async ([gearRes, challRes, eventsApiRes, mapApiRes, salonsRes, permsRes]) => {
+          if (syncGenRef.current !== myGen) return;
+          let updatedOutings = mappedOutings;
+          let outingsChanged = false;
+          let resolvedSalonsCount: number | undefined;
+          let resolvedViewerCapabilities: import('@/features/clubs/types').ClubCapability[] | undefined;
+
+          if (mapApiRes?.ok) {
+            try {
+              const mj = await mapApiRes.json();
+              const liveList = Array.isArray(mj?.data?.liveMembers)
+                ? (mj.data.liveMembers as ClubMapLiveMember[])
+                : [];
+              const pkxList = Array.isArray(mj?.data?.pokedex)
+                ? (mj.data.pokedex as ClubMapPokedexItem[])
+                : [];
+              const outingRoutes = (mj?.data?.outingRoutes &&
+              typeof mj.data.outingRoutes === 'object'
+                ? mj.data.outingRoutes
+                : {}) as Record<string, ClubMapOutingRouteHydration>;
+              if (Object.keys(outingRoutes).length > 0) {
+                outingsChanged = true;
+                updatedOutings = updatedOutings.map((o) => {
+                  const hr = outingRoutes[o.id];
+                  if (!hr || !Array.isArray(hr.coords) || hr.coords.length < 2) return o;
+                  return {
+                    ...o,
+                    routeTrace: hr.coords,
+                    km: typeof hr.km === 'number' && hr.km > 0 ? hr.km : o.km,
+                    dplus: typeof hr.dplus === 'number' && hr.dplus > 0 ? hr.dplus : o.dplus,
+                    maxAlt: typeof hr.maxAlt === 'number' && hr.maxAlt > 0 ? hr.maxAlt : o.maxAlt,
+                    lng: hr.coords[0][0],
+                    lat: hr.coords[0][1],
+                  };
+                });
+              }
+              if (syncGenRef.current === myGen) {
+                setMapLiveMembers(liveList);
+                setClubPokedex(pkxList);
+              }
+            } catch {
+              if (syncGenRef.current === myGen) {
+                setMapLiveMembers([]);
+                setClubPokedex([]);
+              }
+            }
+          } else if (syncGenRef.current === myGen) {
+            setMapLiveMembers([]);
+            setClubPokedex([]);
+          }
+
+          if (permsRes?.ok) {
+            try {
+              const pj = await permsRes.json();
+              if (Array.isArray(pj?.data?.viewerCapabilities)) {
+                resolvedViewerCapabilities = pj.data.viewerCapabilities;
+              }
+            } catch {
+              // ignore
+            }
+          }
+
+          if (gearRes?.ok) {
+            try {
+              const gj = await gearRes.json();
+              const rawItems: any[] = gj.items || [];
+              const rawLoans: any[] = gj.loans || [];
+              const rawKits: any[] = gj.standardKits || [];
+              const ownerIds = Array.from(new Set(rawItems.map((it) => it.owner_id).filter((id) => id && !profilesMap[id])));
+              if (ownerIds.length > 0) {
+                const extraProfiles = await fetchPublicProfilesWith(supabase as any, ownerIds);
+                Object.assign(profilesMap, extraProfiles);
+              }
+              if (syncGenRef.current !== myGen) return;
+              const activeLoanByItem = new Map<string, any>();
+              for (const l of rawLoans) {
+                if (l.status === 'requested' || l.status === 'approved') {
+                  activeLoanByItem.set(l.gear_item_id, l);
+                }
+              }
+              setVaultGear(
+                rawItems.map((it) => {
+                  const owner = profilesMap[it.owner_id];
+                  const loan = activeLoanByItem.get(it.id);
+                  return {
+                    id: it.id,
+                    clubId: it.club_id || clubRow.id,
+                    name: it.name,
+                    brand: it.brand || 'LKDV',
+                    category: it.category || 'Matériel',
+                    weightG: Number(it.weight_g ?? 0),
+                    ownerName: owner?.full_name || 'Membre',
+                    ownerHandle: owner?.handle || 'membre',
+                    available: Boolean(it.is_available ?? !loan),
+                    reservedByMe: Boolean(loan && user?.id && loan.borrower_id === user.id),
+                    imageUrl: it.image_url || undefined,
+                    condition: it.condition || undefined,
+                    loanId: loan?.id,
+                    loanStatus: loan?.status,
+                  };
+                }),
+              );
+              setStandardKits(
+                rawKits.map((k) => {
+                  const rawList = Array.isArray(k.items) ? k.items : [];
+                  return {
+                    id: k.id,
+                    title: k.title,
+                    season: k.season || '4 saisons',
+                    totalWeightG: Number(k.total_weight_g ?? 0),
+                    itemsCount: rawList.length,
+                    items: rawList.map((x: any) => (typeof x === 'string' ? x : x?.name || 'Équipement')),
+                    detailedItems: rawList.filter((x: any) => typeof x === 'object' && x !== null),
+                  };
+                }),
+              );
+            } catch {
+              // ignore parse failure
+            }
+          }
+
+          if (challRes?.ok) {
+            try {
+              const cj = await challRes.json();
+              const summaries: ClubChallengeSummary[] = cj?.data?.summaries || [];
+              if (syncGenRef.current === myGen) {
+                setChallenges(
+                  summaries.map((s) => ({
+                    id: s.challenge.id,
+                    title: s.challenge.title,
+                    subtitle: s.challenge.description || METRIC_LABELS[s.challenge.metric],
+                    current:
+                      s.challenge.metric === 'distance_m'
+                        ? Math.round(s.totalProgressValue / 1000)
+                        : s.challenge.metric === 'duration_s'
+                          ? Math.round(s.totalProgressValue / 3600)
+                          : Math.round(s.totalProgressValue),
+                    target:
+                      s.challenge.metric === 'distance_m'
+                        ? Math.round(s.challenge.targetValue / 1000)
+                        : s.challenge.metric === 'duration_s'
+                          ? Math.round(s.challenge.targetValue / 3600)
+                          : Math.round(s.challenge.targetValue),
+                    unit: METRIC_UNITS[s.challenge.metric] || '',
+                    rewardBadge: s.challenge.badgeTitle || 'Défi club',
+                  })),
+                );
+              }
+            } catch {
+              // ignore
+            }
+          }
+
+          if (eventsApiRes?.ok) {
+            try {
+              const ej = await eventsApiRes.json();
+              const regs: any[] = ej?.data?.registrations || [];
+              const eventCounts: Record<string, { registered?: number }> = ej?.data?.eventCounts || {};
+              const myRegIds = new Set(
+                regs
+                  .filter((r) => user?.id && r.userId === user.id && r.status !== 'cancelled')
+                  .map((r) => r.eventId),
+              );
+              outingsChanged = true;
+              updatedOutings = updatedOutings.map((o) => ({
+                ...o,
+                rsvpJoined: myRegIds.has(o.id),
+                participantsCount: eventCounts[o.id]?.registered ?? o.participantsCount,
+              }));
+            } catch {
+              // ignore
+            }
+          }
+
+          if (salonsRes?.ok) {
+            try {
+              const sj = await salonsRes.json();
+              const msgs: any[] = sj?.data?.messages || [];
+              const channelsArr: any[] = Array.isArray(sj?.data?.channels) ? sj.data.channels : [];
+              resolvedSalonsCount = channelsArr.length;
+              const channelId: string | null = sj?.data?.activeChannelId || channelsArr[0]?.id || null;
+              if (syncGenRef.current === myGen) {
+                setActiveSalonChannelId(channelId);
+              }
+              const msgAuthorIds = Array.from(new Set(msgs.map((m) => m.authorId).filter((id) => id && !profilesMap[id])));
+              if (msgAuthorIds.length > 0) {
+                const extra = await fetchPublicProfilesWith(supabase as any, msgAuthorIds);
+                Object.assign(profilesMap, extra);
+              }
+              if (syncGenRef.current === myGen) {
+                setChatMessages(
+                  msgs.map((m) => {
+                    const author = profilesMap[m.authorId];
+                    return {
+                      id: m.id,
+                      authorId: m.authorId,
+                      channelId: m.channelId,
+                      authorName: author?.full_name || 'Membre',
+                      authorHandle: author?.handle || 'membre',
+                      authorAvatar: author?.avatar_url || undefined,
+                      roleBadge: memberRoleByUserId.get(m.authorId),
+                      text: m.body,
+                      time: m.createdAt
+                        ? new Date(m.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+                        : '',
+                    };
+                  }),
+                );
+              }
+            } catch {
+              // ignore
+            }
+          }
+
+          if (syncGenRef.current !== myGen) return;
+          if (outingsChanged) {
+            setClubOutings(updatedOutings);
+          }
+          if (resolvedSalonsCount !== undefined || resolvedViewerCapabilities !== undefined || outingsChanged) {
+            const nextTotalKm = updatedOutings.reduce((acc, o) => acc + (o.km || 0), 0);
+            const nextTotalDplus = updatedOutings.reduce((acc, o) => acc + (o.dplus || 0), 0);
+            setClubsDirectory((prev) =>
+              prev.map((c) =>
+                c.id === clubRow.id
+                  ? {
+                      ...c,
+                      totalKm: nextTotalKm,
+                      totalDplus: nextTotalDplus,
+                      ...(resolvedSalonsCount !== undefined ? { salonsCount: resolvedSalonsCount } : {}),
+                      ...(resolvedViewerCapabilities !== undefined ? { viewerCapabilities: resolvedViewerCapabilities } : {}),
+                    }
+                  : c,
+              ),
+            );
+          }
+        });
+      } else {
+        setMapLiveMembers([]);
+        setClubPokedex([]);
+      }
     } catch {
+      lastSyncKeyRef.current = null;
       setSyncStatus('error');
     }
-  }, [clubId, user?.id]);
+  }, [authLoading, clubId, user?.id]);
 
   useEffect(() => {
     syncProfileRef.current = syncClubProfile;
@@ -3344,11 +3410,7 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
       data-admin-access={canAccessAdmin ? 'true' : 'false'}
     >
       <style dangerouslySetInnerHTML={{ __html: DRAWER_V2_CSS }} />
-      <div className="sr-only" aria-hidden="true" inert>
-        <span>Club iOS 27 Liquid Glass v8 · @{activeHandle} · {syncStatus}</span>
-        <button type="button" onClick={() => triggerAct('openCreate')}>Créer une sortie</button>
-        <Link href="/communaute">Tous les clubs</Link>
-      </div>
+      <h1 className="sr-only">{activeClub.name || 'Club LKDV'}</h1>
       <div ref={containerRef} />
       {mapRoot && mapVisible
         ? createPortal(
@@ -3441,7 +3503,7 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
             initialSection={drawerMount.props.initialSection}
             intent={drawerIntent}
             syncStatus={syncStatus}
-            onRetrySync={() => void syncClubProfile()}
+            onRetrySync={() => void syncClubProfile(true)}
             currentUserId={user?.id ?? null}
             blockedUserIds={blockedUserIds}
             isOutdoor={isOutdoor}
@@ -3514,7 +3576,7 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
           user={user ?? null}
           onCreated={() => {
             setCommunityCreateOpen(false);
-            void syncClubProfile();
+            void syncClubProfile(true);
           }}
           onRequireAuth={() => router.push('/connexion')}
           initialPrefill={{
@@ -3631,38 +3693,41 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
         />
       ) : null}
 
-      <ClubHighlightManageDrawer
-        isOpen={Boolean(canManageClubStories && (editingHighlightId || isCreatingHighlight))}
-        clubId={activeClub.id}
-        clubName={activeClub.name}
-        highlight={
-          editingHighlightId
-            ? clubHighlights.find((h) => h.id === editingHighlightId) ?? null
-            : null
-        }
-        isCreating={isCreatingHighlight}
-        archiveStories={clubArchiveStories}
-        onSave={handleSaveHighlight}
-        onDelete={handleDeleteHighlight}
-        onClose={() => {
-          setEditingHighlightId(null);
-          setIsCreatingHighlight(false);
-        }}
-      />
+      {canManageClubStories && (editingHighlightId || isCreatingHighlight) ? (
+        <ClubHighlightManageDrawer
+          isOpen
+          clubId={activeClub.id}
+          clubName={activeClub.name}
+          highlight={
+            editingHighlightId
+              ? clubHighlights.find((h) => h.id === editingHighlightId) ?? null
+              : null
+          }
+          isCreating={isCreatingHighlight}
+          archiveStories={clubArchiveStories}
+          onSave={handleSaveHighlight}
+          onDelete={handleDeleteHighlight}
+          onClose={() => {
+            setEditingHighlightId(null);
+            setIsCreatingHighlight(false);
+          }}
+        />
+      ) : null}
 
-      <ClubRuntimeOverlays
-        overlay={runtimeOverlay}
-        onClose={() => setRuntimeOverlay(null)}
-        activeClub={activeClub}
-        clubs={clubsDirectory}
-        members={clubMembers}
-        outings={clubOutings}
-        vaultGear={vaultGear}
-        standardKits={standardKits}
-        challenges={challenges}
-        posts={clubPosts}
-        currentUserId={user?.id ?? null}
-        onSelectClub={handleSelectClub}
+      {runtimeOverlay ? (
+        <ClubRuntimeOverlays
+          overlay={runtimeOverlay}
+          onClose={() => setRuntimeOverlay(null)}
+          activeClub={activeClub}
+          clubs={clubsDirectory}
+          members={clubMembers}
+          outings={clubOutings}
+          vaultGear={vaultGear}
+          standardKits={standardKits}
+          challenges={challenges}
+          posts={clubPosts}
+          currentUserId={user?.id ?? null}
+          onSelectClub={handleSelectClub}
         onToggleJoinClub={(id) => void handleToggleJoinClub(id)}
         onToggleRsvpOuting={handleToggleOutingRsvp}
         onCreateGroupFromOuting={handleCreateGroupFromOuting}
@@ -3678,6 +3743,7 @@ export function ClubLiquidGlassV8({ clubId = 'cl1', initialTab }: ClubLiquidGlas
         onFlyToCoords={(lat, lng, label) => flyMapToCoords([lng, lat], label)}
         onToast={handleToast}
       />
+      ) : null}
       <ClubIsland toast={islandToast} onDismiss={() => setIslandToast(null)} />
     </div>
   );

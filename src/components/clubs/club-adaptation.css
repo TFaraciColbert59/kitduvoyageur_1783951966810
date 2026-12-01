@@ -23,14 +23,38 @@
   border-radius: 15px !important;
 }
 
-/* 2. Pilule Top Bar Sélecteur de Club (40px, style "Pour toi ▾" de Communauté) */
+/* 2. Pilule Top Bar Sélecteur de Club (44 px tactile, surface claire sans blur GPU redondant) */
 .lkdv-clubs-v8 .ig-top .ig-handle.rp {
   display: inline-flex !important;
   align-items: center !important;
   gap: 7px !important;
   max-width: 248px !important;
   padding: 0 13px 0 9px !important;
-  height: 40px !important;
+  min-height: 44px !important;
+  height: 44px !important;
+  background: rgba(251, 250, 246, 0.92) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.lkdv-clubs-v8 .ig-top .gbtn.ig-top-btn {
+  width: 44px !important;
+  height: 44px !important;
+  background: rgba(251, 250, 246, 0.9) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.lkdv-clubs-v8 .ig-stat {
+  min-height: 44px !important;
+}
+/* Popovers & modales fermés réellement démontés du flux (zéro focus clavier, zéro layout, zéro blur GPU) */
+.lkdv-clubs-v8 .popv:not(.on),
+.lkdv-clubs-v8 .mopts:not(.on),
+.lkdv-clubs-v8 .rmenu:not(.on),
+.lkdv-clubs-v8 .ctx:not(.on),
+.lkdv-clubs-v8 .story:not(.on),
+.lkdv-clubs-v8 .post-modal-instagram:not(.on),
+.lkdv-clubs-v8 .sw-wrap[data-det='closed'] .scrim {
+  display: none !important;
 }
 .lkdv-clubs-v8 .club-top-pill-dot {
   width: 22px;
@@ -131,15 +155,13 @@
 .lkdv-clubs-v8 .club-post-chip-btn,
 .lkdv-clubs-v8 .club-post-rsvp-pill {
   pointer-events: auto;
-  height: 28px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 0.5px solid rgba(255, 255, 255, 0.82);
-  background: rgba(255, 255, 255, 0.72);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  background: rgba(251, 250, 246, 0.92);
   color: #17402c;
-  font: 600 10.5px/1 var(--sf, -apple-system, system-ui, sans-serif);
+  font: 600 11px/1 var(--sf, -apple-system, system-ui, sans-serif);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 4px 12px rgba(23, 43, 36, 0.12);
@@ -154,10 +176,8 @@
   max-width: 100%;
   padding: 5px 10px;
   border-radius: 13px;
-  background: rgba(255, 255, 255, 0.68);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 0.5px solid rgba(255, 255, 255, 0.8);
+  background: rgba(251, 250, 246, 0.92);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
   color: #172b24;
   font: 500 11px/1.28 var(--sf, -apple-system, system-ui, sans-serif);
   display: -webkit-box;
@@ -207,16 +227,25 @@
   font: 600 9.5px/1 var(--sf, -apple-system, system-ui, sans-serif);
 }
 
-/* 4. Sous-sélecteur flottant 30px de la carte Club (2 lentilles : Fil | Sorties) */
+/* 4. Sous-sélecteur flottant 44px de la carte Club (2 lentilles : Fil | Sorties, sans blur imbriqué) */
 .lkdv-clubs-v8 #card > .ig-tabs-float .ig-tabs {
-  width: 88px !important;
-  max-width: 88px !important;
+  width: 92px !important;
+  max-width: 92px !important;
+  height: 44px !important;
+  padding: 0 2px !important;
+  background: rgba(251, 250, 246, 0.94) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.lkdv-clubs-v8 #card > .ig-tabs-float .ig-tabs button {
+  min-width: 44px !important;
+  height: 44px !important;
 }
 
 /* 4b. Filtre de pôles flottant en bas à droite (à gauche de .ig-tabs-float) */
 .lkdv-clubs-v8 #card > .club-poles-float {
   position: absolute !important;
-  right: 106px !important;
+  right: 112px !important;
   bottom: 10px !important;
   z-index: 13 !important;
   display: flex !important;
@@ -235,21 +264,21 @@
 }
 .lkdv-clubs-v8 .club-poles-trigger {
   pointer-events: auto !important;
-  height: 30px !important;
-  padding: 0 11px !important;
+  min-height: 44px !important;
+  padding: 0 12px !important;
   border-radius: 9999px !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 5px !important;
   font: 600 11.5px/1 var(--sf, -apple-system, system-ui, sans-serif) !important;
   color: #17402c !important;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42) 55%, rgba(255, 255, 255, 0.52)) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.04) !important;
-  backdrop-filter: blur(28px) saturate(180%) brightness(1.04) !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.8) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(255, 255, 255, 0.45), 0 0 0 0.5px rgba(23, 43, 36, 0.14), 0 8px 22px rgba(23, 43, 36, 0.12) !important;
+  background: rgba(251, 250, 246, 0.94) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 0.5px rgba(23, 43, 36, 0.14), 0 6px 18px rgba(23, 43, 36, 0.1) !important;
   cursor: pointer !important;
-  max-width: 145px !important;
+  max-width: 155px !important;
 }
 .lkdv-clubs-v8 .club-poles-trigger span {
   overflow: hidden;
@@ -414,6 +443,7 @@
 .reseau-btn {
   white-space: nowrap !important;
   flex-shrink: 0 !important;
+  min-height: 44px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -1782,5 +1812,59 @@
   display: inline-grid;
   place-items: center;
 }
+
+/* ==========================================================================
+   Session S6 — Plafond GPU <= 3 blurs simultanés & cibles tactiles >= 44 px
+   (préserve le verre liquide iconique de `.card.cs` et de la tabbar)
+   ========================================================================== */
+.lkdv-clubs-v8 .ig-top .ig-handle.rp,
+.lkdv-clubs-v8 .ig-top .ig-handle.rp.lens-on,
+.lkdv-clubs-v8 .ig-top .gbtn.ig-top-btn,
+.lkdv-clubs-v8 .ig-top .gbtn.ig-top-btn.lens-on,
+.lkdv-clubs-v8 #phone #card .ig-tabs-float .ig-tabs,
+.lkdv-clubs-v8 #phone #card .ig-tabs,
+.lkdv-clubs-v8 .lkdv-feed-post .pmi-more-pill.lkdv-feed-post-options,
+.lkdv-clubs-v8 .pmi-more-pill,
+.lkdv-clubs-v8 .lkdv-map-scale,
+.lkdv-clubs-v8 .lkdv-map-controls {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(251, 250, 246, 0.92) !important;
+}
+
+.lkdv-clubs-v8 .lkdv-map-scale {
+  height: 44px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+}
+
+.lkdv-clubs-v8 .lkdv-map-scale button {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.lkdv-clubs-v8 .lkdv-map-controls {
+  width: 44px !important;
+  border-radius: 22px !important;
+}
+
+.lkdv-clubs-v8 .lkdv-map-controls button {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.lkdv-clubs-v8 .lkdv-post-context-pill,
+.lkdv-clubs-v8 .lkdv-carnet-btn-soft {
+  min-height: 44px !important;
+}
+
+.lkdv-clubs-v8 #club-map-pill {
+  min-width: 44px !important;
+  min-height: 44px !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(251, 250, 246, 0.92) !important;
+}
+
 
 

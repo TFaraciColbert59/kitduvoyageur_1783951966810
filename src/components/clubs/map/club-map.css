@@ -33,7 +33,7 @@
   display: none !important;
 }
 
-/* Encoche centrale en haut de la carte du bas (identique à Profil / Carnet) */
+/* Encoche centrale en haut de la carte du bas — zone tactile 44 px, barre visuelle inchangée */
 .lkdv-clubs-v8 .mapzone #mgrab {
   display: flex !important;
   align-items: center !important;
@@ -44,7 +44,7 @@
   transform: translateX(-50%) !important;
   z-index: 25 !important;
   width: 68px !important;
-  height: 22px !important;
+  height: 44px !important;
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
@@ -200,14 +200,14 @@
   bottom: auto !important;
   display: flex;
   align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 2px;
+  gap: 0;
+  height: 44px;
+  padding: 0;
   border: 0.5px solid rgba(23, 43, 36, 0.14);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.76);
-  -webkit-backdrop-filter: blur(14px) saturate(1.8);
-  backdrop-filter: blur(14px) saturate(1.8);
+  background: rgba(251, 250, 246, 0.92);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 2px 8px rgba(23, 43, 36, 0.12);
@@ -215,8 +215,8 @@
 
 .lkdv-map-scale button {
   position: relative;
-  width: 28px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -245,22 +245,16 @@
   z-index: 7;
   display: flex;
   flex-direction: column;
-  width: 36px;
+  width: 44px;
   max-height: calc(100% - 88px);
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
-  border: 0.5px solid rgba(255, 255, 255, 0.8);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.68);
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.76),
-    rgba(255, 255, 255, 0.45) 55%,
-    rgba(255, 255, 255, 0.56)
-  );
-  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
-  backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  background: rgba(251, 250, 246, 0.92);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 -1px 1px rgba(255, 255, 255, 0.45),
@@ -274,8 +268,8 @@
 
 .lkdv-map-controls button {
   position: relative;
-  width: 36px;
-  height: 29px;
+  width: 44px;
+  height: 44px;
   flex: none;
   padding: 0;
   border: 0;
@@ -289,14 +283,14 @@
 
 .phone.mapbig .lkdv-map-controls {
   top: 14px;
-  width: 42px;
+  width: 44px;
   max-height: calc(100% - 96px);
-  border-radius: 21px;
+  border-radius: 22px;
 }
 
 .phone.mapbig .lkdv-map-controls button {
   width: 44px;
-  height: 40px;
+  height: 44px;
 }
 
 .lkdv-map-controls button + button {
@@ -331,15 +325,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font: 500 9.5px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
-  opacity: 0.82;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.58),
-    rgba(255, 255, 255, 0.38) 55%,
-    rgba(255, 255, 255, 0.46)
-  );
-  -webkit-backdrop-filter: blur(8px) saturate(1.8);
-  backdrop-filter: blur(8px) saturate(1.8);
+  opacity: 0.88;
+  background: rgba(251, 250, 246, 0.88);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 0 0 0.5px rgba(23, 43, 36, 0.14),
@@ -1299,26 +1288,20 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 11px;
-  border: 0.5px solid rgba(255, 255, 255, 0.8);
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.68);
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.76),
-    rgba(255, 255, 255, 0.45) 55%,
-    rgba(255, 255, 255, 0.56)
-  );
-  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
-  backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
+  background: rgba(251, 250, 246, 0.92);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 -1px 1px rgba(255, 255, 255, 0.45),
     0 0 0 0.5px rgba(23, 43, 36, 0.14),
     0 8px 22px rgba(23, 43, 36, 0.12);
   color: #17402c;
-  font: 600 10.5px/1 -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
+  font: 600 11px/1 -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
   cursor: pointer;
 }
 

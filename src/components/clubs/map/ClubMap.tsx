@@ -687,6 +687,7 @@ export function ClubMap({
           isOutdoor: effectiveOutdoor,
         });
 
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
     const instance = new MapLibreMap({
       container: containerRef.current,
       style: initialStyle,
@@ -704,6 +705,12 @@ export function ClubMap({
       renderWorldCopies: false,
       locale: { 'Map.Title': isCarnet ? 'Carte du carnet' : 'Carte 3D du club' },
       ...SMOOTH_MAPLIBRE_OPTIONS,
+      ...(isMobileViewport
+        ? {
+            pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+            maxTileCacheSize: 32,
+          }
+        : {}),
     });
 
     applySmoothMapPhysics(instance);
