@@ -371,9 +371,8 @@ describe('Task 1B — configuration et contexts', () => {
     // Depuis le 24/10/2026, /boutique est redirigée vers /explorer.
     expect(sources).toContain('/boutique');
     expect(sources).not.toContain('/manifeste');
-    // /carte-interactive reste une page cartographique vivante : la
-    // rediriger vers /prepare supprimerait la carte (D-17).
-    expect(sources).not.toContain('/carte-interactive');
+    // /carte-interactive est supprimée et redirigée vers /explorer unifié.
+    expect(sources).toContain('/carte-interactive');
     expect(sources).toContain('/voyage-ia');
   });
 

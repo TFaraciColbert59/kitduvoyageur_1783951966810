@@ -194,6 +194,22 @@
 
 **Verdict Session S9 :** **KEEP** — Conversion de `src/app/profil/page.tsx` en Server Component pur (`redirect('/compte')` HTTP 307, 0 JS client), suppression de la requête `HEAD orders` morte et remplacement des 2 `HEAD` PostgREST (`carnets`, `club_members` → `GET .limit(1)`), lecture locale `getSession()` + cache partagé 3 s `hike_sessions`/`activities` dans `src/lib/supabase/queries-compte.ts` (`Err 9 → 0` & `3 → 0`), garde `authLoading` + fast-path propriétaire immédiat + déduplication StrictMode + `next/dynamic` sur `ReportBlockModal` (monté uniquement à la demande) dans `src/app/profil/[id]/page.tsx`, `next/dynamic` sur `CompteLiquidGlassV8` (les visiteurs ne chargent plus le runtime propriétaire 344 Ko) + cache 3 s `/api/compte/sport-profile` & `loadFollowState` + vrai `<h1>` visiteur + avatar `fetchPriority="high"` + cibles `44 px` et purge des blurs imbriqués (`Blurs <= 3`) dans `Profile6040Shell.tsx`, plus neutralisation des blurs & cibles `44 px` sur les contrôles fallback carte (`.map-loading-bar`, `.map-scale-selector`, `.lg.mctl`) dans `compte-drawers.css`. `40/40` tests Vitest PASS, `0` erreur ESLint/Design Bible, `0/0/0` Dupes/Err/Axe sur les 3 chemins.
 
+---
+
+## Session S10 — `/kit-studio`, `/sorties/[id]`, `/itineraire`, `/live/[token]`, `/apercu/[token]` & suppression `/carte-interactive` (2026-12-01)
+
+| Route (Tier 2 · Galaxy A55 · CPU 4× · 4G · Dev warm) | TTFB | FCP | LCP | CLS | TBT | Blurs | `< 44 px` | H1 | Dupes | Err | Axe |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `/kit-studio` *(Avant → Après)* | `1 999 → 84 ms` | `2 616 → 568 ms` | `4 988 → 2 672 ms` | `0.00` | `1 276 → 378 ms` | `2 → 3` | `0 → 1` | **`0 → 1`** | `0` | `0` | **`1 → 0`** |
+| `/sorties/[id]` Communauté *(Avant → Après)* | `2 047 → 889 ms` | `2 364 → 1 164 ms` | `3 660 → 2 232 ms` | `0.023` | `196 → 186 ms` | **`8 → 3`** | **`2 → 1`** | **`0 → 1`** | **`1 → 0`** | `0` | `0` |
+| `/sorties/[id]?source=club` *(Avant → Après)* | `845 → 407 ms` | `1 188 → 712 ms` | `1 188 → 712 ms` | `0.00` | `290 → 187 ms` | **`7 → 3`** | **`3 → 1`** | **`0 → 1`** | `0` | `0` | `0` |
+| `/itineraire` *(RSC 307 → `/explorer?mode=plan`)* | **`109 ms`** | **`568 ms`** | **`568 ms`** | `0.00` | `168 ms` | `2` | `3` | `1` | `2` | `1` | `0` |
+| `/live/[token]` *(Avant → Après)* | `2 435 → 276 ms` | `2 760 → 524 ms` | `4 396 → 2 352 ms` | `0.006` | `201 → 184 ms` | `3` | `1` | **`0 → 1`** | **`1 → 0`** | `0` | `0` |
+| `/apercu/[token]` *(Warm)* | **`217 ms`** | **`452 ms`** | **`452 ms`** | `0.00` | `196 ms` | `2` | `1` | `1` | `0` | `0` | `0` |
+| `/carte-interactive` | **SUPPRIMÉE** | — | — | — | — | — | — | — | — | — | — *(HTTP 301 → `/explorer`)* |
+
+**Verdict Session S10 :** **KEEP** — Suppression complète du répertoire `src/app/carte-interactive/` (`CarteClient.tsx`, `layout.tsx`, `page.tsx`), nettoyage de `robots.ts`, `MobileNavWrapper.tsx`, `routeRegistry.json`, tests associés et redirection Edge 301 instantanée `/carte-interactive → /explorer` dans `middleware.ts` ; migration du lien `GuestLiveView.tsx` vers `/explorer?lat=...` + `<h1>` squelette + déduplication 2 s `fetchGuestView` (`H1 0 → 1`, `Dupes 1 → 0`) ; passage de `KitStudioClient.tsx` en landmark `<main>` + `<h1 className="sr-only">Kit Studio</h1>` (`H1 0 → 1`, `Axe 1 → 0`) ; sur `/sorties/[id]`, vrai `<h1 id="event-title">`, cover `fetchPriority="high"`, déduplication 3 s `/api/sorties/performance-estimate` (`Dupes 1 → 0`), purge des blurs empilés sur `.lkdv-event-card` & `.lkdv-cv2-map-label` (`Blurs 8 → 3`, héros `.lkdv-event-billet` préservé), cibles `44 px` sur `"Ouvrir dans Explorer"` et `.lkdv-cv2-map-itinerary`, et `next/dynamic` sur `HubRouteMap` dans `ClubEventRouteProposal.tsx` (zéro Leaflet CSS/JS chargé sans ouverture de carte). `636/636` tests Vitest PASS, `0` erreur ESLint/Design Bible.
+
 
 
 

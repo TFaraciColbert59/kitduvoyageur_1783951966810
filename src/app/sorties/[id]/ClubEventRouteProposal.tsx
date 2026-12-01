@@ -1,14 +1,19 @@
 'use client';
 
 import { useActionState, useEffect, useId, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { liveQuery } from 'dexie';
 import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasInspirationBridge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { createClient } from '@/lib/supabase/client';
-import HubRouteMap from '@/features/hub/components/mobile/HubRouteMap';
 import { formatElevationM, formatKm } from '@/features/community/v2/shared/format';
+
+// Leaflet + CSS chargés uniquement si l'utilisateur ouvre la carte du tracé club.
+const HubRouteMap = dynamic(() => import('@/features/hub/components/mobile/HubRouteMap'), {
+  ssr: false,
+});
 import {
   clubRouteSegments, readClubRouteCopy, removeClubRouteCopy, saveClubRouteCopy,
   type ClubRouteSegments,

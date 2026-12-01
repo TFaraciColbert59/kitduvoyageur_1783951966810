@@ -107,7 +107,9 @@
   gap: 2px;
   min-width: 0;
 }
-.lkdv-event-billet-text b {
+.lkdv-event-billet-text b,
+.lkdv-event-billet-text .lkdv-event-title {
+  margin: 0;
   font: 600 14px/1.2 var(--font-sans);
   color: var(--lkv-text-primary);
   overflow: hidden;
@@ -128,9 +130,7 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 18px;
-  background: var(--drawer-card-bg);
-  -webkit-backdrop-filter: var(--drawer-card-blur);
-  backdrop-filter: var(--drawer-card-blur);
+  background: var(--lkv-surface-card);
   box-shadow: var(--drawer-card-shadow);
 }
 .lkdv-event-section {
@@ -421,9 +421,7 @@
   max-width: calc(100% - 16px);
   padding: 5px 9px;
   border-radius: 999px;
-  background: var(--bar-glass-bg);
-  -webkit-backdrop-filter: var(--bar-glass-blur);
-  backdrop-filter: var(--bar-glass-blur);
+  background: var(--lkv-surface-card);
   box-shadow: var(--drawer-card-shadow);
   font: 500 10.5px/1.2 var(--font-sans);
   color: var(--lkv-primary);
@@ -435,10 +433,10 @@
   position: absolute;
   right: 8px;
   bottom: 8px;
-  min-height: 34px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: 999px;
   background: var(--lkv-primary);
   color: var(--lkv-on-primary);

@@ -122,6 +122,12 @@ function coords(event: EventDetailData): { lat: number; lng: number } | null {
  * Fiche sortie minimale (billet daté, méta, rendez-vous sur carte, participants,
  * inscription et `.ics`), au système `/compte`.
  */
+const PERF_ESTIMATE_DEDUPE_MS = 3000;
+const perfEstimateInFlight = new Map<
+  string,
+  { ts: number; promise: Promise<SortiePerformanceEstimate | null> }
+>();
+
 export default function EventDetailClient({
   event,
   signedIn,
@@ -149,18 +155,35 @@ export default function EventDetailClient({
       if (event.registrationClubId) return;
       if ((event.distanceKm ?? 0) <= 0 && (event.elevationGainM ?? 0) <= 0) return;
       try {
-        const res = await fetch(
-          `/api/sorties/performance-estimate?eventId=${encodeURIComponent(event.id)}${syncDb ? '&sync=1' : ''}`,
-        );
-        if (!res.ok) return;
-        const payload = (await res.json()) as {
-          ok?: boolean;
-          estimate?: SortiePerformanceEstimate;
+        const fetchOnce = async (): Promise<SortiePerformanceEstimate | null> => {
+          const res = await fetch(
+            `/api/sorties/performance-estimate?eventId=${encodeURIComponent(event.id)}${syncDb ? '&sync=1' : ''}`,
+          );
+          if (!res.ok) return null;
+          const payload = (await res.json()) as {
+            ok?: boolean;
+            estimate?: SortiePerformanceEstimate;
+          };
+          return payload?.ok && payload.estimate ? payload.estimate : null;
         };
-        if (payload?.ok && payload.estimate) {
-          setGroupEstimate(payload.estimate);
-          if (payload.estimate.formattedDuration) {
-            setLiveDuration(payload.estimate.formattedDuration);
+
+        const canDedupe = !syncDb && process.env.NODE_ENV !== 'test';
+        let estimate: SortiePerformanceEstimate | null;
+        if (canDedupe) {
+          const now = Date.now();
+          let entry = perfEstimateInFlight.get(event.id);
+          if (!entry || now - entry.ts >= PERF_ESTIMATE_DEDUPE_MS) {
+            entry = { ts: now, promise: fetchOnce() };
+            perfEstimateInFlight.set(event.id, entry);
+          }
+          estimate = await entry.promise;
+        } else {
+          estimate = await fetchOnce();
+        }
+        if (estimate) {
+          setGroupEstimate(estimate);
+          if (estimate.formattedDuration) {
+            setLiveDuration(estimate.formattedDuration);
           }
         }
       } catch {
@@ -355,7 +378,12 @@ export default function EventDetailClient({
       <header className="lkdv-event-hero">
         {event.coverImage ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="lkdv-event-cover" src={event.coverImage} alt={event.coverAlt} />
+          <img
+            className="lkdv-event-cover"
+            src={event.coverImage}
+            alt={event.coverAlt}
+            fetchPriority="high"
+          />
         ) : (
           <div className="lkdv-event-cover lkdv-event-cover--empty" aria-hidden="true" />
         )}
@@ -365,7 +393,7 @@ export default function EventDetailClient({
             <i>{stamp.month}</i>
           </span>
           <span className="lkdv-event-billet-text">
-            <b id="event-title">{event.title}</b>
+            <h1 id="event-title" className="lkdv-event-title">{event.title}</h1>
             <small>
               {formatDateFull(event.startsAt ?? `${event.eventDate}T09:00:00+01:00`)}
               {event.startsAt ? ` · ${formatTime(event.startsAt)}` : ''}
@@ -520,15 +548,13 @@ export default function EventDetailClient({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
-                  minHeight: 38,
-                  padding: '0 13px',
+                  minHeight: 44,
+                  padding: '0 15px',
                   borderRadius: 999,
-                  background: 'var(--bar-glass-bg)',
-                  WebkitBackdropFilter: 'var(--bar-glass-blur)',
-                  backdropFilter: 'var(--bar-glass-blur)',
-                  boxShadow: 'var(--bar-glass-shadow)',
+                  background: 'var(--lkv-primary-subtle)',
+                  boxShadow: 'var(--elevation-1, var(--drawer-card-shadow))',
                   color: 'var(--lkv-primary)',
-                  font: '600 12px/1 var(--font-sans)',
+                  font: '600 12.5px/1 var(--font-sans)',
                   textDecoration: 'none',
                 }}
               >

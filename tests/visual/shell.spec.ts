@@ -11,8 +11,8 @@ import { prepareVisualPage, expectVisualSnapshot } from './_helpers/prepareVisua
 
 // Routes publiques ne nécessitant pas d'authentification
 const PUBLIC_ROUTES = [
-  { path: '/communaute',        name: 'communaute' },
-  { path: '/carte-interactive', name: 'carte-interactive' },
+  { path: '/communaute', name: 'communaute' },
+  { path: '/explorer',   name: 'explorer' },
 ];
 
 // Tests de screenshot pour chaque route publique

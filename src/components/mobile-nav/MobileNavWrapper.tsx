@@ -51,10 +51,9 @@ export default function MobileNavWrapper() {
   }
 
   // Hide general top site navigation on map-heavy views to allow full-screen map focus
-  const isMapHeavyRoute = 
-    pathname?.startsWith('/randonnee-active') || 
-    pathname?.startsWith(HUB_DEPART_HREF) || 
-    pathname?.startsWith('/carte-interactive');
+  const isMapHeavyRoute =
+    pathname?.startsWith('/randonnee-active') ||
+    pathname?.startsWith(HUB_DEPART_HREF);
 
   if (isMapHeavyRoute) {
     return (

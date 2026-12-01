@@ -28,7 +28,6 @@ const APP_ROUTES = [
   '/sorties',
   '/profil',
   '/panier',
-  '/carte-interactive',
 ];
 
 /**
@@ -40,6 +39,7 @@ const INSTANT_REDIRECTS: Record<string, string> = {
   '/clubs': '/communaute',
   '/carnets': '/communaute',
   '/boutique': '/explorer',
+  '/carte-interactive': '/explorer',
 };
 
 function isAppRoute(pathname: string) {

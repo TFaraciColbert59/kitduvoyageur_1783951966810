@@ -27,7 +27,6 @@ const tabs = readFileSync('src/components/ui/Tabs.tsx', 'utf8');
 const pageHeader = readFileSync('src/components/ui/PageHeader.tsx', 'utf8');
 const navigationPlateau = readFileSync('src/components/mobile-nav/navigation/NavigationPlateau.tsx', 'utf8');
 const interactiveMap = readFileSync('src/components/map/InteractiveMap.tsx', 'utf8');
-const carteClient = readFileSync('src/app/carte-interactive/CarteClient.tsx', 'utf8');
 
 describe('P5 — direction visuelle : palette', () => {
   it('palette claire exacte (fond, surface, textes, action, accent)', () => {
@@ -187,7 +186,6 @@ describe('P5 — direction visuelle : palette', () => {
   it('stabilise les contrastes de la navigation et des marqueurs cartographiques', () => {
     expect(navigationPlateau).toContain("background: 'var(--g1-bg)'");
     expect(interactiveMap).toContain("bgColor = '#0C4A6E'");
-    expect(carteClient).toContain('hasBottomNav={true}');
   });
 
   it('isole le nombre des clusters de son emoji décoratif', () => {

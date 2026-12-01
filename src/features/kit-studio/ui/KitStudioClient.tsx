@@ -264,7 +264,11 @@ export function KitStudioClient(props: KitStudioClientProps) {
   // hydraté avec les données réelles : aucun rendu intermédiaire avec le jeu de démonstration.
   // Le mode démo, lui, peut rendre immédiatement (c'est son objet).
   if (mode !== 'debug' && !hydrated) {
-    return <div className="ks-root ks-stage" aria-busy="true" data-mode={mode} />;
+    return (
+      <main className="ks-root ks-stage" aria-busy="true" data-mode={mode}>
+        <h1 className="sr-only">Kit Studio</h1>
+      </main>
+    );
   }
 
   const bl = blockers(kit);
@@ -275,7 +279,8 @@ export function KitStudioClient(props: KitStudioClientProps) {
 
   return (
     <OfflineContext.Provider value={offline}>
-      <div className="ks-root ks-stage" data-offline={offline || undefined} data-sync={sync} data-mode={mode}>
+      <main className="ks-root ks-stage" data-offline={offline || undefined} data-sync={sync} data-mode={mode}>
+        <h1 className="sr-only">Kit Studio</h1>
         <SceneView />
         <button
           type="button"
@@ -350,7 +355,7 @@ export function KitStudioClient(props: KitStudioClientProps) {
             <SheetHost />
           )}
         </Dock>
-      </div>
+      </main>
     </OfflineContext.Provider>
   );
 }

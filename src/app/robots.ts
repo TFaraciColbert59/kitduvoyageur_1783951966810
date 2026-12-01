@@ -8,7 +8,6 @@ const ALLOW = [
   '/explorer',
   '/explorer/',
   '/compas',
-  '/carte-interactive',
   '/communaute',
   '/pro',
   '/contact',

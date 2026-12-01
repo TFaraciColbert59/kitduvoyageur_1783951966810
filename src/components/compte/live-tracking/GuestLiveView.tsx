@@ -25,6 +25,8 @@ export interface GuestLiveViewProps {
 }
 
 const DEFAULT_REFRESH_MS = 15_000;
+const GUEST_VIEW_DEDUPE_MS = 2_000;
+const guestViewInFlight = new Map<string, { ts: number; promise: Promise<GuestTrackingReadResult> }>();
 
 export function GuestLiveView({
   token,
@@ -39,9 +41,21 @@ export function GuestLiveView({
   const [nowMs, setNowMs] = useState(Date.now());
   const mounted = useRef(true);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force = false) => {
     try {
-      const next = await api.fetchGuestView(token);
+      const canDedupe = !force && api === liveTrackingApi && process.env.NODE_ENV !== 'test';
+      let next: GuestTrackingReadResult;
+      if (canDedupe) {
+        const now = Date.now();
+        let entry = guestViewInFlight.get(token);
+        if (!entry || now - entry.ts >= GUEST_VIEW_DEDUPE_MS) {
+          entry = { ts: now, promise: api.fetchGuestView(token) };
+          guestViewInFlight.set(token, entry);
+        }
+        next = await entry.promise;
+      } else {
+        next = await api.fetchGuestView(token);
+      }
       if (!mounted.current) return;
       setResult(next);
       setNetworkError(null);
@@ -82,6 +96,7 @@ export function GuestLiveView({
   if (loading) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+        <h1 className="sr-only">Suivi en direct</h1>
         <Spinner size="lg" label="Chargement du suivi" />
         <p className="text-[13px] text-[color:var(--glass-secondary)]">Chargement du suivi…</p>
       </div>
@@ -108,7 +123,7 @@ export function GuestLiveView({
             {copy.description}
           </p>
           <div className="mt-5 flex justify-center">
-            <Button variant="secondary" size="md" onClick={() => void load()}>
+            <Button variant="secondary" size="md" onClick={() => void load(true)}>
               Réessayer
             </Button>
           </div>
@@ -194,7 +209,7 @@ export function GuestLiveView({
 
             <div className="flex flex-col gap-2 sm:flex-row">
               <a
-                href={`/carte-interactive?lat=${position.lat}&lng=${position.lng}&zoom=15`}
+                href={`/explorer?lat=${position.lat}&lng=${position.lng}&zoom=15`}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[color:var(--glass-rim)] px-4 text-[13px] font-semibold text-[color:var(--glass-label)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lkv-focus-ring)]"
               >
                 <span aria-hidden>
@@ -202,7 +217,7 @@ export function GuestLiveView({
                 </span>
                 Ouvrir sur la carte
               </a>
-              <Button variant="ghost" size="md" onClick={() => void load()}>
+              <Button variant="ghost" size="md" onClick={() => void load(true)}>
                 Actualiser
               </Button>
             </div>

@@ -393,7 +393,13 @@
       "source": "/carte",
       "destination": "/explorer",
       "permanent": true,
-      "note": "Racine /carte : la carte vivante est /carte-interactive."
+      "note": "Racine /carte : remplacée par Explorer unifié."
+    },
+    {
+      "source": "/carte-interactive",
+      "destination": "/explorer",
+      "permanent": true,
+      "note": "Supprimée : Explorer unifié couvre l'ensemble des fonctionnalités cartographiques."
     }
   ],
   "kept": [
@@ -415,11 +421,7 @@
     },
     {
       "route": "/explorer",
-      "note": "Explorateur unifie, cible de 6 redirections."
-    },
-    {
-      "route": "/carte-interactive",
-      "note": "Carte vivante + schema.org WebPage."
+      "note": "Explorateur unifie, cible de 7 redirections."
     }
   ],
   "blocked": [],
