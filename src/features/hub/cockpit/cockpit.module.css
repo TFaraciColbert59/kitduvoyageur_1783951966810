@@ -335,8 +335,7 @@
   }
 }
 
-/* Tuile Verre g2 Compacte (Session S1 GPU Budget : surface claire nette sans backdrop-filter
-   répété sur 8 tuiles simultanées → 60/120 FPS verrouillés sur Galaxy A55 / WKWebView). */
+/* Tuile Verre g2 Compacte (Liquid Glass clair authentique) */
 .glassTile {
   display: flex;
   flex-direction: column;
@@ -344,11 +343,13 @@
   min-width: 0;
   padding: 9px 11px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow:
     0 8px 24px rgba(23, 64, 44, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
     inset 0 0 0 0.5px rgba(23, 43, 36, 0.08);
   transition: box-shadow 200ms ease;
 }
@@ -504,8 +505,10 @@
   gap: 3px;
   padding: 3px 8px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow: 0 3px 10px rgba(23, 64, 44, 0.14);
   font-size: 11px;
   color: #56665d;

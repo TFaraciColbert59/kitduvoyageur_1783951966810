@@ -73,17 +73,26 @@
   padding-left: 4px;
 }
 
-/* La bulle : surface claire haute lisibilité (zéro backdrop-filter répété par message = 60/120 FPS). */
+/* La bulle : verre de la carte du Compte (`.cs`) — dégradé --ga + superpositions,
+   même flou, mêmes ombres. La teinte menthe distingue « moi » d'un simple voile. */
 .lkdv-messages .bub {
   position: relative;
   padding: 8px 12px;
   border-radius: 18px;
   border: 0;
-  background: rgba(255, 255, 255, 0.92);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, calc(var(--ga, 0.19) + 0.3)),
+    rgba(255, 255, 255, calc(var(--ga, 0.19) + 0.2))
+  );
+  -webkit-backdrop-filter: blur(calc(var(--gb, 7px) + 18px)) saturate(1.8) brightness(1.05);
+  backdrop-filter: blur(calc(var(--gb, 7px) + 18px)) saturate(1.8) brightness(1.05);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.4),
+    inset 0 0 16px rgba(255, 255, 255, 0.12),
     0 0 0 0.5px rgba(23, 43, 36, 0.12),
-    0 4px 12px rgba(23, 43, 36, 0.08);
+    0 6px 18px rgba(23, 43, 36, 0.1);
   color: var(--label);
   font: 400 13px/1.38 var(--sf);
   letter-spacing: -0.13px;
@@ -96,11 +105,19 @@
 }
 .lkdv-messages .bub.mine {
   border-bottom-right-radius: 6px;
-  background: linear-gradient(180deg, rgba(227, 241, 229, 0.96), rgba(217, 236, 221, 0.94));
+  background:
+    linear-gradient(180deg, rgba(150, 186, 142, 0.26), rgba(150, 186, 142, 0.14)),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, calc(var(--ga, 0.19) + 0.3)),
+      rgba(255, 255, 255, calc(var(--ga, 0.19) + 0.2))
+    );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.4),
+    inset 0 0 16px rgba(255, 255, 255, 0.12),
     0 0 0 0.5px rgba(23, 64, 44, 0.16),
-    0 4px 12px rgba(23, 43, 36, 0.08);
+    0 6px 18px rgba(23, 43, 36, 0.1);
   color: var(--label);
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -355,7 +372,9 @@
   padding: 4px 12px 4px 4px;
   border: 0;
   border-radius: 999px;
-  background: rgba(251, 250, 246, 0.94);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.485), rgba(255, 255, 255, 0.325) 55%, rgba(255, 255, 255, 0.405));
+  -webkit-backdrop-filter: blur(14px) saturate(1.8);
+  backdrop-filter: blur(14px) saturate(1.8);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 0 0 0.5px rgba(23, 43, 36, 0.12),
@@ -996,9 +1015,9 @@
   height: 44px !important;
   padding: 0 !important;
   border-radius: 9999px !important;
-  background: rgba(251, 250, 246, 0.94) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  background: rgba(255, 255, 255, 0.65) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
   border: 0.5px solid rgba(255, 255, 255, 0.85) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 0.5px rgba(23, 43, 36, 0.12), 0 4px 14px rgba(23, 43, 36, 0.08) !important;
   box-sizing: border-box !important;
@@ -1014,7 +1033,7 @@
   width: calc(100% / var(--n, 5)) !important;
   height: calc(100% - 6px) !important;
   border-radius: 9999px !important;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(235, 242, 236, 0.85)) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.42)) !important;
   box-shadow: inset 0 1px 0 #fff, 0 0 0 0.5px rgba(23, 43, 36, 0.08), 0 2px 8px rgba(23, 43, 36, 0.08) !important;
   transition: transform 0.28s var(--ease-spring) !important;
   z-index: 1 !important;
@@ -1213,9 +1232,13 @@
    Même matière que `.cs` : dégradé --ga, flou --gb + 18, mêmes ombres.
    Spécificité (1,2,0) pour passer devant `.map { background: #E9EDE0 }`. */
 .lkdv-messages #phone .mapzone > .map {
-  background: rgba(251, 250, 246, 0.92) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, calc(var(--ga, 0.19) + 0.3)),
+    rgba(255, 255, 255, calc(var(--ga, 0.19) + 0.2))
+  ) !important;
+  -webkit-backdrop-filter: blur(calc(var(--gb, 7px) + 18px)) saturate(1.8) brightness(1.05) !important;
+  backdrop-filter: blur(calc(var(--gb, 7px) + 18px)) saturate(1.8) brightness(1.05) !important;
   touch-action: pan-y;
   border-radius: 26px 26px 0 0 !important;
 }
@@ -1931,32 +1954,16 @@
   border-radius: 999px;
 }
 
-/* ==========================================================================
-   Session S7 — Plafond GPU <= 3 blurs simultanés & cibles tactiles >= 44 px
-   (préserve le verre liquide iconique de `.card.cs` et de la tabbar)
-   ========================================================================== */
+/* Cibles tactiles >= 44 px (Liquid Glass intégralement préservé) */
 .lkdv-messages .ig-top .ig-handle {
   min-height: 44px !important;
   height: 44px !important;
-  background: rgba(251, 250, 246, 0.92) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
 }
 
 .lkdv-messages .ig-top .gbtn,
 .lkdv-messages .ig-top .lkdv-notif-wrap {
   width: 44px !important;
   height: 44px !important;
-  background: rgba(251, 250, 246, 0.9) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-
-.lkdv-messages .phone .mapzone #map,
-.lkdv-messages .phone .mapzone .map {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  background: rgba(251, 250, 246, 0.92) !important;
 }
 
 .lkdv-messages .sw-wrap[data-det='closed'] {

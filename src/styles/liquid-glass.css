@@ -78,21 +78,6 @@
     rgba(255, 255, 255, 0.45) 66%,
     rgba(255, 255, 255, 0) 100%);
 }
-/* iOS WKWebView / tactile 120 Hz : évite les passes offscreen mix-blend-mode + mask-composite
-   sur chaque carte/bouton dans les listes défilantes et borne le rayon de flou GPU. */
-@media (pointer: coarse) {
-  .glass {
-    -webkit-backdrop-filter: blur(8px) saturate(1.25);
-    backdrop-filter: blur(8px) saturate(1.25);
-  }
-  .glass::after,
-  .glass-capsule-btn::after,
-  .glass-btn::after,
-  .glass-circle-btn::after,
-  .glass-capsule-btn-like::after {
-    content: none;
-  }
-}
 .glass[data-glass-variant='elevated'],
 .glass[data-glass-variant='overlay'] {
   background: var(--glass-sheen), var(--glass-bg-strong);

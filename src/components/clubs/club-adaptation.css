@@ -23,7 +23,7 @@
   border-radius: 15px !important;
 }
 
-/* 2. Pilule Top Bar Sélecteur de Club (44 px tactile, surface claire sans blur GPU redondant) */
+/* 2. Pilule Top Bar Sélecteur de Club (44 px tactile, Liquid Glass authentique) */
 .lkdv-clubs-v8 .ig-top .ig-handle.rp {
   display: inline-flex !important;
   align-items: center !important;
@@ -32,16 +32,10 @@
   padding: 0 13px 0 9px !important;
   min-height: 44px !important;
   height: 44px !important;
-  background: rgba(251, 250, 246, 0.92) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
 }
 .lkdv-clubs-v8 .ig-top .gbtn.ig-top-btn {
   width: 44px !important;
   height: 44px !important;
-  background: rgba(251, 250, 246, 0.9) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
 }
 .lkdv-clubs-v8 .ig-stat {
   min-height: 44px !important;
@@ -158,8 +152,10 @@
   min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 0.5px solid rgba(255, 255, 255, 0.85);
-  background: rgba(251, 250, 246, 0.92);
+  border: 0.5px solid rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   color: #17402c;
   font: 600 11px/1 var(--sf, -apple-system, system-ui, sans-serif);
   box-shadow:
