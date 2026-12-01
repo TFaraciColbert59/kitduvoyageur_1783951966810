@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import {
   buildHubCounts,
   getHubAdventureData,
@@ -37,6 +38,49 @@ function daysUntil(dateStr: string | null | undefined, now: number): number | nu
   return Math.round((t - now) / 86400000);
 }
 
+function HubCockpitSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Chargement du Hub"
+      className="mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col gap-2 px-3 pb-28 pt-4"
+    >
+      <div className="h-[92px] w-full animate-pulse rounded-[22px] border border-white/90 bg-white/85 shadow-sm" />
+      <div className="h-[190px] w-full animate-pulse rounded-[20px] border border-white/90 bg-white/85 shadow-sm" />
+      <div className="grid grid-cols-2 gap-2">
+        <div className="h-[104px] animate-pulse rounded-[20px] border border-white/90 bg-white/85 shadow-sm" />
+        <div className="h-[104px] animate-pulse rounded-[20px] border border-white/90 bg-white/85 shadow-sm" />
+        <div className="h-[104px] animate-pulse rounded-[20px] border border-white/90 bg-white/85 shadow-sm" />
+        <div className="h-[104px] animate-pulse rounded-[20px] border border-white/90 bg-white/85 shadow-sm" />
+      </div>
+    </div>
+  );
+}
+
+async function HubCockpitStream({ phase }: { phase: string | undefined }) {
+  const isDetail = phase === 'live' || phase === 'recount';
+  const data = await (isDetail ? getHubAdventureData() : getHubCockpitAdventureData());
+  if (data.trip && phase === 'live') {
+    const stats = await getHubTripStats(data.trip.id);
+    const details = getTripPhaseDetails(data.trip);
+    return (
+      <DynamicPhaseLiveView trip={data.trip} stats={stats} dayIndex={details.dayIndex} totalDays={details.totalDays} />
+    );
+  }
+  if (data.trip && phase === 'recount') {
+    return <DynamicPhaseRecountView trip={data.trip} />;
+  }
+
+  const cockpit = await loadCockpit(data);
+  return (
+    <HubCockpit
+      key={cockpit.key}
+      data={cockpit}
+      adventureControl={<AdventureSwitcher key="hub-adventure-switcher" variant="dock" hideTrigger />}
+    />
+  );
+}
+
 /** Cockpit du voyage actif. Les anciens liens directs vers les phases restent disponibles. */
 export default async function HubPage({
   searchParams,
@@ -50,26 +94,10 @@ export default async function HubPage({
     if (sp.studio === '1' || sp.studio === 'true') {
       redirect(sp.debug === '1' ? '/kit-studio?debug=1' : '/kit-studio');
     }
-    const isDetail = phase === 'live' || phase === 'recount';
-    const data = await (isDetail ? getHubAdventureData() : getHubCockpitAdventureData());
-    if (data.trip && phase === 'live') {
-      const stats = await getHubTripStats(data.trip.id);
-      const details = getTripPhaseDetails(data.trip);
-      return (
-        <DynamicPhaseLiveView trip={data.trip} stats={stats} dayIndex={details.dayIndex} totalDays={details.totalDays} />
-      );
-    }
-    if (data.trip && phase === 'recount') {
-      return <DynamicPhaseRecountView trip={data.trip} />;
-    }
-
-    const cockpit = await loadCockpit(data);
     return (
-      <HubCockpit
-        key={cockpit.key}
-        data={cockpit}
-        adventureControl={<AdventureSwitcher key="hub-adventure-switcher" variant="dock" hideTrigger />}
-      />
+      <Suspense fallback={<HubCockpitSkeleton />}>
+        <HubCockpitStream phase={phase} />
+      </Suspense>
     );
   }
 

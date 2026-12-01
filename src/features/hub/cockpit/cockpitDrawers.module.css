@@ -27,7 +27,7 @@
   flex-direction: column;
   gap: 14px;
   color: var(--hub-label);
-  padding-bottom: 76px;
+  padding-bottom: 108px;
   position: relative;
   width: 100%;
   max-width: 100%;
@@ -38,12 +38,12 @@
 /* Barre de sous-volets icônes ancrée en BAS À DROITE (Bible Design DRAWERS_AND_NAVIGATION.md) */
 .lensDockWrap {
   position: sticky;
-  bottom: 10px;
+  bottom: 12px;
   z-index: 15;
   display: flex;
   justify-content: flex-end;
   pointer-events: none;
-  margin-top: 6px;
+  margin-top: 12px;
 }
 
 .lensDock {

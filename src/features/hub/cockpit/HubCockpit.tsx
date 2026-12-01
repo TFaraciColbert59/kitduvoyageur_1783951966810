@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { LazyMotion, MotionConfig, domMax } from 'framer-motion';
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { normalizeCivilDateString } from '@/features/trips/engine/temporalPhaseEngine';
 import Icon from '@/components/ui/Icon';
@@ -526,7 +526,7 @@ export function HubCockpit({
   const detailInfo = view?.detail ? renderHubDrawerDetail(view.detail, drawerProps) : null;
 
   return (
-    <LazyMotion features={domMax}>
+    <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="user">
         <section className={`lkdv-communaute-v2 ${styles.shell}`} data-hub-cockpit aria-labelledby={id}>
           <HubCockpitHeader

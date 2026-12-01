@@ -397,7 +397,14 @@ export function HubCockpitTiles({
                 )}
               </div>
               {dayKit.length > 0 ? (
-                <div className={styles.meterTrack} role="progressbar" aria-valuenow={kitPct} aria-valuemin={0} aria-valuemax={100}>
+                <div
+                  className={styles.meterTrack}
+                  role="progressbar"
+                  aria-label="Progression de préparation du sac"
+                  aria-valuenow={kitPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
                   <span
                     className={styles.meterFill}
                     data-tone={kitPct === 100 ? 'good' : 'tint'}
@@ -429,7 +436,14 @@ export function HubCockpitTiles({
                     )}
                   </div>
                   {plannedDay != null && (
-                    <div className={styles.meterTrack} role="progressbar" aria-valuenow={budgetPct} aria-valuemin={0} aria-valuemax={100}>
+                    <div
+                      className={styles.meterTrack}
+                      role="progressbar"
+                      aria-label="Progression du budget du jour"
+                      aria-valuenow={budgetPct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
                       <span
                         className={styles.meterFill}
                         data-tone={budgetTone}

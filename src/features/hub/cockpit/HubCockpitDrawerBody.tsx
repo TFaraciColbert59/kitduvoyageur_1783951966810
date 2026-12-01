@@ -874,7 +874,9 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
             <div className={ds.kpiGrid3}>
               <div>
                 <span className={ds.kpiLabel}>Poids total</span>
-                <span className={ds.kpiValue}>{formatWeight(kitWeights.totalWeightGrams)}</span>
+                <span className={ds.kpiValue}>
+                  {kitWeights.totalWeightGrams > 0 ? formatWeight(kitWeights.totalWeightGrams) : 'Non pesé'}
+                </span>
               </div>
               <div>
                 <span className={ds.kpiLabel}>Préparés</span>

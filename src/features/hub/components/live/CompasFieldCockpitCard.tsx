@@ -25,6 +25,31 @@ import {
 } from '@/features/compas/v6/brain/fieldBriefingEngine';
 
 const OFFLINE_CACHE_KEY = 'lkdv.compas.v6.offline_plan';
+const COMPAS_PLAN_TTL_MS = 30_000;
+const compasPlanMemCache = new Map<string, { plan: CompasV6Plan | null; at: number }>();
+const compasPlanInFlight = new Map<string, Promise<CompasV6Plan | null>>();
+
+function fetchCompasPlanDeduped(tripId: string): Promise<CompasV6Plan | null> {
+  const cached = compasPlanMemCache.get(tripId);
+  if (cached && Date.now() - cached.at < COMPAS_PLAN_TTL_MS) {
+    return Promise.resolve(cached.plan);
+  }
+  const existing = compasPlanInFlight.get(tripId);
+  if (existing) return existing;
+  const req = fetch(`/api/compas/plan?tripId=${encodeURIComponent(tripId)}&optional=1`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((json: { plan?: CompasV6Plan | null } | null) => {
+      const reconciled = json?.plan ? reconcilePlanDestination(json.plan) : null;
+      compasPlanMemCache.set(tripId, { plan: reconciled, at: Date.now() });
+      return reconciled;
+    })
+    .catch(() => null)
+    .finally(() => {
+      compasPlanInFlight.delete(tripId);
+    });
+  compasPlanInFlight.set(tripId, req);
+  return req;
+}
 
 type FieldTab = 'terrain' | 'budget' | 'soir';
 
@@ -80,25 +105,19 @@ export function CompasFieldCockpitCard({
     setSharedActiveTripId(tripId);
     setPlan((prev) => (prev && prev.tripId && prev.tripId !== tripId ? null : prev));
     let active = true;
-    void fetch(`/api/compas/plan?tripId=${encodeURIComponent(tripId)}&optional=1`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json: { plan?: CompasV6Plan | null } | null) => {
-        if (!active) return;
-        if (!json?.plan) {
-          setPlan((prev) => (prev && prev.tripId !== tripId ? null : prev));
-          return;
-        }
-        const reconciled = reconcilePlanDestination(json.plan);
-        setPlan(reconciled);
-        try {
-          window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(reconciled));
-        } catch {
-          /* ignore */
-        }
-      })
-      .catch(() => {
-        /* offline fallback already loaded */
-      });
+    void fetchCompasPlanDeduped(tripId).then((reconciled) => {
+      if (!active) return;
+      if (!reconciled) {
+        setPlan((prev) => (prev && prev.tripId !== tripId ? null : prev));
+        return;
+      }
+      setPlan(reconciled);
+      try {
+        window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(reconciled));
+      } catch {
+        /* ignore */
+      }
+    });
     return () => {
       active = false;
     };

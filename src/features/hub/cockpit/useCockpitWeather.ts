@@ -12,6 +12,7 @@ type WeatherResponse = OpenMeteoLike & { source?: string };
 const CACHE_TTL_MS = 15 * 60_000;
 const FETCH_TIMEOUT_MS = 4_500;
 const GEO_TIMEOUT_MS = 4_000;
+const weatherInFlight = new Map<string, Promise<Forecast>>();
 
 function cacheKey(lon: number, lat: number) {
   return `lkdv:hub-weather:${lat.toFixed(2)},${lon.toFixed(2)}`;
@@ -99,18 +100,30 @@ export function useCockpitWeather(data: CockpitData, enabled: boolean) {
   const request = useRef<AbortController | null>(null);
 
   const load = useCallback(async (lon: number, lat: number, place: string, controller: AbortController) => {
-    const query = new URLSearchParams({ lat: lat.toFixed(2), lon: lon.toFixed(2) });
-    const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    try {
-      const response = await fetch(`/api/weather/point?${query}`, { signal: controller.signal });
-      if (!response.ok) throw new Error('weather');
-      const next = toCockpitForecast(await response.json(), place);
-      if (!next) throw new Error('weather');
-      writeCachedForecast(lon, lat, next);
-      return next;
-    } finally {
-      window.clearTimeout(timeout);
+    const key = cacheKey(lon, lat);
+    const existing = weatherInFlight.get(key);
+    if (existing) {
+      return existing;
     }
+    const query = new URLSearchParams({ lat: lat.toFixed(2), lon: lon.toFixed(2) });
+    const reqController = new AbortController();
+    const timeout = window.setTimeout(() => reqController.abort(), FETCH_TIMEOUT_MS);
+    const promise = (async () => {
+      try {
+        const response = await fetch(`/api/weather/point?${query}`, { signal: reqController.signal });
+        if (!response.ok) throw new Error('weather');
+        const next = toCockpitForecast(await response.json(), place);
+        if (!next) throw new Error('weather');
+        writeCachedForecast(lon, lat, next);
+        return next;
+      } finally {
+        window.clearTimeout(timeout);
+        weatherInFlight.delete(key);
+      }
+    })();
+    weatherInFlight.set(key, promise);
+    void controller;
+    return promise;
   }, []);
 
   const loadTrip = useCallback(async () => {

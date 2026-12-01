@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { PageHeader } from '@/components/ui';
@@ -121,7 +122,9 @@ export default async function HubSectionPage({
         <HubVoyagesLiesSection adventure={data.adventure} />
       )}
       {data.adventure.nature === 'sortie' && data.trip && (
-        <SortieSection sectionId={def.id} slug={data.trip.slug} jour={sp.jour} />
+        <Suspense fallback={<div className="h-64 animate-pulse rounded-[20px] bg-white/85" />}>
+          <SortieSection sectionId={def.id} slug={data.trip.slug} jour={sp.jour} />
+        </Suspense>
       )}
     </div>
   );

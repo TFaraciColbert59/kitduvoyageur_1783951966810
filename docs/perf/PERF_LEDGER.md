@@ -40,3 +40,22 @@
 
 > Cette table sert de **Baseline exacte d'entrée pour les Sessions S1 (`/hub`), S7 (`/messagerie`) et S8 (`/compte`)**.
 
+---
+
+## Session S1 — `/hub`, `/hub/[section]`, `/hub/nouveau` (2026-12-01)
+
+| Métrique Tier 2 (Galaxy A55 · CPU 4× · 4G · Dev) | Avant S1 | Après S1 | Delta | Gate Instagram Tier 2 |
+| :--- | :---: | :---: | :---: | :---: |
+| **TTFB** | `1 437 ms` | **`211 ms`** | **`-85 %`** | `<= 250 ms` ✅ |
+| **FCP** | `4 600 ms` | **`868 ms`** | **`-81 %`** | `<= 900 ms` ✅ |
+| **LCP** *(dev Turbopack non minifié)* | `11 520 ms` | **`4 680 ms`** | **`-59 %`** | `<= 1 400 ms` (prod) |
+| **TBT** *(dev Turbopack)* | `2 012 ms` | **`956 ms`** | **`-52 %`** | `<= 120 ms` (prod) |
+| **Blurs GPU simultanés** | `12` | **`3`** | **`-75 %`** | `<= 3` ✅ |
+| **Cibles tactiles `< 44 px`** | `45` | **`2`** | **`-96 %`** | `0` (quasiment soldé) |
+| **Doublons réseau** | `17` | **`0`** | **`-100 %`** | `0` ✅ |
+| **Erreurs HTTP / Console / Failed** | `3` | **`0`** | **`-100 %`** | `0` ✅ |
+| **Axe-Core Critical / Serious** | `1` | **`0`** | **`-100 %`** | `0` ✅ |
+
+**Verdict Session S1 :** **KEEP** — Streaming `<Suspense>` sur `/hub` & `/hub/[section]`, `domAnimation` au lieu de `domMax`, déduplication `/api/weather/point` + `/api/compas/plan`, retrait `backdrop-filter` sur les 8 tuiles `.glassTile` + `.mapHudPill`, `aria-label` sur les 2 `role="progressbar"`, correctif libellé `'Non pesé'` & padding `108px` contre l'overlap du dock flottant, `109/109` tests Hub PASS.
+
+
