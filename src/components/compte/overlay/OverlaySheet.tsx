@@ -74,21 +74,40 @@ export function OverlaySheet({
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    const card = document.getElementById('card') ?? document.getElementById('phone') ?? document.querySelector('.phone');
     const measure = () => {
-      const card = document.getElementById('card') ?? document.getElementById('phone') ?? document.querySelector('.phone');
-      if (!card) {
-        setBounds({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
-        return;
-      }
-      const rect = card.getBoundingClientRect();
-      setBounds({ left: rect.left, top: rect.top, width: rect.width || window.innerWidth, height: rect.height || window.innerHeight });
+      const target = card ?? document.getElementById('card') ?? document.getElementById('phone') ?? document.querySelector('.phone');
+      const next = target
+        ? (() => {
+            const rect = target.getBoundingClientRect();
+            return {
+              left: rect.left,
+              top: rect.top,
+              width: rect.width || window.innerWidth,
+              height: rect.height || window.innerHeight,
+            };
+          })()
+        : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+      setBounds((prev) =>
+        prev &&
+        prev.left === next.left &&
+        prev.top === next.top &&
+        prev.width === next.width &&
+        prev.height === next.height
+          ? prev
+          : next,
+      );
     };
     measure();
     window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
+    let ro: ResizeObserver | null = null;
+    if (card && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure);
+      ro.observe(card);
+    }
     return () => {
       window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
+      ro?.disconnect();
     };
   }, []);
 

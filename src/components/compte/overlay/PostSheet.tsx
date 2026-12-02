@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import '@/styles/account-glass.css';
 import { DEFAULT_MOVE_TOLERANCE_PX, shouldDismiss } from '@/hooks/gestures';
 import { SHEET_EXIT_MS } from '@/design/motion';
 import { OverlaySheet } from './OverlaySheet';

@@ -1341,6 +1341,7 @@
   gap: 7px;
   max-width: min(296px, calc(100vw - 88px));
   max-height: min(360px, calc(100vh - 220px));
+  max-height: min(360px, calc(100dvh - 220px));
   overflow-y: auto;
   scrollbar-width: none;
   padding: 8px;

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import '@/styles/account-glass.css';
 
 export default function CarnetError({ reset }: { error: Error; reset: () => void }) {
   return (

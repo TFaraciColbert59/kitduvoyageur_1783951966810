@@ -373,8 +373,6 @@ html[data-liquid-ios27] body .lkv-nav-surface[data-optical='true'] .lkv-nav-acti
   background:
     linear-gradient(0deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)),
     rgba(16, 16, 16, 0.24) !important;
-  background-blend-mode: normal !important;
-  background-blend-mode: luminosity, plus-lighter;
   border: 1px solid transparent !important;
   box-shadow: var(--hub-glass-shadow) !important;
   -webkit-backdrop-filter: blur(18px) saturate(200%) brightness(1.05);
@@ -388,8 +386,6 @@ html[data-liquid-ios27] body .lkv-nav-surface[data-optical='true'] .lkv-nav-acti
   background:
     linear-gradient(0deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)),
     rgba(16, 16, 16, 0.22) !important;
-  background-blend-mode: normal !important;
-  background-blend-mode: luminosity, plus-lighter;
   border: 1px solid transparent !important;
   box-shadow: var(--hub-glass-shadow) !important;
   -webkit-backdrop-filter: blur(16px) saturate(200%) brightness(1.05);
@@ -409,8 +405,6 @@ html[data-liquid-ios27] body .lkv-nav-surface[data-optical='true'] .lkv-nav-acti
   background:
     linear-gradient(0deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)),
     rgba(16, 16, 16, 0.2) !important;
-  background-blend-mode: normal !important;
-  background-blend-mode: luminosity, plus-lighter;
   border: 1px solid transparent !important;
   box-shadow: var(--hub-glass-shadow) !important;
   -webkit-backdrop-filter: blur(16px) saturate(200%) brightness(1.06);
@@ -456,8 +450,6 @@ html[data-liquid-ios27] body .lkv-nav-surface[data-optical='true'] .lkv-nav-acti
   background:
     linear-gradient(0deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1)),
     rgba(34, 97, 72, 0.28) !important;
-  background-blend-mode: normal !important;
-  background-blend-mode: luminosity, plus-lighter;
   border: 1px solid transparent !important;
   box-shadow: var(--hub-glass-shadow) !important;
   -webkit-backdrop-filter: blur(20px) saturate(200%) brightness(1.06);

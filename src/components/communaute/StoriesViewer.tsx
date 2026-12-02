@@ -8,6 +8,7 @@ import {
 } from '@/hooks/gestures';
 import { SHEET_EXIT_MS } from '@/design/motion';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import '@/styles/account-glass.css';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { CloudSun, Compass, Link2, MapPin, Mountain } from 'lucide-react';

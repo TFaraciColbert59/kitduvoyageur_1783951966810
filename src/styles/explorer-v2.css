@@ -361,6 +361,8 @@ body:has(.xp-root[data-theme]) .lkv-app-background {
   left: 0;
   right: 0;
   bottom: 0 !important;
+  height: var(--sheet-h, 92dvh);
+  max-height: 92dvh;
   padding-bottom: 0 !important;
   display: flex;
   flex-direction: column;
@@ -375,8 +377,9 @@ body:has(.xp-root[data-theme]) .lkv-app-background {
   z-index: 5;
   touch-action: none;
   overflow: hidden;
-  transition: height 0.34s var(--motion-ease-standard);
-  will-change: height;
+  transform: translate3d(0, var(--sheet-y, 0px), 0);
+  transition: transform 0.34s var(--motion-ease-standard);
+  will-change: transform;
 }
 .xp-sheet[data-dragging='true'] {
   transition: none;

@@ -1884,6 +1884,7 @@ export function CompasLivingWorkspace({
         style={
           {
             '--cp6-sheet-h': `${Math.max(0, Math.min(92, sheetHeightPct)).toFixed(2)}dvh`,
+            '--sheet-y': `${Math.max(0, 92 - Math.max(0, Math.min(92, sheetHeightPct))).toFixed(2)}dvh`,
           } as React.CSSProperties
         }
         aria-label={`Dossier voyage ${plan.title}`}

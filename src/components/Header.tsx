@@ -181,9 +181,9 @@ export default function Header() {
   return (
     <>
       <div className="hidden md:block">
-        <header className="fixed top-3 left-1/2 -translate-x-1/2 z-[var(--z-sticky)] w-full max-w-[880px] lg:max-w-[940px] px-3 pointer-events-none transition-all duration-300">
+        <header className="fixed top-3 left-1/2 -translate-x-1/2 z-[var(--z-sticky)] w-full max-w-[880px] lg:max-w-[940px] px-3 pointer-events-none transition-[transform,opacity] duration-300">
           <div
-            className={`w-full rounded-full px-4 py-1.5 transition-all duration-300 flex items-center justify-between gap-3 pointer-events-auto cursor-default ${
+            className={`w-full rounded-full px-4 py-1.5 transition-[transform,opacity] duration-300 flex items-center justify-between gap-3 pointer-events-auto cursor-default ${
               scrolled ? 'shadow-md bg-white/90' : 'shadow-xs'
             }`}
             style={{
@@ -199,7 +199,7 @@ export default function Header() {
             {/* Left: Logo Liquid Glass (Icon Only — Sans texte) */}
             <Link
               href="/hub"
-              className="flex items-center group focus-visible:outline-none opacity-100 hover:opacity-90 active:scale-95 transition-all cursor-pointer touch-manipulation py-0.5 shrink-0"
+              className="flex items-center group focus-visible:outline-none opacity-100 hover:opacity-90 active:scale-95 transition-[transform,opacity] cursor-pointer touch-manipulation py-0.5 shrink-0"
               aria-label="Accueil LKDV"
             >
               <div className="w-8 h-8 min-w-[32px] min-h-[32px] max-w-[32px] max-h-[32px] rounded-full overflow-hidden border border-white/80 shadow-xs flex items-center justify-center bg-[color:var(--btn-tint)] backdrop-blur-[var(--btn-blur)] saturate-[var(--btn-saturate)] group-hover:scale-105 transition-transform shrink-0">
@@ -222,7 +222,7 @@ export default function Header() {
               {pill && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0.5 bottom-0.5 rounded-full bg-[color:var(--btn-tint)] backdrop-blur-[var(--btn-blur)] saturate-[var(--btn-saturate)] border border-[color:var(--lkv-primary)]/15 shadow-inner transition-all duration-300 ease-out"
+                  className="absolute top-0.5 bottom-0.5 rounded-full bg-[color:var(--btn-tint)] backdrop-blur-[var(--btn-blur)] saturate-[var(--btn-saturate)] border border-[color:var(--lkv-primary)]/15 shadow-inner transition-[transform,opacity] duration-300 ease-out"
                   style={{ left: pill.left, width: pill.width }}
                 />
               )}

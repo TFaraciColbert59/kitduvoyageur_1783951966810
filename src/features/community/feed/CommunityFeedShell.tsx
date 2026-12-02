@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import '@/styles/account-glass.css';
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
 
 export interface CommunityFeedShellProps {

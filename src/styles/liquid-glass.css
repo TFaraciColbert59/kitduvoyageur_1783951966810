@@ -270,7 +270,7 @@
   height: 4px;
   border-radius: var(--r-full);
   background: color-mix(in oklab, var(--stone-800) 10%, transparent);
-  overflow: hidden;
+  overflow: clip;
 }
 
 .glass-progress-fill {
@@ -440,7 +440,7 @@
   border: none !important;
   border-radius: var(--btn-radius) !important;
   box-shadow: var(--btn-shadow) !important;
-  overflow: hidden;
+  overflow: clip;
 }
 .leaflet-control-zoom.leaflet-bar a {
   width: var(--lkv-touch-min) !important;
@@ -981,7 +981,7 @@
   box-shadow: var(--glass-shadow-sheet);
 }
 .glass[data-glass-shape='drawer'] { border-radius: var(--glass-radius) 0 0 var(--glass-radius); }
-:where(.glass) { overflow: hidden; }
+:where(.glass) { overflow: clip; }
 
 /* ============================================================
    LKDV — Système Liquid Glass Réel (Couches Optiques)
@@ -1033,7 +1033,7 @@
 .lkv-glass__warp {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   border-radius: inherit;
   backdrop-filter: blur(var(--glass-blur-md, 14px)) saturate(var(--glass-saturate));
   -webkit-backdrop-filter: blur(var(--glass-blur-md, 14px)) saturate(var(--glass-saturate));

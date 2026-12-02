@@ -507,8 +507,8 @@ export function CarnetDrawerV2({
       syncPill(key, pane.scrollTop);
     };
 
-    root.addEventListener('scroll', onScroll, true);
-    return () => root.removeEventListener('scroll', onScroll, true);
+    root.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => root.removeEventListener('scroll', onScroll, { capture: true });
   }, [isOpen, activeLensKey, activeSlot]);
 
   const resumeReading = useCallback(() => {
