@@ -1002,6 +1002,7 @@ export function CommunityExploreSheetV2({
             userId={viewerId}
             online={isOnline}
             onCreateKit={() => onCreateRequested?.('kit')}
+            onPublishKit={(prefill) => onCreateRequested?.('kit', prefill)}
             onDiscoverGlobal={() => explore.setKitFilter('discover')}
           />
         </FilterSlot>

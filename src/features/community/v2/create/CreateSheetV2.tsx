@@ -185,7 +185,7 @@ export function CreateSheetV2({
           }
         }
         if (initialPrefill) {
-          next[initialKind] = { ...(next[initialKind] ?? {}), ...initialPrefill };
+          next[initialKind] = { ...initialPrefill };
         }
         return next;
       });

@@ -1,14 +1,33 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Send } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { KitFilter, KitSort } from '../../shared/types';
 import { KitRectangularPreviewV2 } from '../../create/forms/KitRectangularPreviewV2';
 import type { KitFormValuesV2, KitItemV2 } from '../../create/engine/createSchemasV2';
+import { kitGoalOfWeightV2, kitItemsWeightV2 } from '../../create/kit/kitTemplatesV2';
 import { ExploreEmpty, ExploreError, ExploreOfflineBanner, ExploreSkeleton } from '../ExploreStates';
 import { ExploreWorldMap } from '../details/LazyExploreWorldMap';
 import { normalizeRouteTrace } from '../../data/communityFeedMappers';
 import { routeTraceFromMapPoints } from '../../data/communityDetails';
+
+function normalizeKitSeason(raw: unknown): KitFormValuesV2['season'] {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (s === 'ete' || s === 'été' || s.includes('ete') || s.includes('été')) return 'ete';
+  if (s === 'hiver' || s.includes('hiver')) return 'hiver';
+  if (s === 'mi_saison' || s.includes('3') || s.includes('printemps') || s.includes('automne')) {
+    return 'mi_saison';
+  }
+  return 'toute_saison';
+}
+
+function seasonsArrayFromSeason(season: KitFormValuesV2['season']): KitFormValuesV2['seasons'] {
+  if (season === 'ete') return ['ete'];
+  if (season === 'hiver') return ['hiver'];
+  if (season === 'mi_saison') return ['printemps', 'ete', 'automne'];
+  return ['printemps', 'ete', 'automne', 'hiver'];
+}
 
 function kitSvgPath(points: ReadonlyArray<[number, number]>): string {
   return points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
@@ -21,6 +40,8 @@ interface KitUsageTrace {
 
 interface ExploreKitEntry {
   id: string;
+  description: string;
+  isPublic: boolean;
   values: Pick<KitFormValuesV2, 'name' | 'model' | 'season' | 'seasons' | 'goal'>;
   items: KitItemV2[];
   fallbackWeightG?: number | null;
@@ -35,6 +56,7 @@ export interface KitsPaneProps {
   userId: string | null;
   online: boolean;
   onCreateKit: () => void;
+  onPublishKit?: (prefill: Record<string, unknown>) => void;
   onDiscoverGlobal?: () => void;
 }
 
@@ -47,6 +69,7 @@ export function KitsPane({
   userId,
   online,
   onCreateKit,
+  onPublishKit,
   onDiscoverGlobal,
 }: KitsPaneProps) {
   const [kits, setKits] = useState<ExploreKitEntry[]>([]);
@@ -97,7 +120,7 @@ export function KitsPane({
 
         let query = supabase
           .from('materiel_kits')
-          .select('id, name, season, total_weight_g, created_at')
+          .select('id, name, description, season, total_weight_g, is_public, created_at')
           .eq('is_trashed', false);
 
         if (filter === 'mine' && userId) {
@@ -129,7 +152,7 @@ export function KitsPane({
         if (kitIds.length > 0) {
           const { data: itemRows } = await supabase
             .from('materiel_kit_items')
-            .select('id, kit_id, name, category, weight_g, quantity, is_checked')
+            .select('id, kit_id, name, category, weight_g, quantity, is_checked, product_id, product_ownership_id')
             .in('kit_id', kitIds)
             .limit(300);
           for (const ir of (itemRows ?? []) as Array<Record<string, unknown>>) {
@@ -142,8 +165,8 @@ export function KitsPane({
               weightG: Number(ir.weight_g ?? 0) || 0,
               quantity: Math.max(1, Number(ir.quantity ?? 1) || 1),
               isChecked: Boolean(ir.is_checked ?? true),
-              ownershipId: null,
-              productId: null,
+              ownershipId: typeof ir.product_ownership_id === 'string' ? ir.product_ownership_id : null,
+              productId: typeof ir.product_id === 'string' ? ir.product_id : null,
             });
             itemsByKit.set(kId, list);
           }
@@ -257,16 +280,21 @@ export function KitsPane({
           const id = String(r.id);
           const storedG = Number(r.total_weight_g ?? 0) || null;
           const storedCount = Number(r.items_count ?? itemCountByKit.get(id) ?? 0) || null;
+          const kitItems = itemsByKit.get(id) ?? [];
+          const normalizedSeason = normalizeKitSeason(r.season);
+          const effectiveWeight = kitItems.length > 0 ? kitItemsWeightV2(kitItems) : (storedG ?? 0);
           return {
             id,
+            description: typeof r.description === 'string' ? r.description : '',
+            isPublic: Boolean(r.is_public),
             values: {
               name: String(r.name ?? 'Kit d’aventure'),
-              model: 'bivouac',
-              season: (String(r.season ?? 'toute_saison') as KitFormValuesV2['season']),
-              seasons: [],
-              goal: 'light',
+              model: 'Bivouac',
+              season: normalizedSeason,
+              seasons: seasonsArrayFromSeason(normalizedSeason),
+              goal: effectiveWeight > 0 ? kitGoalOfWeightV2(effectiveWeight) : 'light',
             },
-            items: itemsByKit.get(id) ?? [],
+            items: kitItems,
             fallbackWeightG: storedG,
             fallbackItemCount: storedCount,
             usage: usageByKit.get(id) ?? null,
@@ -377,8 +405,44 @@ export function KitsPane({
                 fallbackWeightG={kit.fallbackWeightG}
                 fallbackItemCount={kit.fallbackItemCount}
               />
+              {filter === 'mine' && onPublishKit ? (
+                <button
+                  type="button"
+                  className="lkdv-cv2x-kit-publish-pill"
+                  aria-label={`Publier le kit ${kit.values.name}`}
+                  title="Publier ce kit"
+                  data-testid="cv2-kit-publish-btn"
+                  data-kit-id={kit.id}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onPublishKit({
+                      sourceKitId: kit.id,
+                      name: kit.values.name,
+                      description: kit.description,
+                      model: kit.values.model,
+                      season: kit.values.season,
+                      seasons: kit.values.seasons,
+                      goal: kit.values.goal,
+                      isPublic: true,
+                      clubId: '',
+                      items: kit.items.map((item, idx) => ({
+                        ...item,
+                        id:
+                          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                            ? crypto.randomUUID()
+                            : `${kit.id}-item-${idx}`,
+                      })),
+                    });
+                  }}
+                >
+                  <Send size={14} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              ) : null}
               {filter === 'mine' && kit.usage ? (
-                <span className="lkdv-cv2x-kit-trace-pill lkdv-cv2x-kit-trace-pill--top" title={kit.usage.label}>
+                <span
+                  className={`lkdv-cv2x-kit-trace-pill lkdv-cv2x-kit-trace-pill--top${onPublishKit ? ' has-publish-pill' : ''}`}
+                  title={kit.usage.label}
+                >
                   {svgPath ? (
                     <svg width="24" height="18" viewBox="0 0 100 100" aria-hidden="true">
                       <path d={svgPath} fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />

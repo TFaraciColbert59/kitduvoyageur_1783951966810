@@ -1499,6 +1499,11 @@ function KitVisibilitySection() {
   );
 
   useEffect(() => {
+    const derived = clubId ? 'club' : isPublic ? 'public' : 'private';
+    setVisMode((prev) => (prev === derived ? prev : derived));
+  }, [clubId, isPublic]);
+
+  useEffect(() => {
     if (visMode === 'club') void myClubs.load();
   }, [myClubs, visMode]);
 
@@ -1546,25 +1551,57 @@ function KitBody({
   useEffect(() => {
     if (!prefill || appliedPrefillRef.current === prefillNonce) return;
     appliedPrefillRef.current = prefillNonce;
-    if (typeof prefill.name === 'string' && prefill.name.trim()) {
-      api.form.setValue('name', prefill.name.trim(), { shouldDirty: true, shouldValidate: true });
+    const applyFields = () => {
+      if (typeof prefill.name === 'string' && prefill.name.trim()) {
+        api.form.setValue('name', prefill.name.trim(), { shouldDirty: true, shouldValidate: true });
+      }
+      if (typeof prefill.description === 'string') {
+        api.form.setValue('description', prefill.description.trim(), { shouldDirty: true });
+      }
+      if (typeof prefill.model === 'string' && prefill.model.trim()) {
+        api.form.setValue('model', prefill.model.trim(), { shouldDirty: true });
+      }
+      if (typeof prefill.season === 'string' && prefill.season) {
+        api.form.setValue('season', prefill.season as KitFormValuesV2['season'], { shouldDirty: true });
+      }
+      if (Array.isArray(prefill.seasons) && prefill.seasons.length > 0) {
+        api.form.setValue('seasons', prefill.seasons as KitFormValuesV2['seasons'], { shouldDirty: true });
+      }
+      if (prefill.goal === 'ultra' || prefill.goal === 'light' || prefill.goal === 'std') {
+        api.form.setValue('goal', prefill.goal, { shouldDirty: true });
+      }
+      if (typeof prefill.isPublic === 'boolean') {
+        api.form.setValue('isPublic', prefill.isPublic, { shouldDirty: true, shouldValidate: true });
+      }
+      if (typeof prefill.clubId === 'string') {
+        api.form.setValue('clubId', prefill.clubId, { shouldDirty: true });
+      }
+      if (Array.isArray(prefill.items)) {
+        const nextItems = prefill.items as KitItemV2[];
+        api.form.setValue('items', nextItems, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+        if (
+          !(prefill.goal === 'ultra' || prefill.goal === 'light' || prefill.goal === 'std') &&
+          nextItems.length > 0
+        ) {
+          api.form.setValue('goal', kitGoalOfWeightV2(kitItemsWeightV2(nextItems)), {
+            shouldDirty: true,
+          });
+        }
+      }
+    };
+    if (typeof prefill.sourceKitId === 'string' && prefill.sourceKitId) {
+      api.clearDraft();
+      applyFields();
+      // Re-applique après un tick au cas où useDraftV2 restaure un ancien brouillon sur montage à froid.
+      const timer = window.setTimeout(applyFields, 0);
+      return () => window.clearTimeout(timer);
     }
-    if (typeof prefill.description === 'string' && prefill.description.trim()) {
-      api.form.setValue('description', prefill.description.trim(), { shouldDirty: true });
-    }
-    if (typeof prefill.season === 'string' && prefill.season) {
-      api.form.setValue('season', prefill.season as KitFormValuesV2['season'], { shouldDirty: true });
-    }
-    if (Array.isArray(prefill.seasons) && prefill.seasons.length > 0) {
-      api.form.setValue('seasons', prefill.seasons as KitFormValuesV2['seasons'], { shouldDirty: true });
-    }
-    if (Array.isArray(prefill.items) && prefill.items.length > 0) {
-      api.form.setValue('items', prefill.items as KitItemV2[], {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    }
-  }, [api.form, prefill, prefillNonce]);
+    applyFields();
+    return undefined;
+  }, [api, prefill, prefillNonce]);
 
   const values = api.form.watch();
   const items = values.items ?? [];

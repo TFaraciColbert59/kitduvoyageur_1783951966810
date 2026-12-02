@@ -2592,6 +2592,49 @@
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
 }
 
+.lkdv-cv2x-kit-trace-pill--top.has-publish-pill {
+  right: 48px;
+  max-width: calc(100% - 60px);
+}
+
+.lkdv-cv2x-kit-publish-pill {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  background: rgba(251, 250, 246, 0.88);
+  color: #17402c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 0.5px rgba(23, 43, 36, 0.1),
+    0 4px 12px rgba(23, 43, 36, 0.14);
+  transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.lkdv-cv2x-kit-publish-pill:hover {
+  background: #17402c;
+  color: #fbfaf6;
+}
+
+.lkdv-cv2x-kit-publish-pill:active {
+  transform: scale(0.92);
+}
+
+.lkdv-cv2x-kit-publish-pill:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px rgba(23, 64, 44, 0.45),
+    0 4px 12px rgba(23, 43, 36, 0.14);
+}
+
 .lkdv-cv2x-hrail .lkdv-cv2-group {
   display: flex;
   flex-direction: column;
