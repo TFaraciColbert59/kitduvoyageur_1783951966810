@@ -505,4 +505,52 @@ describe('LoansSlot — API, rappel et retry', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     window.removeEventListener('lkdv:loan-remind', listened);
   });
+
+  it('permet de filtrer les prêts prêtés et d’enregistrer un nouveau prêt sur place', async () => {
+    const GEAR_UUID = '22222222-2222-4222-8222-222222222222';
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          loan: {
+            id: 'new-loan-1',
+            status: 'en_cours',
+            loaned_at: day(0),
+            due_date: day(14),
+          },
+        }),
+        { status: 201 }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <LoansSlot
+        lens="lend"
+        payload={{
+          loans: LOANS,
+          gearItems: [{ realId: GEAR_UUID, n: 'Veste Gore-Tex', c: 'Vêtements' }],
+        }}
+      />
+    );
+
+    // Filtre rapide En retard côté Je prête
+    const filters = screen.getByRole('group', { name: 'Filtrer mes prêts' });
+    fireEvent.click(within(filters).getByRole('button', { name: /En retard/ }));
+    expect(screen.getByText('Tente 2 places')).toBeTruthy();
+    expect(screen.queryByText('Sac 45 L')).toBeNull();
+
+    // Création express via "+ Prêter"
+    fireEvent.click(screen.getByRole('button', { name: /Prêter/ }));
+    fireEvent.change(screen.getByLabelText('Prêté à'), {
+      target: { value: 'Camille' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer le prêt/ }));
+
+    expect(await screen.findByText('Prêt enregistré pour Camille.')).toBeTruthy();
+    expect(screen.getByText('Veste Gore-Tex')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/compte/loans',
+      expect.objectContaining({ method: 'POST' })
+    );
+  });
 });

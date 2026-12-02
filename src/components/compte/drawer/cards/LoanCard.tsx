@@ -1,7 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import { generatedProductImage } from './productImage';
+import {
+  AlertTriangle,
+  Bell,
+  Check,
+  CheckCircle2,
+  Clock,
+  Flag,
+  Star,
+  X,
+} from 'lucide-react';
+import { resolveGearProductImage } from '@/lib/materiel/gearProductImage';
 
 /** Rôle du propriétaire du profil sur ce prêt. */
 export type LoanRole = 'lender' | 'borrower';
@@ -77,6 +87,8 @@ const STATUS_LABEL: Record<string, string> = {
   annule: 'Annulé',
 };
 
+const RATING_HINTS = ['Difficile', 'Moyen', 'Correct', 'Très bien', 'Impeccable'];
+
 /** Date ISO (`AAAA-MM-JJ`) → « 21 oct. » ; l'année n'apparaît que si utile. */
 export function formatShortDate(value: string, currentYear = new Date().getFullYear()): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
@@ -111,18 +123,67 @@ function normalizeRole(role: unknown): LoanRole {
   return role === 'borrower' || role === 'borrow' ? 'borrower' : 'lender';
 }
 
+function parseIsoUtc(value: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function computeDeltaBadge(
+  loan: LoanRecord,
+  active: boolean,
+  overdue: boolean
+): { text: string; tone: 'ok' | 'warn' | 'danger' | 'muted' } | null {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayMs = parseIsoUtc(todayIso);
+  if (todayMs === null) return null;
+
+  if (loan.returnedAt && loan.loanedAt) {
+    const start = parseIsoUtc(loan.loanedAt);
+    const end = parseIsoUtc(loan.returnedAt);
+    if (start !== null && end !== null && end >= start) {
+      const days = Math.max(1, Math.round((end - start) / 86_400_000));
+      return { text: `${days} j`, tone: 'muted' };
+    }
+    return null;
+  }
+
+  if (active && loan.dueDate) {
+    const dueMs = parseIsoUtc(loan.dueDate);
+    if (dueMs === null) return null;
+    const diffDays = Math.round((dueMs - todayMs) / 86_400_000);
+    if (overdue || diffDays < 0) {
+      const lateDays = Math.max(1, Math.abs(diffDays));
+      return { text: `Retard ${lateDays} j`, tone: 'danger' };
+    }
+    if (diffDays === 0) return { text: 'Aujourd’hui', tone: 'warn' };
+    if (diffDays <= 3) return { text: `J-${diffDays}`, tone: 'warn' };
+    return { text: `J-${diffDays}`, tone: 'ok' };
+  }
+
+  return null;
+}
+
+function lifecycleStep(status: string): number {
+  if (status === 'en_attente') return 1;
+  if (status === 'en_cours' || status === 'en_retard' || status === 'litige') return 2;
+  if (status === 'rendu') return 3;
+  return 0;
+}
+
 /**
- * Carte d'un prêt.
+ * Carte d'un prêt — Design System Apple Liquid Glass LKDV.
  *
- * - objet, personne (visiteur : « Membre »), dates, statut, échéance ;
- * - actions contextuelles : Rappeler / Marquer rendu / Rendre / Noter / Signaler ;
- * - visiteur : aucune action mutante ;
- * - cibles tactiles de 44 px, libellés accessibles explicites ;
- * - aucune donnée inventée : les champs absents ne sont pas rendus.
+ * - Photo produit réelle (`resolveGearProductImage`), personne + rôle, statut,
+ *   compte à rebours d'échéance et barre de progression 3 étapes ;
+ * - Hiérarchie d'actions claire : CTA principal vert forêt sur les prêts actifs,
+ *   étoiles visuelles sur les prêts notés, signalement discret ;
+ * - Visiteur : personne masquée en « Membre », zéro action mutante.
  */
 export function LoanCard({ loan, viewer = 'owner', onAction }: LoanCardProps) {
   const [ratingOpen, setRatingOpen] = useState(false);
-  const [ratedLocally, setRatedLocally] = useState(false);
+  const [hoverRating, setHoverRating] = useState<number | null>(null);
+  const [ratedLocally, setRatedLocally] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'info' | 'error'; text: string } | null>(
     null
@@ -136,9 +197,13 @@ export function LoanCard({ loan, viewer = 'owner', onAction }: LoanCardProps) {
   const returned = loan.status === 'rendu';
   const disputed = loan.status === 'litige';
   const overdue = isLoanOverdue(loan);
-  const canRate = returned && loan.rating === null && !ratedLocally;
+  const effectiveRating = loan.rating ?? ratedLocally;
+  const canRate = returned && effectiveRating === null;
   const currentYear = new Date().getFullYear();
   const titleId = `lkdv-loan-title-${loan.id}`;
+  const thumbSrc = resolveGearProductImage(title, '', loan.imageUrl ?? undefined);
+  const delta = computeDeltaBadge(loan, active, overdue);
+  const step = lifecycleStep(loan.status);
 
   const dates: string[] = [];
   if (loan.loanedAt) dates.push(`Prêté le ${formatShortDate(loan.loanedAt, currentYear)}`);
@@ -148,8 +213,6 @@ export function LoanCard({ loan, viewer = 'owner', onAction }: LoanCardProps) {
   }
 
   const submit = async (action: LoanAction, rating?: number) => {
-    // « Rappeler » n'a aucun canal sous RLS : la notice est neutre et honnête,
-    // jamais un faux succès ni un bouton muet.
     if (action === 'remind') {
       setFeedback({ tone: 'info', text: 'Rappel non envoyé : canal à venir.' });
       void Promise.resolve()
@@ -167,8 +230,7 @@ export function LoanCard({ loan, viewer = 'owner', onAction }: LoanCardProps) {
         throw new Error(outcome.reason || 'loan_action_failed');
       }
       if (rating !== undefined) {
-        // Latch « déjà noté » seulement après succès.
-        setRatedLocally(true);
+        setRatedLocally(rating);
         setRatingOpen(false);
         setFeedback({ tone: 'info', text: 'Note enregistrée.' });
       } else if (action === 'accept') {
@@ -185,7 +247,6 @@ export function LoanCard({ loan, viewer = 'owner', onAction }: LoanCardProps) {
       }
     } catch {
       if (rating !== undefined) {
-        // Échec : le picker reste ouvert, l'utilisateur peut réessayer.
         setRatingOpen(true);
         setFeedback({ tone: 'error', text: 'Note non enregistrée. Réessaie.' });
       } else {
@@ -199,73 +260,141 @@ export function LoanCard({ loan, viewer = 'owner', onAction }: LoanCardProps) {
   const actionButton = (
     label: string,
     action: LoanAction,
-    options: { disabled?: boolean; danger?: boolean; title?: string; opensRating?: boolean } = {}
-  ) => (
-    <button
-      key={`${label}-${action}`}
-      type="button"
-      className={`lkdv-loan-action${options.danger ? ' is-danger' : ''}`}
-      aria-label={`${label} · ${title}`}
-      disabled={options.disabled || pending}
-      title={options.disabled ? options.title : undefined}
-      onClick={() => {
-        if (options.opensRating) {
-          setFeedback(null);
-          setRatingOpen(true);
-          return;
-        }
-        void submit(action);
-      }}
-    >
-      {label}
-    </button>
-  );
+    options: {
+      disabled?: boolean;
+      variant?: 'primary' | 'soft' | 'warm' | 'danger' | 'ghost';
+      icon?: React.ReactNode;
+      title?: string;
+      opensRating?: boolean;
+    } = {}
+  ) => {
+    const variantClass =
+      options.variant === 'primary'
+        ? ' is-primary'
+        : options.variant === 'warm'
+          ? ' is-warm'
+          : options.variant === 'danger'
+            ? ' is-danger'
+            : options.variant === 'ghost'
+              ? ' is-ghost'
+              : '';
+    return (
+      <button
+        key={`${label}-${action}`}
+        type="button"
+        className={`lkdv-loan-action${variantClass}`}
+        aria-label={`${label} · ${title}`}
+        disabled={options.disabled || pending}
+        title={options.disabled ? options.title : undefined}
+        onClick={() => {
+          if (options.opensRating) {
+            setFeedback(null);
+            setRatingOpen((open) => !open);
+            return;
+          }
+          void submit(action);
+        }}
+      >
+        {options.icon ? <span className="lkdv-loan-act-ic" aria-hidden="true">{options.icon}</span> : null}
+        <span>{label}</span>
+      </button>
+    );
+  };
 
   const actions: React.ReactNode[] = [];
   if (canAct && loan.status === 'en_attente') {
-    // Consentement : l'emprunteur accepte ou refuse, le prêteur peut retirer
-    // sa demande. Un visiteur n'a aucune de ces actions (cf. canAct).
     if (role === 'borrower') {
-      actions.push(actionButton('Accepter', 'accept'));
-      actions.push(actionButton('Refuser', 'decline', { danger: true }));
+      actions.push(
+        actionButton('Accepter', 'accept', {
+          variant: 'primary',
+          icon: <Check size={14} strokeWidth={2.2} />,
+        })
+      );
+      actions.push(
+        actionButton('Refuser', 'decline', {
+          variant: 'danger',
+          icon: <X size={14} strokeWidth={2} />,
+        })
+      );
     } else {
-      actions.push(actionButton('Annuler la demande', 'decline', { danger: true }));
+      actions.push(
+        actionButton('Annuler la demande', 'decline', {
+          variant: 'ghost',
+          icon: <X size={13} strokeWidth={2} />,
+        })
+      );
     }
   } else if (canAct && role === 'lender' && active) {
-    actions.push(actionButton('Rappeler', 'remind'));
-    actions.push(actionButton('Marquer rendu', 'return'));
+    actions.push(
+      actionButton('Marquer rendu', 'return', {
+        variant: 'primary',
+        icon: <CheckCircle2 size={14} strokeWidth={2} />,
+      })
+    );
+    actions.push(
+      actionButton('Rappeler', 'remind', {
+        variant: 'soft',
+        icon: <Bell size={13} strokeWidth={2} />,
+      })
+    );
     actions.push(
       actionButton('Noter', 'rate', {
         disabled: true,
+        variant: 'ghost',
         title: 'Disponible après le retour',
         opensRating: true,
+        icon: <Star size={13} strokeWidth={1.9} />,
       })
     );
-    actions.push(actionButton('Signaler', 'dispute', { danger: true }));
+    actions.push(
+      actionButton('Signaler', 'dispute', {
+        variant: 'ghost',
+        icon: <Flag size={13} strokeWidth={1.9} />,
+      })
+    );
   } else if (canAct && role === 'borrower' && active) {
-    actions.push(actionButton('Rendre', 'return'));
+    actions.push(
+      actionButton('Rendre', 'return', {
+        variant: 'primary',
+        icon: <CheckCircle2 size={14} strokeWidth={2} />,
+      })
+    );
     actions.push(
       actionButton('Noter', 'rate', {
         disabled: true,
+        variant: 'ghost',
         title: 'Disponible après le retour',
         opensRating: true,
+        icon: <Star size={13} strokeWidth={1.9} />,
       })
     );
-    actions.push(actionButton('Signaler', 'dispute', { danger: true }));
-  } else if (canAct && returned) {
     actions.push(
-      actionButton('Noter', 'rate', {
-        disabled: !canRate,
-        title: canRate ? undefined : 'Prêt déjà noté',
-        opensRating: true,
+      actionButton('Signaler', 'dispute', {
+        variant: 'ghost',
+        icon: <Flag size={13} strokeWidth={1.9} />,
       })
     );
-    actions.push(actionButton('Signaler', 'dispute', { danger: true }));
+  } else if (canAct && returned) {
+    if (canRate) {
+      actions.push(
+        actionButton('Noter', 'rate', {
+          variant: 'warm',
+          opensRating: true,
+          icon: <Star size={14} strokeWidth={2} />,
+        })
+      );
+    }
+    actions.push(
+      actionButton('Signaler', 'dispute', {
+        variant: 'ghost',
+        icon: <Flag size={12.5} strokeWidth={1.8} />,
+      })
+    );
   }
 
   return (
     <article
-      className="lkdv-loan-card"
+      className={`lkdv-loan-card${returned ? ' is-history' : ''}${overdue ? ' is-overdue' : ''}`}
       data-testid={`loan-card-${loan.id}`}
       data-role={role}
       data-status={loan.status}
@@ -273,32 +402,69 @@ export function LoanCard({ loan, viewer = 'owner', onAction }: LoanCardProps) {
       aria-labelledby={titleId}
       aria-busy={pending ? 'true' : undefined}
     >
-      <img className="lkdv-loan-thumb" src={loan.imageUrl || generatedProductImage(title)} alt="" loading="lazy" />
+      <div className="lkdv-loan-thumb-wrap">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="lkdv-loan-thumb" src={thumbSrc} alt="" loading="lazy" />
+        <span className={`lkdv-loan-thumb-dot is-${loan.status}`} aria-hidden="true" />
+      </div>
+
       <div className="lkdv-loan-main">
         <div className="lkdv-loan-head">
           <h3 className="lkdv-loan-item" id={titleId}>
             {title}
           </h3>
-          <span className={`lkdv-loan-status is-${loan.status}`}>{loanStatusLabel(loan.status)}</span>
+          <span className={`lkdv-loan-status is-${loan.status}`}>
+            {overdue ? (
+              <AlertTriangle size={11} strokeWidth={2.2} aria-hidden="true" />
+            ) : returned ? (
+              <Check size={11} strokeWidth={2.4} aria-hidden="true" />
+            ) : loan.status === 'en_attente' ? (
+              <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
+            ) : null}
+            <span>{loanStatusLabel(loan.status)}</span>
+          </span>
         </div>
 
-        <p className="lkdv-loan-person">
+        <div className="lkdv-loan-person">
+          <span className="lkdv-loan-person-av" aria-hidden="true">
+            {person.charAt(0).toUpperCase()}
+          </span>
           <span className="lkdv-loan-person-name">{person}</span>
           <span className="lkdv-loan-person-role">
             {role === 'lender' ? 'emprunteur' : 'prêteur'}
           </span>
-        </p>
+          {delta ? (
+            <span className={`lkdv-loan-delta is-${delta.tone}`}>{delta.text}</span>
+          ) : null}
+        </div>
 
         {dates.length ? <p className="lkdv-loan-dates">{dates.join(' · ')}</p> : null}
 
-        {loan.rating != null ? (
-          <p className="lkdv-loan-rate">Note {loan.rating} / 5</p>
+        {step > 0 ? (
+          <div className="lkdv-loan-steps" aria-hidden="true">
+            <span className={step >= 1 ? 'on' : ''} />
+            <span className={step >= 2 ? (overdue ? 'warn' : 'on') : ''} />
+            <span className={step >= 3 ? 'on' : ''} />
+          </div>
+        ) : null}
+
+        {effectiveRating != null ? (
+          <div className="lkdv-loan-rate-row">
+            <span className="lkdv-loan-rate-stars" aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <span key={i} className={i <= Math.round(effectiveRating) ? 'on' : ''}>
+                  ★
+                </span>
+              ))}
+            </span>
+            <p className="lkdv-loan-rate">Note {effectiveRating} / 5</p>
+          </div>
         ) : null}
       </div>
 
       {actions.length ? (
         <div
-          className="lkdv-loan-actions"
+          className={`lkdv-loan-actions${returned && !canRate ? ' is-calm' : ''}`}
           data-hscroll="true"
           role="group"
           aria-label={`Actions pour ${title}`}
@@ -309,15 +475,29 @@ export function LoanCard({ loan, viewer = 'owner', onAction }: LoanCardProps) {
 
       {canAct && ratingOpen ? (
         <div className="lkdv-loan-rate-picker">
-          <p className="lkdv-loan-rate-label">Choisir une note</p>
+          <div className="lkdv-loan-rate-picker-head">
+            <p className="lkdv-loan-rate-label">
+              {hoverRating ? `${hoverRating}/5 · ${RATING_HINTS[hoverRating - 1]}` : 'Choisir une note'}
+            </p>
+            <button
+              type="button"
+              className="lkdv-loan-rate-close"
+              aria-label="Fermer la notation"
+              onClick={() => setRatingOpen(false)}
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          </div>
           <div className="lkdv-loan-stars" role="group" aria-label={`Note pour ${title}`}>
             {[1, 2, 3, 4, 5].map((value) => (
               <button
                 key={value}
                 type="button"
-                className="lkdv-loan-star"
+                className={`lkdv-loan-star${hoverRating && value <= hoverRating ? ' is-lit' : ''}`}
                 aria-label={`${value} sur 5`}
                 disabled={pending}
+                onMouseEnter={() => setHoverRating(value)}
+                onMouseLeave={() => setHoverRating(null)}
                 onClick={() => void submit('rate', value)}
               >
                 ★
