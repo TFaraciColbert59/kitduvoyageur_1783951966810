@@ -215,24 +215,6 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
           </div>
         ) : !compactLive && !compasActive ? (
           <div className="xp20-top-left-row">
-            {onOpenMapFilters ? (
-              <button
-                type="button"
-                className={`xp20-top-filters-btn xp20-tactile${mapFiltersOpen ? ' is-open' : ''}${activeMapFiltersCount > 0 ? ' has-active' : ''}`}
-                data-testid="xp20-top-filters-btn"
-                onClick={onOpenMapFilters}
-                aria-expanded={mapFiltersOpen}
-                aria-label="Filtres de la carte"
-                title="Filtres de la carte"
-              >
-                <SlidersHorizontal size={18} strokeWidth={2.1} aria-hidden="true" />
-                {activeMapFiltersCount > 0 ? (
-                  <span className="xp20-top-filters-badge" aria-hidden="true">
-                    {activeMapFiltersCount > 9 ? '9+' : activeMapFiltersCount}
-                  </span>
-                ) : null}
-              </button>
-            ) : null}
             <div className="xp20-loc-pill">
               {canGoBack && onBack ? (
                 <button
@@ -255,6 +237,24 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
                 <ChevronDown size={14} strokeWidth={2.2} className="xp20-loc-caret" aria-hidden="true" />
               </button>
             </div>
+            {onOpenMapFilters ? (
+              <button
+                type="button"
+                className={`xp20-top-filters-btn xp20-tactile${mapFiltersOpen ? ' is-open' : ''}${activeMapFiltersCount > 0 ? ' has-active' : ''}`}
+                data-testid="xp20-top-filters-btn"
+                onClick={onOpenMapFilters}
+                aria-expanded={mapFiltersOpen}
+                aria-label="Filtres de la carte"
+                title="Filtres de la carte"
+              >
+                <SlidersHorizontal size={17} strokeWidth={2.1} aria-hidden="true" />
+                {activeMapFiltersCount > 0 ? (
+                  <span className="xp20-top-filters-badge" aria-hidden="true">
+                    {activeMapFiltersCount > 9 ? '9+' : activeMapFiltersCount}
+                  </span>
+                ) : null}
+              </button>
+            ) : null}
           </div>
         ) : null}
 

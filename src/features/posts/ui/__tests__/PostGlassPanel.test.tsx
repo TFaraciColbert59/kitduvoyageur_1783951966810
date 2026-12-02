@@ -52,10 +52,11 @@ describe('PostGlassPanel — gestes', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('commentaires : glisser vers la droite ne fait rien', () => {
+  it('commentaires : glisser vers la droite ramène aussi à la photo', () => {
     const { onClose, swipe } = setup('comments');
     swipe(80);
-    expect(onClose).not.toHaveBeenCalled();
+    finishExit();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('partage : glisser vers la gauche ramène à la photo', () => {
@@ -148,12 +149,12 @@ describe('PostGlassPanel — gestes', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('le mauvais sens ne fait rien (commentaires : balayage à droite)', () => {
+    it('commentaires : balayage à droite ramène à la photo', () => {
       const onClose = vi.fn();
       const { container } = render(<PostGlassPanel side="comments" onClose={onClose}><div>contenu</div></PostGlassPanel>);
       swipe(container.querySelector('.lkdv-post-panel-slot > div') as Element, [100, 200], [300, 200]);
       finishExit();
-      expect(onClose).not.toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     it('vers le bas ne ferme plus : la fermeture est exclusivement par balayage à gauche', () => {

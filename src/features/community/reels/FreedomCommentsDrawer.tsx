@@ -495,7 +495,7 @@ export const FreedomCommentsDrawer: React.FC<FreedomCommentsDrawerProps> = ({
         {/* Comments & Replies Threaded List */}
         <div
           ref={listRef}
-          className={`freedom-drawer-content ${!loading && threads.length === 0 ? 'flex flex-1 flex-col items-center justify-center' : 'space-y-4'}`}
+          className={`freedom-drawer-content ${!loading && threads.length === 0 ? 'is-empty flex flex-1 flex-col items-center justify-center' : 'space-y-4'}`}
         >
           {loading ? (
             <div className="flex h-36 items-center justify-center">

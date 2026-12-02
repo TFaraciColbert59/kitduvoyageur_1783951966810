@@ -601,9 +601,22 @@
 .lkdv-top-actions .gbtn {
   width: 44px !important;
   height: 44px !important;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.9) !important;
+  background: var(--bar-glass-bg, rgba(255, 255, 255, 0.72)) !important;
+  -webkit-backdrop-filter: var(--bar-glass-blur, blur(20px) saturate(180%)) !important;
+  backdrop-filter: var(--bar-glass-blur, blur(20px) saturate(180%)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 0.5px rgba(23, 43, 36, 0.1),
+    0 4px 14px rgba(23, 43, 36, 0.1) !important;
   color: #172B24 !important;
+  flex: none !important;
 }
 .lkdv-top-actions button svg,
 .lkdv-top-actions .gbtn svg {
@@ -2607,6 +2620,21 @@ html body .lkdv-feed-post .lkdv-post-panel--freedom {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding: 64px 12px 74px !important;
+}
+
+.lkdv-post-panel--freedom .freedom-drawer-content.is-empty {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  padding: 16px 20px 68px !important;
+}
+
+.lkdv-post-panel--freedom .freedom-drawer-content.is-empty > div {
+  margin: auto !important;
 }
 
 .lkdv-feed-post--sortie .lkdv-feed-sortie-engage .lkdv-post-media-glass {

@@ -144,6 +144,9 @@ export function PlannerGroupTab({
         const json = (await res.json()) as {
           users?: Array<{
             id: string;
+            fullName?: string | null;
+            avatarUrl?: string | null;
+            location?: string | null;
             full_name?: string | null;
             display_name?: string | null;
             username?: string | null;
@@ -153,12 +156,24 @@ export function PlannerGroupTab({
         if (active && Array.isArray(json.users)) {
           setUnauth(false);
           setFollowers(
-            json.users.map((u) => ({
-              id: u.id,
-              name: u.display_name || u.full_name || u.username || 'Voyageur',
-              username: u.username ?? null,
-              avatarUrl: u.avatar_url ?? null,
-            })),
+            json.users.map((u) => {
+              const resolvedName =
+                u.fullName?.trim() ||
+                u.display_name?.trim() ||
+                u.full_name?.trim() ||
+                u.username?.trim() ||
+                'Voyageur';
+              const resolvedSub =
+                u.username?.trim() ||
+                u.location?.trim() ||
+                null;
+              return {
+                id: u.id,
+                name: resolvedName,
+                username: resolvedSub,
+                avatarUrl: u.avatarUrl ?? u.avatar_url ?? null,
+              };
+            }),
           );
         }
       } catch {
@@ -519,12 +534,28 @@ export function PlannerGroupTab({
                   onInviteMember(f);
                 }}
               >
-                <span className="xp20-rp-check-dot">
-                  <UserCheck size={12} aria-hidden="true" />
-                </span>
+                {f.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={f.avatarUrl}
+                    alt=""
+                    className="xp20-rp-follower-avatar"
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className="xp20-rp-check-dot">
+                    <UserCheck size={12} aria-hidden="true" />
+                  </span>
+                )}
                 <span className="xp20-rp-gear-copy">
                   <strong>{f.name}</strong>
-                  <span>{f.username ? `@${f.username} · Abonné` : 'Abonné'}</span>
+                  <span>
+                    {f.username
+                      ? /\s/.test(f.username)
+                        ? `${f.username} · Abonné`
+                        : `@${f.username.replace(/^@/, '')} · Abonné`
+                      : 'Abonné'}
+                  </span>
                 </span>
                 <span className="xp20-rp-link-btn">
                   <UserPlus size={12} aria-hidden="true" />

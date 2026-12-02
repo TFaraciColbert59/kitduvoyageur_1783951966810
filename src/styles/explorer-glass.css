@@ -218,32 +218,45 @@
   pointer-events: none;
 }
 
-.xp20-top-filters-btn {
+.xp20-root .xp20-top-filters-btn {
   position: relative;
   pointer-events: auto;
-  width: 44px;
-  height: 44px;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 !important;
   flex: none;
-  border-radius: 9999px;
-  border: 0.5px solid rgba(23, 43, 36, 0.12);
-  background: rgba(255, 255, 255, 0.84);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 9999px !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.9) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(246, 250, 247, 0.64) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+  backdrop-filter: blur(22px) saturate(185%) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 6px 18px rgba(23, 43, 36, 0.12);
-  color: #172b24;
-  display: inline-grid;
-  place-items: center;
+    inset 0 -1px 1px rgba(255, 255, 255, 0.4),
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 6px 18px rgba(23, 43, 36, 0.12) !important;
+  color: #172b24 !important;
+  display: inline-grid !important;
+  place-items: center !important;
   cursor: pointer;
-  transition: transform 0.16s var(--ease-glass), background-color 0.18s ease, color 0.18s ease;
+  transition: transform 0.16s var(--ease-glass), background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
-.xp20-top-filters-btn.is-open,
-.xp20-top-filters-btn.has-active {
-  background: linear-gradient(180deg, rgba(23, 64, 44, 0.94) 0%, rgba(20, 54, 38, 0.96) 100%);
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #fbfaf6;
+.xp20-root .xp20-top-filters-btn.is-open,
+.xp20-root .xp20-top-filters-btn.has-active {
+  background: linear-gradient(
+    180deg,
+    rgba(232, 245, 237, 0.86) 0%,
+    rgba(218, 238, 226, 0.72) 100%
+  ) !important;
+  border-color: rgba(23, 64, 44, 0.24) !important;
+  color: #17402c !important;
 }
 
 .xp20-top-filters-badge {
@@ -7689,6 +7702,14 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.lkdv-mf-sheet .xp20-presets-grid,
+.lkdv-mf-sheet .xp20-layers-list,
+.lkdv-mf-sheet .xp20-overlay-groups,
+.lkdv-mf-sheet .xp20-offline-lens {
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
 }
 
 .lkdv-mf-section-head {

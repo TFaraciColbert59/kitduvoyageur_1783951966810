@@ -47,7 +47,7 @@ function sanitizeImageUrl(url: string | null | undefined): string | null {
 }
 
 /**
- * Renders either the activity's real cover photo OR a crisp live Carto Voyager
+ * Renders either the activity's real cover photo OR a crisp live OpenStreetMap
  * map tile centered on the exact (lat, lon) with a floating category pin and
  * an offline-safe SVG topographic fallback.
  */
@@ -75,7 +75,7 @@ export function DiscoverySpotMedia({
   const showPhoto = Boolean(safeCover && !coverFailed);
   const tileUrl =
     !showPhoto && tile && !tileFailed
-      ? `https://a.basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${tile.x}/${tile.y}@2x.png`
+      ? `https://tile.openstreetmap.org/${zoom}/${tile.x}/${tile.y}.png`
       : null;
 
   return (
@@ -140,6 +140,7 @@ export function DiscoverySpotMedia({
           alt=""
           aria-hidden="true"
           loading="lazy"
+          referrerPolicy="no-referrer"
           className="lkdv-disc-media-img lkdv-disc-media-map-tile"
           onError={() => setTileFailed(true)}
         />

@@ -153,29 +153,29 @@ const SUB_LENSES: Record<
   ReadonlyArray<{ id: string; label: string; icon: React.ReactNode }>
 > = {
   trace: [
-    { id: 'quick', label: 'Vue rapide', icon: <MapPin size={17} aria-hidden="true" /> },
-    { id: 'details', label: 'Étapes & tronçons détaillés', icon: <ListTree size={17} aria-hidden="true" /> },
+    { id: 'quick', label: 'Vue rapide', icon: <MapPin size={14} aria-hidden="true" /> },
+    { id: 'details', label: 'Étapes & tronçons détaillés', icon: <ListTree size={14} aria-hidden="true" /> },
   ],
   loop: [
-    { id: 'compass', label: 'Compas & distance', icon: <Compass size={17} aria-hidden="true" /> },
-    { id: 'options', label: 'Paramètres de boucle', icon: <SlidersHorizontal size={17} aria-hidden="true" /> },
+    { id: 'compass', label: 'Compas & distance', icon: <Compass size={14} aria-hidden="true" /> },
+    { id: 'options', label: 'Paramètres de boucle', icon: <SlidersHorizontal size={14} aria-hidden="true" /> },
   ],
   profile: [
-    { id: 'relief', label: 'Relief interactif', icon: <Mountain size={17} aria-hidden="true" /> },
-    { id: 'metrics', label: 'Métriques réelles', icon: <Activity size={17} aria-hidden="true" /> },
-    { id: 'routing', label: 'Routage & allure', icon: <SlidersHorizontal size={17} aria-hidden="true" /> },
+    { id: 'relief', label: 'Relief interactif', icon: <Mountain size={14} aria-hidden="true" /> },
+    { id: 'metrics', label: 'Métriques réelles', icon: <Activity size={14} aria-hidden="true" /> },
+    { id: 'routing', label: 'Routage & allure', icon: <SlidersHorizontal size={14} aria-hidden="true" /> },
   ],
   gear: [
-    { id: 'kit', label: 'Mon sac & charge', icon: <Backpack size={17} aria-hidden="true" /> },
-    { id: 'inventory', label: 'Inventaire & poids', icon: <ListChecks size={17} aria-hidden="true" /> },
+    { id: 'kit', label: 'Mes kits & génération', icon: <Backpack size={14} aria-hidden="true" /> },
+    { id: 'inventory', label: 'Lignée & sauvegardes', icon: <ListChecks size={14} aria-hidden="true" /> },
   ],
   group: [
-    { id: 'members', label: 'Membres & temps réel', icon: <Users size={17} aria-hidden="true" /> },
-    { id: 'club', label: 'Sortie & rôles Club', icon: <Shield size={17} aria-hidden="true" /> },
+    { id: 'members', label: 'Membres & temps réel', icon: <Users size={14} aria-hidden="true" /> },
+    { id: 'club', label: 'Sortie & rôles Club', icon: <Shield size={14} aria-hidden="true" /> },
   ],
   library: [
-    { id: 'saved', label: 'Mes parcours', icon: <Bookmark size={17} aria-hidden="true" /> },
-    { id: 'share', label: 'Partager & exporter', icon: <Share2 size={17} aria-hidden="true" /> },
+    { id: 'saved', label: 'Mes parcours', icon: <Bookmark size={14} aria-hidden="true" /> },
+    { id: 'share', label: 'Partager & exporter', icon: <Share2 size={14} aria-hidden="true" /> },
   ],
 };
 
@@ -230,6 +230,7 @@ export function ExplorerRoutePlannerHud({
   const storeMapPick = useExplorerStore((s) => s.plannerMapPick ?? true);
   const storeLineHidden = useExplorerStore((s) => s.plannerLineHidden ?? false);
   const storeRoutingOptions = useExplorerStore((s) => s.plannerRoutingOptions);
+  const storeSavedPlaces = useExplorerStore((s) => s.savedPlaces);
 
   // Masque strictement la barre de navigation du bas tant que l'éditeur d'itinéraire est actif
   useEffect(() => {
@@ -291,6 +292,57 @@ export function ExplorerRoutePlannerHud({
   const [routingBusy, setRoutingBusy] = useState(false);
   const [routingError, setRoutingError] = useState<string | null>(null);
   const [libraryItems, setLibraryItems] = useState<SavedRouteItem[]>(() => loadSavedRoutes());
+
+  // Fusionne les parcours sauvegardés du Studio (localStorage) + les parcours enregistrés d'Explorer (savedPlaces kind='route')
+  const mergedLibraryItems = useMemo<SavedRouteItem[]>(() => {
+    const seenIds = new Set(libraryItems.map((it) => it.id));
+    const seenNames = new Set(libraryItems.map((it) => it.name.trim().toLowerCase()));
+    const fromExplorer: SavedRouteItem[] = [];
+    for (const sp of storeSavedPlaces ?? []) {
+      if (sp.kind !== 'route') continue;
+      const cleanName = sp.name.trim();
+      if (!cleanName || seenIds.has(sp.id) || seenNames.has(cleanName.toLowerCase())) continue;
+      seenIds.add(sp.id);
+      seenNames.add(cleanName.toLowerCase());
+      const sub = (sp.subtype ?? '').toLowerCase();
+      const inferredSport: RouteSport =
+        sub.includes('vtt') || sub.includes('mtb')
+          ? 'vtt'
+          : sub.includes('velo') || sub.includes('cycl') || sub.includes('bike')
+            ? 'velo'
+            : sub.includes('trail') || sub.includes('run')
+              ? 'trail'
+              : sub.includes('ski')
+                ? 'ski_rando'
+                : sub.includes('kayak') || sub.includes('cano')
+                  ? 'kayak'
+                  : 'marche';
+      const startPt: RouteRevisionPoint = {
+        id: `${sp.id}-start`,
+        lat: sp.lat,
+        lon: sp.lng,
+        name: sp.areaLabel?.trim() || cleanName,
+      };
+      fromExplorer.push({
+        id: sp.id,
+        name: cleanName,
+        description: sp.areaLabel ?? null,
+        sourceType: 'copied',
+        sourceId: sp.id,
+        draft: createRouteDraft({
+          sport: inferredSport,
+          points: [startPt],
+          geometry: null,
+          distanceKm: null,
+          durationMin: null,
+          provider: 'manual',
+        }),
+        createdAt: sp.savedAt,
+        updatedAt: sp.savedAt,
+      });
+    }
+    return [...libraryItems, ...fromExplorer];
+  }, [libraryItems, storeSavedPlaces]);
   const [loopKm, setLoopKm] = useState<number>(10);
   const [loopBearing, setLoopBearing] = useState<number>(45);
   const [loopAnchor, setLoopAnchor] = useState<LoopAnchorMode>('auto');
@@ -1226,13 +1278,13 @@ export function ExplorerRoutePlannerHud({
         label: t.label,
         icon: t.icon,
         badge:
-          t.id === 'library' && libraryItems.length > 0
-            ? libraryItems.length
+          t.id === 'library' && mergedLibraryItems.length > 0
+            ? mergedLibraryItems.length
             : t.id === 'group' && groupMembers.length > 0
               ? groupMembers.length
               : undefined,
       })),
-    [groupMembers.length, libraryItems.length],
+    [groupMembers.length, mergedLibraryItems.length],
   );
 
   const activeTabIndex = PLANNER_TABS.findIndex((t) => t.id === activeTab);
@@ -1581,6 +1633,11 @@ export function ExplorerRoutePlannerHud({
                   activeKitId={activeKitId}
                   packWeightKg={packWeightKg}
                   physioMetrics={physioMetrics}
+                  routeTitle={title}
+                  sport={sport}
+                  distanceKm={distanceKm}
+                  elevationGainM={elevationStats?.gainM ?? null}
+                  durationMin={displayedDurationMin}
                   onSelectKit={(kitId, weightKg) => {
                     setActiveKitId(kitId);
                     setPackWeightKg(weightKg);
@@ -1638,7 +1695,7 @@ export function ExplorerRoutePlannerHud({
               {activeTab === 'library' ? (
                 <PlannerLibraryTab
                   subLens={activeSubIndex === 1 ? 'share' : 'saved'}
-                  libraryItems={libraryItems}
+                  libraryItems={mergedLibraryItems}
                   activeLibraryId={libraryId}
                   hasValidRoute={points.length >= 2}
                   lineHidden={storeLineHidden}
@@ -1646,6 +1703,10 @@ export function ExplorerRoutePlannerHud({
                   onDeleteItem={(id) => {
                     haptic('tab');
                     setLibraryItems(deleteSavedRoute(id));
+                    const savedMatch = (storeSavedPlaces ?? []).find((sp) => sp.id === id);
+                    if (savedMatch) {
+                      useExplorerStore.getState().toggleSavedPlace(savedMatch);
+                    }
                     if (libraryId === id) setLibraryId(null);
                   }}
                   onSaveCurrent={handleSaveCurrent}
@@ -1793,7 +1854,7 @@ export function ExplorerRoutePlannerHud({
                   setFilterOpen((v) => !v);
                 }}
               >
-                <Filter size={17} aria-hidden="true" />
+                <Filter size={14} aria-hidden="true" />
               </button>
             </div>
           </>

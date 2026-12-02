@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { isHorizontalSwipe, shouldDismiss, useTouchSwipe } from '@/hooks/gestures';
+import { isHorizontalSwipe, useTouchSwipe } from '@/hooks/gestures';
 import { SHEET_EXIT_MS, prefersReducedMotion } from '@/design/motion';
 
 export interface PostGlassPanelProps {
@@ -76,10 +76,14 @@ export function PostGlassPanel({
     }, SHEET_EXIT_MS);
   }, [onClosed]);
 
-  /* Tactile : retour à la photo par balayage vers la gauche uniquement. */
+  /* Tactile : retour à la photo par balayage horizontal (droite depuis commentaires, gauche depuis partage, ou l'inverse). */
   useTouchSwipe(rootRef, {
     ignore: (target) => Boolean((target as HTMLElement | null)?.closest?.('input,textarea,select')),
     onSwipeLeft: () => {
+      swipedRef.current = true;
+      onClose();
+    },
+    onSwipeRight: () => {
       swipedRef.current = true;
       onClose();
     },
@@ -206,7 +210,7 @@ export function PostGlassPanel({
         if (!start) return;
         const dx = event.clientX - start.x;
         const dy = event.clientY - start.y;
-        if (isHorizontalSwipe(dx, dy) && dx < 0) {
+        if (isHorizontalSwipe(dx, dy)) {
           pointerStart.current = null;
           swipedRef.current = true;
           setGesture(false);
