@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AppImage from '@/components/ui/AppImage';
 import { createClient } from '@/lib/supabase/client';
-import { EventTicket } from '@/features/community/v2/shared/EventTicket';
 import { ClubCrest } from '@/features/community/v2/shared/ClubCrest';
 import type { EventCardVM } from '@/features/community/v2/shared/types';
 import { activityLabel, normalizeRouteTrace } from '@/features/community/v2/data/communityFeedMappers';
@@ -13,7 +12,7 @@ import { setCarnetLike } from '@/features/community/v2/data/communityMutations';
 import { KitRectangularPreviewV2 } from '@/features/community/v2/create/forms/KitRectangularPreviewV2';
 import type { KitFormValuesV2, KitItemV2 } from '@/features/community/v2/create/engine/createSchemasV2';
 import { EngagementBar } from '@/components/social-kit';
-import { Check, Download } from 'lucide-react';
+import { Check, ChevronRight, Download, Mountain, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 import type { FeedPost } from './useCommunityFeed';
 
@@ -296,17 +295,109 @@ export function FeedSortiePostCard({
     router.push(`/sorties/${encodeURIComponent(targetId)}`);
   };
 
+  // Extraction date façon CompasBookingTicket (jour + mois FR majuscule + heure)
+  const rawIso = eventVM.startsAt || (eventVM.eventDate ? `${eventVM.eventDate.slice(0, 10)}T09:00:00+01:00` : null);
+  const parsedDate = rawIso ? new Date(rawIso) : null;
+  const validDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
+  const MONTHS_FR = ['JAN', 'FÉV', 'MAR', 'AVR', 'MAI', 'JUN', 'JUL', 'AOÛ', 'SEP', 'OCT', 'NOV', 'DÉC'] as const;
+  const stampDay = validDate ? String(validDate.getDate()).padStart(2, '0') : '—';
+  const stampMonth = validDate ? MONTHS_FR[validDate.getMonth()] ?? 'FLEX' : 'FLEX';
+  const timeStr = validDate
+    ? validDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    : null;
+
+  const levelLabels: Record<string, string> = {
+    tres_facile: 'Très facile',
+    facile: 'Facile',
+    moyen: 'Moyen',
+    difficile: 'Difficile',
+    expert: 'Expert',
+  };
+  const levelText = eventVM.level ? levelLabels[eventVM.level] ?? eventVM.level : 'Sortie';
+  const metaSub = [timeStr, eventVM.location].filter(Boolean).join(' · ');
+  const metricParts = [
+    eventVM.distanceKm != null ? `${eventVM.distanceKm.toFixed(1).replace('.', ',')} km` : null,
+    eventVM.elevationGainM != null ? `+${Math.round(eventVM.elevationGainM)} m` : null,
+    eventVM.duration || null,
+  ].filter(Boolean);
+  const metricLine = metricParts.join(' · ') || `${eventVM.spotsLeft} places`;
+  const thumbSrc =
+    eventVM.coverImage && (eventVM.coverImage.startsWith('https://') || eventVM.coverImage.startsWith('/'))
+      ? eventVM.coverImage
+      : '/assets/images/adventure-hiking.jpg';
+
   return (
     <div className="lkdv-feed-creation-card lkdv-feed-creation-card--sortie" data-testid="feed-sortie-card">
-      <div className="lkdv-cv2x-event" data-level={eventVM.level ?? undefined}>
-        <EventTicket
-          event={eventVM}
-          variant="tile"
-          showCapacity={false}
-          onOpen={openSortie}
-          href={`/sorties/${encodeURIComponent(eventVM.id)}`}
-        />
+      <div className="lkdv-cp-ticket-card" data-level={eventVM.level ?? undefined}>
+        <div
+          role="button"
+          tabIndex={0}
+          className="lkdv-cp-ticket-main"
+          aria-label={`Ouvrir la sortie ${eventVM.title}`}
+          onClick={openSortie}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openSortie();
+            }
+          }}
+        >
+          {/* Left date stamp stub — identique à CompasBookingTicket */}
+          <span className="lkdv-cp-ticket-stub" aria-hidden="true">
+            <span className="lkdv-cp-ticket-icon">
+              <Mountain size={14} strokeWidth={2.2} />
+            </span>
+            <span className="lkdv-cp-ticket-day">{stampDay}</span>
+            <span className="lkdv-cp-ticket-month">{stampMonth}</span>
+          </span>
+
+          {/* Perforated vertical divider with top & bottom notches */}
+          <span className="lkdv-cp-ticket-perf" aria-hidden="true" />
+
+          {/* Center body */}
+          <span className="lkdv-cp-ticket-body">
+            <span className="lkdv-cp-ticket-top">
+              <span className="lkdv-cp-ticket-kind-tag">{levelText}</span>
+              <span className="lkdv-cp-ticket-chip">
+                <ShieldCheck size={11} aria-hidden="true" />
+                {eventVM.spotsLeft > 0 ? `${eventVM.spotsLeft} places` : 'Complet'}
+              </span>
+            </span>
+
+            <span className="lkdv-cp-ticket-title">{eventVM.title}</span>
+
+            {metaSub ? (
+              <span className="lkdv-cp-ticket-meta">
+                <span className="lkdv-cp-ticket-sub">{metaSub}</span>
+              </span>
+            ) : null}
+
+            <span className="lkdv-cp-ticket-price-row">
+              <span className="lkdv-cp-ticket-price">{metricLine}</span>
+            </span>
+          </span>
+
+          {/* Right visual thumbnail + slim full-height forest arrow button */}
+          <span className="lkdv-cp-ticket-visual-group">
+            <span className="lkdv-cp-ticket-thumb">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumbSrc} alt={eventVM.title} loading="lazy" />
+            </span>
+            <button
+              type="button"
+              className="lkdv-cp-ticket-arrow-btn"
+              aria-label={`Voir la sortie ${eventVM.title}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                openSortie();
+              }}
+            >
+              <ChevronRight size={15} strokeWidth={2.6} aria-hidden="true" />
+            </button>
+          </span>
+        </div>
       </div>
+
       {showEngagement ? (
         <div className="lkdv-feed-sortie-engage">
           <EngagementBar

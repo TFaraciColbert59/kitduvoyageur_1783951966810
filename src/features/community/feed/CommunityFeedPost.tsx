@@ -3,7 +3,7 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { PostAuthorPill } from './PostAuthorPill';
+import { PostAuthorPill, PostContextPill } from './PostAuthorPill';
 import { lkvConfirm } from '@/components/ui/dialogs';
 import { authorName, firstMedia, isVideoMedia } from './feed-utils';
 import { deletePost } from '@/features/community/posts/mutations';
@@ -672,9 +672,16 @@ export function CommunityFeedPost({
           onClick={source?.author?.onClick}
           meta={source?.author?.meta}
           badge={source?.author?.badge}
-          contextAction={source?.author?.contextAction}
         />
       </div>
+
+      {/* Pilule de redirection (carnet / club / contexte) : toujours en bas à gauche en Apple Liquid Glass */}
+      {panel ? null : (
+        <PostContextPill
+          post={headerPost}
+          contextAction={source?.author?.contextAction}
+        />
+      )}
 
       {/* Seul contrôle posé sur la carte : les trois points, en haut à droite
           (photo, vidéo ou texte). Aucune croix — un panneau

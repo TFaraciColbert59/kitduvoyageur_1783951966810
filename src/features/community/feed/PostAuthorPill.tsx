@@ -23,28 +23,13 @@ export interface PostAuthorPillOverrides {
   };
 }
 
-export function PostAuthorPill({ post, onClick, meta: metaOverride, badge, contextAction }: { post: FeedPost } & PostAuthorPillOverrides) {
-  const author = post.author;
-  const name = author?.full_name || 'Voyageur LKDV';
-  const id = author?.id || post.author_id || '';
-  const href = id ? `/profil/${id}` : '/communaute';
-  const place = typeof post.title === 'string' ? post.title : '';
-  const location = typeof author?.location === 'string' ? author.location : '';
-  const meta = metaOverride ?? [location, place, timeAgo(post.created_at)].filter(Boolean).join(' · ');
-  const trust = typeof author?.trust_score === 'number' ? author.trust_score : null;
-
-  const pillEl = (
-    <IdentityPill
-      name={name}
-      avatarUrl={author?.avatar_url}
-      meta={meta || timeAgo(post.created_at)}
-      trust={trust}
-      badge={badge}
-      href={href}
-      onClick={onClick}
-    />
-  );
-
+export function PostContextPill({
+  post,
+  contextAction,
+}: {
+  post: FeedPost;
+  contextAction?: PostAuthorPillOverrides['contextAction'];
+}) {
   const contextLink = post.clubContext
     ? {
         href: `/clubs/${post.clubContext.slug}`,
@@ -59,11 +44,10 @@ export function PostAuthorPill({ post, onClick, meta: metaOverride, badge, conte
         }
       : null;
 
-  if (!contextLink && !contextAction) return pillEl;
+  if (!contextAction && !contextLink) return null;
 
   return (
-    <div className="lkdv-post-author-stack">
-      {pillEl}
+    <div className="lkdv-post-context-pill-slot">
       {contextAction ? (
         <button
           type="button"
@@ -89,14 +73,37 @@ export function PostAuthorPill({ post, onClick, meta: metaOverride, badge, conte
           }
         >
           {contextLink.kind === 'club' ? (
-            <Users size={11} aria-hidden="true" />
+            <Users size={13} aria-hidden="true" />
           ) : (
-            <BookOpen size={11} aria-hidden="true" />
+            <BookOpen size={13} aria-hidden="true" />
           )}
           <span>{contextLink.label}</span>
         </Link>
       ) : null}
     </div>
+  );
+}
+
+export function PostAuthorPill({ post, onClick, meta: metaOverride, badge }: { post: FeedPost } & PostAuthorPillOverrides) {
+  const author = post.author;
+  const name = author?.full_name || 'Voyageur LKDV';
+  const id = author?.id || post.author_id || '';
+  const href = id ? `/profil/${id}` : '/communaute';
+  const place = typeof post.title === 'string' ? post.title : '';
+  const location = typeof author?.location === 'string' ? author.location : '';
+  const meta = metaOverride ?? [location, place, timeAgo(post.created_at)].filter(Boolean).join(' · ');
+  const trust = typeof author?.trust_score === 'number' ? author.trust_score : null;
+
+  return (
+    <IdentityPill
+      name={name}
+      avatarUrl={author?.avatar_url}
+      meta={meta || timeAgo(post.created_at)}
+      trust={trust}
+      badge={badge}
+      href={href}
+      onClick={onClick}
+    />
   );
 }
 

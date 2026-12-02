@@ -2459,8 +2459,12 @@ body:has([role="dialog"][aria-label^="Story de"]) .lkdv-feed-shell .tb {
 .lkdv-feed-post .lkdv-post-panel-body,
 .lkdv-feed-post .lkdv-share-list,
 .lkdv-post-panel--freedom .lkdv-comments-list {
-  padding-top: 8px !important;
+  padding-top: 4px !important;
   padding-bottom: 68px !important;
+}
+
+html body .lkdv-feed-post .lkdv-share-panel .lkdv-share-list {
+  padding-top: 4px !important;
 }
 
 .lkdv-feed-post .lkdv-share-search,
@@ -2501,15 +2505,6 @@ body:has([role="dialog"][aria-label^="Story de"]) .lkdv-feed-shell .tb {
   gap: 8px !important;
   min-height: 0 !important;
   background: transparent !important;
-}
-
-.lkdv-feed-post:has(.lkdv-post-context-pill) .lkdv-feed-creation-card,
-.lkdv-feed-post:has(.lkdv-post-context-pill) .lkdv-feed-creation-card--sortie {
-  padding-top: 78px !important;
-}
-
-.lkdv-feed-post--text:not(.lkdv-feed-post--sortie):not(.lkdv-feed-post--kit):not(.lkdv-feed-post--sport):not(.lkdv-feed-post--carnet):not(.lkdv-feed-post--club):has(.lkdv-post-context-pill) {
-  padding-top: 86px !important;
 }
 
 .lkdv-feed-post--carnet .lkdv-carnet-card,
@@ -2575,22 +2570,51 @@ body:has([role="dialog"][aria-label^="Story de"]) .lkdv-feed-shell .tb {
   max-width: 100%;
 }
 
+/* Toutes les pilules de redirection sur un post (Carnet, Club, contexte) : en BAS À GAUCHE, 100% Liquid Glass */
+.lkdv-post-context-pill-slot {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 9;
+  max-width: calc(100% - 178px);
+  display: inline-flex;
+  pointer-events: auto;
+}
+
 .lkdv-post-context-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   max-width: 100%;
-  min-height: 28px;
-  height: auto;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(251, 250, 246, 0.94);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(23, 43, 36, 0.1), 0 4px 10px rgba(10, 20, 14, 0.12);
-  color: #17402c;
-  font: 650 11px/1.1 var(--font-sans, -apple-system, system-ui, sans-serif);
+  min-height: 36px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.88);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 255, 255, 0.44) 55%,
+    rgba(255, 255, 255, 0.56) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.06);
+  backdrop-filter: blur(22px) saturate(1.9) brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.38),
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 6px 18px rgba(10, 20, 14, 0.14);
+  color: #172b24;
+  font: 650 12px/1 var(--font-sans, -apple-system, system-ui, sans-serif);
   text-decoration: none;
   white-space: nowrap;
-  transition: transform 0.14s ease, background 0.14s ease;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.16s ease;
+}
+
+.lkdv-post-context-pill svg {
+  flex: none;
+  color: #17402c;
 }
 
 .lkdv-post-context-pill span {
@@ -2600,6 +2624,253 @@ body:has([role="dialog"][aria-label^="Story de"]) .lkdv-feed-shell .tb {
 
 .lkdv-post-context-pill:active {
   transform: scale(0.96);
+}
+
+/* Ticket Sortie dans le fil — copie conforme de CompasBookingTicket (compas-v6.css) */
+.lkdv-cp-ticket-card {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(23, 64, 44, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 6px 20px rgba(23, 64, 44, 0.08);
+  overflow: hidden;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.lkdv-cp-ticket-card:hover {
+  border-color: rgba(34, 97, 72, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 10px 26px rgba(23, 64, 44, 0.12);
+}
+
+.lkdv-cp-ticket-main {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 52px 12px minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+  text-align: left;
+  color: #172b24;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.lkdv-cp-ticket-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  background: #e3f2e8;
+  color: #17402c;
+}
+
+.lkdv-cp-ticket-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #226148;
+  margin-bottom: 2px;
+}
+
+.lkdv-cp-ticket-day {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 19px;
+  line-height: 1.05;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #17402c;
+}
+
+.lkdv-cp-ticket-month {
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #56665d;
+}
+
+.lkdv-cp-ticket-perf {
+  position: relative;
+  display: block;
+  width: 12px;
+  align-self: stretch;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(23, 64, 44, 0.2) 0,
+    rgba(23, 64, 44, 0.2) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  background-position: center;
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+}
+
+.lkdv-cp-ticket-perf::before,
+.lkdv-cp-ticket-perf::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 7px;
+  background: #f5f6f4;
+  border: 1px solid rgba(23, 64, 44, 0.14);
+  pointer-events: none;
+}
+
+.lkdv-cp-ticket-perf::before {
+  top: -13px;
+  border-top: 0;
+  border-radius: 0 0 9999px 9999px;
+}
+
+.lkdv-cp-ticket-perf::after {
+  bottom: -13px;
+  border-bottom: 0;
+  border-radius: 9999px 9999px 0 0;
+}
+
+.lkdv-cp-ticket-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.lkdv-cp-ticket-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.lkdv-cp-ticket-kind-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: #faede6;
+  color: #944e2d;
+}
+
+.lkdv-cp-ticket-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(23, 64, 44, 0.08);
+  color: #17402c;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lkdv-cp-ticket-title {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: #172b24;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lkdv-cp-ticket-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #56665d;
+  min-width: 0;
+}
+
+.lkdv-cp-ticket-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lkdv-cp-ticket-price-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.lkdv-cp-ticket-price {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.15;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #17402c;
+}
+
+.lkdv-cp-ticket-visual-group {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 6px;
+  flex-shrink: 0;
+  align-self: center;
+  height: 68px;
+}
+
+.lkdv-cp-ticket-thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #e3f2e8;
+  border: 1px solid rgba(23, 64, 44, 0.1);
+  flex: none;
+}
+
+.lkdv-cp-ticket-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lkdv-cp-ticket-arrow-btn {
+  width: 24px;
+  height: 68px;
+  border: 0;
+  border-radius: 10px;
+  background: #17402c;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(23, 64, 44, 0.24);
+  transition: transform 0.14s ease, background-color 0.16s ease;
+}
+
+.lkdv-cp-ticket-arrow-btn:active {
+  transform: scale(0.95);
 }
 
 /* Même blur givré sur le panneau commentaires que sur le panneau partager */
