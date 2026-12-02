@@ -2828,3 +2828,350 @@
   justify-content: space-between;
   gap: 8px;
 }
+
+/* ── Éditorial Apple Liquid Glass : Carnets, Clubs & Sorties (boarding-pass) ── */
+.lkdv-communaute-v2[data-cv2-kind="explore"] .lkdv-cv2x-pane:not(.lkdv-cv2x-pane--map) {
+  padding-bottom: 66px !important;
+}
+
+.lkdv-cv2x-carnet-ig-tile.lkdv-cv2x-editorial-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 22px !important;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(246, 249, 245, 0.92));
+  border: 0.5px solid rgba(23, 43, 36, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 8px 22px rgba(23, 43, 36, 0.08);
+}
+
+.lkdv-cv2x-editorial-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0 !important;
+  padding: 0 !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lkdv-cv2x-card-hero {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 112px;
+  overflow: hidden;
+  background: linear-gradient(145deg, #dceadf 0%, #eef5ee 58%, #d4e6d8 100%);
+  flex: none;
+}
+
+.lkdv-cv2x-card-hero-img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.lkdv-cv2x-card-hero-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--lkv-forest-900, #17402c);
+}
+
+.lkdv-cv2x-card-hero-trace {
+  width: 82%;
+  height: 68%;
+  opacity: 0.65;
+}
+
+.lkdv-cv2x-card-hero-monogram {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 12px rgba(23, 43, 36, 0.1);
+  font: 700 18px/1 var(--font-sans);
+  color: #17402c;
+}
+
+.lkdv-cv2x-card-hero-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(23, 43, 36, 0.04) 0%,
+    rgba(23, 43, 36, 0.02) 48%,
+    rgba(23, 43, 36, 0.56) 100%
+  );
+}
+
+.lkdv-cv2x-card-hero:not(.has-image) .lkdv-cv2x-card-hero-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(23, 64, 44, 0.14) 100%
+  );
+}
+
+.lkdv-cv2x-card-hero-top {
+  position: absolute;
+  top: 8px;
+  left: 9px;
+  right: 9px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.lkdv-cv2x-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(251, 250, 246, 0.88);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(23, 43, 36, 0.14);
+  color: #17402c;
+  font: 600 10px/1 var(--font-sans);
+  letter-spacing: 0.01em;
+}
+
+.lkdv-cv2x-hero-pill--accent {
+  background: #17402c;
+  color: #fbfaf6;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.lkdv-cv2x-hero-pill--live {
+  background: #3d7a52;
+  color: #fbfaf6;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.lkdv-cv2x-card-hero-stats {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.lkdv-cv2x-hero-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(251, 250, 246, 0.9);
+  border: 0.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 8px rgba(23, 43, 36, 0.16);
+  color: #172b24;
+  font: 600 10.5px/22px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.lkdv-cv2x-hero-stat b {
+  font-weight: 700;
+  color: #17402c;
+}
+
+.lkdv-cv2x-editorial-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 13px 6px;
+  min-width: 0;
+}
+
+.lkdv-cv2x-editorial-title {
+  font: 700 14.5px/1.25 var(--font-sans);
+  letter-spacing: -0.015em;
+  color: var(--lkv-text-primary, #172b24);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lkdv-cv2x-editorial-meta {
+  font: 500 11.5px/1.3 var(--font-sans);
+  color: var(--lkv-text-secondary, #56665d);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lkdv-cv2x-editorial-foot {
+  padding: 4px 13px 10px;
+  margin-top: 0;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.lkdv-cv2x-editorial-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.lkdv-cv2x-editorial-pill-btn {
+  min-height: 30px !important;
+  min-width: 44px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  background: rgba(23, 43, 36, 0.055) !important;
+  color: #17402c !important;
+  font: 600 11.5px/1 var(--font-sans) !important;
+}
+
+.lkdv-cv2x-editorial-pill-btn.is-on,
+.lkdv-cv2x-editorial-pill-btn[aria-pressed='true'] {
+  background: rgba(217, 65, 84, 0.12) !important;
+  color: #c23346 !important;
+}
+
+/* ── Billet Sortie style carte d'embarquement (identique FeedSortiePostCard) ── */
+.lkdv-cv2x-event--boarding {
+  height: 100%;
+  min-height: 0 !important;
+}
+
+.lkdv-cv2x-cp-ticket {
+  height: 100%;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 0.5px solid rgba(23, 64, 44, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 18px rgba(23, 43, 36, 0.08);
+}
+
+.lkdv-cv2x-cp-ticket-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: stretch;
+  gap: 7px;
+  padding: 10px 10px 10px 11px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.lkdv-cv2x-cp-ticket-link {
+  display: grid;
+  grid-template-columns: 48px 10px minmax(0, 1fr) 58px;
+  align-items: stretch;
+  gap: 7px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.lkdv-cv2x-cp-thumb {
+  position: relative;
+  width: 58px;
+  height: 100%;
+  min-height: 68px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e3f2e8;
+  align-self: center;
+}
+
+.lkdv-cv2x-cp-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lkdv-cv2x-cp-topo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: linear-gradient(155deg, #e7f3ea, #d8eadc);
+}
+
+.lkdv-cv2x-cp-contour {
+  fill: none;
+  stroke: rgba(23, 64, 44, 0.18);
+  stroke-width: 1.4;
+}
+
+.lkdv-cv2x-cp-trace-badge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: rgba(23, 43, 36, 0.18);
+}
+
+.lkdv-cv2x-cp-cta-wrap {
+  position: static !important;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.lkdv-cv2x-ticket-cta-bar {
+  width: 28px;
+  min-height: 68px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: #17402c;
+  color: #fbfaf6;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.lkdv-cv2x-ticket-cta-bar[data-state="registered"] {
+  background: #3d7a52;
+}
+
+.lkdv-cv2x-ticket-cta-bar[disabled] {
+  background: rgba(23, 43, 36, 0.22);
+  cursor: default;
+}
+
+.lkdv-cv2x-wxc--inline {
+  position: static !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(23, 64, 44, 0.08);
+  color: #17402c;
+  font: 600 10px/1 var(--font-sans);
+}

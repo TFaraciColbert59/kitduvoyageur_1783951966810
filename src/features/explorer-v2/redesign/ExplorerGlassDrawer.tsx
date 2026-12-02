@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Compass, Footprints, Layers, Leaf, ShieldAlert, Users } from 'lucide-react';
+import { Bookmark, Compass, Footprints, Layers, Leaf, ShieldAlert, Users } from 'lucide-react';
 import {
   DRAWER_V2_CSS,
   SlotShell,
@@ -68,6 +68,10 @@ const CATEGORY_META: Record<ExplorerCategory, { label: string; icon: React.React
   community: {
     label: 'Communauté',
     icon: <Users size={19} strokeWidth={2} aria-hidden="true" />,
+  },
+  personal: {
+    label: 'Mon espace',
+    icon: <Bookmark size={19} strokeWidth={2} aria-hidden="true" />,
   },
 };
 

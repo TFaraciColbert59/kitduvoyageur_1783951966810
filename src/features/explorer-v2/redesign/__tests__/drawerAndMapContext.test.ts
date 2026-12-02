@@ -164,14 +164,28 @@ describe('explorer-v2 redesign · selectExplorerMapContext', () => {
     expect(base).toEqual(snapshot);
   });
 
-  it('exports the exact 5-category drawer order (Map Filters moved to top-left)', () => {
+  it('exports the exact 6-category drawer order (including personal space)', () => {
     expect(EXPLORER_CATEGORY_ORDER).toEqual([
       'explorer',
       'activities',
       'pokedex',
       'safety',
       'community',
+      'personal',
     ]);
+  });
+
+  it('respects user layers unchanged for personal category', () => {
+    const userLayers: Record<string, boolean> = { routes: true, slope: false };
+    expect(
+      selectExplorerMapContext({
+        detent: 'mid',
+        category: 'personal',
+        lensId: 'saved',
+        userLayerVisibility: userLayers,
+        hasInteracted: true,
+      }),
+    ).toBe(userLayers);
   });
 
   it('activates routes, walkRoutes, bikeRoutes and distanceMarkers when category is activities', () => {
@@ -241,12 +255,12 @@ describe('explorer-v2 redesign · ExplorerGlassDrawer', () => {
     return { ...utils, onDetentChange, onCategoryChange, onOpenSportLaunch };
   }
 
-  it('renders 5 full-width CapsuleTabs categories inside the drawer header (Map Filters moved to top-left)', () => {
+  it('renders 6 full-width CapsuleTabs categories inside the drawer header', () => {
     renderDrawer({ detent: 'peek' });
 
     const tablist = screen.getByRole('tablist', { name: 'Catégories Explorer' });
     const tabs = tablist.querySelectorAll('[role="tab"]');
-    expect(tabs.length).toBe(5);
+    expect(tabs.length).toBe(6);
   });
 
   it('dispatches lkdv-toggle-bottom-bar (hide: false in peek, hide: true in mid/full) and restores on unmount', () => {

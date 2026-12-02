@@ -56,9 +56,10 @@ export const EVENT_FILTER_ITEMS: MiniFilterItem[] = [
   { value: 'map', label: 'Carte', icon: miniIcon('map') },
 ];
 
-/** Mini-capsule Kits : Découvrir, Mes kits, Carte. */
+/** Mini-capsule Kits : Abonnés, Global, Mes kits, Carte. */
 export const KIT_FILTER_ITEMS: MiniFilterItem[] = [
-  { value: 'discover', label: 'Découvrir', icon: miniIcon('globe') },
+  { value: 'following', label: 'Abonnés', icon: miniIcon('users') },
+  { value: 'discover', label: 'Global', icon: miniIcon('globe') },
   { value: 'mine', label: 'Mes kits', icon: miniIcon('backpack') },
   { value: 'map', label: 'Carte', icon: miniIcon('map') },
 ];
@@ -89,6 +90,13 @@ export const CLUB_SORT_OPTIONS: SortOption[] = [
   { value: 'size', label: 'Taille' },
 ];
 
+/** Menu de tri & filtre des Kits (en bas à droite). */
+export const KIT_SORT_OPTIONS: SortOption[] = [
+  { value: 'recent', label: 'Plus récents' },
+  { value: 'lightest', label: 'Plus légers' },
+  { value: 'heaviest', label: 'Plus complets' },
+];
+
 export function filterIndex(items: MiniFilterItem[], value: string | null): number {
   const index = items.findIndex((item) => item.value === value);
   return index < 0 ? 0 : index;
@@ -97,5 +105,5 @@ export function filterIndex(items: MiniFilterItem[], value: string | null): numb
 export const CARNET_FILTERS: CarnetFilter[] = ['discover', 'saved', 'liked', 'map'];
 export const CLUB_FILTERS: ClubFilter[] = ['discover', 'mine', 'map'];
 export const EVENT_FILTERS: EventFilter[] = ['discover', 'mine', 'map'];
-export const KIT_FILTERS: KitFilter[] = ['discover', 'mine', 'map'];
+export const KIT_FILTERS: KitFilter[] = ['following', 'discover', 'mine', 'map'];
 export const SEARCH_SCOPES: SearchScope[] = ['all', 'posts', 'carnets', 'clubs', 'sorties', 'membres', 'map'];

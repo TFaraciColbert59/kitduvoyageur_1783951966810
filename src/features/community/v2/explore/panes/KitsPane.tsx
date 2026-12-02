@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import type { KitFilter } from '../../shared/types';
+import type { KitFilter, KitSort } from '../../shared/types';
 import { KitRectangularPreviewV2 } from '../../create/forms/KitRectangularPreviewV2';
 import type { KitFormValuesV2, KitItemV2 } from '../../create/engine/createSchemasV2';
 import { ExploreEmpty, ExploreError, ExploreOfflineBanner, ExploreSkeleton } from '../ExploreStates';
@@ -30,14 +30,25 @@ interface ExploreKitEntry {
 
 export interface KitsPaneProps {
   filter: KitFilter;
+  sort?: KitSort;
+  season?: string | null;
   userId: string | null;
   online: boolean;
   onCreateKit: () => void;
+  onDiscoverGlobal?: () => void;
 }
 
 const PAGE_SIZE = 10;
 
-export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps) {
+export function KitsPane({
+  filter,
+  sort = 'recent',
+  season = null,
+  userId,
+  online,
+  onCreateKit,
+  onDiscoverGlobal,
+}: KitsPaneProps) {
   const [kits, setKits] = useState<ExploreKitEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -48,7 +59,7 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
   const loadPage = useCallback(
     async (offset: number, replace: boolean) => {
       if (filter === 'map') return;
-      if (filter === 'mine' && !userId) {
+      if ((filter === 'mine' || filter === 'following') && !userId) {
         setKits([]);
         setLoading(false);
         setHasMore(false);
@@ -59,18 +70,57 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
       setError(null);
       try {
         const supabase = createClient();
+
+        let followerNetworkIds: string[] | null = null;
+        if (filter === 'following' && userId) {
+          const [followingRes, followersRes] = await Promise.all([
+            supabase.from('user_follows').select('following_id').eq('follower_id', userId).limit(200),
+            supabase.from('user_follows').select('follower_id').eq('following_id', userId).limit(200),
+          ]);
+          const idSet = new Set<string>();
+          for (const row of (followingRes.data ?? []) as Array<{ following_id?: string }>) {
+            if (row.following_id) idSet.add(String(row.following_id));
+          }
+          for (const row of (followersRes.data ?? []) as Array<{ follower_id?: string }>) {
+            if (row.follower_id) idSet.add(String(row.follower_id));
+          }
+          idSet.delete(userId);
+          followerNetworkIds = Array.from(idSet);
+          if (followerNetworkIds.length === 0) {
+            setKits([]);
+            setHasMore(false);
+            setLoading(false);
+            setLoadingMore(false);
+            return;
+          }
+        }
+
         let query = supabase
           .from('materiel_kits')
           .select('id, name, season, total_weight_g, created_at')
-          .eq('is_trashed', false)
-          .order('created_at', { ascending: false })
-          .range(offset, offset + PAGE_SIZE - 1);
+          .eq('is_trashed', false);
+
         if (filter === 'mine' && userId) {
           query = query.eq('user_id', userId);
+        } else if (filter === 'following' && followerNetworkIds) {
+          query = query.eq('is_public', true).in('user_id', followerNetworkIds);
         } else {
           query = query.eq('is_public', true);
         }
-        const { data: kitRows, error: qErr } = await query;
+
+        if (season) {
+          query = query.ilike('season', `%${season}%`);
+        }
+
+        if (sort === 'lightest') {
+          query = query.order('total_weight_g', { ascending: true, nullsFirst: false });
+        } else if (sort === 'heaviest') {
+          query = query.order('total_weight_g', { ascending: false, nullsFirst: false });
+        } else {
+          query = query.order('created_at', { ascending: false });
+        }
+
+        const { data: kitRows, error: qErr } = await query.range(offset, offset + PAGE_SIZE - 1);
         if (qErr) throw qErr;
         const rows = (kitRows ?? []) as Array<Record<string, unknown>>;
         const kitIds = rows.map((r) => String(r.id));
@@ -233,7 +283,7 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
         setLoadingMore(false);
       }
     },
-    [filter, userId],
+    [filter, season, sort, userId],
   );
 
   useEffect(() => {
@@ -284,16 +334,30 @@ export function KitsPane({ filter, userId, online, onCreateKit }: KitsPaneProps)
       <div className="lkdv-cv2x-pane">
         <ExploreEmpty
           icon="backpack"
-          title={filter === 'mine' ? 'Aucun kit créé' : 'Aucun kit partagé'}
+          title={
+            filter === 'mine'
+              ? 'Aucun kit créé'
+              : filter === 'following'
+                ? 'Aucun kit de tes abonnés'
+                : 'Aucun kit partagé'
+          }
           description={
             filter === 'mine'
               ? 'Compose ton premier kit matériel pour le retrouver ici avec son tracé.'
-              : 'Partage ton sac et ton équipement pour inspirer la communauté.'
+              : filter === 'following'
+                ? 'Suis des aventuriers ou explore les kits publics de la communauté.'
+                : 'Partage ton sac et ton équipement pour inspirer la communauté.'
           }
         >
-          <button type="button" className="lkdv-cv2-pill lkdv-cv2-pill--primary" onClick={onCreateKit}>
-            Créer un kit
-          </button>
+          {filter === 'following' && onDiscoverGlobal ? (
+            <button type="button" className="lkdv-cv2-pill lkdv-cv2-pill--secondary" onClick={onDiscoverGlobal}>
+              Explorer Global
+            </button>
+          ) : (
+            <button type="button" className="lkdv-cv2-pill lkdv-cv2-pill--primary" onClick={onCreateKit}>
+              Créer un kit
+            </button>
+          )}
         </ExploreEmpty>
       </div>
     );

@@ -34,6 +34,7 @@ import {
   EXPLORE_TAB_ORDER,
   KIT_FILTER_ITEMS,
   KIT_FILTERS,
+  KIT_SORT_OPTIONS,
   filterIndex,
 } from './ExploreCapsule';
 import { useExploreState } from './useExploreState';
@@ -856,7 +857,7 @@ export function CommunityExploreSheetV2({
   const activeCarnetFilter = CARNET_FILTERS.includes(explore.carnetFilter) ? explore.carnetFilter : 'discover';
   const activeClubFilter = CLUB_FILTERS.includes(explore.clubFilter) ? explore.clubFilter : 'discover';
   const activeEventFilter = EVENT_FILTERS.includes(explore.eventFilter) ? explore.eventFilter : 'discover';
-  const activeKitFilter = KIT_FILTERS.includes(explore.kitFilter) ? explore.kitFilter : 'discover';
+  const activeKitFilter = KIT_FILTERS.includes(explore.kitFilter) ? explore.kitFilter : 'following';
 
   const activeFilterIndex =
     explore.tab === 'search'
@@ -996,9 +997,12 @@ export function CommunityExploreSheetV2({
         <FilterSlot key={filterValue} active={paneActive}>
           <KitsPane
             filter={filterValue}
+            sort={explore.kitSort}
+            season={explore.kitSeason}
             userId={viewerId}
             online={isOnline}
             onCreateKit={() => onCreateRequested?.('kit')}
+            onDiscoverGlobal={() => explore.setKitFilter('discover')}
           />
         </FilterSlot>
       );
@@ -1055,9 +1059,25 @@ export function CommunityExploreSheetV2({
       return {
         items: KIT_FILTER_ITEMS.map((item) => ({ id: item.value, label: item.label, icon: item.icon })),
         active: filterIndex(KIT_FILTER_ITEMS, activeKitFilter),
-        onChange: (index: number) => explore.setKitFilter(KIT_FILTERS[index] ?? 'discover'),
+        onChange: (index: number) => explore.setKitFilter(KIT_FILTERS[index] ?? 'following'),
         label: 'Filtres des kits',
         pages: filterPages,
+        sort: {
+          value: explore.kitSeason ? `season:${explore.kitSeason}` : explore.kitSort,
+          defaultValue: 'recent',
+          options: [
+            ...KIT_SORT_OPTIONS,
+            { value: 'season:all', label: 'Saison : Toutes' },
+            { value: 'season:ete', label: 'Saison : Été' },
+            { value: 'season:3', label: 'Saison : 3 saisons' },
+            { value: 'season:hiver', label: 'Saison : Hiver' },
+          ],
+          onChange: (value: string) => {
+            if (value === 'season:all') explore.setKitSeason(null);
+            else if (value.startsWith('season:')) explore.setKitSeason(value.slice(7));
+            else explore.setKitSort(value as typeof explore.kitSort);
+          },
+        },
       };
     }
     return {

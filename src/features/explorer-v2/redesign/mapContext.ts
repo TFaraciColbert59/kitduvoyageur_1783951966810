@@ -15,7 +15,8 @@ export type ExplorerCategory =
   | 'layers'
   | 'pokedex'
   | 'safety'
-  | 'community';
+  | 'community'
+  | 'personal';
 
 export type ExplorerDetent = 'peek' | 'mid' | 'full';
 
@@ -25,6 +26,7 @@ export const EXPLORER_CATEGORY_ORDER: readonly ExplorerCategory[] = [
   'pokedex',
   'safety',
   'community',
+  'personal',
 ] as const;
 
 export interface ExplorerMapContextParams {
@@ -48,7 +50,7 @@ export function selectExplorerMapContext({
     return userLayerVisibility;
   }
 
-  if (category === 'explorer' || category === 'layers') {
+  if (category === 'explorer' || category === 'layers' || category === 'personal') {
     return userLayerVisibility;
   }
 

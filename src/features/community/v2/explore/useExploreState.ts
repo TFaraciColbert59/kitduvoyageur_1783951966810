@@ -9,6 +9,7 @@ import type {
   EventFilter,
   ExploreTab,
   KitFilter,
+  KitSort,
   SearchScope,
 } from '../shared/types';
 import { useSessionMemory } from '../shared/useSessionMemory';
@@ -44,6 +45,10 @@ export interface ExploreState {
   setEventFilter: (next: EventFilter) => void;
   kitFilter: KitFilter;
   setKitFilter: (next: KitFilter) => void;
+  kitSort: KitSort;
+  setKitSort: (next: KitSort) => void;
+  kitSeason: string | null;
+  setKitSeason: (next: string | null) => void;
   eventDay: string | null;
   setEventDay: (next: string | null) => void;
   eventView: EventView;
@@ -75,7 +80,9 @@ export function useExploreState(): ExploreState {
   const [clubSort, setClubSort] = useSessionMemory<ClubSort>('cv2:explore:clubs:sort', 'activity');
   const [clubActivity, setClubActivity] = useSessionMemory<string | null>('cv2:explore:clubs:activity', null);
   const [eventFilter, setEventFilter] = useSessionMemory<EventFilter>('cv2:explore:sorties:filter', 'discover');
-  const [kitFilter, setKitFilter] = useSessionMemory<KitFilter>('cv2:explore:kits:filter', 'discover');
+  const [kitFilter, setKitFilter] = useSessionMemory<KitFilter>('cv2:explore:kits:filter', 'following');
+  const [kitSort, setKitSort] = useSessionMemory<KitSort>('cv2:explore:kits:sort', 'recent');
+  const [kitSeason, setKitSeason] = useSessionMemory<string | null>('cv2:explore:kits:season', null);
   const [eventDay, setEventDay] = useSessionMemory<string | null>('cv2:explore:sorties:day', null);
   const [eventView, setEventView] = useSessionMemory<EventView>('cv2:explore:sorties:view', 'grid');
   const [searchQuery, setSearchQuery] = useSessionMemory<string>('cv2:explore:search:query', '');
@@ -114,6 +121,10 @@ export function useExploreState(): ExploreState {
     setEventFilter,
     kitFilter,
     setKitFilter,
+    kitSort,
+    setKitSort,
+    kitSeason,
+    setKitSeason,
     eventDay,
     setEventDay,
     eventView,

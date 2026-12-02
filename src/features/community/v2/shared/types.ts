@@ -17,7 +17,8 @@ export type CarnetSort = 'recent' | 'popular' | 'near' | 'duration';
 export type ClubFilter = 'discover' | 'mine' | 'near' | 'map';
 export type ClubSort = 'activity' | 'near' | 'size';
 export type EventFilter = 'discover' | 'mine' | 'near' | 'map';
-export type KitFilter = 'discover' | 'mine' | 'map';
+export type KitFilter = 'following' | 'discover' | 'mine' | 'map';
+export type KitSort = 'recent' | 'lightest' | 'heaviest';
 export type SearchScope = 'all' | 'posts' | 'carnets' | 'clubs' | 'sorties' | 'membres' | 'map';
 
 /** Type de création du tiroir Création (capsule 56 px). */

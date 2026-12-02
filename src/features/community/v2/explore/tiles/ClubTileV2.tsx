@@ -6,7 +6,7 @@ import AppImage from '@/components/ui/AppImage';
 import { ClubCrest } from '../../shared/ClubCrest';
 import { activityLabel } from '../../data/communityFeedMappers';
 import type { ClubCardVM, MemberStatus } from '../../shared/types';
-import { formatCountFr, formatRelativeTime } from '../../shared/format';
+import { formatCountFr } from '../../shared/format';
 import { ExploreIcon } from '../ExploreIcons';
 import { useLongPress } from '../useLongPress';
 
@@ -31,27 +31,15 @@ export function clubJoinLabel(club: ClubCardVM, status: MemberStatus): string {
   return 'Rejoindre';
 }
 
-/**
- * Libellé affiché par la pilule (maquette `joinBtn`, L2386 : « Demander à
- * rejoindre »). `clubJoinLabel` reste le libellé court (rétro-compatibilité et
- * espaces contraints) ; ici on rend la formulation complète de la maquette.
- */
 export function clubJoinDisplayLabel(club: ClubCardVM, status: MemberStatus): string {
   if (status === 'none' && club.privacy === 'closed') return 'Demander à rejoindre';
   return clubJoinLabel(club, status);
 }
 
-function activityLine(club: ClubCardVM): string {
-  const events = formatCountFr(club.eventsThisMonth, 'sortie');
-  const post = club.lastPostAt ? `post ${formatRelativeTime(club.lastPostAt)}` : 'aucune publication récente';
-  return `${events} ce mois · ${post}`;
-}
-
 /**
- * Tuile club (Clubs#1-6, 18, 20) : blason généré, cadenas si adhésion sur
- * validation, méta 10,5 px, signal d'activité, amis membres et pilule
- * Rejoindre de 44 px hors du lien. La tuile est un lien vers la page du club,
- * intercepté pour ouvrir le détail empilé ; l'appui long ouvre le Peek.
+ * Tuile club éditoriale Apple Liquid Glass : couverture vive ou blason centré,
+ * pilules stats flottantes (membres, sorties, accès), titre + discipline/zone
+ * et pied avec amis membres + pilule d'adhésion hors du lien.
  */
 export function ClubTileV2({
   club,
@@ -84,33 +72,17 @@ export function ClubTileV2({
     .filter(Boolean)
     .join(', ');
 
-  const metaParts = [
-    activityLabel(club.category),
-    club.zoneLabel || null,
-  ].filter(Boolean);
+  const metaParts = [activityLabel(club.category), club.zoneLabel || null].filter(Boolean);
 
   return (
     <article
-      className={`lkdv-carnet-card lkdv-cv2c-carnet-ig-editor lkdv-cv2x-carnet-ig-tile lkdv-cv2x-club-ig-tile${club.coverImage ? ' has-cover-bg' : ''}${month ? ' lkdv-cv2-tile--wide is-month' : ''}`}
+      className={`lkdv-carnet-card lkdv-cv2c-carnet-ig-editor lkdv-cv2x-carnet-ig-tile lkdv-cv2x-club-ig-tile lkdv-cv2x-editorial-tile${club.coverImage ? ' has-cover-bg' : ''}${month ? ' lkdv-cv2-tile--wide is-month' : ''}`}
       data-testid="cv2-tile-club"
       data-id={club.id}
       {...longPress}
     >
-      {club.coverImage ? (
-        <span className="lkdv-cv2x-carnet-bg" aria-hidden="true">
-          <AppImage
-            src={club.coverImage}
-            alt=""
-            fill
-            sizes="320px"
-            className="lkdv-cv2x-carnet-bg-img"
-          />
-          <span className="lkdv-cv2x-carnet-bg-scrim" />
-        </span>
-      ) : null}
-
       <Link
-        className="lkdv-carnet-card-scroll lkdv-cv2x-tile-link"
+        className="lkdv-carnet-card-scroll lkdv-cv2x-tile-link lkdv-cv2x-editorial-link"
         href={`/clubs/${club.slug}`}
         aria-label={tileAria}
         onClick={(event) => {
@@ -118,62 +90,58 @@ export function ClubTileV2({
           onOpen(club, event.currentTarget);
         }}
       >
-        <div className="lkdv-ig-header">
-          <div className="lkdv-ig-avi-wrap">
-            <span className="lkdv-ig-avi">
-              {club.coverImage ? (
-                <AppImage
-                  src={club.coverImage}
-                  alt=""
-                  fill
-                  sizes="66px"
-                  className="lkdv-cv2x-cover-img"
-                />
-              ) : (
-                <ClubCrest
-                  name={club.name}
-                  activity={club.category}
-                  seed={club.crestSeed}
-                  size={62}
-                />
-              )}
+        <span className={`lkdv-cv2x-card-hero${club.coverImage ? ' has-image' : ''}`}>
+          {club.coverImage ? (
+            <AppImage
+              src={club.coverImage}
+              alt=""
+              fill
+              sizes="(max-width: 480px) 84vw, 326px"
+              className="lkdv-cv2x-card-hero-img"
+            />
+          ) : (
+            <span className="lkdv-cv2x-card-hero-fallback lkdv-cv2x-card-hero-fallback--club">
+              <ClubCrest
+                name={club.name}
+                activity={club.category}
+                seed={club.crestSeed}
+                size={54}
+              />
             </span>
-          </div>
+          )}
+          <span className="lkdv-cv2x-card-hero-scrim" aria-hidden="true" />
 
-          <div className="lkdv-ig-stats" role="group" aria-label="Statistiques du club">
-            <div className="lkdv-ig-stat">
-              <b>{membersCount}</b>
-              <span>{membersCount > 1 ? 'membres' : 'membre'}</span>
-            </div>
-            <div className="lkdv-ig-stat">
-              <b>{club.eventsThisMonth}</b>
-              <span>{club.eventsThisMonth > 1 ? 'sorties' : 'sortie'}</span>
-            </div>
-            <div className="lkdv-ig-stat">
-              <b>{club.privacy === 'closed' ? 'Privé' : 'Ouvert'}</b>
-              <span>accès</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="lkdv-ig-bio">
-          <span className="lkdv-ig-name lkdv-cv2x-carnet-title">
-            {club.name}
+          <span className="lkdv-cv2x-card-hero-top">
+            {month ? <span className="lkdv-cv2x-hero-pill lkdv-cv2x-hero-pill--accent">Club du mois</span> : null}
             {club.privacy === 'closed' ? (
-              <span className="lkdv-cv2x-club-lock" title="Adhésion sur validation">
-                {' '}
-                <ExploreIcon name="lock" size={12} />
+              <span className="lkdv-cv2x-hero-pill" title="Adhésion sur validation">
+                <ExploreIcon name="lock" size={11} />
+                <span>Sur validation</span>
               </span>
-            ) : null}
-            {month ? <span className="lkdv-cv2x-club-month-badge">Club du mois</span> : null}
+            ) : (
+              <span className="lkdv-cv2x-hero-pill">Ouvert</span>
+            )}
           </span>
+
+          <span className="lkdv-cv2x-card-hero-stats" role="group" aria-label="Statistiques du club">
+            <span className="lkdv-cv2x-hero-stat">
+              <b>{membersCount}</b> <span>{membersCount > 1 ? 'membres' : 'membre'}</span>
+            </span>
+            <span className="lkdv-cv2x-hero-stat">
+              <b>{club.eventsThisMonth}</b> <span>{club.eventsThisMonth > 1 ? 'sorties' : 'sortie'}</span>
+            </span>
+          </span>
+        </span>
+
+        <span className="lkdv-cv2x-editorial-body">
+          <span className="lkdv-cv2x-editorial-title lkdv-cv2x-carnet-title">{club.name}</span>
           {metaParts.length > 0 ? (
-            <span className="lkdv-ig-handle-sub lkdv-cv2-meta">{metaParts.join(' · ')}</span>
+            <span className="lkdv-cv2x-editorial-meta lkdv-cv2-meta">{metaParts.join(' · ')}</span>
           ) : null}
-        </div>
+        </span>
       </Link>
 
-      <div className="lkdv-cv2x-tile-foot">
+      <div className="lkdv-cv2x-tile-foot lkdv-cv2x-editorial-foot">
         <span className="lkdv-cv2-avatars" aria-hidden="true">
           {club.friends.slice(0, 3).map((friend) => (
             <span key={friend.id || friend.name} className="lkdv-cv2-avatar">
@@ -181,8 +149,8 @@ export function ClubTileV2({
                 <AppImage
                   src={friend.avatarUrl}
                   alt=""
-                  width={28}
-                  height={28}
+                  width={26}
+                  height={26}
                   className="lkdv-cv2x-avatar-img"
                 />
               ) : (

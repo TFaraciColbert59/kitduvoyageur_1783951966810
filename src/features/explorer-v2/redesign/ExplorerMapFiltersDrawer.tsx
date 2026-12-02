@@ -144,16 +144,7 @@ export function ExplorerMapFiltersDrawer({
         </div>
 
         <div className="lkdv-mf-body">
-          {/* 1. Pré-réglages rapides */}
-          <section className="lkdv-mf-section" aria-label="Pré-réglages de carte">
-            <div className="lkdv-mf-section-head">
-              <Sparkles size={13} aria-hidden="true" />
-              <span>Ambiances & pré-réglages</span>
-            </div>
-            <LayersPresetsLens activePreset={activePreset} onSelectPreset={onSelectPreset} />
-          </section>
-
-          {/* 2. Fond de carte */}
+          {/* 1. Fond de carte (en haut du tiroir filtres) */}
           <section className="lkdv-mf-section" aria-label="Fond de carte">
             <div className="lkdv-mf-section-head">
               <MapIcon size={13} aria-hidden="true" />
@@ -176,6 +167,15 @@ export function ExplorerMapFiltersDrawer({
                 );
               })}
             </div>
+          </section>
+
+          {/* 2. Pré-réglages rapides */}
+          <section className="lkdv-mf-section" aria-label="Pré-réglages de carte">
+            <div className="lkdv-mf-section-head">
+              <Sparkles size={13} aria-hidden="true" />
+              <span>Ambiances & pré-réglages</span>
+            </div>
+            <LayersPresetsLens activePreset={activePreset} onSelectPreset={onSelectPreset} />
           </section>
 
           {/* 3. Calques & filtres individuels */}

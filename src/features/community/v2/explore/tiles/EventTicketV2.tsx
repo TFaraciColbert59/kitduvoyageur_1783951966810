@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { EventTicket } from '../../shared/EventTicket';
+import { Mountain, ShieldCheck } from 'lucide-react';
 import type { EventCardVM, EventRegistration } from '../../shared/types';
-import { formatCountFr, formatDateShort, formatDateStamp, formatKm, formatTime } from '../../shared/format';
+import { formatDateShort, formatDateStamp, formatKm, formatTime } from '../../shared/format';
 import { ExploreIcon } from '../ExploreIcons';
 import { useEventTileWeather } from '../../data/useEventTileWeather';
 import { useLongPress } from '../useLongPress';
@@ -32,6 +32,20 @@ export interface EventActionLabel {
   aria: string;
   disabled: boolean;
   tone: 'join' | 'member' | 'waitlist' | 'full' | 'past';
+}
+
+const LEVEL_LABELS: Record<string, string> = {
+  tres_facile: 'Très facile',
+  facile: 'Facile',
+  moyen: 'Moyen',
+  difficile: 'Difficile',
+  expert: 'Expert',
+};
+
+const MONTHS_FR = ['JAN', 'FÉV', 'MAR', 'AVR', 'MAI', 'JUN', 'JUL', 'AOÛ', 'SEP', 'OCT', 'NOV', 'DÉC'] as const;
+
+function buildRoutePath(points: ReadonlyArray<[number, number]>): string {
+  return points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
 }
 
 export function eventActionLabel(event: EventCardVM, status: EventRegistrationState, spotsLeft: number): EventActionLabel {
@@ -75,15 +89,17 @@ export function EventActionButton({
   spotsLeft,
   busy,
   onSignup,
+  variant = 'pill',
 }: Pick<EventTicketV2Props, 'event' | 'busy' | 'onSignup'> & {
   status: EventRegistrationState;
   spotsLeft: number;
+  variant?: 'pill' | 'arrow';
 }) {
   const action = eventActionLabel(event, status, spotsLeft);
   return (
     <button
       type="button"
-      className="lkdv-cv2x-event-icon-pill"
+      className={variant === 'arrow' ? 'lkdv-cp-ticket-arrow-btn lkdv-cv2x-ticket-cta-bar' : 'lkdv-cv2x-event-icon-pill'}
       data-state={status}
       data-tone={action.tone}
       aria-pressed={status === 'registered' || status === 'waitlist'}
@@ -115,11 +131,10 @@ export function EventActionButton({
 }
 
 /**
- * Billet de sortie du volet Sorties (Sorties#1-6, 8-11, 19-20) : billet daté
- * (EventTicket partagé) + bouton d'inscription de 44 px hors du lien, ou ligne
- * compacte pour la liste groupée par agenda. La tuile est un lien vers la
- * fiche `/sorties/<id>`, intercepté pour ouvrir le détail empilé ; l'appui long
- * ouvre le Peek.
+ * Billet de sortie du volet Sorties — style carte d'embarquement identique au fil
+ * principal (`FeedSortiePostCard` / `lkdv-cp-ticket-card`) : talon date sauge,
+ * perforation verticale, pilules niveau & places, métriques clés, miniature
+ * photo/topo et barre d'action vert forêt à droite.
  */
 export function EventTicketV2({
   event,
@@ -133,38 +148,7 @@ export function EventTicketV2({
   onPeek,
 }: EventTicketV2Props) {
   const longPress = useLongPress({ onLongPress: (element) => onPeek(event, element) });
-  // FID-071 — pastille météo du billet : uniquement la variante « ticket »
-  // (maquette `.wxc`, L1071/L2466), dans la fenêtre J-7 et avec coordonnées.
   const { weather } = useEventTileWeather(event, variant === 'ticket');
-  const effectiveEvent: EventCardVM = {
-    ...event,
-    myStatus: status,
-    spotsLeft: event.maxParticipants > 0 ? Math.max(0, spotsLeft) : event.spotsLeft,
-    // Maquette (L2480) : la distance n'apparaît que dans « Près de moi »
-    // (`o.dist`). Le composant partagé l'affiche dès qu'elle existe : on la
-    // neutralise ici quand le filtre ne la demande pas.
-    distanceKmFromMe: showDistance ? event.distanceKmFromMe : null,
-  };
-
-  // Maquette (`gauge`, L2442-2445) : le pied du billet porte la jauge puis
-  // « n places restantes » (sans fraction). L'état d'inscription est porté par
-  // la pilule, pas par un second badge.
-  const footNote = (() => {
-    if (event.past) return formatCountFr(event.currentParticipants, 'participant');
-    if (event.maxParticipants <= 0) {
-      return `${formatCountFr(event.currentParticipants, 'inscrit')} · places illimitées`;
-    }
-    if (Math.max(0, spotsLeft) <= 0) {
-      return event.waitlistEnabled ? 'Complet · liste d’attente' : 'Complet';
-    }
-    return formatCountFr(Math.max(0, spotsLeft), 'place restante', 'places restantes');
-  })();
-
-  const gaugePercent =
-    !event.past && event.maxParticipants > 0
-      ? Math.min(100, Math.max(0, ((event.maxParticipants - Math.max(0, spotsLeft)) / event.maxParticipants) * 100))
-      : null;
-  const gaugeTone = spotsLeft <= 0 ? 'full' : spotsLeft <= 2 ? 'low' : 'open';
 
   if (variant === 'compact') {
     const stamp = formatDateStamp(event.startsAt ?? `${event.eventDate}T09:00:00+01:00`);
@@ -208,9 +192,46 @@ export function EventTicketV2({
     );
   }
 
+  const rawIso = event.startsAt || (event.eventDate ? `${event.eventDate.slice(0, 10)}T09:00:00+01:00` : null);
+  const parsedDate = rawIso ? new Date(rawIso) : null;
+  const validDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
+  const stampDay = validDate ? String(validDate.getDate()).padStart(2, '0') : '—';
+  const stampMonth = validDate ? MONTHS_FR[validDate.getMonth()] ?? 'FLEX' : 'FLEX';
+  const timeStr = formatTime(event.startsAt);
+
+  const levelText = event.level ? LEVEL_LABELS[event.level] ?? event.level : 'Sortie';
+  const placesChip = event.past
+    ? 'Terminée'
+    : event.maxParticipants <= 0
+      ? `${event.currentParticipants} inscrits`
+      : spotsLeft > 0
+        ? `${spotsLeft} places`
+        : 'Complet';
+
+  const metaSub = [
+    timeStr,
+    event.location,
+    showDistance && event.distanceKmFromMe != null ? `à ${formatKm(event.distanceKmFromMe)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const metricParts = [
+    event.distanceKm != null ? `${event.distanceKm.toFixed(1).replace('.', ',')} km` : null,
+    event.elevationGainM != null ? `+${Math.round(event.elevationGainM)} m` : null,
+    event.duration || null,
+  ].filter(Boolean);
+  const metricLine = metricParts.join(' · ') || placesChip;
+
+  const hasCover = Boolean(
+    event.coverImage && (event.coverImage.startsWith('https://') || event.coverImage.startsWith('/')),
+  );
+  const hasTrace = Boolean(event.routeTrace && event.routeTrace.length >= 2);
+  const thumbSrc = hasCover ? (event.coverImage as string) : '/assets/images/adventure-hiking.jpg';
+
   return (
     <article
-      className="lkdv-cv2x-event"
+      className="lkdv-cv2x-event lkdv-cv2x-event--boarding"
       data-testid="cv2-tile-sortie"
       data-id={event.id}
       data-level={event.level ?? undefined}
@@ -223,20 +244,113 @@ export function EventTicketV2({
         onOpen(event, domEvent.currentTarget);
       }}
     >
-      <EventTicket event={effectiveEvent} showCapacity={false} />
-      {weather ? (
-        <span
-          className="lkdv-cv2x-wxc"
-          title={`${weather.label}, prévu le jour J`}
-          data-testid="cv2-event-weather"
-        >
-          <ExploreIcon name={weatherIconName(weather.label)} size={14} />
-          <b>{weather.tempMax}°</b>
-          <i>{weather.tempMin}°</i>
-        </span>
-      ) : null}
-      <div className="lkdv-cv2x-event-cta-wrap">
-        <EventActionButton event={event} status={status} spotsLeft={spotsLeft} busy={busy} onSignup={onSignup} />
+      <div className="lkdv-cp-ticket-card lkdv-cv2x-cp-ticket" data-level={event.level ?? undefined}>
+        <div className="lkdv-cp-ticket-main lkdv-cv2x-cp-ticket-row">
+          <a
+            className="lkdv-cv2-ticket lkdv-cv2x-cp-ticket-link"
+            href={`/sorties/${event.id}`}
+            aria-label={`${event.title}, ${metaSub || placesChip}`}
+          >
+            <span className="lkdv-cp-ticket-stub" aria-hidden="true">
+              <span className="lkdv-cp-ticket-icon">
+                <Mountain size={14} strokeWidth={2.2} />
+              </span>
+              <span className="lkdv-cp-ticket-day">{stampDay}</span>
+              <span className="lkdv-cp-ticket-month">{stampMonth}</span>
+            </span>
+
+            <span className="lkdv-cp-ticket-perf" aria-hidden="true" />
+
+            <span className="lkdv-cp-ticket-body">
+              <span className="lkdv-cp-ticket-top">
+                <span className="lkdv-cp-ticket-kind-tag">{levelText}</span>
+                <span className="lkdv-cp-ticket-chip">
+                  <ShieldCheck size={11} aria-hidden="true" />
+                  {placesChip}
+                </span>
+                {weather ? (
+                  <span
+                    className="lkdv-cv2x-wxc lkdv-cv2x-wxc--inline"
+                    title={`${weather.label}, prévu le jour J`}
+                    data-testid="cv2-event-weather"
+                  >
+                    <ExploreIcon name={weatherIconName(weather.label)} size={12} />
+                    <b>{weather.tempMax}°</b>
+                  </span>
+                ) : null}
+              </span>
+
+              <span className="lkdv-cp-ticket-title">{event.title}</span>
+
+              {metaSub ? (
+                <span className="lkdv-cp-ticket-meta">
+                  <span className="lkdv-cp-ticket-sub">{metaSub}</span>
+                </span>
+              ) : null}
+
+              <span className="lkdv-cp-ticket-price-row">
+                <span className="lkdv-cp-ticket-price">{metricLine}</span>
+              </span>
+            </span>
+
+            <span className="lkdv-cp-ticket-thumb lkdv-cv2x-cp-thumb">
+              {hasTrace && !hasCover ? (
+                <svg
+                  className="lkdv-cv2x-cp-topo"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d="M-4 32 Q32 22 62 34 T106 26" className="lkdv-cv2x-cp-contour" />
+                  <path d="M-4 66 Q36 54 68 68 T106 58" className="lkdv-cv2x-cp-contour" />
+                  <path
+                    d={buildRoutePath(event.routeTrace!)}
+                    className="lkdv-cv2-ticket-route"
+                    fill="none"
+                    stroke="#17402C"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={thumbSrc} alt={event.title} loading="lazy" />
+                  {hasTrace ? (
+                    <svg
+                      className="lkdv-cv2x-cp-trace-badge"
+                      viewBox="0 0 100 100"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d={buildRoutePath(event.routeTrace!)}
+                        className="lkdv-cv2-ticket-route"
+                        fill="none"
+                        stroke="#FBFAF6"
+                        strokeWidth="4.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  ) : null}
+                </>
+              )}
+            </span>
+          </a>
+
+          <div className="lkdv-cv2x-event-cta-wrap lkdv-cv2x-cp-cta-wrap">
+            <EventActionButton
+              event={event}
+              status={status}
+              spotsLeft={spotsLeft}
+              busy={busy}
+              onSignup={onSignup}
+              variant="arrow"
+            />
+          </div>
+        </div>
       </div>
     </article>
   );

@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { Sparkles, ThumbsUp, Compass } from 'lucide-react';
 import { ChallengeRow, type Challenge } from '../cards/ChallengeRow';
 import { pluralizeCommunity } from '../cards/communityFormat';
 import { ClubCard, type Club } from '../cards/ClubCard';
@@ -13,7 +15,15 @@ import {
 } from '../cards/CompanionRow';
 import { SlotUnavailable } from './SlotUnavailable';
 
-export type CommunityLens = 'challenges' | 'clubs' | 'cordee';
+const DiscoveryActivitiesHubDrawer = dynamic(
+  () =>
+    import('@/features/discovery-activities/components/DiscoveryActivitiesHubDrawer').then(
+      (mod) => mod.DiscoveryActivitiesHubDrawer,
+    ),
+  { ssr: false, loading: () => null },
+);
+
+export type CommunityLens = 'challenges' | 'clubs' | 'wiki' | 'cordee';
 
 export interface CommunitySlotProps {
   lens?: CommunityLens | string;
@@ -28,7 +38,7 @@ export interface CommunitySlotProps {
   [key: string]: unknown;
 }
 
-const COMMUNITY_LENSES: readonly CommunityLens[] = ['challenges', 'clubs', 'cordee'];
+const COMMUNITY_LENSES: readonly CommunityLens[] = ['challenges', 'clubs', 'wiki', 'cordee'];
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -433,8 +443,159 @@ function CordeeLens({
   );
 }
 
+function WikiDiscoveryLens() {
+  const [hubOpen, setHubOpen] = React.useState(false);
+
+  return (
+    <div className="lkdv-comm" data-testid="compte-wiki-discovery-lens">
+      <section className="lkdv-comm-section" aria-labelledby="lkdv-wiki-discovery-heading">
+        <div className="lkdv-comm-head">
+          <h4 id="lkdv-wiki-discovery-heading" className="lkdv-comm-title">
+            Activités découverte (Wiki &amp; votes)
+          </h4>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+            padding: '15px 15px 14px',
+            borderRadius: 22,
+            background:
+              'linear-gradient(165deg, rgba(255, 255, 255, 0.78), rgba(236, 244, 233, 0.68))',
+            boxShadow:
+              'inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 0.5px rgba(23, 43, 36, 0.09), 0 8px 20px rgba(23, 43, 36, 0.06)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
+            <span
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 14,
+                flex: 'none',
+                display: 'grid',
+                placeItems: 'center',
+                background: 'linear-gradient(180deg, #FFFFFF, #DDEBD8)',
+                boxShadow: 'inset 0 1px 0 #FFFFFF, 0 0 0 0.5px rgba(23, 43, 36, 0.1)',
+                color: '#17402C',
+              }}
+              aria-hidden="true"
+            >
+              <Sparkles size={19} strokeWidth={2} />
+            </span>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <strong
+                style={{
+                  display: 'block',
+                  fontSize: 15,
+                  lineHeight: 1.25,
+                  color: '#172B24',
+                  letterSpacing: '-0.015em',
+                }}
+              >
+                Wiki collaboratif des activités découverte
+              </strong>
+              <p
+                style={{
+                  margin: '4px 0 0',
+                  fontSize: 12.5,
+                  lineHeight: 1.4,
+                  color: '#56665D',
+                }}
+              >
+                Propose des spots insolites, vote pour les meilleures idées de la communauté et
+                enrichis les fiches terrain.
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {['Points de vue', 'Baignade', 'Bivouac', 'Patrimoine', 'Culture'].map((tag) => (
+              <span
+                key={tag}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  height: 24,
+                  padding: '0 9px',
+                  borderRadius: 999,
+                  background: 'rgba(255, 255, 255, 0.72)',
+                  boxShadow: 'inset 0 1px 0 #FFFFFF, 0 0 0 0.5px rgba(23, 43, 36, 0.08)',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: '#17402C',
+                }}
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              data-testid="compte-open-wiki-discovery-btn"
+              onClick={() => setHubOpen(true)}
+              style={{
+                flex: 1,
+                minHeight: 42,
+                padding: '0 16px',
+                border: 0,
+                borderRadius: 999,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 7,
+                background: '#17402C',
+                color: '#FBFAF6',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                boxShadow: '0 6px 16px rgba(23, 64, 44, 0.2)',
+              }}
+            >
+              <ThumbsUp size={14} strokeWidth={2.1} aria-hidden="true" />
+              Ouvrir le Wiki &amp; voter
+            </button>
+            <Link
+              href="/explorer"
+              style={{
+                minHeight: 42,
+                padding: '0 14px',
+                borderRadius: 999,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 5,
+                background: 'rgba(255, 255, 255, 0.78)',
+                boxShadow: 'inset 0 1px 0 #FFFFFF, 0 0 0 0.5px rgba(23, 43, 36, 0.12)',
+                color: '#17402C',
+                fontSize: 12.5,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              <Compass size={14} strokeWidth={2} aria-hidden="true" />
+              Carte
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {hubOpen ? (
+        <DiscoveryActivitiesHubDrawer
+          open={hubOpen}
+          onClose={() => setHubOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 /**
- * Slot Communauté — lentilles Défis, Clubs et Cordée.
+ * Slot Communauté — lentilles Défis, Clubs, Wiki Découverte et Cordée.
  *
  * Le contenu vient exclusivement du payload réel du bootstrap ; les états
  * vides sont explicites et aucune donnée de démonstration n'est créée ici.
@@ -474,7 +635,9 @@ export function CommunitySlot({
       ? visibleChallenges.length === 0
       : resolvedLens === 'clubs'
         ? clubItems.length === 0
-        : companionItems.length === 0;
+        : resolvedLens === 'wiki'
+          ? false
+          : companionItems.length === 0;
 
   if (resolvedLens === 'challenges' && challengesUnavailable) {
     return (
@@ -505,6 +668,7 @@ export function CommunitySlot({
     >
       {resolvedLens === 'challenges' ? <ChallengesLens challenges={challengeItems} /> : null}
       {resolvedLens === 'clubs' ? <ClubsLens clubs={clubItems} /> : null}
+      {resolvedLens === 'wiki' ? <WikiDiscoveryLens /> : null}
       {resolvedLens === 'cordee' ? (
         <CordeeLens
           companions={companionItems}

@@ -22,24 +22,14 @@ export interface CarnetTileV2Props {
   onPeek: (carnet: CarnetCardVM, opener: HTMLElement) => void;
 }
 
-function visaLabel(carnet: CarnetCardVM): string {
-  if (carnet.days != null && carnet.distanceKm != null) {
-    return `${formatDays(carnet.days)} · ${formatKm(carnet.distanceKm)}`;
-  }
-  if (carnet.days != null) return formatDays(carnet.days);
-  if (carnet.distanceKm != null) return formatKm(carnet.distanceKm);
-  return 'Carnet';
-}
-
 function tracePath(trace: ReadonlyArray<[number, number]>): string {
   return trace.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
 }
 
 /**
- * Tuile carnet (signature du volet, Carnets#1-12) : couverture au verre de
- * `/compte`, tampon de visa (jours · km), trace en filigrane, anneau « En
- * route », badge « Trace GPS vérifiée », voyageurs empilés et j'aime de 44 px
- * hors du lien. La tuile entière est un seul lien ; l'appui long ouvre le Peek.
+ * Tuile carnet éditoriale Apple Liquid Glass : couverture plein cadre vive en haut,
+ * pilules télémétriques flottantes (jours · km · D+), titre/destination lisibles
+ * et pied d'interactions (voyageurs, j'aime 44 px hors du lien, commentaires).
  */
 export function CarnetTileV2({
   carnet,
@@ -65,8 +55,7 @@ export function CarnetTileV2({
 
   const metaParts = [
     carnet.destination || null,
-    carnet.days != null ? formatDays(carnet.days) : null,
-    carnet.distanceKm != null ? formatKm(carnet.distanceKm) : null,
+    carnet.author.name ? `par ${carnet.author.name}` : null,
     showDistance && carnet.distanceKmFromMe != null ? `à ${formatKm(carnet.distanceKmFromMe)}` : null,
   ].filter(Boolean);
 
@@ -83,75 +72,81 @@ export function CarnetTileV2({
     .filter(Boolean)
     .join(', ');
 
+  const statPills = [
+    carnet.days != null ? formatDays(carnet.days) : null,
+    carnet.distanceKm != null ? formatKm(carnet.distanceKm) : null,
+    carnet.elevationGainM != null && carnet.elevationGainM > 0
+      ? `+${Math.round(carnet.elevationGainM)} m`
+      : null,
+  ].filter((v): v is string => Boolean(v));
+
   return (
     <article
-      className={`lkdv-carnet-card lkdv-cv2c-carnet-ig-editor lkdv-cv2x-carnet-ig-tile${carnet.coverImage ? ' has-cover-bg' : ''}${wide ? ' lkdv-cv2-tile--wide' : ''}${week ? ' is-week' : ''}`}
+      className={`lkdv-carnet-card lkdv-cv2c-carnet-ig-editor lkdv-cv2x-carnet-ig-tile lkdv-cv2x-editorial-tile${carnet.coverImage ? ' has-cover-bg' : ''}${wide ? ' lkdv-cv2-tile--wide' : ''}${week ? ' is-week' : ''}`}
       data-testid="cv2-tile-carnet"
       data-id={carnet.id}
       {...longPress}
     >
-      {carnet.coverImage ? (
-        <span className="lkdv-cv2x-carnet-bg" aria-hidden="true">
-          <AppImage
-            src={carnet.coverImage}
-            alt=""
-            fill
-            sizes="320px"
-            className="lkdv-cv2x-carnet-bg-img"
-          />
-          <span className="lkdv-cv2x-carnet-bg-scrim" />
-        </span>
-      ) : null}
       <Link
-        className="lkdv-carnet-card-scroll lkdv-cv2x-tile-link"
+        className="lkdv-carnet-card-scroll lkdv-cv2x-tile-link lkdv-cv2x-editorial-link"
         href={`/carnets/${carnet.id}`}
         aria-label={ariaLabel}
         data-cv2-testid="carnet-link"
       >
-        <div className="lkdv-ig-header">
-          <div className="lkdv-ig-avi-wrap">
-            <span className="lkdv-ig-avi">
-              {carnet.coverImage ? (
-                <AppImage
-                  src={carnet.coverImage}
-                  alt={carnet.coverAlt ?? ''}
-                  fill
-                  sizes="66px"
-                  className="lkdv-cv2x-cover-img"
-                />
+        <span className={`lkdv-cv2x-card-hero${carnet.coverImage ? ' has-image' : ''}`}>
+          {carnet.coverImage ? (
+            <AppImage
+              src={carnet.coverImage}
+              alt={carnet.coverAlt ?? ''}
+              fill
+              sizes="(max-width: 480px) 84vw, 326px"
+              className="lkdv-cv2x-card-hero-img"
+            />
+          ) : (
+            <span className="lkdv-cv2x-card-hero-fallback" aria-hidden="true">
+              {carnet.trace && carnet.trace.length >= 2 ? (
+                <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="lkdv-cv2x-card-hero-trace">
+                  <path d={tracePath(carnet.trace)} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               ) : (
-                <span className="lkdv-cv2c-ig-avi-initials">
+                <span className="lkdv-cv2x-card-hero-monogram">
                   {carnet.author.initials || carnet.title.slice(0, 1).toUpperCase()}
                 </span>
               )}
             </span>
-          </div>
+          )}
+          <span className="lkdv-cv2x-card-hero-scrim" aria-hidden="true" />
 
-          <div className="lkdv-ig-stats" role="group" aria-label="Statistiques">
-            <div className="lkdv-ig-stat">
-              <b>{carnet.days ?? 1}</b>
-              <span>{(carnet.days ?? 1) > 1 ? 'jours' : 'jour'}</span>
-            </div>
-            <div className="lkdv-ig-stat">
-              <b>{carnet.distanceKm != null ? Math.round(carnet.distanceKm) : '—'}</b>
-              <span>km</span>
-            </div>
-            <div className="lkdv-ig-stat">
-              <b>{carnet.elevationGainM != null ? `+${Math.round(carnet.elevationGainM)}` : '—'}</b>
-              <span>D+ m</span>
-            </div>
-          </div>
-        </div>
+          <span className="lkdv-cv2x-card-hero-top">
+            {week ? <span className="lkdv-cv2x-hero-pill lkdv-cv2x-hero-pill--accent">Carnet de la semaine</span> : null}
+            {carnet.isLive ? <span className="lkdv-cv2x-hero-pill lkdv-cv2x-hero-pill--live">En route</span> : null}
+            {carnet.verifiedGps ? (
+              <span className="lkdv-cv2x-hero-pill" title="Trace GPS vérifiée">
+                GPS vérifié
+              </span>
+            ) : null}
+          </span>
 
-        <div className="lkdv-ig-bio">
-          <span className="lkdv-ig-name lkdv-cv2x-carnet-title">{carnet.title}</span>
-          {metaParts.length > 0 ? (
-            <span className="lkdv-ig-handle-sub lkdv-cv2-meta">{metaParts.join(' · ')}</span>
+          {statPills.length > 0 ? (
+            <span className="lkdv-cv2x-card-hero-stats" role="group" aria-label="Statistiques">
+              {statPills.map((pill) => (
+                <span key={pill} className="lkdv-cv2x-hero-stat">
+                  {pill}
+                </span>
+              ))}
+            </span>
           ) : null}
-        </div>
+        </span>
+
+        <span className="lkdv-cv2x-editorial-body">
+          <span className="lkdv-cv2x-editorial-title lkdv-cv2x-carnet-title">{carnet.title}</span>
+          {metaParts.length > 0 ? (
+            <span className="lkdv-cv2x-editorial-meta lkdv-cv2-meta">{metaParts.join(' · ')}</span>
+          ) : null}
+        </span>
       </Link>
 
-      <div className="lkdv-cv2x-tile-foot">
+      <div className="lkdv-cv2x-tile-foot lkdv-cv2x-editorial-foot">
         <span className="lkdv-cv2-avatars" aria-hidden="true">
           {carnet.travelers.slice(0, 3).map((traveler) => (
             <span key={traveler.id || traveler.name} className="lkdv-cv2-avatar">
@@ -159,8 +154,8 @@ export function CarnetTileV2({
                 <AppImage
                   src={traveler.avatarUrl}
                   alt=""
-                  width={28}
-                  height={28}
+                  width={26}
+                  height={26}
                   className="lkdv-cv2x-avatar-img"
                 />
               ) : (
@@ -175,31 +170,33 @@ export function CarnetTileV2({
           ) : null}
         </span>
 
-        <button
-          type="button"
-          className={`lkdv-cv2x-like${carnet.likedByMe ? ' is-on' : ''}`}
-          aria-pressed={carnet.likedByMe}
-          aria-label={`${likeLabel} : ${carnet.likesCount}`}
-          aria-busy={likeBusy || undefined}
-          disabled={likeBusy}
-          onClick={() => onLike(carnet)}
-          data-testid="cv2-carnet-like"
-          data-id={carnet.id}
-        >
-          <span className={pop ? 'lkdv-cv2x-heart is-pop' : 'lkdv-cv2x-heart'}>
-            <ExploreIcon name={carnet.likedByMe ? 'heart-filled' : 'heart'} size={17} />
-          </span>
-          <span className="lkdv-cv2-num">{carnet.likesCount}</span>
-        </button>
+        <div className="lkdv-cv2x-editorial-actions">
+          <button
+            type="button"
+            className={`lkdv-cv2x-like lkdv-cv2x-editorial-pill-btn${carnet.likedByMe ? ' is-on' : ''}`}
+            aria-pressed={carnet.likedByMe}
+            aria-label={`${likeLabel} : ${carnet.likesCount}`}
+            aria-busy={likeBusy || undefined}
+            disabled={likeBusy}
+            onClick={() => onLike(carnet)}
+            data-testid="cv2-carnet-like"
+            data-id={carnet.id}
+          >
+            <span className={pop ? 'lkdv-cv2x-heart is-pop' : 'lkdv-cv2x-heart'}>
+              <ExploreIcon name={carnet.likedByMe ? 'heart-filled' : 'heart'} size={15} />
+            </span>
+            <span className="lkdv-cv2-num">{carnet.likesCount}</span>
+          </button>
 
-        <Link
-          className="lkdv-cv2x-comments"
-          href={`/carnets/${carnet.id}?commentaires=1`}
-          aria-label={`Commentaires : ${carnet.commentsCount}`}
-        >
-          <ExploreIcon name="comment" size={16} />
-          <span className="lkdv-cv2-num">{carnet.commentsCount}</span>
-        </Link>
+          <Link
+            className="lkdv-cv2x-comments lkdv-cv2x-editorial-pill-btn"
+            href={`/carnets/${carnet.id}?commentaires=1`}
+            aria-label={`Commentaires : ${carnet.commentsCount}`}
+          >
+            <ExploreIcon name="comment" size={14} />
+            <span className="lkdv-cv2-num">{carnet.commentsCount}</span>
+          </Link>
+        </div>
       </div>
     </article>
   );

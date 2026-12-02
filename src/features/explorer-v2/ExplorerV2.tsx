@@ -169,6 +169,10 @@ import {
   type ExplorerBottleItem,
   type ExplorerStoryItem,
 } from './redesign/lenses/CommunityCategoryLenses';
+import {
+  ExplorerPersonalLens,
+  PERSONAL_CATEGORY_LENSES,
+} from './redesign/lenses/PersonalCategoryLenses';
 import { explorerAbortRegistry } from './data/abortRegistry';
 import {
   useAirspaceLive,
@@ -454,6 +458,15 @@ function normalizeExplorerCategory(raw: string | null | undefined): ExplorerCate
   if (key === 'community' || key === 'communaute' || key === 'clubs' || key === 'carnets') {
     return 'community';
   }
+  if (
+    key === 'personal' ||
+    key === 'saved' ||
+    key === 'enregistres' ||
+    key === 'favoris' ||
+    key === 'espace'
+  ) {
+    return 'personal';
+  }
   return null;
 }
 
@@ -532,6 +545,7 @@ const CATEGORY_TITLES: Record<ExplorerCategory, string> = {
   pokedex: 'Pokédex',
   safety: 'Sécurité & Terrain',
   community: 'Communauté',
+  personal: 'Mon espace',
 };
 
 const CATEGORY_LENSES_MAP: Record<ExplorerCategory, SlotLens[]> = {
@@ -541,6 +555,7 @@ const CATEGORY_LENSES_MAP: Record<ExplorerCategory, SlotLens[]> = {
   pokedex: POKEDEX_CATEGORY_LENSES,
   safety: SAFETY_CATEGORY_LENSES,
   community: COMMUNITY_CATEGORY_LENSES,
+  personal: PERSONAL_CATEGORY_LENSES,
 };
 
 function traceFromSessionPoints(points: ReadonlyArray<LocalSessionPoint>): TrackTrace {
@@ -838,6 +853,7 @@ function ExplorerV2Inner({
     pokedex: 0,
     safety: 0,
     community: 0,
+    personal: 0,
   });
   const [hasInteracted, setHasInteracted] = useState<boolean>(
     Boolean(initialScene || hasExplicitUrlLocation),
@@ -6468,6 +6484,112 @@ function ExplorerV2Inner({
           />
         );
       }
+      if (category === 'personal') {
+        const personalLensId =
+          lens.id === 'created' || lens.id === 'completed' ? lens.id : 'saved';
+        return (
+          <ExplorerPersonalLens
+            lensId={personalLensId}
+            active={isActive}
+            userId={user?.id ?? null}
+            places={state.savedPlaces ?? []}
+            syncedToCloud={Boolean(user)}
+            userCoords={activeUserCoords}
+            onSelectPlace={(savedPlace) => {
+              haptic('pin');
+              setHasInteracted(true);
+              if (savedPlace.kind === 'route') {
+                const rawRouteId = savedPlace.id.replace(/^route-/, '');
+                onRouteClick(rawRouteId, savedPlace.name, [savedPlace.lng, savedPlace.lat]);
+                return;
+              }
+              onPinClick({
+                id: savedPlace.id,
+                kind: savedPlace.subtype ?? savedPlace.kind,
+                subtype: savedPlace.subtype,
+                name: savedPlace.name,
+                sub: savedPlace.eleM != null ? `${Math.round(savedPlace.eleM)} m` : undefined,
+                lat: savedPlace.lat,
+                lon: savedPlace.lng,
+              });
+            }}
+            onPlayPlace={(savedPlace) => {
+              setHasInteracted(true);
+              tryLaunchAtLocation({
+                targetId: savedPlace.id,
+                targetName: savedPlace.name,
+                targetKind: savedPlace.kind,
+                targetSubtype: savedPlace.subtype,
+                targetCoords: [savedPlace.lng, savedPlace.lat],
+                onProceed: () => {
+                  haptic('activity-start');
+                  if (savedPlace.kind === 'route') {
+                    const rawRouteId = savedPlace.id.replace(/^route-/, '');
+                    const found = routesRef.current.find((r) => String(r.id) === rawRouteId);
+                    if (found) {
+                      setSelectedRoute(found);
+                      if (found.geojson) {
+                        useExplorerStore.setState({
+                          selection: { kind: 'trail', id: String(found.id) },
+                          trailRoute: {
+                            id: String(found.id),
+                            name: found.name ?? savedPlace.name,
+                            geojson: found.geojson,
+                            status: 'ready',
+                          },
+                        });
+                      }
+                      setPreFlightSport(inferSportFromRouteNetwork(found.network));
+                    } else {
+                      setPreFlightSport('rando');
+                    }
+                  } else {
+                    setSelectedPoi({
+                      id: savedPlace.id,
+                      kind: savedPlace.subtype ?? savedPlace.kind,
+                      subtype: savedPlace.subtype,
+                      name: savedPlace.name,
+                      lat: savedPlace.lat,
+                      lon: savedPlace.lng,
+                    });
+                    setPreFlightSport('rando');
+                  }
+                  setPreFlightSelection(undefined);
+                  setOverlayMode('preflight');
+                  setDetentState('mid');
+                },
+              });
+            }}
+            onRouteToPlace={(savedPlace) => {
+              handlePlanRouteToPoi({
+                id: savedPlace.id,
+                kind: savedPlace.subtype ?? savedPlace.kind,
+                subtype: savedPlace.subtype,
+                name: savedPlace.name,
+                lat: savedPlace.lat,
+                lon: savedPlace.lng,
+              });
+            }}
+            onRemovePlace={(savedPlace) => {
+              haptic('tab');
+              toggleSavedPlaceSynced({
+                id: savedPlace.id,
+                name: savedPlace.name,
+                kind: savedPlace.kind,
+                subtype: savedPlace.subtype,
+                lat: savedPlace.lat,
+                lng: savedPlace.lng,
+                eleM: savedPlace.eleM ?? null,
+                areaLabel: savedPlace.areaLabel ?? null,
+              });
+            }}
+            onImportGpxFile={handleImportGpxFile}
+            onOpenPlanner={handleTogglePlannerMode}
+            onFocusCoordinates={onFocusCoordinates}
+          />
+        );
+      }
+
       return (
         <CommunityStoriesLens
           stories={stories}
@@ -6481,6 +6603,13 @@ function ExplorerV2Inner({
     },
     [
       category,
+      user,
+      activeUserCoords,
+      onRouteClick,
+      tryLaunchAtLocation,
+      handlePlanRouteToPoi,
+      toggleSavedPlaceSynced,
+      handleImportGpxFile,
       activitiesLensGroup,
       activitiesDiscipline,
       activitiesSort,
@@ -7282,11 +7411,13 @@ function ExplorerV2Inner({
     const activeHazardsCount =
       (hazardsUnifiedQuery.data?.fires?.features?.length ?? 0) +
       (hazardsUnifiedQuery.data?.alerts?.length ?? 0);
+    const savedCount = state.savedPlaces?.length ?? 0;
     return {
       ...(activeHazardsCount > 0 ? { safety: activeHazardsCount } : {}),
       ...(bottles.length > 0 ? { community: bottles.length } : {}),
+      ...(savedCount > 0 ? { personal: savedCount } : {}),
     };
-  }, [hazardsUnifiedQuery.data, bottles.length]);
+  }, [hazardsUnifiedQuery.data, bottles.length, state.savedPlaces?.length]);
 
   const [viewportH, setViewportH] = useState<number>(() =>
     typeof window !== 'undefined' && Number.isFinite(window.innerHeight) ? window.innerHeight : 844,
@@ -7476,22 +7607,6 @@ function ExplorerV2Inner({
             loadingLabel={loadingSummary.label}
             islandToast={islandToast}
             onDismissIsland={state.dismissToast}
-            onOpenDiscoveryActivities={() => {
-              haptic('sheet-open');
-              setHasInteracted(true);
-              setDeepLinkDiscoveryId(null);
-              setSelectedDiscoveryActivity(null);
-              setDiscoveryHubOpen(true);
-            }}
-            onOpenSavedPlaces={() => {
-              haptic('sheet-open');
-              setHasInteracted(true);
-              if (isPlanMode) {
-                useExplorerStore.getState().patch({ mode: 'EXPLORE', plannerMapPick: false });
-              }
-              setOverlayMode('saved');
-            }}
-            savedPlacesCount={state.savedPlaces?.length ?? 0}
             plannerActive={isPlanMode}
             onTogglePlanner={handleTogglePlannerMode}
             compasActive={isCompasMode}

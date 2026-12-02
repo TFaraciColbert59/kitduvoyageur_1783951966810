@@ -8,6 +8,14 @@ import {
   applySmoothMapPhysics,
   createMapStyle,
 } from '@/components/map/engine/createMapStyle';
+import { OPENFREEMAP_STYLE_URL } from '@/components/map/engine/standardBase';
+import {
+  applyExplorerBaseCartography,
+  applyExplorerSky,
+  asCartoMap,
+  findHillshadeBeforeId,
+  hillshadePaintForTheme,
+} from '@/features/explorer-v2/map/explorerCartography';
 import { Loader2, SlidersHorizontal } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { ExploreTab } from '../../shared/types';
@@ -22,6 +30,7 @@ import { toNumber } from '../../data/communityFeedMappers';
 import { MapDiscoveryPoisOverlay } from '@/features/discovery-activities/map/MapDiscoveryPoisOverlay';
 
 export type WorldMapCriterion = 'popular' | 'recent' | 'verified';
+export type WorldMapBaseMode = 'relief' | 'satellite' | 'plan';
 
 export interface ExploreWorldMapProps {
   kind: ExploreTab;
@@ -162,6 +171,7 @@ export function ExploreWorldMap({
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [criterion, setCriterion] = useState<WorldMapCriterion>('popular');
+  const [baseMode, setBaseMode] = useState<WorldMapBaseMode>('relief');
   const [filterOpen, setFilterOpen] = useState(false);
   const [items, setItems] = useState<WorldMapFeature[]>([]);
   const [selected, setSelected] = useState<WorldMapFeature | null>(null);
@@ -449,9 +459,11 @@ export function ExploreWorldMap({
     try {
       map = new MapLibreMap({
         container,
-        style: createMapStyle('topo'),
+        style: OPENFREEMAP_STYLE_URL,
         center: initialCenter ?? DEFAULT_CENTER,
         zoom: initialCenter ? 9.5 : DEFAULT_ZOOM,
+        pitch: initialCenter ? 36 : 0,
+        maxPitch: 70,
         ...SMOOTH_MAPLIBRE_OPTIONS,
         attributionControl: false,
       });
@@ -459,11 +471,93 @@ export function ExploreWorldMap({
       return undefined;
     }
     mapRef.current = map;
-    applySmoothMapPhysics(map, { lockRotation: true });
+    applySmoothMapPhysics(map);
+
+    const applyExplorerLook = (mode: WorldMapBaseMode) => {
+      try {
+        map.setProjection({ type: 'globe' });
+      } catch {
+        /* globe indisponible */
+      }
+      try {
+        const cartoMap = asCartoMap(map);
+        if (cartoMap) {
+          applyExplorerBaseCartography(cartoMap, 'light');
+          applyExplorerSky(cartoMap, 'light');
+        }
+      } catch {
+        /* cartographie par défaut */
+      }
+      try {
+        if (mode === 'relief' || mode === 'satellite') {
+          if (!map.getSource('xp-terrain')) {
+            map.addSource('xp-terrain', {
+              type: 'raster-dem',
+              tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+              encoding: 'terrarium',
+              tileSize: 256,
+              maxzoom: 14,
+            } as never);
+          }
+          if (!map.getLayer('xp-hillshade')) {
+            const cartoMap = asCartoMap(map);
+            const beforeId = cartoMap ? findHillshadeBeforeId(cartoMap) : undefined;
+            map.addLayer(
+              {
+                id: 'xp-hillshade',
+                type: 'hillshade',
+                source: 'xp-terrain',
+                paint: hillshadePaintForTheme('light', 0.45, mode === 'satellite'),
+              } as never,
+              beforeId,
+            );
+          } else {
+            map.setLayoutProperty('xp-hillshade', 'visibility', 'visible');
+          }
+        } else if (map.getLayer('xp-hillshade')) {
+          map.setLayoutProperty('xp-hillshade', 'visibility', 'none');
+        }
+      } catch {
+        /* relief DEM indisponible */
+      }
+      try {
+        if (mode === 'satellite') {
+          const satSpec = createMapStyle('satellite');
+          const satSrc = satSpec.sources?.atlas as { tiles?: string[]; tileSize?: number } | undefined;
+          if (!map.getSource('xp-sat-world') && satSrc?.tiles?.length) {
+            map.addSource('xp-sat-world', {
+              type: 'raster',
+              tiles: satSrc.tiles,
+              tileSize: satSrc.tileSize ?? 256,
+              maxzoom: 18,
+            } as never);
+          }
+          if (!map.getLayer('xp-sat-world-layer') && map.getSource('xp-sat-world')) {
+            const beforeId = map.getLayer('xp-hillshade') ? 'xp-hillshade' : undefined;
+            map.addLayer(
+              {
+                id: 'xp-sat-world-layer',
+                type: 'raster',
+                source: 'xp-sat-world',
+                paint: { 'raster-opacity': 0.92 },
+              } as never,
+              beforeId,
+            );
+          } else if (map.getLayer('xp-sat-world-layer')) {
+            map.setLayoutProperty('xp-sat-world-layer', 'visibility', 'visible');
+          }
+        } else if (map.getLayer('xp-sat-world-layer')) {
+          map.setLayoutProperty('xp-sat-world-layer', 'visibility', 'none');
+        }
+      } catch {
+        /* satellite optionnel */
+      }
+    };
 
     map.on('load', () => {
       try {
         map.resize();
+        applyExplorerLook('relief');
         ensureTraceLayers(map);
       } catch {
         /* ignore */
@@ -491,6 +585,59 @@ export function ExploreWorldMap({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    try {
+      if (baseMode === 'relief' || baseMode === 'satellite') {
+        if (!map.getSource('xp-terrain')) {
+          map.addSource('xp-terrain', {
+            type: 'raster-dem',
+            tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+            encoding: 'terrarium',
+            tileSize: 256,
+            maxzoom: 14,
+          } as never);
+        }
+        if (map.getLayer('xp-hillshade')) {
+          map.setLayoutProperty('xp-hillshade', 'visibility', 'visible');
+        }
+      } else if (map.getLayer('xp-hillshade')) {
+        map.setLayoutProperty('xp-hillshade', 'visibility', 'none');
+      }
+      if (baseMode === 'satellite') {
+        const satSpec = createMapStyle('satellite');
+        const satSrc = satSpec.sources?.atlas as { tiles?: string[]; tileSize?: number } | undefined;
+        if (!map.getSource('xp-sat-world') && satSrc?.tiles?.length) {
+          map.addSource('xp-sat-world', {
+            type: 'raster',
+            tiles: satSrc.tiles,
+            tileSize: satSrc.tileSize ?? 256,
+            maxzoom: 18,
+          } as never);
+        }
+        if (!map.getLayer('xp-sat-world-layer') && map.getSource('xp-sat-world')) {
+          const beforeId = map.getLayer('xp-hillshade') ? 'xp-hillshade' : undefined;
+          map.addLayer(
+            {
+              id: 'xp-sat-world-layer',
+              type: 'raster',
+              source: 'xp-sat-world',
+              paint: { 'raster-opacity': 0.92 },
+            } as never,
+            beforeId,
+          );
+        } else if (map.getLayer('xp-sat-world-layer')) {
+          map.setLayoutProperty('xp-sat-world-layer', 'visibility', 'visible');
+        }
+      } else if (map.getLayer('xp-sat-world-layer')) {
+        map.setLayoutProperty('xp-sat-world-layer', 'visibility', 'none');
+      }
+    } catch {
+      /* basemap switch best-effort */
+    }
+  }, [baseMode, ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -578,7 +725,28 @@ export function ExploreWorldMap({
 
       <div className="lkdv-cv2x-world-filter-wrap">
         {filterOpen ? (
-          <div className="lkdv-cv2x-world-filter-menu" role="menu" aria-label="Critères d’affichage sur la carte">
+          <div className="lkdv-cv2x-world-filter-menu" role="menu" aria-label="Filtres de la carte Explorer">
+            {(
+              [
+                { value: 'relief', label: 'Fond · Relief 3D' },
+                { value: 'satellite', label: 'Fond · Satellite' },
+                { value: 'plan', label: 'Fond · Plan' },
+              ] as Array<{ value: WorldMapBaseMode; label: string }>
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={baseMode === opt.value}
+                className={baseMode === opt.value ? 'is-active' : undefined}
+                onClick={() => {
+                  setBaseMode(opt.value);
+                  setFilterOpen(false);
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
             {(
               [
                 { value: 'popular', label: 'Plus populaires' },

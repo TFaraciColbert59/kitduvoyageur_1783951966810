@@ -12,6 +12,7 @@ import {
   Link2,
   Repeat2,
   ShieldCheck,
+  Sparkles,
   Trophy,
   Users,
 } from 'lucide-react';
@@ -41,5 +42,6 @@ export const LENS_ICONS: Record<string, React.ReactNode> = {
   souvenirs: icon(Image),
   challenges: icon(Flag),
   clubs: icon(Users),
+  wiki: icon(Sparkles),
   cordee: icon(Link2),
 };

@@ -128,10 +128,11 @@ const SLOT_META: Record<SlotId, SlotMeta> = {
   },
   communaute: {
     title: 'Communauté',
-    subtitle: 'Défis et clubs',
+    subtitle: 'Défis, clubs et wiki découverte',
     lenses: [
       { id: 'challenges', label: 'Défis', icon: LENS_ICONS.challenges },
       { id: 'clubs', label: 'Clubs', icon: LENS_ICONS.clubs },
+      { id: 'wiki', label: 'Wiki Découverte', icon: LENS_ICONS.wiki },
     ],
   },
   entrainement: {
