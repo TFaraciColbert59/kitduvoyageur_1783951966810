@@ -519,7 +519,8 @@
 }
 
 .cp6-sheet-main[data-dragging='true'],
-.cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-dragging='true'] {
+.cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-dragging='true'],
+.cp6-sheet-main[data-dragging='true'] > .lkdv-slot-shell > .lkdv-lens-tabs {
   transition: none !important;
   will-change: transform;
 }
@@ -550,7 +551,7 @@
 }
 
 .cp6-sheet-main.lkdv-club-carnet-drawer .lkdv-lens-pane {
-  padding: 64px 12px calc(62px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 64px 12px calc(62px + var(--sheet-y, 0px) + env(safe-area-inset-bottom, 0px)) !important;
   box-sizing: border-box !important;
 }
 
@@ -559,6 +560,8 @@
   position: absolute !important;
   right: 10px !important;
   bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
+  transform: translate3d(0, calc(-1 * var(--sheet-y, 0px)), 0);
+  transition: transform 320ms var(--cp6-spring);
   height: 32px !important;
   padding: 2.5px !important;
   display: grid !important;
@@ -1098,6 +1101,7 @@
     border-radius: 0 28px 28px 0;
     overflow: hidden;
     padding: 0;
+    --sheet-y: 0px;
     transform: none;
   }
 

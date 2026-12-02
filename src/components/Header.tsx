@@ -222,8 +222,8 @@ export default function Header() {
               {pill && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0.5 bottom-0.5 rounded-full bg-[color:var(--btn-tint)] backdrop-blur-[var(--btn-blur)] saturate-[var(--btn-saturate)] border border-[color:var(--lkv-primary)]/15 shadow-inner transition-[transform,opacity] duration-300 ease-out"
-                  style={{ left: pill.left, width: pill.width }}
+                  className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-[color:var(--btn-tint)] backdrop-blur-[var(--btn-blur)] saturate-[var(--btn-saturate)] border border-[color:var(--lkv-primary)]/15 shadow-inner transition-[transform,width,opacity] duration-300 ease-out"
+                  style={{ transform: `translate3d(${pill.left}px, 0, 0)`, width: pill.width }}
                 />
               )}
               {[
