@@ -278,7 +278,7 @@
 .lkdv-floating-tabbar-orb:focus-visible {
   outline: 2px solid var(--lkv-accent, #226148);
   outline-offset: -4px;
-  border-radius: inherit;
+  border-radius: 9999px;
 }
 
 /* État replié sur /explorer : la pilule s'efface en transform + opacity sans démonter la piste. */
