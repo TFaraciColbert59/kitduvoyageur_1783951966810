@@ -8,10 +8,11 @@ import NavigationBar from '@/components/mobile-nav/NavigationBar';
 import OfflineBanner from '@/components/mobile-nav/OfflineBanner';
 import { HUB_DEPART_HREF } from '@/features/hub/registry/hubSectionRegistry';
 import { useSearchContext } from '@/contexts/SearchContext';
+import SheetChunkFallback from '@/components/shell/SheetChunkFallback';
 
 const SearchOverlay = dynamic(() => import('@/components/search/SearchOverlay'), {
   ssr: false,
-  loading: () => null,
+  loading: () => <SheetChunkFallback label="Chargement de la recherche…" />,
 });
 
 export default function MobileNavWrapper() {

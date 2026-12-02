@@ -2,9 +2,11 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
+import SheetChunkFallback from '@/components/shell/SheetChunkFallback';
 
 const KitSheetModal = dynamic(() => import('./components/KitSheetModal'), {
   ssr: false,
+  loading: () => <SheetChunkFallback label="Chargement du kit…" />,
 });
 
 export interface KitSheetOpenParams {
