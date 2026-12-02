@@ -3253,14 +3253,12 @@ function renderStory() {
   <div class="st-head">
     <div class="lkdv-post-author st-author">${storyAvatar ? `<img class="lkdv-post-author-av" src="${esc(storyAvatar)}" alt="">` : ''}<span class="lkdv-post-author-txt"><span class="lkdv-post-author-line"><b>${esc(storyName)}</b></span><span class="lkdv-post-author-meta">${esc(storySub)}${n > 1 ? ` · ${i + 1}/${n}` : ''}</span></span></div>
     <div class="st-head-r">
-      <div class="lkdv-story-options st-options">
-        <button type="button" class="st-options-btn" data-a="stoptions" aria-label="Options de la story" aria-expanded="false"><span class="st-dots" aria-hidden="true">•••</span><span class="st-close-x" aria-hidden="true">×</span></button>
-        <div class="lkdv-story-options-rail st-options-rail" role="menu" aria-label="Options de la story">
-          ${canEdit ? `<button type="button" role="menuitem" data-a="stedit" aria-label="Modifier cette sélection"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ''}
-          <button type="button" role="menuitem" data-a="stviews" aria-label="Voir les vues"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-          <button type="button" role="menuitem" data-a="stclose" aria-label="Fermer la story"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      ${canEdit ? `<div class="lkdv-story-options st-options">
+        <button type="button" class="st-options-btn" data-a="stoptions" aria-label="Options de la sélection" aria-expanded="false"><span class="st-dots" aria-hidden="true">•••</span><span class="st-close-x" aria-hidden="true">×</span></button>
+        <div class="lkdv-story-options-rail st-options-rail" role="menu" aria-label="Options de la sélection">
+          <button type="button" role="menuitem" data-a="stedit" aria-label="Modifier cette sélection"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
         </div>
-      </div>
+      </div>` : ''}
       <button type="button" class="st-close-direct" data-a="stclose" aria-label="Fermer la story"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
   </div>
