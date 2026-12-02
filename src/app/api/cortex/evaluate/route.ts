@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { buildExplorerTwinV1, evaluateCortex, routeIntentFrugal, sharedCapsuleStore } from '@/brains';
+import {
+  getAuthenticatedCortexUserId,
+  loadOrBuildExplorerTwinDb,
+  persistProactiveProposalsDb,
+} from '@/brains/server/cortexSupabaseStore';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -44,21 +49,27 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data;
-    const twin = buildExplorerTwinV1({
-      userId: 'anonymous',
+    const authUserId = await getAuthenticatedCortexUserId();
+    const twinFallback = {
       level: data.level,
-      archetype: 'polyvalent',
-      sessions: [],
+      archetype: 'polyvalent' as const,
       gearSummary: {
         basePackKg: data.basePackKg,
         sleepingBagComfortC: data.sleepingBagComfortC,
         criticalWearAlerts: 0,
       },
-      wishes: [],
-      clubs: [],
-      pokedexKingdoms: [],
+      wishes: [] as string[],
+      clubs: [] as string[],
+      pokedexKingdoms: [] as string[],
       typicalDailyBudgetEur: data.typicalDailyBudgetEur,
-    });
+    };
+
+    const { twin, source: twinSource } = authUserId
+      ? await loadOrBuildExplorerTwinDb(authUserId, twinFallback)
+      : {
+          twin: buildExplorerTwinV1({ ...twinFallback, userId: 'anonymous', sessions: [] }),
+          source: 'fallback' as const,
+        };
 
     const intent = data.rawIntentText
       ? await routeIntentFrugal({
@@ -77,8 +88,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    if (authUserId && result.proposals.length > 0) {
+      void persistProactiveProposalsDb(authUserId, result.proposals);
+    }
+
     return NextResponse.json({
       ok: true,
+      twinSource,
       elapsedMs: result.blackboard.elapsedMs,
       passesExecuted: result.blackboard.passesExecuted,
       intentTierUsed: intent?.tierUsed ?? 'tier1_deterministic',

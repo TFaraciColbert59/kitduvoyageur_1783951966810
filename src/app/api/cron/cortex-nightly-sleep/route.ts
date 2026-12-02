@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sharedCapsuleStore } from '@/brains/capsules/capsuleStore';
 import { runNightlyCortexSleep } from '@/brains/cortex/nightlySleep';
+import { runNightlySleepDb } from '@/brains/server/cortexSupabaseStore';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,5 +24,6 @@ export async function POST(req: NextRequest) {
   }
 
   const report = runNightlyCortexSleep(sharedCapsuleStore);
-  return NextResponse.json({ ok: true, report });
+  const dbReport = await runNightlySleepDb();
+  return NextResponse.json({ ok: true, report, dbReport });
 }

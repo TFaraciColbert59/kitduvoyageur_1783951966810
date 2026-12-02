@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { sharedCapsuleStore } from '@/brains/capsules/capsuleStore';
 import { resolveProposalDecision, type ProactiveProposal } from '@/brains/proposals/proposalEngine';
+import {
+  getAuthenticatedCortexUserId,
+  resolveProposalDecisionDb,
+} from '@/brains/server/cortexSupabaseStore';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -46,10 +50,21 @@ export async function POST(req: NextRequest) {
       capsuleScopeKey: parsed.data.capsuleScopeKey,
     });
 
+    const authUserId = await getAuthenticatedCortexUserId();
+    const dbRes = authUserId
+      ? await resolveProposalDecisionDb({
+          userId: authUserId,
+          proposalId: parsed.data.proposalId,
+          decision: parsed.data.decision,
+          capsuleScopeKey: parsed.data.capsuleScopeKey,
+        })
+      : { persisted: false, capsuleUpdated: false };
+
     return NextResponse.json({
       ok: true,
       status: resolved.proposal.status,
-      capsuleUpdated: resolved.capsuleUpdated,
+      capsuleUpdated: resolved.capsuleUpdated || dbRes.capsuleUpdated,
+      persistedInDb: dbRes.persisted,
     });
   } catch {
     return NextResponse.json({ ok: false, error: 'Erreur enregistrement décision' }, { status: 500 });

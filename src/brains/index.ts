@@ -93,5 +93,5 @@ export { routeIntentFrugal } from './cortex/ambiguityRouter';
 export { runNightlyCortexSleep } from './cortex/nightlySleep';
 export { computeCortexAdminHealth } from './agents/13-admin-ops';
 export { sharedCapsuleStore } from './capsules/capsuleStore';
-export { sharedGeoCellCache } from './geo-cells/geoCellCache';
+export { sharedGeoCellCache } from './geo-cells/geoCellStore';
 export type { ProactiveProposal } from './proposals/proposalEngine';

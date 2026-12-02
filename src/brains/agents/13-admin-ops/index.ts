@@ -1,5 +1,5 @@
 import { sharedCapsuleStore } from '../../capsules/capsuleStore';
-import { sharedGeoCellCache } from '../../geo-cells/geoCellCache';
+import { sharedGeoCellCache } from '../../geo-cells/geoCellStore';
 import type { CortexBlackboard, LkdvBrainAgent } from '../../cortex/types';
 
 export interface AdminCortexHealthSnapshot {

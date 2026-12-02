@@ -1,4 +1,4 @@
-import { blurSensitiveCoordinate250m } from '../../geo-cells/geoCellCache';
+import { blurSensitiveCoordinate250m } from '../../geo-cells/geoCellStore';
 import type { CortexBlackboard, LkdvBrainAgent } from '../../cortex/types';
 
 export interface TrustPrivacyCheckInput {

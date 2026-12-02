@@ -5,7 +5,7 @@ import {
   createInitialCapsuleState,
 } from '@/brains/capsules/naturalSelection';
 import { InMemoryCapsuleStore } from '@/brains/capsules/capsuleStore';
-import { GeoCellCache, blurSensitiveCoordinate250m } from '@/brains/geo-cells/geoCellCache';
+import { GeoCellCache, blurSensitiveCoordinate250m } from '@/brains/geo-cells/geoCellStore';
 import { routeIntentFrugal } from '@/brains/cortex/ambiguityRouter';
 import { callBrainAiGateway } from '@/brains/gateway/brainAiGateway';
 import { runNightlyCortexSleep } from '@/brains/cortex/nightlySleep';
