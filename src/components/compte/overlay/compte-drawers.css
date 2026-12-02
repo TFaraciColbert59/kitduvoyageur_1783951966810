@@ -46,9 +46,7 @@
 .lkdv-compte-v8 .lkdv-kit-menu{position:absolute!important;top:38px!important;right:0!important;width:164px!important;padding:5px!important;border-radius:16px!important;background:rgba(250,252,248,.97)!important;border:.5px solid rgba(23,43,36,.12)!important;box-shadow:0 14px 36px rgba(10,20,14,.2)!important;display:flex!important;flex-direction:column!important;}
 .lkdv-compte-v8 .lkdv-kit-menu button{min-height:34px!important;padding:0 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#172B24!important;font:500 12px/1 var(--sf)!important;text-align:left!important;cursor:pointer!important;}
 .lkdv-compte-v8 .lkdv-kit-menu button:active{background:rgba(23,43,36,.06)!important;}
-/* Réseau et Story à la une : tiroirs React */
-#sheet:has(.lkdv-drawer-root[data-kind="reseau"]){height:min(68dvh,600px)!important;max-height:min(68dvh,600px)!important;}
-#sheet:has(.lkdv-drawer-root[data-kind="highlight"]){height:min(75dvh,660px)!important;max-height:min(75dvh,660px)!important;}
+/* Réseau et Story à la une : remplissent 100 % de la hauteur de la feuille (comme Explorer). */
 .lkdv-drawer-root, .lkdv-compte-root {
   display: flex !important;
   flex-direction: column !important;
@@ -75,32 +73,7 @@
 .voyage-cover{height:260px!important;}
 .lkdv-compte-v8 .voyage-card{flex:0 0 100%!important;height:260px!important;}
 .lkdv-compte-v8 .voyage-cover{height:260px!important;}
-/* Tous les sélecteurs de drawers reprennent la capsule du profil (style Apple Liquid Glass iOS 27). */
-.lkdv-compte-v8 .lkdv-drawer-tabs.lkdv-capsule,
-.lkdv-compte-v8 .lkdv-slot-selector.lkdv-capsule,
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-slot-topnav .lkdv-slot-selector{width:100%!important;height:48px!important;padding:2px!important;border-radius:999px!important;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 46%,rgba(0,0,0,.12)),rgba(23,29,26,.76)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important;backdrop-filter:blur(28px) saturate(180%)!important;border:.5px solid rgba(255,255,255,.18)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 1px rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.24)!important;}
-.lkdv-compte-v8 .lkdv-drawer-tabs.lkdv-capsule .sel-lens,
-.lkdv-compte-v8 .lkdv-slot-selector.lkdv-capsule .sel-lens,
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-slot-topnav .lkdv-slot-selector .sel-lens{top:4px!important;bottom:4px!important;left:3px!important;width:calc((100% - 6px)/var(--n,2))!important;border-radius:999px!important;background:linear-gradient(180deg,rgba(255,255,255,.23),rgba(255,255,255,.1))!important;border:.5px solid rgba(255,255,255,.28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 4px rgba(0,0,0,.12)!important;}
-.lkdv-compte-v8 .lkdv-drawer-tabs.lkdv-capsule button,
-.lkdv-compte-v8 .lkdv-slot-selector.lkdv-capsule button,
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-slot-topnav .lkdv-slot-selector button{min-height:44px!important;height:100%!important;border-radius:999px!important;color:rgba(255,255,255,.62)!important;transition:color .2s ease!important;}
-.lkdv-compte-v8 .lkdv-drawer-tabs.lkdv-capsule button[aria-selected="true"],
-.lkdv-compte-v8 .lkdv-drawer-tabs.lkdv-capsule button.active,
-.lkdv-compte-v8 .lkdv-slot-selector.lkdv-capsule button[aria-selected="true"],
-.lkdv-compte-v8 .lkdv-slot-selector.lkdv-capsule button.active,
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-slot-topnav .lkdv-slot-selector button[aria-selected="true"],
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-slot-topnav .lkdv-slot-selector button.active{color:#d8f3de!important;}
-.lkdv-compte-v8 .lkdv-drawer-secondary .ig-tabs,
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-lens-tabs{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 46%,rgba(0,0,0,.12)),rgba(23,29,26,.76)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important;backdrop-filter:blur(28px) saturate(180%)!important;border:.5px solid rgba(255,255,255,.18)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 1px rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.24)!important;}
-.lkdv-compte-v8 .lkdv-drawer-secondary .ig-tabs .ig-th,
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-lens-tabs .ig-th{background:linear-gradient(180deg,rgba(255,255,255,.23),rgba(255,255,255,.1))!important;border:.5px solid rgba(255,255,255,.28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 4px rgba(0,0,0,.12)!important;}
-.lkdv-compte-v8 .lkdv-drawer-secondary .ig-tabs button,
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-lens-tabs button{color:rgba(255,255,255,.62)!important;transition:color .2s ease!important;}
-.lkdv-compte-v8 .lkdv-drawer-secondary .ig-tabs button[aria-selected="true"],
-.lkdv-compte-v8 .lkdv-drawer-secondary .ig-tabs button.active,
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-lens-tabs button.cur,
-.lkdv-compte-v8 .lkdv-slot-shell > .lkdv-lens-tabs button[aria-selected="true"]{color:#d8f3de!important;}
+/* Sélecteurs de drawers /compte : verre liquide clair Apple (--lg-*), gérés ci-dessous. */
 
 /* Empreinte : même feuille de verre et même chrome que les autres drawers. */
 .lkdv-overlay-sheet.lkdv-seal-drawer{background:linear-gradient(180deg,rgba(255,255,255,.64),rgba(245,250,241,.48) 55%,rgba(255,255,255,.56))!important;-webkit-backdrop-filter:blur(28px) saturate(180%) brightness(1.04)!important;backdrop-filter:blur(28px) saturate(180%) brightness(1.04)!important;border:.5px solid rgba(255,255,255,.8)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(23,43,36,.12),0 12px 36px rgba(23,43,36,.18)!important;}
@@ -397,86 +370,155 @@
   display: none !important;
 }
 
-.lkdv-compte-v8 .ig-top .ig-handle.rp,
-.lkdv-compte-v8 .ig-top .gbtn.ig-top-btn,
-.lkdv-compte-v8 #phone #card .ig-tabs,
-.lkdv-compte-v8 .ig-tile .t-type,
-.lkdv-compte-v8 .t-type,
-.lkdv-compte-v8 .lkdv-map-overlay .lkdv-map-poi,
-.lkdv-compte-v8 .lkdv-map-scale,
-.lkdv-compte-v8 .lkdv-map-controls,
-.lkdv-compte-v8 .lkdv-map-attribution,
-.lkdv-compte-v8 .map-loading-bar,
-.lkdv-compte-v8 .map-scale-selector,
-.lkdv-compte-v8 .lg.mctl {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-
-.lkdv-compte-v8 .ig-top .ig-handle.rp {
-  min-height: 44px !important;
-  height: 44px !important;
-  background: rgba(251, 250, 246, 0.92) !important;
-}
-
-.lkdv-compte-v8 .ig-top .gbtn.ig-top-btn {
-  width: 44px !important;
-  height: 44px !important;
-  background: rgba(251, 250, 246, 0.9) !important;
-}
-
 .lkdv-compte-v8 .ig-stat {
   min-height: 44px !important;
-}
-
-.lkdv-compte-v8 #phone #card .ig-tabs {
-  height: 44px !important;
-  padding: 0 2px !important;
-  background: rgba(251, 250, 246, 0.94) !important;
-}
-
-.lkdv-compte-v8 #phone #card .ig-tabs button {
-  min-width: 44px !important;
-  height: 44px !important;
-}
-
-.lkdv-compte-v8 .lkdv-map-scale,
-.lkdv-compte-v8 .map-scale-selector {
-  height: 44px !important;
-  padding: 0 !important;
-  background: rgba(251, 250, 246, 0.92) !important;
-}
-
-.lkdv-compte-v8 .lkdv-map-scale button,
-.lkdv-compte-v8 .map-scale-selector button {
-  width: 44px !important;
-  height: 44px !important;
-}
-
-.lkdv-compte-v8 .lkdv-map-controls,
-.lkdv-compte-v8 .lg.mctl {
-  width: 44px !important;
-  border-radius: 22px !important;
-  background: rgba(251, 250, 246, 0.92) !important;
-}
-
-.lkdv-compte-v8 .lkdv-map-controls button,
-.lkdv-compte-v8 .lg.mctl button {
-  width: 44px !important;
-  height: 44px !important;
-}
-
-.lkdv-compte-v8 .map-loading-bar {
-  background: rgba(251, 250, 246, 0.94) !important;
-}
-
-.lkdv-compte-v8 .lkdv-map-attribution {
-  background: rgba(251, 250, 246, 0.88) !important;
 }
 
 .lkdv-compte-v8 .mapzone #mgrab {
   height: 44px !important;
   top: 0 !important;
+}
+
+/* ==========================================================================
+   Design System Apple Liquid Glass LKDV — Barre haute, contrôles & Tiroirs /compte
+   1) Boutons barre haute (.ig-handle.rp, .ig-top-btn) : vrai verre translucide
+      (--lg-bar-bg / --lg-bar-blur / --lg-bar-shadow), encre forest #17402C lisible
+   2) Tiroirs 100 % hauteur (pattern Explorer) : contenu qui défile de bord à bord
+      SOUS la poignée, SOUS la capsule haute flottante (décollée des bords de 12 px)
+      et SOUS la sous-capsule flottante bas-droite
+   3) Matière unifiée verre liquide clair sur toutes les feuilles, sélecteurs et cartes
+   ========================================================================== */
+.lkdv-compte-v8 .ig-top {
+  height: 40px !important;
+  min-height: 40px !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.lkdv-compte-v8 .ig-top .ig-handle.rp {
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: 9999px !important;
+  background: var(--lg-bar-bg) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur) !important;
+  backdrop-filter: var(--lg-bar-blur) !important;
+  border: 0 !important;
+  box-shadow: var(--lg-bar-shadow) !important;
+  color: #17402C !important;
+  text-shadow: none !important;
+  font: 700 15px/1 var(--sf) !important;
+  letter-spacing: -0.02em !important;
+}
+
+.lkdv-compte-v8 .ig-top .ig-handle.rp > span,
+.lkdv-compte-v8 .ig-top .ig-handle.rp svg {
+  color: #17402C !important;
+  text-shadow: none !important;
+}
+
+.lkdv-compte-v8 .ig-top .ig-top-r {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.lkdv-compte-v8 .ig-top .gbtn.ig-top-btn,
+.lkdv-compte-v8 .ig-top .ig-top-r .gbtn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  border-radius: 9999px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  background: var(--lg-bar-bg) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur) !important;
+  backdrop-filter: var(--lg-bar-blur) !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: var(--lg-bar-shadow) !important;
+  color: #17402C !important;
+  transition: transform 0.16s var(--motion-ease-standard), box-shadow 0.2s ease !important;
+}
+
+.lkdv-compte-v8 .ig-top .gbtn.ig-top-btn:active,
+.lkdv-compte-v8 .ig-top .ig-handle.rp:active {
+  transform: scale(0.95) !important;
+}
+
+.lkdv-compte-v8 .ig-top .gbtn.ig-top-btn .ic,
+.lkdv-compte-v8 .ig-top .gbtn.ig-top-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+  color: #17402C !important;
+  stroke: currentColor !important;
+}
+
+.lkdv-compte-v8 #phone #card .ig-tabs {
+  height: 36px !important;
+  padding: 3px !important;
+  border-radius: 9999px !important;
+  background: var(--lg-bar-bg) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur) !important;
+  backdrop-filter: var(--lg-bar-blur) !important;
+  border: 0 !important;
+  box-shadow: var(--lg-bar-shadow) !important;
+}
+
+.lkdv-compte-v8 #phone #card .ig-tabs button {
+  min-width: 40px !important;
+  height: 30px !important;
+  color: var(--lg-ink) !important;
+}
+
+.lkdv-compte-v8 #phone #card .ig-tabs button.cur,
+.lkdv-compte-v8 #phone #card .ig-tabs button[aria-selected='true'] {
+  color: var(--lg-on) !important;
+}
+
+.lkdv-compte-v8 .lkdv-map-scale,
+.lkdv-compte-v8 .map-scale-selector {
+  height: 36px !important;
+  padding: 3px !important;
+  border-radius: 9999px !important;
+  background: var(--lg-bar-bg) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur) !important;
+  backdrop-filter: var(--lg-bar-blur) !important;
+  border: 0 !important;
+  box-shadow: var(--lg-bar-shadow) !important;
+}
+
+.lkdv-compte-v8 .lkdv-map-scale button,
+.lkdv-compte-v8 .map-scale-selector button {
+  width: 34px !important;
+  height: 30px !important;
+}
+
+.lkdv-compte-v8 .lkdv-map-controls,
+.lkdv-compte-v8 .lg.mctl {
+  width: 40px !important;
+  border-radius: 9999px !important;
+  background: var(--lg-bar-bg) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur) !important;
+  backdrop-filter: var(--lg-bar-blur) !important;
+  border: 0 !important;
+  box-shadow: var(--lg-bar-shadow) !important;
+}
+
+.lkdv-compte-v8 .lkdv-map-controls button,
+.lkdv-compte-v8 .lg.mctl button {
+  width: 40px !important;
+  height: 38px !important;
+}
+
+.lkdv-compte-v8 .map-loading-bar,
+.lkdv-compte-v8 .lkdv-map-attribution {
+  background: var(--lg-bar-bg) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur) !important;
+  backdrop-filter: var(--lg-bar-blur) !important;
+  box-shadow: var(--lg-bar-shadow) !important;
 }
 
 /* ==========================================================================
@@ -626,5 +668,299 @@
   padding: 0 !important;
   box-sizing: border-box !important;
 }
+
+/* ==========================================================================
+   Tiroirs /compte — Passage au Design System Apple Liquid Glass v2 (parité Explorer)
+   - Feuille de verre translucide clair 100 % hauteur
+   - Contenu scrollable bord à bord SOUS la poignée, la capsule haute et la sous-capsule
+   - Sélecteurs flottants décollés des bords (12 px) en verre liquide clair (--lg-*)
+   - Compteurs intégrés à côté des icônes dans les sélecteurs (.lkdv-tab-count / .lkdv-sec-count)
+   ========================================================================== */
+.lkdv-compte-v8 .sw-wrap .sheet {
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(244, 249, 244, 0.62) 48%,
+    rgba(255, 255, 255, 0.7) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.05) !important;
+  backdrop-filter: blur(28px) saturate(185%) brightness(1.05) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.84) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.45),
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 14px 36px rgba(16, 32, 25, 0.16) !important;
+}
+
+.lkdv-compte-v8 .sw-wrap[data-det='card'] #sheet:has(.lkdv-compte-edit) {
+  height: auto !important;
+  max-height: none !important;
+  border-radius: inherit !important;
+}
+
+.lkdv-compte-v8 #sheet > .grab {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  z-index: 40 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  pointer-events: auto !important;
+}
+
+.lkdv-compte-v8 #sheet > .grab span {
+  width: 38px !important;
+  height: 4.5px !important;
+  border-radius: 9999px !important;
+  background: rgba(23, 43, 36, 0.22) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+.lkdv-compte-v8 #sheet > #lkdv-drawer-root,
+.lkdv-compte-v8 #sheet .lkdv-slot-root,
+.lkdv-compte-v8 #sheet .lkdv-drawer-host {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+.lkdv-compte-v8 #sheet > .sh-b {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+.lkdv-compte-v8 #sheet > .sh-b:not(:has(.lkdv-drawer-shell)):not(:has(.lkdv-slot-shell)) {
+  overflow-y: auto !important;
+  padding: 24px 12px 24px !important;
+  scrollbar-width: none !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-drawer-shell,
+.lkdv-compte-v8 #sheet .lkdv-drawer-shell[data-secondary='true'],
+.lkdv-compte-v8 #sheet .lkdv-slot-shell {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Capsules hautes flottantes, décollées des bords (12 px gauche/droite, 20 px du haut) */
+.lkdv-compte-v8 #sheet .lkdv-drawer-topnav,
+.lkdv-compte-v8 #sheet .lkdv-slot-topnav {
+  position: absolute !important;
+  top: 20px !important;
+  left: 12px !important;
+  right: 12px !important;
+  width: auto !important;
+  z-index: 30 !important;
+  pointer-events: none !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-topnav .segc.lkdv-drawer-tabs:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-topnav .lkdv-slot-selector:not(#lkdv-tabbar-glass) {
+  pointer-events: auto !important;
+  width: 100% !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 4px !important;
+  border-radius: 9999px !important;
+  background: var(--lg-bar-bg) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur) !important;
+  backdrop-filter: var(--lg-bar-blur) !important;
+  border: 0 !important;
+  box-shadow: var(--lg-bar-shadow) !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-topnav .lkdv-drawer-tabs .sel-lens:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-topnav .lkdv-slot-selector .sel-lens:not(#lkdv-tabbar-glass) {
+  top: 4px !important;
+  bottom: 4px !important;
+  left: 4px !important;
+  height: auto !important;
+  width: calc((100% - 8px) / var(--n, 2)) !important;
+  border-radius: 9999px !important;
+  background: var(--lg-thumb-bg) !important;
+  border: 0 !important;
+  box-shadow: var(--lg-thumb-shadow) !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-topnav .lkdv-drawer-tabs button:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-topnav .lkdv-slot-selector button:not(#lkdv-tabbar-glass) {
+  height: 40px !important;
+  min-height: 40px !important;
+  border-radius: 9999px !important;
+  gap: 6px !important;
+  color: var(--lg-ink) !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-topnav .lkdv-drawer-tabs button.active:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-topnav .lkdv-drawer-tabs button[aria-selected='true']:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-topnav .lkdv-slot-selector button.active:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-topnav .lkdv-slot-selector button[aria-selected='true']:not(#lkdv-tabbar-glass) {
+  color: var(--lg-on) !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-topnav .lkdv-drawer-tabs button .ic:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-topnav .lkdv-slot-selector button .ic:not(#lkdv-tabbar-glass) {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-topnav .lkdv-drawer-tabs button .ic svg:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-topnav .lkdv-slot-selector button .ic svg:not(#lkdv-tabbar-glass) {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+/* Viewport 100 % hauteur : le contenu défile de haut en bas SOUS les capsules flottantes */
+.lkdv-compte-v8 #sheet .lkdv-drawer-viewport,
+.lkdv-compte-v8 #sheet .lkdv-drawer-track,
+.lkdv-compte-v8 #sheet .lkdv-slot-slide,
+.lkdv-compte-v8 #sheet .lkdv-slot-stage,
+.lkdv-compte-v8 #sheet .lkdv-slot-panel,
+.lkdv-compte-v8 #sheet .lkdv-lens-pager {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-drawer-pane,
+.lkdv-compte-v8 #sheet .lkdv-drawer-shell[data-secondary='true'] .lkdv-drawer-pane.active,
+.lkdv-compte-v8 #sheet .lkdv-lens-pane,
+.lkdv-compte-v8 #sheet .lkdv-slot-content {
+  padding: 78px 12px 66px !important;
+  scroll-padding-top: 78px !important;
+  scroll-padding-bottom: 66px !important;
+  scrollbar-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-drawer-pane::-webkit-scrollbar,
+.lkdv-compte-v8 #sheet .lkdv-lens-pane::-webkit-scrollbar,
+.lkdv-compte-v8 #sheet .lkdv-slot-content::-webkit-scrollbar {
+  display: none !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-slot-shell:not(:has(.lkdv-slot-topnav > *)) .lkdv-lens-pane,
+.lkdv-compte-v8 #sheet .lkdv-slot-shell:not(:has(.lkdv-slot-topnav > *)) .lkdv-slot-content,
+.lkdv-compte-v8 #sheet .lkdv-drawer-shell:not(:has(.lkdv-drawer-topnav > *)) .lkdv-drawer-pane {
+  padding-top: 26px !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-drawer-skeleton,
+.lkdv-compte-v8 #sheet .lkdv-drawer-state,
+.lkdv-compte-v8 #sheet .lkdv-drawer-auth {
+  padding-top: 78px !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+}
+
+/* Sous-capsules flottantes bas-droite (décollées de 12 px, verre liquide clair + compteurs) */
+.lkdv-compte-v8 #sheet .lkdv-drawer-secondary,
+.lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs {
+  right: 12px !important;
+  bottom: 12px !important;
+  z-index: 30 !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-secondary .ig-tabs:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs:not(#lkdv-tabbar-glass) {
+  height: 34px !important;
+  padding: 3px !important;
+  border-radius: 9999px !important;
+  background: var(--lg-bar-bg) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur) !important;
+  backdrop-filter: var(--lg-bar-blur) !important;
+  border: 0 !important;
+  box-shadow: var(--lg-bar-shadow) !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-secondary .ig-tabs.has-counts:not(#lkdv-tabbar-glass) {
+  width: calc(var(--n, 3) * 64px + 6px) !important;
+  max-width: calc(100vw - 48px) !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-secondary .ig-tabs .ig-th:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs .ig-th:not(#lkdv-tabbar-glass) {
+  top: 3px !important;
+  bottom: 3px !important;
+  left: 3px !important;
+  height: 28px !important;
+  width: calc((100% - 6px) / var(--n, 2)) !important;
+  border-radius: 9999px !important;
+  background: var(--lg-thumb-bg) !important;
+  border: 0 !important;
+  box-shadow: var(--lg-thumb-shadow) !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-secondary .ig-tabs button:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs button:not(#lkdv-tabbar-glass) {
+  height: 28px !important;
+  min-height: 28px !important;
+  color: var(--lg-ink) !important;
+}
+
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-secondary .ig-tabs button.active:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-drawer-secondary .ig-tabs button[aria-selected='true']:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs button.cur:not(#lkdv-tabbar-glass),
+html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs button[aria-selected='true']:not(#lkdv-tabbar-glass) {
+  color: var(--lg-on) !important;
+}
+
+/* Harmonisation des cartes internes des tiroirs /compte en verre liquide clair */
+.lkdv-compte-v8 #sheet .lkdv-reseau-pane {
+  padding: 0 0 8px !important;
+  gap: 8px !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-reseau-search {
+  height: 40px !important;
+  padding: 0 14px !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.62) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 0 0 0.5px rgba(23, 43, 36, 0.1),
+    0 4px 12px rgba(16, 32, 25, 0.05) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-reseau-row,
+.lkdv-compte-v8 #sheet .lkdv-reseau-requests,
+.lkdv-compte-v8 #sheet .lkdv-reseau-new,
+.lkdv-compte-v8 #sheet .lkdv-trust-card,
+.lkdv-compte-v8 #sheet .lkdv-club-card {
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.58) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 0 0 0.5px rgba(23, 43, 36, 0.08),
+    0 4px 14px rgba(16, 32, 25, 0.05) !important;
+}
+
 
 

@@ -32,13 +32,13 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
   const followingQuery = useQuery({
     queryKey: ['reseau', 'following'],
     queryFn: () => getJson<ReseauPayload>('/api/compte/reseau/following'),
-    enabled: Boolean(user) && tab === 0,
+    enabled: Boolean(user),
     staleTime: 30_000,
   });
   const followersQuery = useQuery({
     queryKey: ['reseau', 'followers'],
     queryFn: () => getJson<ReseauPayload>('/api/compte/reseau/followers'),
-    enabled: Boolean(user) && tab === 1,
+    enabled: Boolean(user),
     staleTime: 30_000,
   });
   const requestsQuery = useQuery({
@@ -242,26 +242,32 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
       </label>
       {kind === 'followers' ? renderRequests() : null}
       {kind === 'followers' ? renderNewFollowers() : null}
-      <div className="lkdv-reseau-count">
-        {kind === 'following'
-          ? `${followingQuery.data?.total ?? 0} abonnements · ${followingQuery.data?.mutuals ?? 0} mutuels`
-          : `${followersQuery.data?.total ?? 0} abonnés · ${followersQuery.data?.mutuals ?? 0} mutuels`}
-      </div>
       {renderList()}
     </div>
   );
+
+  const activeUsers = activeQuery.data?.users ?? [];
+  const filterCounts = activeQuery.data
+    ? [
+        activeQuery.data.total ?? activeUsers.length,
+        activeQuery.data.mutuals ?? activeUsers.filter((item) => item.relation === 'mutual').length,
+        activeUsers.filter((item) => Boolean(item.lastActivityAt)).length,
+      ]
+    : [undefined, undefined, undefined];
 
   const tabs: DrawerTab[] = [
     {
       id: 'following',
       label: 'Abonnements',
       icon: <User size={18} aria-hidden="true" />,
+      count: followingQuery.data?.total,
       render: () => renderPane('following'),
     },
     {
       id: 'followers',
       label: 'Abonnés',
       icon: <Users size={18} aria-hidden="true" />,
+      count: followersQuery.data?.total,
       render: () => renderPane('followers'),
     },
   ];
@@ -289,7 +295,12 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
         activeIndex={tab}
         onIndexChange={setTab}
         secondary={{
-          items: FILTERS.map((item) => ({ id: item.id, label: item.label, icon: item.icon })),
+          items: FILTERS.map((item, idx) => ({
+            id: item.id,
+            label: item.label,
+            icon: item.icon,
+            count: filterCounts[idx],
+          })),
           active: filter,
           onChange: setFilter,
           label: 'Filtres du réseau',
@@ -305,7 +316,6 @@ export const RESEAU_CSS = `
 .lkdv-reseau-search{display:flex!important;align-items:center!important;gap:8px!important;height:40px!important;padding:0 12px!important;border-radius:14px!important;background:rgba(255,255,255,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(23,43,36,.1)!important;color:var(--label2)!important;flex:none!important;}
 .lkdv-reseau-search input{flex:1!important;min-width:0!important;border:0!important;background:none!important;outline:none!important;font:500 13px var(--sf)!important;color:var(--label)!important;}
 .lkdv-reseau-search input::placeholder{color:var(--label3)!important;}
-.lkdv-reseau-count{font:500 11.5px var(--sf)!important;color:var(--label2)!important;padding:0 2px!important;}
 .lkdv-reseau-strip,.lkdv-reseau-requests{display:flex!important;flex-direction:column!important;gap:7px!important;padding:10px 12px!important;border-radius:18px!important;background:rgba(255,255,255,.5)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(23,43,36,.08)!important;}
 .lkdv-reseau-strip-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;font:600 12.5px var(--sf)!important;}
 .lkdv-reseau-strip-head span{font:500 11px var(--sf)!important;color:var(--label2)!important;}

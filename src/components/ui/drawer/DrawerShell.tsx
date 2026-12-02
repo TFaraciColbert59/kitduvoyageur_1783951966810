@@ -7,6 +7,7 @@ export interface DrawerTab {
   id: string;
   label: string;
   icon: React.ReactNode;
+  count?: number | string;
   render: () => React.ReactNode;
 }
 
@@ -14,6 +15,7 @@ export interface DrawerSecondaryItem {
   id: string;
   label: string;
   icon: React.ReactNode;
+  count?: number | string;
 }
 
 export interface DrawerShellProps {
@@ -164,6 +166,9 @@ export function DrawerShell({
                   }}
                 >
                   <span className="ic s">{tab.icon}</span>
+                  {tab.count !== undefined && tab.count !== null ? (
+                    <span className="lkdv-tab-count" aria-hidden="true">{tab.count}</span>
+                  ) : null}
                 </button>
               );
             })}
@@ -203,7 +208,11 @@ export function DrawerShell({
       {secondary && secondary.items.length > 1 ? (
         <div className="ig-tabs-float lkdv-drawer-secondary">
           <div
-            className="ig-tabs"
+            className={
+              secondary.items.some((it) => it.count !== undefined && it.count !== null)
+                ? 'ig-tabs has-counts'
+                : 'ig-tabs'
+            }
             role="tablist"
             aria-label={secondary.label || 'Filtres'}
             style={secondaryStyle}
@@ -227,6 +236,9 @@ export function DrawerShell({
                 }}
               >
                 {item.icon}
+                {item.count !== undefined && item.count !== null ? (
+                  <span className="lkdv-sec-count" aria-hidden="true">{item.count}</span>
+                ) : null}
               </button>
             ))}
           </div>
@@ -247,7 +259,11 @@ body .phone.sheet-open[data-det="card"] .map-scale-selector,body .phone.sheet-op
 .lkdv-drawer-topnav{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;flex:none!important;}
 .lkdv-drawer-shell .lkdv-drawer-topnav .segc.lkdv-drawer-tabs{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;align-items:stretch!important;gap:0!important;width:100%!important;max-width:none!important;height:48px!important;margin:0!important;padding:2px!important;border-radius:999px!important;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 46%,rgba(0,0,0,.12)),rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important;backdrop-filter:blur(28px) saturate(180%)!important;border:.5px solid rgba(255,255,255,.9)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.4),0 0 0 .5px rgba(23,43,36,.12),0 8px 22px rgba(23,43,36,.12)!important;box-sizing:border-box!important;flex:none!important;overflow:visible!important;}
 .lkdv-drawer-shell .lkdv-drawer-topnav .lkdv-drawer-tabs .sel-lens{top:4px!important;bottom:4px!important;left:3px!important;width:calc((100% - 6px)/var(--n,2))!important;height:auto!important;border-radius:999px!important;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.82))!important;border:.5px solid rgba(255,255,255,.95)!important;box-shadow:0 1px 4px rgba(23,43,36,.14),inset 0 1px 0 #fff!important;transform:translateX(calc(var(--i,0)*100%))!important;transition:transform .42s cubic-bezier(.32,.72,0,1)!important;z-index:1!important;pointer-events:none!important;}
-.lkdv-drawer-shell .lkdv-drawer-topnav .lkdv-drawer-tabs button{position:relative!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:44px!important;height:100%!important;padding:0!important;border:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;color:#56665D!important;cursor:pointer!important;transition:color .2s ease!important;}
+.lkdv-drawer-shell .lkdv-drawer-topnav .lkdv-drawer-tabs button{position:relative!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-width:0!important;min-height:44px!important;height:100%!important;padding:0!important;border:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;color:#56665D!important;cursor:pointer!important;transition:color .2s ease!important;}
+.lkdv-tab-count{font:650 12.5px/1 var(--sf)!important;font-variant-numeric:tabular-nums!important;letter-spacing:-.01em!important;color:inherit!important;}
+.lkdv-drawer-shell .lkdv-drawer-secondary .ig-tabs.has-counts{width:calc(var(--n,2)*64px + 5px)!important;max-width:calc(100vw - 44px)!important;}
+.lkdv-drawer-shell .lkdv-drawer-secondary .ig-tabs.has-counts button{gap:4px!important;padding:0 6px!important;}
+.lkdv-sec-count{font:650 11px/1 var(--sf)!important;font-variant-numeric:tabular-nums!important;letter-spacing:-.01em!important;color:inherit!important;}
 .lkdv-drawer-shell .lkdv-drawer-topnav .lkdv-drawer-tabs button.active,.lkdv-drawer-shell .lkdv-drawer-topnav .lkdv-drawer-tabs button[aria-selected="true"]{color:#17402C!important;}
 .lkdv-drawer-shell .lkdv-drawer-topnav .lkdv-drawer-tabs button .ic{display:grid!important;place-items:center!important;width:18px!important;height:18px!important;color:inherit!important;}
 .lkdv-drawer-shell .lkdv-drawer-topnav .lkdv-drawer-tabs button:focus-visible,.lkdv-drawer-shell .lkdv-drawer-secondary .ig-tabs button:focus-visible{outline:2px solid #d8f3de!important;outline-offset:2px!important;}
