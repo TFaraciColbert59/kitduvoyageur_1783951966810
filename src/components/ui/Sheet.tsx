@@ -183,9 +183,9 @@ export function Sheet({
                     <button
                       type="button"
                       aria-label="Fermer"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--lkv-text-secondary)] transition-colors hover:bg-[color:var(--lkv-hover-surface)] hover:text-[color:var(--lkv-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lkv-focus-ring)]"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/70 text-[#17402C] shadow-[inset_0_1px_0_#fff,0_2px_8px_rgba(16,32,25,0.1)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lkv-focus-ring)]"
                     >
-                      <Icon name="x" size={18} aria-hidden="true" />
+                      <Icon name="x" size={16} aria-hidden="true" />
                     </button>
                   </Dialog.Close>
                 )}

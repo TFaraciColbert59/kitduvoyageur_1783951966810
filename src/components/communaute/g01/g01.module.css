@@ -326,26 +326,122 @@
   gap: 6px;
 }
 
+.sheetPanel {
+  margin: 0 10px 10px !important;
+  border-radius: 28px !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.88) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(244, 249, 244, 0.76) 52%,
+    rgba(255, 255, 255, 0.82) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.04) !important;
+  backdrop-filter: blur(28px) saturate(185%) brightness(1.04) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 18px 44px rgba(16, 32, 25, 0.2) !important;
+}
+
+.sheetContent {
+  padding: 2px 14px 10px !important;
+}
+
 .drawer {
   display: grid;
-  gap: var(--space-4);
-  padding-bottom: var(--space-4);
+  gap: 10px;
+  padding-bottom: 4px;
 }
 
 .drawerSection {
   display: grid;
-  gap: var(--space-2);
+  gap: 8px;
+}
+
+.drawerCard {
+  display: grid;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(246, 250, 246, 0.56));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 0.5px rgba(23, 43, 36, 0.08),
+    0 4px 14px rgba(16, 32, 25, 0.05);
+}
+
+.switchList {
+  display: flex;
+  flex-direction: column;
+}
+
+.switchList > * + * {
+  border-top: 0.5px solid rgba(23, 43, 36, 0.08);
+  padding-top: 2px;
 }
 
 .sectionTitle {
   margin: 0;
-  font: 700 var(--lkv-text-body-sm) / 1.2 var(--font-sans, system-ui, sans-serif);
+  color: #56665d;
+  font: 650 10.5px / 1.2 var(--font-sans, system-ui, sans-serif);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sportChip {
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: #172b24 !important;
+  font-weight: 600 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 0.5px rgba(23, 43, 36, 0.1) !important;
+}
+
+.sportChipActive {
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  background: #17402c !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 12px rgba(23, 64, 44, 0.24) !important;
 }
 
 .hint {
   margin: 0;
-  color: var(--lkv-text-secondary);
-  font: 500 var(--lkv-text-caption) / 1.35 var(--font-sans, system-ui, sans-serif);
+  color: #56665d;
+  font: 400 11.5px / 1.4 var(--font-sans, system-ui, sans-serif);
+}
+
+.resetButton {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(246, 250, 246, 0.72));
+  color: #17402c;
+  font: 600 12.5px / 1 var(--font-sans, system-ui, sans-serif);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 4px 12px rgba(16, 32, 25, 0.08);
+  cursor: pointer;
+  transition: transform 0.16s ease;
+}
+
+.resetButton:active {
+  transform: scale(0.98);
 }
 
 .preferenceRow {

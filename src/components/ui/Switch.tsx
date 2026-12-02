@@ -40,6 +40,7 @@ export function Switch({
     <div
       className={cn(
         'flex min-h-[var(--lkv-touch-min)] items-center gap-[var(--space-3)]',
+        hasLabel && 'w-full justify-between',
         className
       )}
     >
@@ -48,7 +49,7 @@ export function Switch({
           id={labelId}
           onClick={toggle}
           className={cn(
-            'select-none text-[length:var(--lkv-text-body-sm)] font-medium leading-[var(--leading-snug)] text-[color:var(--lkv-text-primary)]',
+            'min-w-0 flex-1 select-none text-[13px] font-medium leading-[1.35] text-[#172B24]',
             disabled ? 'cursor-not-allowed' : 'cursor-pointer'
           )}
         >
@@ -65,7 +66,7 @@ export function Switch({
         disabled={disabled}
         onClick={toggle}
         className={cn(
-          'relative inline-flex min-h-[var(--lkv-touch-min)] min-w-[var(--lkv-touch-min)] shrink-0 touch-manipulation select-none items-center justify-center rounded-[var(--lkv-radius-full)]',
+          'relative inline-flex min-h-[var(--lkv-touch-min)] min-w-[var(--lkv-touch-min)] shrink-0 touch-manipulation select-none items-center justify-end rounded-[var(--lkv-radius-full)]',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--lkv-focus-ring)]',
           disabled && 'pointer-events-none opacity-[var(--opacity-disabled)]'
         )}
@@ -73,16 +74,16 @@ export function Switch({
         <span
           aria-hidden="true"
           className={cn(
-            'relative inline-flex h-[28px] w-[48px] items-center rounded-[var(--lkv-radius-full)] border transition-all [transition-duration:var(--motion-control-duration)] [transition-timing-function:var(--motion-ease-standard)] motion-reduce:transition-none',
+            'relative inline-flex h-[26px] w-[44px] items-center rounded-[var(--lkv-radius-full)] transition-all [transition-duration:var(--motion-control-duration)] [transition-timing-function:var(--motion-ease-standard)] motion-reduce:transition-none',
             checked
-              ? 'border-white/40 bg-[color:var(--g3-bg)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]'
-              : 'border-[color:var(--glass-rim)] bg-[color:var(--g2-bg)]'
+              ? 'bg-[#3D7A52] shadow-[inset_0_1px_2px_rgba(16,32,25,0.22)]'
+              : 'bg-[rgba(23,43,36,0.16)] shadow-[inset_0_1px_2px_rgba(16,32,25,0.12)]'
           )}
         >
           <span
             className={cn(
-              'pointer-events-none absolute top-1/2 block h-[22px] w-[22px] -translate-y-1/2 rounded-[var(--lkv-radius-full)] border border-white/60 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.25)] transition-transform [transition-duration:var(--motion-control-duration)] [transition-timing-function:var(--motion-ease-decelerate)] motion-reduce:transition-none',
-              checked ? 'translate-x-[24px]' : 'translate-x-[2px]'
+              'pointer-events-none absolute top-1/2 block h-[22px] w-[22px] -translate-y-1/2 rounded-[var(--lkv-radius-full)] bg-white shadow-[0_2px_6px_rgba(16,32,25,0.24)] transition-transform [transition-duration:var(--motion-control-duration)] [transition-timing-function:var(--motion-ease-decelerate)] motion-reduce:transition-none',
+              checked ? 'translate-x-[20px]' : 'translate-x-[2px]'
             )}
           />
         </span>
