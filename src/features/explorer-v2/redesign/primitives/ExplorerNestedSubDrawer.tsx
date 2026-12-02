@@ -38,12 +38,12 @@ export function ExplorerNestedSubDrawer({
     <Drawer.Root open={open} onOpenChange={onOpenChange} modal>
       <Drawer.Portal>
         <Drawer.Backdrop
-          className="xp20-nested-backdrop fixed inset-0 z-50"
+          className="xp20-nested-backdrop fixed inset-0 z-[var(--z-modal)]"
           style={{
             background: 'rgba(13, 27, 21, 0.42)',
           }}
         />
-        <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
+        <Drawer.Viewport className="fixed inset-0 z-[var(--z-modal)] flex items-end justify-center">
           <Drawer.Popup
             aria-label={title}
             data-hud-contrast={contrast}

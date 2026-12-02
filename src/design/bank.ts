@@ -131,7 +131,9 @@ export interface ZIndexTokens {
   readonly hud: number;               // 400
   readonly sheet: number;             // 500
   readonly modal: number;             // 600
+  readonly toast: number;             // 650
   readonly alert: number;             // 700
+  readonly emergency: number;         // 750
 }
 
 export interface SpacingTokens {
@@ -303,7 +305,9 @@ export const bank: DesignBank = {
     hud: 400,
     sheet: 500,
     modal: 600,
+    toast: 650,
     alert: 700,
+    emergency: 750,
   },
   spacing: {
     0: 0,

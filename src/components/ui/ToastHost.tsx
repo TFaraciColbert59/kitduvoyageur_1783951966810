@@ -25,7 +25,7 @@ export function ToastHost() {
     <aside
       aria-label="Zone de notifications"
       className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+88px)] left-1/2 -translate-x-1/2 pointer-events-none flex flex-col items-center gap-2 max-w-[min(380px,calc(100vw-24px))] w-full px-3 transition-all"
-      style={{ zIndex: 'var(--z-alert, 700)' }}
+      style={{ zIndex: 'var(--z-toast, 650)' }}
     >
       {toasts.map((toast) => {
         const isError = toast.tone === 'error';

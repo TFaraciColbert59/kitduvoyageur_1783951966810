@@ -56,7 +56,9 @@ public enum DesignTokens {
         public static let hud: Int = 400
         public static let sheet: Int = 500
         public static let modal: Int = 600
+        public static let toast: Int = 650
         public static let alert: Int = 700
+        public static let emergency: Int = 750
     }
 
     public enum Touch {

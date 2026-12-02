@@ -66,7 +66,9 @@ export default {
         hud: '400',
         sheet: '500',
         modal: '600',
+        toast: '650',
         alert: '700',
+        emergency: '750',
       },
       transitionTimingFunction: {
         'spring-snappy': 'var(--ease-emphasis)',

@@ -118,7 +118,7 @@
   --lkv-radius-concentric-floor: 20px;
   --card-radius: 28px;
 
-  /* Échelle Z-Index Monotone (8 Niveaux) */
+  /* Échelle Z-Index Monotone (10 Niveaux) */
   --z-base: 1;
   --z-sticky: 100;
   --z-subbar: 200;
@@ -126,8 +126,9 @@
   --z-hud: 400;
   --z-sheet: 500;
   --z-modal: 600;
+  --z-toast: 650;
   --z-alert: 700;
-  --z-toast: 700;
+  --z-emergency: 750;
   --z-nav: 300;
 
   /* Cibles Tactiles & Safe Areas */

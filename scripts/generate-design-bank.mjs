@@ -152,7 +152,7 @@ function generateCss(b) {
     `  --lkv-radius-concentric-floor: ${b.radii.concentricFloor}px;`,
     `  --card-radius: ${b.radii.card}px;`,
     '',
-    '  /* Échelle Z-Index Monotone (8 Niveaux) */',
+    '  /* Échelle Z-Index Monotone (10 Niveaux) */',
     `  --z-base: ${b.zIndex.base};`,
     `  --z-sticky: ${b.zIndex.sticky};`,
     `  --z-subbar: ${b.zIndex.subbar};`,
@@ -160,8 +160,9 @@ function generateCss(b) {
     `  --z-hud: ${b.zIndex.hud};`,
     `  --z-sheet: ${b.zIndex.sheet};`,
     `  --z-modal: ${b.zIndex.modal};`,
+    `  --z-toast: ${b.zIndex.toast};`,
     `  --z-alert: ${b.zIndex.alert};`,
-    `  --z-toast: ${b.zIndex.alert};`,
+    `  --z-emergency: ${b.zIndex.emergency};`,
     `  --z-nav: ${b.zIndex.tabbar};`,
     '',
     '  /* Cibles Tactiles & Safe Areas */',
@@ -249,7 +250,9 @@ export const zIndexTokens = {
   hud: ${b.zIndex.hud},
   sheet: ${b.zIndex.sheet},
   modal: ${b.zIndex.modal},
+  toast: ${b.zIndex.toast},
   alert: ${b.zIndex.alert},
+  emergency: ${b.zIndex.emergency},
 } as const;
 
 export const typographyTokens = {
@@ -364,7 +367,9 @@ function generateTailwindPresetObject(b) {
         hud: '${b.zIndex.hud}',
         sheet: '${b.zIndex.sheet}',
         modal: '${b.zIndex.modal}',
+        toast: '${b.zIndex.toast}',
         alert: '${b.zIndex.alert}',
+        emergency: '${b.zIndex.emergency}',
       },
       transitionTimingFunction: {
         'spring-snappy': '${b.motion.easing.snappy}',
@@ -465,7 +470,9 @@ public enum DesignTokens {
         public static let hud: Int = ${b.zIndex.hud}
         public static let sheet: Int = ${b.zIndex.sheet}
         public static let modal: Int = ${b.zIndex.modal}
+        public static let toast: Int = ${b.zIndex.toast}
         public static let alert: Int = ${b.zIndex.alert}
+        public static let emergency: Int = ${b.zIndex.emergency}
     }
 
     public enum Touch {

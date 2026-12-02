@@ -1304,7 +1304,7 @@ body.lkdv-dialog-open .lkdv-floating-tabbar {
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
   border: 0.5px solid rgba(255, 255, 255, 0.2);
-  z-index: 3100;
+  z-index: 520;
   color: #ffffff;
   display: flex;
   align-items: center;
