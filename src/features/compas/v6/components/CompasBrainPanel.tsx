@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, CloudOff, Compass, Send, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { buildExplorerTwinV1, evaluateCortex, type ProactiveProposal } from '@/brains';
+import { CortexProposalPill } from '@/brains/proposals/CortexProposalPill';
 import { saveOfflineFieldPack } from '../brain/offlineFieldPack';
 import type { OfflineFieldPack, RouteVariantRole } from '../brain/types';
 import type { CompasV6Plan } from '../types';
@@ -30,6 +32,38 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
   const [replanInput, setReplanInput] = useState('');
   const [replanBusy, setReplanBusy] = useState(false);
   const [replanMessage, setReplanMessage] = useState<string | null>(null);
+
+  const cortexProposals = useMemo<ProactiveProposal[]>(() => {
+    const firstDay = plan.days[0];
+    if (!firstDay) return [];
+    const twin = buildExplorerTwinV1({
+      userId: 'compas-member',
+      level: 'regulier',
+      archetype: 'polyvalent',
+      sessions: [],
+      gearSummary: { basePackKg: 8.2, sleepingBagComfortC: 5, criticalWearAlerts: 0 },
+      wishes: [],
+      clubs: [],
+      pokedexKingdoms: [],
+      typicalDailyBudgetEur: Math.round((plan.budgetPerPersonEur || 100) / Math.max(1, plan.durationDays || 1)),
+    });
+    return evaluateCortex({
+      trigger: 'trip_plan',
+      surface: 'explorer',
+      twin,
+      targetEntityType: 'trip',
+      targetEntityId: plan.tripId ?? null,
+      context: {
+        stage: {
+          distanceKm: firstDay.distanceKm ?? 15,
+          elevationGainM: firstDay.elevationGainM ?? 650,
+          departHour: 9,
+          sunsetHour: 19.5,
+          mode: 'trail',
+        },
+      },
+    }).proposals;
+  }, [plan]);
 
   if (!brain) return null;
 
@@ -198,6 +232,37 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
         <p className="cp6-note" role="alert" style={{ margin: 0 }}>
           {brain.abstentionReason}
         </p>
+      )}
+
+      {cortexProposals.length > 0 && (
+        <CortexProposalPill
+          proposals={cortexProposals}
+          onApply={async (proposal) => {
+            if (proposal.patch.routeRole === 'sheltered') {
+              void handleSelectVariant('safer_sheltered');
+            }
+            try {
+              await fetch('/api/cortex/proposals', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ proposalId: proposal.id, decision: 'applied' }),
+              });
+            } catch {
+              /* offline silencieux */
+            }
+          }}
+          onIgnore={async (proposal) => {
+            try {
+              await fetch('/api/cortex/proposals', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ proposalId: proposal.id, decision: 'ignored' }),
+              });
+            } catch {
+              /* offline silencieux */
+            }
+          }}
+        />
       )}
 
       {/* Ligne 2 : 3 variantes en grille 3 colonnes égales ultra-propres */}

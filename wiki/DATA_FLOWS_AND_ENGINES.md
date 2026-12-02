@@ -4,6 +4,12 @@
 
 ---
 
+## 0. Système Nerveux Unifié `LKDV Cortex` & Les 13 Agents Auto-Distillants (`src/brains/`)
+- **`src/brains/index.ts`** — Registre canonique **`LKDV_13_AGENTS`** + orchestrateur isomorphe `evaluateCortex()` (`< 40 ms` online/offline, arbitrage lexicographique `Sécurité > Légalité > Contraintes > Préférences`) + pilule 1-tap `CortexProposalPill`.
+- **`src/brains/cortex/`** — `buildExplorerTwinV1` (Jumeau Numérique `< 8 Ko` double-vue `localMetrics` / `aiCleanMetrics` hors Strava, zéro Art. 9), `runBlackboardSession`, `routeIntentFrugal` (Système 1/2 ZDR + auto-cristallisation Système 0), `runNightlyCortexSleep` (`0` appel LLM).
+- **`src/brains/capsules/` & `src/brains/geo-cells/`** — Sélection naturelle Bêta-Binomiale (`probation → verified → gold_offline → deprecated`), cache spatial mutualisé (`k >= 5`, floutage bivouac `>= 250 m`), et passerelle IA stricte `callBrainAiGateway` (`muse-spark-1.3-contributor` public structuré vs `glm-5.3-flash` ZDR sur texte libre, fail-closed sans NVIDIA).
+- **APIs** : `POST /api/cortex/evaluate`, `POST /api/cortex/proposals`, `POST /api/cron/cortex-nightly-sleep` (quotidien déterministe), `POST /api/cron/recompile-deprecated-capsules` (manuel/flaggé).
+
 ## 1. Moteurs Télémétrie, Sport & Physiologie (`src/features/explorer-v2/` & `src/lib/`)
 - **`summaryAnalysisEngine.ts`** (`src/features/explorer-v2/redesign/summary/`) — Orchestrateur pur TS connectant **20+ moteurs** :
   - `analyzeOutingTelemetry`, `activityMetrics`, `powerCurve` (`cycling-physics-v1` MMP/FTP)
