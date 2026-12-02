@@ -141,6 +141,7 @@ import {
   LayersPresetsLens,
   type OfflinePackItem,
 } from './redesign/lenses/LayersCategoryLenses';
+import { ExplorerMapFiltersDrawer } from './redesign/ExplorerMapFiltersDrawer';
 import {
   ExplorerPokedexLens,
   POKEDEX_CATEGORY_LENSES,
@@ -905,6 +906,7 @@ function ExplorerV2Inner({
   const [pokedexRarity, setPokedexRarity] = useState<PokedexRarityFilter>('all');
   const [hazardKindFilter, setHazardKindFilter] = useState<HazardKindFilter>('all');
   const [hazardsRefreshNonce, setHazardsRefreshNonce] = useState(0);
+  const [mapFiltersOpen, setMapFiltersOpen] = useState(false);
   const [survivalFilter, setSurvivalFilter] = useState<SurvivalKindFilter>('all');
   const [communitySort, setCommunitySort] = useState<
     'recent' | 'spots' | 'popular' | 'members' | 'verified' | 'alpha'
@@ -1044,7 +1046,10 @@ function ExplorerV2Inner({
     }
 
     const mappedCategory = normalizeExplorerCategory(dl.category);
-    if (mappedCategory) {
+    if (mappedCategory === 'layers') {
+      setHasInteracted(true);
+      setMapFiltersOpen(true);
+    } else if (mappedCategory) {
       setCategoryState(mappedCategory);
       setHasInteracted(true);
       setDetentState((d) => (d === 'peek' ? 'mid' : d));
@@ -3825,9 +3830,7 @@ function ExplorerV2Inner({
       const s = useExplorerStore.getState();
       setHasInteracted(true);
       if (res.actionKind === 'open_offline_downloads' || res.actionKind === 'open_downloaded_region') {
-        setCategoryState('layers');
-        setLensIndexByCategory((prev) => ({ ...prev, layers: 2 }));
-        setDetentState('mid');
+        setMapFiltersOpen(true);
       } else if (res.actionKind === 'record_activity') {
         if (!s.activity) s.startActivity('rando');
       } else if (res.actionKind === 'open_downloaded_route' && res.targetRouteId) {
@@ -7514,6 +7517,13 @@ function ExplorerV2Inner({
               setOverlayMode('sport');
               setDetentState('mid');
             }}
+            onOpenMapFilters={() => {
+              haptic('sheet-open');
+              setHasInteracted(true);
+              setMapFiltersOpen(true);
+            }}
+            mapFiltersOpen={mapFiltersOpen}
+            activeMapFiltersCount={unifiedLayerItems.filter((l) => l.enabled).length}
           />
 
           <ExplorerGlassDrawer
@@ -7929,6 +7939,77 @@ function ExplorerV2Inner({
           onClose={() => setProximityPrompt(null)}
         />
       ) : null}
+
+      {/* Unified Map Filters Drawer (opened from top-left button on Explorer) */}
+      <ExplorerMapFiltersDrawer
+        open={mapFiltersOpen}
+        onClose={() => setMapFiltersOpen(false)}
+        activePreset={state.activePreset ?? 'clean'}
+        onSelectPreset={(presetId) => {
+          haptic('tab');
+          setHasInteracted(true);
+          state.applyPreset(presetId);
+          const def = EXPLORER_PRESET_BY_ID[presetId];
+          const presetSubtitles: Record<string, string> = {
+            clean: 'Fond topo épuré',
+            hiking: 'Sentiers, sommets & eau',
+            trail: 'Sentiers, pentes & radar',
+            mtb: 'Singles VTT & pistes',
+            bivouac: 'Eau, abris & ciel noir',
+            nautical: 'Rivières & balisage',
+            safety: 'Pentes >30° & risques',
+            pokedex: 'Faune, flore & GBIF',
+            community: 'Bouteilles, carnets & clubs',
+          };
+          state.showToast({
+            title: presetId === 'clean' ? 'Carte épurée' : (def?.label ?? 'Pré-réglage appliqué'),
+            sub: presetSubtitles[presetId],
+          });
+        }}
+        onResetFilters={() => {
+          haptic('tab');
+          setHasInteracted(true);
+          state.applyPreset('clean');
+          state.setMapBaseStyle('relief');
+          state.showToast({ title: 'Filtres réinitialisés', sub: 'Carte épurée' });
+        }}
+        layers={unifiedLayerItems}
+        onToggleLayer={(layerId) => {
+          setHasInteracted(true);
+          state.toggleLayer(layerId);
+        }}
+        mapBaseStyle={state.mapBaseStyle ?? 'relief'}
+        hasNationalTopo={Boolean(nationalTopo)}
+        nationalTopoLabel={nationalTopo?.label ?? null}
+        onSelectBaseStyle={(style) => state.setMapBaseStyle(style)}
+        coverageVisible={coverageVisible}
+        onToggleCoverage={() => setCoverageVisible((v) => !v)}
+        offlinePacks={offlinePackItems}
+        offlineActiveDownload={
+          offlineProgress
+            ? {
+                name: locationLabel,
+                done: offlineProgress.verifiedResourcesCount ?? 0,
+                total: Math.max(1, offlineProgress.totalResourcesCount ?? 1),
+                bytes: offlineProgress.downloadedBytes ?? 0,
+              }
+            : null
+        }
+        currentSectorName={locationLabel}
+        onDownloadCurrentSector={handleDownloadCurrentSector}
+        onFocusOfflinePack={(pack) => {
+          setMapFiltersOpen(false);
+          handleFocusOfflinePack(pack);
+        }}
+        onDeleteOfflinePack={(packId) => {
+          void loadOfflineRuntimeStore()
+            .then((store) => store.deletePack(packId))
+            .then(() => {
+              refreshOfflinePacks();
+              useExplorerStore.getState().showToast({ title: 'Paquet supprimé' });
+            });
+        }}
+      />
 
       {/* Safety Report Modal (accessible from Hazards lens, Route Detail, and Live GPS HUD) */}
       <SafetyReportModal

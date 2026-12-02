@@ -22,7 +22,6 @@ export type ExplorerDetent = 'peek' | 'mid' | 'full';
 export const EXPLORER_CATEGORY_ORDER: readonly ExplorerCategory[] = [
   'explorer',
   'activities',
-  'layers',
   'pokedex',
   'safety',
   'community',

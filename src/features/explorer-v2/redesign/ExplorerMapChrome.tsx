@@ -16,6 +16,7 @@ import {
   MapPin,
   Pencil,
   Play,
+  SlidersHorizontal,
   Sparkles,
   WifiOff,
   X,
@@ -78,6 +79,10 @@ export interface ExplorerMapChromeProps {
   } | null;
   /** Launch sport activity sheet button moved to top-right to free drawer selector width. */
   onOpenSportLaunch?: () => void;
+  /** Top-left unified Map Filters drawer trigger (presets, overlays, base style, offline). */
+  onOpenMapFilters?: () => void;
+  mapFiltersOpen?: boolean;
+  activeMapFiltersCount?: number;
 }
 
 interface BaseStyleOption {
@@ -117,6 +122,9 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
   onOpenDiscoveryActivities,
   plannerStats = null,
   onOpenSportLaunch,
+  onOpenMapFilters,
+  mapFiltersOpen = false,
+  activeMapFiltersCount = 0,
 }: ExplorerMapChromeProps) {
   const [styleOpen, setStyleOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -206,27 +214,47 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
             </div>
           </div>
         ) : !compactLive && !compasActive ? (
-          <div className="xp20-loc-pill">
-            {canGoBack && onBack ? (
+          <div className="xp20-top-left-row">
+            {onOpenMapFilters ? (
               <button
                 type="button"
-                className="xp20-loc-back"
-                onClick={onBack}
-                aria-label="Revenir à l'échelle précédente"
+                className={`xp20-top-filters-btn xp20-tactile${mapFiltersOpen ? ' is-open' : ''}${activeMapFiltersCount > 0 ? ' has-active' : ''}`}
+                data-testid="xp20-top-filters-btn"
+                onClick={onOpenMapFilters}
+                aria-expanded={mapFiltersOpen}
+                aria-label="Filtres de la carte"
+                title="Filtres de la carte"
               >
-                <ChevronLeft size={16} strokeWidth={2.2} aria-hidden="true" />
+                <SlidersHorizontal size={18} strokeWidth={2.1} aria-hidden="true" />
+                {activeMapFiltersCount > 0 ? (
+                  <span className="xp20-top-filters-badge" aria-hidden="true">
+                    {activeMapFiltersCount > 9 ? '9+' : activeMapFiltersCount}
+                  </span>
+                ) : null}
               </button>
             ) : null}
-            <button
-              type="button"
-              className="xp20-loc-trigger"
-              onClick={onOpenSearch}
-              aria-label={`Rechercher ou changer de territoire : ${locationLabel}`}
-            >
-              <MapPin size={14} strokeWidth={2.2} className="xp20-loc-pin" aria-hidden="true" />
-              <span className="xp20-loc-label">{locationLabel}</span>
-              <ChevronDown size={14} strokeWidth={2.2} className="xp20-loc-caret" aria-hidden="true" />
-            </button>
+            <div className="xp20-loc-pill">
+              {canGoBack && onBack ? (
+                <button
+                  type="button"
+                  className="xp20-loc-back"
+                  onClick={onBack}
+                  aria-label="Revenir à l'échelle précédente"
+                >
+                  <ChevronLeft size={16} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="xp20-loc-trigger"
+                onClick={onOpenSearch}
+                aria-label={`Rechercher ou changer de territoire : ${locationLabel}`}
+              >
+                <MapPin size={14} strokeWidth={2.2} className="xp20-loc-pin" aria-hidden="true" />
+                <span className="xp20-loc-label">{locationLabel}</span>
+                <ChevronDown size={14} strokeWidth={2.2} className="xp20-loc-caret" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         ) : null}
 

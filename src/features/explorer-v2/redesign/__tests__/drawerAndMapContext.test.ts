@@ -164,11 +164,10 @@ describe('explorer-v2 redesign · selectExplorerMapContext', () => {
     expect(base).toEqual(snapshot);
   });
 
-  it('exports the exact 6-category order including activities (Rando, GR & Activités)', () => {
+  it('exports the exact 5-category drawer order (Map Filters moved to top-left)', () => {
     expect(EXPLORER_CATEGORY_ORDER).toEqual([
       'explorer',
       'activities',
-      'layers',
       'pokedex',
       'safety',
       'community',
@@ -242,12 +241,12 @@ describe('explorer-v2 redesign · ExplorerGlassDrawer', () => {
     return { ...utils, onDetentChange, onCategoryChange, onOpenSportLaunch };
   }
 
-  it('renders 6 full-width CapsuleTabs categories inside the drawer header', () => {
+  it('renders 5 full-width CapsuleTabs categories inside the drawer header (Map Filters moved to top-left)', () => {
     renderDrawer({ detent: 'peek' });
 
     const tablist = screen.getByRole('tablist', { name: 'Catégories Explorer' });
     const tabs = tablist.querySelectorAll('[role="tab"]');
-    expect(tabs.length).toBe(6);
+    expect(tabs.length).toBe(5);
   });
 
   it('dispatches lkdv-toggle-bottom-bar (hide: false in peek, hide: true in mid/full) and restores on unmount', () => {
