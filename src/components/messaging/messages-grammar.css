@@ -1970,3 +1970,107 @@
   display: none !important;
 }
 
+/* ── Fil de conversation sur 100 % de la hauteur du drawer (passe sous header & composer) ── */
+.lkdv-messages .mpane {
+  position: relative !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+.lkdv-messages .mpane > .mpill {
+  position: absolute !important;
+  top: 10px !important;
+  left: 12px !important;
+  z-index: 12 !important;
+  margin: 0 !important;
+}
+
+.lkdv-messages .mpane > .mpane-body {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+.lkdv-messages .mpane-body > .mthread {
+  position: absolute !important;
+  inset: 0 !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  padding: 64px 12px calc(var(--msg-thread-bottom-pad, 138px) + var(--kb-inset, 0px)) !important;
+  box-sizing: border-box !important;
+}
+
+.lkdv-messages .mpane-body > .mcomposer-dock {
+  position: absolute !important;
+  left: var(--msg-composer-left, 10px) !important;
+  right: 10px !important;
+  bottom: calc(var(--msg-composer-bottom, max(calc(env(safe-area-inset-bottom, 0px) + 76px), calc(var(--lkv-native-bar-height, 0px) + 12px))) + var(--kb-inset, 0px)) !important;
+  z-index: 14 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  transition:
+    left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lkdv-messages .mpane-body > .mcomposer-dock > * {
+  pointer-events: auto;
+}
+
+.lkdv-messages .mpane-body > .mcomposer-dock .mcomposer {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.lkdv-messages .mpane-body > .mcomposer-dock .mreply {
+  border-radius: 9999px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(246, 250, 247, 0.78)) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+  backdrop-filter: blur(22px) saturate(185%) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 6px 18px rgba(23, 43, 36, 0.12) !important;
+  padding: 6px 12px !important;
+}
+
+/* Quand la bottom bar est repliée en bouton hamburger bas-gauche : le composer descend au même niveau */
+html[data-tabbar-collapsed='true'] .lkdv-messages {
+  --msg-composer-left: 72px;
+  --msg-composer-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  --msg-thread-bottom-pad: 74px;
+}
+
+/* ── Post partagé dans Messagerie : barre d'actions (like/comment/share) plus compacte ── */
+.lkdv-messages .mpost-embed .lkdv-engage-bar,
+.lkdv-messages .mpost-embed .lkdv-post-media-glass {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 2px 6px !important;
+  gap: 4px !important;
+  right: 8px !important;
+  bottom: 8px !important;
+  border-radius: 9999px !important;
+}
+
+.lkdv-messages .mpost-embed .lkdv-engage-bar button,
+.lkdv-messages .mpost-embed .lkdv-post-media-glass button {
+  min-width: 24px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 4px !important;
+  gap: 3px !important;
+  font-size: 11px !important;
+}
+
+.lkdv-messages .mpost-embed .lkdv-engage-bar svg,
+.lkdv-messages .mpost-embed .lkdv-post-media-glass svg {
+  width: 13px !important;
+  height: 13px !important;
+}
+

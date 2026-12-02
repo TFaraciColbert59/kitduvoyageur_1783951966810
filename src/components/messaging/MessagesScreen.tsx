@@ -1084,7 +1084,7 @@ function MessageComposerBar({
   }
 
   return (
-    <>
+    <div className="mcomposer-dock">
       {replyTo ? (
         <div className="mreply">
           <span>
@@ -1172,7 +1172,7 @@ function MessageComposerBar({
       </form>
 
       {currentUserProfile ? null : null}
-    </>
+    </div>
   );
 }
 
@@ -2034,16 +2034,17 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                   Hors ligne — vos messages restent en brouillon local et partiront au retour du réseau.
                 </div>
               ) : null}
-              <div className="map" style={{
+              <div
+                className="map"
+                style={{
                   display: 'flex',
                   flexDirection: 'column',
                   height: '100%',
-                  // Barre de rédaction calée au-dessus de la bottom bar native (ou du clavier)
-                  paddingBottom:
-                    keyboardInset > 0
-                      ? `${keyboardInset + 1}px`
-                      : 'max(calc(env(safe-area-inset-bottom, 0px) + 74px), calc(var(--lkv-native-bar-height, 0px) + 12px))',
-                }}>
+                  position: 'relative',
+                  paddingBottom: 0,
+                  '--kb-inset': `${keyboardInset > 0 ? keyboardInset + 1 : 0}px`,
+                } as React.CSSProperties}
+              >
                 {selectedClub ? (
                   <div className="mpane in" data-conversation={`club-${selectedClub.id}`}>
                     <button
