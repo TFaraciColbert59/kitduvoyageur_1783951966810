@@ -3121,7 +3121,7 @@ hlCover = h => {
 
   const firstStoryImg = (Array.isArray(h?.stories) && h.stories.length > 0 && (h.stories[0]?.image || h.stories[0]?.media_url)) ||
                         (m && Array.isArray(m.stories) && m.stories.length > 0 && (m.stories[0]?.image || m.stories[0]?.media_url)) ||
-                        h?.coverImage || m?.coverImage;
+                        h?.coverImage || h?.cover || (h?.coverStoryId ? `/api/stories/${encodeURIComponent(h.coverStoryId)}/media` : null) || m?.coverImage;
   if (firstStoryImg) return `<img src="${esc(firstStoryImg)}" alt="" loading="lazy" decoding="async" />`;
   if (h && h.id === 'hl4') return hlArt('hl4');
   if (h && h.id === 'hl5') return hlArt('hl5');
@@ -3144,7 +3144,7 @@ const STORIES = {
 const storyFor = id => {
   let real = Array.isArray(HIGHLIGHTS) ? HIGHLIGHTS.find((h) => h && h.id === id) : null;
   const realIdx = Array.isArray(HIGHLIGHTS) ? HIGHLIGHTS.findIndex(h => h && h.id === id) : -1;
-  const mock = _MOCK_HIGHLIGHTS.find((m) => m.id === id) || 
+  const mock = _MOCK_HIGHLIGHTS.find((m) => m.id === id) ||
                (real && real.title ? _MOCK_HIGHLIGHTS.find(m => m.title && m.title.toLowerCase() === real.title.toLowerCase()) : null) ||
                (realIdx >= 0 && realIdx < _MOCK_HIGHLIGHTS.length ? _MOCK_HIGHLIGHTS[realIdx] : null);
 
@@ -3152,29 +3152,35 @@ const storyFor = id => {
     ? real.stories
     : (mock && Array.isArray(mock.stories) && mock.stories.length > 0 ? mock.stories : []);
 
-  const title = (real && real.title) || (mock && mock.title) || 'Story';
-  const cover = (real && real.coverImage) || (mock && mock.coverImage) || (stories[0] && (stories[0].image || stories[0].image_url)) || '';
+  const title = (real && real.title) || (mock && mock.title) || 'Story à la une';
+  const coverFromId = real && real.coverStoryId ? `/api/stories/${encodeURIComponent(real.coverStoryId)}/media` : '';
+  const cover =
+    (real && (real.coverImage || real.cover)) ||
+    coverFromId ||
+    (mock && mock.coverImage) ||
+    (stories[0] && (stories[0].image || stories[0].image_url || stories[0].media_url)) ||
+    '';
 
   if (stories.length > 0) {
     const slides = stories.map((story, idx) => ({
-      k: 'image',
-      src: story.image || story.image_url || cover,
+      k: story.isVideo || story.media_type === 'video' ? 'video' : 'image',
+      src: story.image || story.image_url || story.media_url || (story.id ? `/api/stories/${encodeURIComponent(story.id)}/media` : cover),
       storyId: story.id || `s_${id}_${idx}`,
       t: story.caption || title,
-      s: 'Story à la une',
-    }));
-    return { title, slides };
+      s: title,
+    })).filter((sl) => Boolean(sl.src));
+    if (slides.length > 0) return { title, slides };
   }
 
   if (cover) {
     return {
       title,
-      slides: [{ k: 'image', src: cover, t: title, s: 'Story à la une' }]
+      slides: [{ k: 'image', src: cover, storyId: (real && real.coverStoryId) || undefined, t: title, s: 'Story à la une' }]
     };
   }
 
   if (STORIES[id]) return STORIES[id];
-  if (id.startsWith('hl_ca_')) {
+  if (id && id.startsWith('hl_ca_')) {
     const cId = id.slice(6);
     const c = CARNETS.find(q => q.id === cId);
     if (c) {
@@ -3188,16 +3194,30 @@ const storyFor = id => {
       };
     }
   }
-  return { title: 'Story', slides: [] };
+  return { title, slides: [] };
 };
-function slideView(sl) {
-  if (!sl) return { body: '', foot: '' };
+function slideView(sl, meta) {
+  if (!sl) {
+    const title = (meta && meta.title) || 'Story à la une';
+    if (meta && meta.loading) {
+      return {
+        body: `<div class="st-card st-empty-wrap"><div class="st-empty-card"><span class="st-empty-spin" aria-hidden="true"></span><b>${esc(title)}</b><p>Chargement des stories…</p></div></div>`,
+        foot: ''
+      };
+    }
+    const canEdit = !X.visitor;
+    return {
+      body: `<div class="st-card st-empty-wrap"><div class="st-empty-card"><b>${esc(title)}</b><p>Aucune story épinglée dans cette sélection pour le moment.</p><div class="st-empty-acts">${canEdit ? `<button type="button" class="st-empty-btn p" data-a="stedit">Ajouter des stories</button>` : ''}<button type="button" class="st-empty-btn" data-a="stclose">Fermer</button></div></div></div>`,
+      foot: ''
+    };
+  }
   if (sl.k === 'trace') {
     const a = prof(sl.seed, 16); const pts = a.map((v, i) => [24 + i * (252 / 15), 215 - v * 175 + (i % 3) * 5]);
     const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
     return { body: `<div class="st-card"><div class="st-bg">${cover(sl.seed, 330)}</div><svg class="tr" viewBox="0 0 300 250" aria-label="Trace GPS animée"><path class="st-draw" pathLength="1" d="${d}"/><circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="6" fill="#96B391" stroke="#fff" stroke-width="2"/><circle cx="${pts[15][0]}" cy="${pts[15][1]}" r="7" fill="#fff" stroke="#17402C" stroke-width="2.5"/></svg><span class="st-chip a">${sl.wx}</span><span class="st-chip b">${sl.km} · GPS ✓</span></div>`, foot: `<b>${sl.t}</b><small>${sl.s}</small>` };
   }
-  if (sl.k === 'image') return { body: `<div class="st-card photo"><img src="${esc(sl.src)}" alt="" loading="lazy" decoding="async" /></div>`, foot: `<b>${esc(sl.t)}</b><small>${esc(sl.s)}</small>` };
+  if (sl.k === 'video') return { body: `<div class="st-card photo"><video src="${esc(sl.src)}" playsinline autoplay muted loop></video></div>`, foot: `<b>${esc(sl.t)}</b><small>${esc(sl.s)}</small>` };
+  if (sl.k === 'image') return { body: `<div class="st-card photo"><img src="${esc(sl.src)}" alt="${esc(sl.t || '')}" decoding="async" onerror="this.style.display='none';this.parentElement.classList.add('is-broken')" /></div>`, foot: `<b>${esc(sl.t)}</b><small>${esc(sl.s)}</small>` };
   if (sl.k === 'photo') return { body: `<div class="st-card photo">${tileArt(sl.art)}</div>`, foot: `<b>${sl.t}</b><small>${sl.s}</small>` };
   if (sl.k === 'stats') return { body: `<div class="st-card stats">${sl.items.map(i => `<div><b>${i[0]}</b><span>${i[1]}</span></div>`).join('')}</div>`, foot: `<b>${sl.t}</b><small>${sl.s}</small>` };
   if (sl.k === 'species') {
@@ -3205,19 +3225,20 @@ function slideView(sl) {
     return { body: `<div class="st-card species"><div class="sp-card"><b>${sp.n}</b><i>${sp.lat}</i><span>Fiabilité ${sp.conf} · ${sp.date}</span></div><span class="st-chip" style="position:static">${on ? 'Épinglée dans la story ✓' : 'Non épinglée'}</span></div>`, foot: `<b>${sl.t}</b><small>${sl.s}</small><div class="st-act"><button class="st-btn p" data-a="sppin" data-v="${sp.id}">${on ? 'Retirer l\'épingle' : 'Épingler dans la story'}</button></div>` };
   }
   /* gear */
-  const cats = {}; S.invs.forEach(p => { cats[p.c] = (cats[p.c] || 0) + p.w; }); const tot = totalW(), mx = Math.max(...Object.values(cats));
+  const cats = {}; S.invs.forEach(p => { cats[p.c] = (cats[p.c] || 0) + p.w; }); const tot = totalW(), mx = Math.max(1, ...Object.values(cats));
   const rows = Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, w]) => `<div class="gr"><span>${c}</span><i><u style="width:${Math.round(w / mx * 100)}%"></u></i><b>${kgs(w)}</b></div>`).join('');
   return { body: `<div class="st-card gear"><div class="tot">${(tot / 1000).toFixed(2).replace('.', ',')} kg</div>${rows}</div>`, foot: `<b>Sac du moment · ${S.invs.length} objets</b><small>${KITS_LINEAGE.length ? KITS_LINEAGE.length + ' kit(s) enregistré(s)' : 'Aucun kit enregistré'}</small><div class="st-act"><button class="st-btn p" data-a="stgear">Dupliquer ce kit dans mon Compas</button></div>` };
 }
 function renderStory() {
   if (!isCurrent()) return;
   const el = $('story'); if (!el) return; if (!X.story) { el.classList.remove('on'); return; }
-  const st = storyFor(X.story.id), n = st.slides.length, i = X.story.i, v = slideView(st.slides[i]);
+  const st = storyFor(X.story.id), n = st.slides.length, i = Math.min(X.story.i, Math.max(0, n - 1));
+  const isLoading = X.storyLoading === X.story.id && n === 0;
+  const v = slideView(st.slides[i], { title: st.title, loading: isLoading });
   const h = hlList().find(q => q.id === X.story.id) || { id: X.story.id, title: st.title };
-  const storyId = st.slides[i] && st.slides[i].storyId;
   const eng = X.storyEng || null;
   const viewers = eng && Array.isArray(eng.viewers) ? eng.viewers : [];
-  const engage = `<button type="button" class="st-viewcount" data-a="stviews" aria-label="Voir les personnes qui ont vu cette story">◉ ${eng ? eng.viewCount : 0}</button>`;
+  const engage = n > 0 ? `<button type="button" class="st-viewcount" data-a="stviews" aria-label="Voir les personnes qui ont vu cette story">◉ ${eng ? eng.viewCount : 0}</button>` : '';
   const viewerList = viewers.length ? viewers.map((person) => {
     const profileKey = person.id || person.handle || '';
     const when = person.viewedAt ? new Date(person.viewedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'vu';
@@ -3225,24 +3246,53 @@ function renderStory() {
   }).join('') : '<p class="st-viewer-empty">Aucune vue pour le moment.</p>';
   const viewersPanel = `<div class="st-viewers${X.viewersOpen ? ' on' : ''}" role="dialog" aria-modal="true" aria-label="Personnes ayant vu cette story"><button type="button" class="st-viewers-scrim" data-a="stviewclose" aria-label="Fermer"></button><div class="st-viewers-sheet"><div class="st-viewers-head"><span class="st-viewers-title"><b>Vues</b><small>${eng ? eng.viewCount : 0} personne${(eng ? eng.viewCount : 0) === 1 ? '' : 's'}</small></span><button type="button" class="st-viewers-close" data-a="stviewclose" aria-label="Fermer">×</button></div><div class="st-viewers-list" role="list">${viewerList}</div></div></div>`;
   const storyAvatar = (S.profile && S.profile.avatarUrl) || '';
-  const storyName = (S.profile && S.profile.name) || 'Léa Fontaine';
-  el.innerHTML = `<div class="st-bar">${st.slides.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'cur' : ''}"><b></b></i>`).join('')}</div>
+  const storyName = (S.profile && S.profile.name) || 'Voyageur';
+  const storySub = h.title || st.title || 'Story à la une';
+  const canEdit = !X.visitor && X.story.id !== 'hl4' && X.story.id !== 'hl5';
+  el.innerHTML = `${n > 0 ? `<div class="st-bar">${st.slides.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'cur' : ''}"><b></b></i>`).join('')}</div>` : ''}
   <div class="st-head">
-    <div class="lkdv-post-author st-author"><img class="lkdv-post-author-av" src="${esc(storyAvatar)}" alt=""><span class="lkdv-post-author-txt"><span class="lkdv-post-author-line"><b>${esc(storyName)}</b></span><span class="lkdv-post-author-meta">il y a 2 j</span></span></div>
-    <div class="lkdv-story-options st-options">
-      <button type="button" class="st-options-btn" data-a="stoptions" aria-label="Options de la story" aria-expanded="false"><span class="st-dots" aria-hidden="true">•••</span><span class="st-close-x" aria-hidden="true">×</span></button>
-      <div class="lkdv-story-options-rail st-options-rail" role="menu" aria-label="Options de la story">
-        <button type="button" role="menuitem" data-a="stviews" aria-label="Voir les vues"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-        <button type="button" role="menuitem" data-a="stclose" aria-label="Fermer la story"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="lkdv-post-author st-author">${storyAvatar ? `<img class="lkdv-post-author-av" src="${esc(storyAvatar)}" alt="">` : ''}<span class="lkdv-post-author-txt"><span class="lkdv-post-author-line"><b>${esc(storyName)}</b></span><span class="lkdv-post-author-meta">${esc(storySub)}${n > 1 ? ` · ${i + 1}/${n}` : ''}</span></span></div>
+    <div class="st-head-r">
+      <div class="lkdv-story-options st-options">
+        <button type="button" class="st-options-btn" data-a="stoptions" aria-label="Options de la story" aria-expanded="false"><span class="st-dots" aria-hidden="true">•••</span><span class="st-close-x" aria-hidden="true">×</span></button>
+        <div class="lkdv-story-options-rail st-options-rail" role="menu" aria-label="Options de la story">
+          ${canEdit ? `<button type="button" role="menuitem" data-a="stedit" aria-label="Modifier cette sélection"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ''}
+          <button type="button" role="menuitem" data-a="stviews" aria-label="Voir les vues"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          <button type="button" role="menuitem" data-a="stclose" aria-label="Fermer la story"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
       </div>
+      <button type="button" class="st-close-direct" data-a="stclose" aria-label="Fermer la story"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
   </div>
   <div class="st-body">${v.body}</div>
   ${v.foot ? `<div class="st-foot">${v.foot}</div>` : ''}
-  <button class="st-zone l" data-a="stprev" aria-label="Précédent"></button><button class="st-zone r" data-a="stnext" aria-label="Suivant"></button>
+  ${n > 0 ? '<button class="st-zone l" data-a="stprev" aria-label="Précédent"></button><button class="st-zone r" data-a="stnext" aria-label="Suivant"></button>' : ''}
   ${engage}
   ${viewersPanel}`;
   el.classList.add('on'); el.classList.remove('hold');
+}
+async function loadHighlightStories(id) {
+  if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;
+  const real = Array.isArray(HIGHLIGHTS) ? HIGHLIGHTS.find((h) => h && h.id === id) : null;
+  if (!real || real._fetched || (Array.isArray(real.stories) && real.stories.length > 0)) return;
+  X.storyLoading = id;
+  renderStory();
+  try {
+    const res = await fetch(`/api/compte/highlights/${encodeURIComponent(id)}`, { headers: { accept: 'application/json' } });
+    if (res.ok) {
+      const data = await res.json();
+      const loaded = Array.isArray(data.stories) ? data.stories : [];
+      real.stories = loaded;
+      if (data.coverStoryId) real.coverStoryId = data.coverStoryId;
+      if (!real.coverImage && loaded[0] && loaded[0].image) real.coverImage = loaded[0].image;
+    }
+  } catch (_) {}
+  real._fetched = true;
+  if (X.storyLoading === id) X.storyLoading = null;
+  if (X.story && X.story.id === id) {
+    renderStory();
+    void loadStoryEngagement();
+  }
 }
 async function loadStoryEngagement() {
   const s = X.story; if (!s) return;
@@ -3263,7 +3313,9 @@ function openStory(id) {
   if (el) { el.classList.remove('closing', 'dragging'); el.style.transform = ''; el.style.opacity = ''; }
   $('phone')?.classList.add('story-open');
   document.body.classList.add('story-open');
-  renderPopv(); renderStory(); renderTop(); lensSoon(); haptic(8); void loadStoryEngagement();
+  renderPopv(); renderStory(); renderTop(); lensSoon(); haptic(8);
+  void loadHighlightStories(id);
+  void loadStoryEngagement();
   requestAnimationFrame(() => { if (X.story) $('story')?.classList.add('on'); });
 }
 function dismissStory(distance = 0) {
@@ -4371,8 +4423,9 @@ function applyAccountBootstrap(data) {
       sub: `${h.items || 0} story${(h.items || 0) === 1 ? '' : 's'}`,
       mass: '',
       step: 2,
-      coverImage: h.coverImage || null,
-      stories: h.stories || [],
+      coverStoryId: h.coverStoryId || null,
+      coverImage: h.coverImage || h.cover || (h.coverStoryId ? `/api/stories/${encodeURIComponent(h.coverStoryId)}/media` : null),
+      stories: Array.isArray(h.stories) ? h.stories : [],
     }));
   }
   if (data.profile && typeof data.profile === "object") Object.assign(S.profile, data.profile);
@@ -5313,6 +5366,13 @@ var EXA = {
   vismsg: () => { island('Maquette visiteur', 'La messagerie du Hub est inactive dans la prévisualisation', false); notifyHostAction('vismsg'); },
   openHighlight: v => { if (v === 'hl5') openSheet('newhl', 0, 'large'); else openStory(v); },
   stclose: () => closeStory(),
+  stedit: () => {
+    const s = X.story;
+    if (!s) return;
+    const h = hlList().find(q => q.id === s.id) || { id: s.id, title: storyFor(s.id).title };
+    closeStory();
+    setTimeout(() => openSheet("story_edit_drawer", 0, "card", { hlId: h.id, hlTitle: h.title }), 160);
+  },
   stoptions: () => { const box = document.querySelector('.st-options'); const btn = document.querySelector('.st-options-btn'); const on = box ? box.classList.toggle('on') : false; if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false'); haptic(6); },
   stviews: () => { X.viewersOpen = true; const panel = document.querySelector('.st-viewers'); if (panel) panel.classList.add('on'); haptic(6); },
   stviewclose: () => { X.viewersOpen = false; const panel = document.querySelector('.st-viewers'); if (panel) panel.classList.remove('on'); },
@@ -5531,8 +5591,9 @@ window.__lkdvHydrateCompte = function (data) {
         sub: `${h.items || 0} story${(h.items || 0) === 1 ? '' : 's'}`,
         mass: '',
         step: 2,
-        coverImage: h.coverImage || null,
-        stories: h.stories || [],
+        coverStoryId: h.coverStoryId || null,
+        coverImage: h.coverImage || h.cover || (h.coverStoryId ? `/api/stories/${encodeURIComponent(h.coverStoryId)}/media` : null),
+        stories: Array.isArray(h.stories) ? h.stories : [],
       }));
     }
     if (Array.isArray(data.massifs)) {

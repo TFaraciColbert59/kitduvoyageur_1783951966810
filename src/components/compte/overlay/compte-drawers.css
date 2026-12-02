@@ -1037,6 +1037,115 @@ html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs button[aria-
   cursor: pointer !important;
 }
 
+/* Visionneuse Story à la une : fermeture directe, vidéo & état vide Liquid Glass */
+.lkdv-compte-v8 #story .st-head-r {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  position: relative !important;
+  z-index: 12 !important;
+}
+
+.lkdv-compte-v8 #story .st-close-direct {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 9999px !important;
+  border: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  background: var(--lg-bar-bg) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur) !important;
+  backdrop-filter: var(--lg-bar-blur) !important;
+  box-shadow: var(--lg-bar-shadow) !important;
+  color: #17402C !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+}
+
+.lkdv-compte-v8 #story .st-card.photo video {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+
+.lkdv-compte-v8 #story .st-card.st-empty-wrap,
+.lkdv-compte-v8 #story .st-card.photo.is-broken {
+  display: grid !important;
+  place-items: center !important;
+  padding: 24px !important;
+  background: linear-gradient(155deg, #dce8dc 0%, #eef3eb 52%, #d5e2d6 100%) !important;
+}
+
+.lkdv-compte-v8 #story .st-empty-card {
+  position: relative !important;
+  z-index: 12 !important;
+  width: 100% !important;
+  max-width: 300px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 22px 18px !important;
+  border-radius: 24px !important;
+  text-align: center !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 16px 38px rgba(16, 32, 25, 0.16) !important;
+}
+
+.lkdv-compte-v8 #story .st-empty-card b {
+  font: 700 16px/1.2 var(--sf) !important;
+  color: #172B24 !important;
+}
+
+.lkdv-compte-v8 #story .st-empty-card p {
+  margin: 0 !important;
+  font: 400 12.5px/1.45 var(--sf) !important;
+  color: #56665D !important;
+}
+
+.lkdv-compte-v8 #story .st-empty-acts {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  margin-top: 4px !important;
+}
+
+.lkdv-compte-v8 #story .st-empty-btn {
+  height: 38px !important;
+  padding: 0 15px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #172B24 !important;
+  font: 600 12.5px var(--sf) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 0.5px rgba(23, 43, 36, 0.14) !important;
+  cursor: pointer !important;
+}
+
+.lkdv-compte-v8 #story .st-empty-btn.p {
+  background: #17402C !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(23, 64, 44, 0.24) !important;
+}
+
+.lkdv-compte-v8 #story .st-empty-spin {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 50% !important;
+  border: 2.5px solid rgba(23, 64, 44, 0.2) !important;
+  border-top-color: #17402C !important;
+  animation: saveSpin 0.75s linear infinite !important;
+}
+
 
 
 
