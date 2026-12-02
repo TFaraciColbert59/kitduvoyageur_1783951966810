@@ -11,6 +11,7 @@ import NavigationPlateau from './navigation/NavigationPlateau';
 import DayPlateau from './navigation/DayPlateau';
 import { useNavigationPlateau } from './navigation/useNavigationPlateau';
 import { hasDayFocusPlateau, useDayFocusStore } from './dayFocusStore';
+import { overlayStack } from '@/lib/ui/overlayStack';
 import { zIndex } from '@/lib/ui/zIndex';
 
 export const NATIVE_TABBAR_ENABLED = true;
@@ -63,12 +64,14 @@ export default function NavigationBar() {
   const [phase, setPhase] = useState<NativePhase>(() =>
     iosNative && cachedNativePluginPhase ? cachedNativePluginPhase : 'checking',
   );
+  const [hiddenByOverlay, setHiddenByOverlay] = useState(() => overlayStack.getSnapshot().hidesTabbar);
   const [hiddenByEvent, setHiddenByEvent] = useState(false);
+  const isHidden = hiddenByOverlay || hiddenByEvent;
   const days = useDayFocusStore((state) => state.days);
   const focusable = useDayFocusStore((state) => state.focusable);
   const showDay = hasDayFocusPlateau(pathname, days, focusable);
   const hasPlateau = hasExtendedNav(pathname) || showDay;
-  const nativeVisible = eligible && !hiddenByEvent;
+  const nativeVisible = eligible && !isHidden;
   const revisionRef = useRef(0);
   const lastSyncRef = useRef('');
   const currentRouteRef = useRef(pathname);
@@ -78,14 +81,22 @@ export default function NavigationBar() {
   useEffect(() => { setHiddenByEvent(false); }, [pathname]);
 
   useEffect(() => {
+    setHiddenByOverlay(overlayStack.getSnapshot().hidesTabbar);
+    return overlayStack.subscribe((snapshot) => {
+      setHiddenByOverlay(snapshot.hidesTabbar);
+    });
+  }, []);
+
+  useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ hide?: boolean }>).detail;
       if (typeof detail?.hide === 'boolean') {
         setHiddenByEvent(detail.hide);
         if (iosNative) {
+          const shouldHide = detail.hide || overlayStack.getSnapshot().hidesTabbar;
           const revision = ++nativeTabBarRevision;
           revisionRef.current = revision;
-          nativeTabBar.setVisible({ visible: !detail.hide, revision }).catch(() => {});
+          nativeTabBar.setVisible({ visible: !shouldHide, revision }).catch(() => {});
         }
       }
     };
@@ -259,7 +270,7 @@ export default function NavigationBar() {
     };
   }, [iosNative]);
 
-  if (hiddenByEvent) return null;
+  if (isHidden) return null;
   // Avoid flashing the web bar for 1-2 frames at startup.
   // If the plugin is absent/unresponsive, restore it in <= 220ms.
   if (nativeVisible && phase !== 'fallback') {

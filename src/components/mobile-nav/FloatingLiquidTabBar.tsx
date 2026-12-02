@@ -8,6 +8,7 @@ import Icon from '@/components/ui/Icon';
 import { warmFreedomReels } from '@/features/community/reels/freedomReelsService';
 import { triggerNativeHaptic } from '@/lib/native/haptics';
 import { evaluateCurrentPrefetchPolicy } from '@/lib/perf/networkPrefs';
+import { overlayStack } from '@/lib/ui/overlayStack';
 import { DESTINATIONS, getActiveDestinationId, type DestinationId } from './destinationRegistry';
 import BottomNavReservation from './navigation/BottomNavReservation';
 import {
@@ -59,6 +60,7 @@ export function FloatingLiquidTabBar() {
   );
   const isExplorerPage = pathname === '/explorer' || Boolean(pathname?.startsWith('/explorer/'));
 
+  const [hiddenByOverlay, setHiddenByOverlay] = useState(() => overlayStack.getSnapshot().hidesTabbar);
   const [hiddenByEvent, setHiddenByEvent] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const navRef = useRef<HTMLElement | null>(null);
@@ -87,6 +89,13 @@ export function FloatingLiquidTabBar() {
       delete document.documentElement.dataset.tabbarCollapsed;
     };
   }, [effectiveCollapsed]);
+
+  useEffect(() => {
+    setHiddenByOverlay(overlayStack.getSnapshot().hidesTabbar);
+    return overlayStack.subscribe((snapshot) => {
+      setHiddenByOverlay(snapshot.hidesTabbar);
+    });
+  }, []);
 
   useEffect(() => {
     const handler = (event: Event) => {
@@ -262,6 +271,7 @@ export function FloatingLiquidTabBar() {
   };
 
   if (
+    hiddenByOverlay ||
     hiddenByEvent ||
     pathname === '/kit-studio' ||
     pathname?.startsWith('/kit-studio/') ||
