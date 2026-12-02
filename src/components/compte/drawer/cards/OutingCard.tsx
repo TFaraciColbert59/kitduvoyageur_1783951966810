@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { ChevronRight, Globe, Lock, Mountain, Users } from 'lucide-react';
 import {
   normalizeStoredOutingVisibility,
   outingVisibilityLabel,
@@ -33,10 +34,18 @@ function photoCountLabel(count: number): string {
   return `${count} photo${count > 1 ? 's' : ''}`;
 }
 
+function VisibilityIcon({ visibility }: { visibility: StoredOutingVisibility }) {
+  if (visibility === 'public') return <Globe size={10} strokeWidth={2.2} aria-hidden="true" />;
+  if (visibility === 'followers') return <Users size={10} strokeWidth={2.2} aria-hidden="true" />;
+  return <Lock size={10} strokeWidth={2.2} aria-hidden="true" />;
+}
+
 /**
- * Carte sortie du slot Souvenirs — 88 px, couverture, titre, km · D+, massif,
- * date, pastille GPS et nombre de photos. Aucune donnée n'est inventée : la
- * couverture n'apparaît que si le bootstrap fournit une photo réelle.
+ * Carte sortie du slot Souvenirs — Apple Liquid Glass LKDV.
+ *
+ * - Cliquable hors mode sélection : ouvre directement le tiroir Sortie (`openOutingDrawer`) ;
+ * - Mode sélection : la carte entière devient une case à cocher pour le changement d'audience ;
+ * - Honnêteté stricte : jamais de photo inventée ni de métrique 0 fabriquée.
  */
 export interface OutingCardProps {
   outing: OutingCardData;
@@ -44,6 +53,7 @@ export interface OutingCardProps {
   selectable?: boolean;
   selected?: boolean;
   onToggle?: (id: string) => void;
+  onOpen?: (id: string) => void;
 }
 
 export function OutingCard({
@@ -51,6 +61,7 @@ export function OutingCard({
   selectable = false,
   selected = false,
   onToggle,
+  onOpen,
 }: OutingCardProps) {
   const cover = outing.cover || outing.photos[0];
   const visibility = normalizeStoredOutingVisibility(outing.visibility);
@@ -69,24 +80,29 @@ export function OutingCard({
     .filter(Boolean)
     .join(' · ');
 
+  const handleOpen = () => {
+    if (onOpen) {
+      onOpen(outing.id);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      const runtime = window as unknown as {
+        __lkdvCompteAct?: (action: string, value?: string) => void;
+      };
+      runtime.__lkdvCompteAct?.('openOutingDrawer', outing.id);
+    }
+  };
+
   return (
     <li
       data-testid="outing-card"
       data-cover={cover ? 'true' : undefined}
       data-selected={selectable ? (selected ? 'true' : 'false') : undefined}
-      className={
-        cover
-          ? 'relative flex aspect-[16/9] items-end overflow-hidden rounded-[var(--lkv-radius-md)] border border-[color:var(--glass-border)] bg-[color:var(--lkv-surface-muted,rgba(236,244,233,.9))]'
-          : 'relative flex h-[68px] min-h-[68px] items-center gap-2.5 overflow-hidden rounded-[var(--lkv-radius-md)] border border-[color:var(--glass-border)] bg-[color:var(--card-tint-strong)] p-2 backdrop-blur-[var(--blur-md)]'
-      }
+      className={`lkdv-outing-card${cover ? ' has-cover' : ''}${selected ? ' is-selected' : ''}`}
     >
       <div
         aria-hidden={selectable ? true : undefined}
-        className={
-          cover
-            ? 'absolute inset-0'
-            : 'relative h-12 w-12 shrink-0 overflow-hidden rounded-[var(--lkv-radius-sm)] border border-[color:var(--glass-border)] bg-[color:var(--lkv-surface-muted,rgba(236,244,233,.9))]'
-        }
+        className={cover ? 'lkdv-outing-cover-bg' : 'lkdv-outing-thumb'}
       >
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- couverture distante fournie par le bootstrap
@@ -94,62 +110,39 @@ export function OutingCard({
             src={cover}
             alt={`Couverture de ${outing.title}`}
             loading="lazy"
-            className="h-full w-full object-cover"
+            className="lkdv-outing-cover-img"
           />
         ) : (
-          <span
-            aria-hidden="true"
-            className="flex h-full w-full items-center justify-center text-[color:var(--lkv-primary)]"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-7 w-7"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-            >
-              <path d="m3 18 5.5-8 4 5 3-3.5L21 18H3Z" strokeLinejoin="round" />
-              <circle cx="16.5" cy="7" r="1.6" />
-            </svg>
+          <span aria-hidden="true" className="lkdv-outing-thumb-ico">
+            <Mountain size={21} strokeWidth={1.8} />
           </span>
         )}
       </div>
 
-      {/* Avec une photo : elle occupe toute la carte, le texte passe sur du verre. */}
       <div
         aria-hidden={selectable ? true : undefined}
-        className={
-          cover
-            ? 'relative m-1.5 flex min-w-0 flex-1 items-center gap-2 rounded-[var(--lkv-radius-sm)] border border-white/60 bg-white/60 px-2.5 py-1.5 backdrop-blur-[14px] backdrop-saturate-150'
-            : 'contents'
-        }
+        className={cover ? 'lkdv-outing-cover-glass' : 'lkdv-outing-body'}
       >
-        <div className="min-w-0 flex-1">
-          <h4 className="truncate text-[13px] font-semibold leading-tight text-[color:var(--label)]">
-            {outing.title}
-          </h4>
+        <div className="lkdv-outing-txt">
+          <h4 className="lkdv-outing-title">{outing.title}</h4>
           {metrics.length > 0 ? (
-            <p className="mt-0.5 truncate font-mono text-[10.5px] font-semibold text-[color:var(--lkv-primary)]">
-              {metrics.join(' · ')}
-            </p>
+            <p className="lkdv-outing-metrics">{metrics.join(' · ')}</p>
           ) : null}
           {hasMeta ? (
-            <p className="mt-0 truncate text-[10.5px] text-[color:var(--label2)]">
+            <p className="lkdv-outing-meta">
               {[outing.mass, outing.date].filter(Boolean).join(' · ')}
             </p>
           ) : null}
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="lkdv-outing-right">
           {outing.proven ? (
-            <span
-              aria-label="Trace GPS vérifiée"
-              className="inline-flex h-[19px] items-center gap-1 rounded-full bg-[color:var(--lkv-primary)] px-1.5 font-mono text-[9.5px] font-bold text-white"
-            >
+            <span aria-label="Trace GPS vérifiée" className="lkdv-outing-gps">
               <svg
                 viewBox="0 0 24 24"
                 aria-hidden="true"
-                className="h-3 w-3"
+                width="10"
+                height="10"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="3"
@@ -159,17 +152,20 @@ export function OutingCard({
               GPS
             </span>
           ) : null}
+          <span className={`lkdv-outing-vis is-${visibility}`}>
+            <VisibilityIcon visibility={visibility} />
+            <span>{outingVisibilityLabel(visibility)}</span>
+          </span>
           {outing.photos.length > 0 ? (
-            <span className="font-mono text-[10px] font-semibold text-[color:var(--label2)]">
-              {photoCountLabel(outing.photos.length)}
-            </span>
-          ) : null}
-          {selectable ? (
-            <span className="rounded-full bg-[color:var(--card-tint-strong)] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[color:var(--label2)]">
-              {outingVisibilityLabel(visibility)}
-            </span>
+            <span className="lkdv-outing-photos">{photoCountLabel(outing.photos.length)}</span>
           ) : null}
         </div>
+
+        {!selectable ? (
+          <span className="lkdv-outing-chev" aria-hidden="true">
+            <ChevronRight size={15} strokeWidth={2.1} />
+          </span>
+        ) : null}
       </div>
 
       {selectable ? (
@@ -179,26 +175,20 @@ export function OutingCard({
           aria-checked={selected}
           aria-label={`${selected ? 'Retirer de la sélection' : 'Sélectionner'} ${selectionLabel}`}
           onClick={() => onToggle?.(outing.id)}
-          className="absolute inset-0 z-10 rounded-[var(--lkv-radius-md)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--lkv-primary)]"
+          className="lkdv-outing-hit"
         >
-          <span
-            aria-hidden="true"
-            className={`absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full border text-[12px] font-bold ${
-              selected
-                ? 'border-[color:var(--lkv-primary)] bg-[color:var(--lkv-primary)] text-white'
-                : 'border-white/70 bg-white/80 text-transparent'
-            }`}
-          >
+          <span aria-hidden="true" className={`lkdv-outing-check${selected ? ' on' : ''}`}>
             ✓
           </span>
-          {selected ? (
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 rounded-[var(--lkv-radius-md)] ring-2 ring-[color:var(--lkv-primary)]"
-            />
-          ) : null}
         </button>
-      ) : null}
+      ) : (
+        <button
+          type="button"
+          aria-label={`Ouvrir ${outing.title}`}
+          onClick={handleOpen}
+          className="lkdv-outing-hit"
+        />
+      )}
     </li>
   );
 }

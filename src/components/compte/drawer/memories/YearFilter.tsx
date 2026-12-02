@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-/** Filtre d'année de la Timeline — 44 px, état actif annoncé. */
+/** Filtre d'année de la Timeline — verre liquide clair, contraste actif garanti (#fff sur #17402C). */
 export function YearFilter({
   years,
   active,
@@ -18,18 +18,14 @@ export function YearFilter({
     <div
       role="group"
       aria-label="Filtrer par année"
-      className="flex gap-2 overflow-x-auto pb-1"
+      className="lkdv-mem-years"
       data-hscroll="true"
     >
       <button
         type="button"
         aria-pressed={active === 'all'}
         onClick={() => onChange('all')}
-        className={`h-8 shrink-0 rounded-full border px-3 text-[11px] font-semibold transition-colors motion-reduce:transition-none ${
-          active === 'all'
-            ? 'border-[color:var(--lkv-primary)] bg-[color:var(--lkv-primary)] text-white'
-            : 'border-[color:var(--glass-border)] bg-[color:var(--card-tint-strong)] text-[color:var(--label2)]'
-        }`}
+        className={`lkdv-mem-year-btn${active === 'all' ? ' on' : ''}`}
       >
         Toutes
       </button>
@@ -39,11 +35,7 @@ export function YearFilter({
           type="button"
           aria-pressed={active === year}
           onClick={() => onChange(year)}
-          className={`h-8 shrink-0 rounded-full border px-3 font-mono text-[11px] font-semibold transition-colors motion-reduce:transition-none ${
-            active === year
-              ? 'border-[color:var(--lkv-primary)] bg-[color:var(--lkv-primary)] text-white'
-              : 'border-[color:var(--glass-border)] bg-[color:var(--card-tint-strong)] text-[color:var(--label2)]'
-          }`}
+          className={`lkdv-mem-year-btn is-num${active === year ? ' on' : ''}`}
         >
           {year}
         </button>
