@@ -37,6 +37,19 @@ function unfollowFailure(error: unknown): ReturnType<typeof fail> {
   }
 }
 
+function isMissingRpcError(error: unknown): boolean {
+  const cause = error instanceof Error ? (error as { cause?: unknown }).cause : error;
+  if (!cause || typeof cause !== 'object') return false;
+  const code = String((cause as { code?: unknown }).code ?? '');
+  const message = String((cause as { message?: unknown }).message ?? '').toLowerCase();
+  return (
+    code === '42883' ||
+    code === 'PGRST202' ||
+    message.includes('could not find the function') ||
+    message.includes('does not exist')
+  );
+}
+
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
@@ -51,6 +64,18 @@ export async function POST(request: Request) {
     invalidateUserCache(auth.user.id);
     return ok(status);
   } catch (error) {
+    if (isMissingRpcError(error) && typeof auth.supabase?.from === 'function') {
+      const { error: insertErr } = await auth.supabase
+        .from('user_follows')
+        .upsert(
+          { follower_id: auth.user.id, following_id: parsed.data.userId },
+          { onConflict: 'follower_id,following_id' }
+        );
+      if (!insertErr) {
+        invalidateUserCache(auth.user.id);
+        return ok({ status: 'following' });
+      }
+    }
     return followFailure(error);
   }
 }
@@ -65,6 +90,23 @@ export async function DELETE(request: Request) {
     invalidateUserCache(auth.user.id);
     return ok({ status: 'unfollowed' });
   } catch (error) {
+    if (isMissingRpcError(error) && typeof auth.supabase?.from === 'function') {
+      const { error: delErr } = await auth.supabase
+        .from('user_follows')
+        .delete()
+        .eq('follower_id', auth.user.id)
+        .eq('following_id', parsed.data.userId);
+      if (!delErr) {
+        await auth.supabase
+          .from('follow_requests')
+          .delete()
+          .eq('requester_id', auth.user.id)
+          .eq('target_id', parsed.data.userId)
+          .in('status', ['pending', 'accepted']);
+        invalidateUserCache(auth.user.id);
+        return ok({ status: 'unfollowed' });
+      }
+    }
     return unfollowFailure(error);
   }
 }

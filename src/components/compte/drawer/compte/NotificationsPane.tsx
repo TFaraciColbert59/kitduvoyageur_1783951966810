@@ -130,14 +130,14 @@ export function NotificationsPane({ filter = 0 }: { filter?: number }) {
 
   return (
     <div className="lkdv-compte-pane">
-      <div className="lkdv-compte-notif-head">
-        <div>
-          <b>{unread > 0 ? `${unread} non lue${unread > 1 ? 's' : ''}` : 'Tout est lu'}</b>
-        </div>
-        {unread > 0 ? (
+      {unread > 0 ? (
+        <div className="lkdv-compte-notif-head">
+          <div>
+            <b>{`${unread} non lue${unread > 1 ? 's' : ''}`}</b>
+          </div>
           <ActionPill label="Tout lire" icon={<CheckCheck />} onClick={() => void mark({ all: true })} disabled={busy} />
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {filtered.length === 0 ? (
         <DrawerEmpty

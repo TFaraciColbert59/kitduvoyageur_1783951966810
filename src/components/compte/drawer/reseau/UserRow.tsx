@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Clock, MessageCircle, ShieldCheck, UserCheck, UserMinus, UserPlus } from 'lucide-react';
+import React from 'react';
+import { Clock, MessageCircle, ShieldCheck, UserCheck, UserPlus } from 'lucide-react';
 import type { ReseauUser } from '@/features/compte/server/reseau';
 
 function initials(name: string) {
@@ -33,26 +33,15 @@ export interface UserRowProps {
 }
 
 export function UserRow({ user, mode, busy, onFollow, onUnfollow }: UserRowProps) {
-  const [confirming, setConfirming] = useState(false);
   const following = mode === 'following' || user.relation === 'mutual';
   const lastSeen = relativeDate(user.lastActivityAt);
 
-  useEffect(() => {
-    if (!confirming) return;
-    const timer = window.setTimeout(() => setConfirming(false), 2600);
-    return () => window.clearTimeout(timer);
-  }, [confirming]);
-
   const handleFollowClick = () => {
+    if (busy) return;
     if (!following) {
       onFollow(user);
       return;
     }
-    if (!confirming) {
-      setConfirming(true);
-      return;
-    }
-    setConfirming(false);
     onUnfollow(user);
   };
 
@@ -87,12 +76,14 @@ export function UserRow({ user, mode, busy, onFollow, onUnfollow }: UserRowProps
       <div className="lkdv-reseau-actions">
         <button
           type="button"
-          className={`lkdv-reseau-follow ${following ? 'on' : ''} ${confirming ? 'confirm' : ''}`}
+          className={`lkdv-reseau-follow ${following ? 'on' : ''}`}
           disabled={busy}
+          aria-pressed={following}
           onClick={handleFollowClick}
           aria-label={following ? `Retirer ${user.name} de tes abonnements` : `Suivre ${user.name}`}
+          title={following ? `Ne plus suivre ${user.name}` : `Suivre ${user.name}`}
         >
-          {following ? (confirming ? <UserMinus size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />) : <UserPlus size={16} aria-hidden="true" />}
+          {following ? <UserCheck size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}
         </button>
         <a
           href={`/messagerie?to=${encodeURIComponent(user.handle)}`}

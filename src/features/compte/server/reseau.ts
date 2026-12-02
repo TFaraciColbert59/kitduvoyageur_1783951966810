@@ -328,7 +328,7 @@ export async function followUser(
   targetId: string
 ): Promise<{ status: FollowStatus }> {
   const { data, error } = await supabase.rpc('reseau_follow', { p_target_id: targetId });
-  if (error) throw new Error(readReseauError(error, 'follow_failed'));
+  if (error) throw new Error(readReseauError(error, 'follow_failed'), { cause: error });
   return { status: readRpcStatus(data, FOLLOW_STATUSES, 'follow_failed') };
 }
 
@@ -337,7 +337,7 @@ export async function unfollowUser(
   targetId: string
 ): Promise<void> {
   const { data, error } = await supabase.rpc('reseau_unfollow', { p_target_id: targetId });
-  if (error) throw new Error(readReseauError(error, 'unfollow_failed'));
+  if (error) throw new Error(readReseauError(error, 'unfollow_failed'), { cause: error });
   readRpcStatus(data, ['unfollowed'] as const, 'unfollow_failed');
 }
 

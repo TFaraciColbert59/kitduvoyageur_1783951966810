@@ -19,6 +19,25 @@ const SHOULD_CACHE_SCHEMA =
   process.env.NODE_ENV !== 'test' && !process.env.VITEST;
 let sportProfileColumnSupported: boolean | null = null;
 
+function isMissingColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === '42703' || error.code === 'PGRST204') return true;
+  const msg = (error.message ?? '').toLowerCase();
+  return msg.includes('sport_profile_prefs') && (msg.includes('does not exist') || msg.includes('schema cache'));
+}
+
+function pickSportProfilePrefs(columnVal: unknown, fallbackVal: unknown): unknown {
+  if (
+    columnVal &&
+    typeof columnVal === 'object' &&
+    !Array.isArray(columnVal) &&
+    'schema' in (columnVal as Record<string, unknown>)
+  ) {
+    return columnVal;
+  }
+  return fallbackVal ?? columnVal ?? null;
+}
+
 const PatchSchema = z
   .object({
     audience: z.enum(['private', 'abonnies', 'public']).optional(),
@@ -212,7 +231,7 @@ export async function GET(request: Request) {
       )
       .eq('id', targetUserId)
       .maybeSingle();
-    if (res.error?.code === '42703' && trySportCol) {
+    if (isMissingColumnError(res.error) && trySportCol) {
       if (SHOULD_CACHE_SCHEMA) sportProfileColumnSupported = false;
       res = await supabase
         .from('user_profiles')
@@ -233,7 +252,7 @@ export async function GET(request: Request) {
       )
       .eq('id', targetUserId)
       .maybeSingle();
-    if (res.error?.code === '42703' && trySportCol) {
+    if (isMissingColumnError(res.error) && trySportCol) {
       if (SHOULD_CACHE_SCHEMA) sportProfileColumnSupported = false;
       res = await supabase
         .from('public_profiles')
@@ -285,7 +304,10 @@ export async function GET(request: Request) {
     !Array.isArray(profileRow.notification_prefs)
       ? (profileRow.notification_prefs as Record<string, unknown>)
       : {};
-  const resolvedPrefs = profileRow.sport_profile_prefs ?? rawNotif.__sportProfilePrefs ?? null;
+  const resolvedPrefs = pickSportProfilePrefs(
+    profileRow.sport_profile_prefs,
+    rawNotif.__sportProfilePrefs
+  );
 
   const { aggregates, records } = await computeAggregatesAndRecords(supabase, targetUserId, isOwner);
   const summary = buildSportProfileSummary({
@@ -319,7 +341,7 @@ export async function PATCH(request: Request) {
     .maybeSingle();
 
   let hasSportColumn = trySportCol;
-  if (currentRes.error?.code === '42703' && trySportCol) {
+  if (isMissingColumnError(currentRes.error) && trySportCol) {
     hasSportColumn = false;
     if (SHOULD_CACHE_SCHEMA) sportProfileColumnSupported = false;
     currentRes = await auth.supabase
@@ -340,12 +362,12 @@ export async function PATCH(request: Request) {
       : {};
 
   const merged = mergeSportProfilePreferences(
-    currentRow.sport_profile_prefs ?? rawNotif.__sportProfilePrefs,
+    pickSportProfilePrefs(currentRow.sport_profile_prefs, rawNotif.__sportProfilePrefs),
     parsed.data
   );
   const now = new Date().toISOString();
 
-  let error: { code?: string } | null = null;
+  let error: { code?: string; message?: string } | null = null;
   if (hasSportColumn) {
     const res = await auth.supabase
       .from('user_profiles')
@@ -357,7 +379,10 @@ export async function PATCH(request: Request) {
     error = res.error;
   }
 
-  if (!hasSportColumn || error?.code === '42703') {
+  if (!hasSportColumn || isMissingColumnError(error)) {
+    if (isMissingColumnError(error) && SHOULD_CACHE_SCHEMA) {
+      sportProfileColumnSupported = false;
+    }
     const res = await auth.supabase
       .from('user_profiles')
       .update({

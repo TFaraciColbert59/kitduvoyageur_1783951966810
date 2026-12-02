@@ -2,10 +2,11 @@
 
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Clock, Search, User, UserCheck, UserPlus, Users, X } from 'lucide-react';
+import { Check, Clock, Search, User, UserCheck, Users, X } from 'lucide-react';
 import { DrawerEmpty, DrawerError, DrawerShell, DrawerSkeleton, type DrawerTab } from '../shell/DrawerShell';
 import { DrawerAuthRequired } from '../shell/DrawerAuthRequired';
 import { useAuth } from '@/contexts/AuthContext';
+import { showDynamicIsland } from '@/lib/dynamic-island';
 import { UserRow } from './UserRow';
 import type { FollowRequestItem, ReseauPayload, ReseauUser } from '@/features/compte/server/reseau';
 
@@ -13,6 +14,17 @@ async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { headers: { accept: 'application/json' } });
   if (!response.ok) throw new Error(`http_${response.status}`);
   return (await response.json()) as T;
+}
+
+async function readApiError(response: Response, fallback: string): Promise<string> {
+  const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+  return payload?.error?.trim() || fallback;
+}
+
+function notifyProfileUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('lkdv:compte-profile-updated'));
+  }
 }
 
 const FILTERS = [
@@ -50,15 +62,90 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['reseau'] });
 
   const followMutation = useMutation({
-    mutationFn: async ({ user, action }: { user: ReseauUser; action: 'follow' | 'unfollow' }) => {
-      setBusyId(user.id);
+    mutationFn: async ({ user: target, action }: { user: ReseauUser; action: 'follow' | 'unfollow' }) => {
       const response = await fetch('/api/compte/reseau/follow', {
         method: action === 'follow' ? 'POST' : 'DELETE',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ userId: user.id }),
+        body: JSON.stringify({ userId: target.id }),
       });
-      if (!response.ok) throw new Error('follow_failed');
-      return response.json();
+      if (!response.ok) {
+        const msg = await readApiError(
+          response,
+          action === 'follow' ? 'Impossible de suivre ce profil.' : 'Impossible de retirer cet abonnement.'
+        );
+        throw new Error(msg);
+      }
+      return (await response.json()) as { status?: 'following' | 'requested' | 'unfollowed' };
+    },
+    onMutate: async ({ user: target, action }) => {
+      setBusyId(target.id);
+      await queryClient.cancelQueries({ queryKey: ['reseau'] });
+      const prevFollowing = queryClient.getQueryData<ReseauPayload>(['reseau', 'following']);
+      const prevFollowers = queryClient.getQueryData<ReseauPayload>(['reseau', 'followers']);
+
+      if (action === 'unfollow') {
+        if (prevFollowing) {
+          const nextUsers = prevFollowing.users.filter((item) => item.id !== target.id);
+          queryClient.setQueryData<ReseauPayload>(['reseau', 'following'], {
+            users: nextUsers,
+            total: Math.max(0, nextUsers.length),
+            mutuals: nextUsers.filter((item) => item.relation === 'mutual').length,
+          });
+        }
+        if (prevFollowers) {
+          const nextUsers = prevFollowers.users.map((item) =>
+            item.id === target.id ? { ...item, relation: 'follows_you' as const } : item
+          );
+          queryClient.setQueryData<ReseauPayload>(['reseau', 'followers'], {
+            users: nextUsers,
+            total: prevFollowers.total,
+            mutuals: nextUsers.filter((item) => item.relation === 'mutual').length,
+          });
+        }
+      } else if (action === 'follow') {
+        if (prevFollowers) {
+          const nextUsers = prevFollowers.users.map((item) =>
+            item.id === target.id ? { ...item, relation: 'mutual' as const } : item
+          );
+          queryClient.setQueryData<ReseauPayload>(['reseau', 'followers'], {
+            users: nextUsers,
+            total: prevFollowers.total,
+            mutuals: nextUsers.filter((item) => item.relation === 'mutual').length,
+          });
+        }
+      }
+
+      return { prevFollowing, prevFollowers };
+    },
+    onSuccess: (data, { user: target, action }) => {
+      notifyProfileUpdated();
+      try {
+        if (action === 'unfollow') {
+          showDynamicIsland({ title: `${target.name} retiré de tes abonnements` });
+        } else if (data?.status === 'requested') {
+          showDynamicIsland({ title: `Demande envoyée à ${target.name}` });
+        } else {
+          showDynamicIsland({ title: `Tu suis maintenant ${target.name}` });
+        }
+      } catch {
+        /* noop */
+      }
+    },
+    onError: (error, _vars, context) => {
+      if (context?.prevFollowing) {
+        queryClient.setQueryData(['reseau', 'following'], context.prevFollowing);
+      }
+      if (context?.prevFollowers) {
+        queryClient.setQueryData(['reseau', 'followers'], context.prevFollowers);
+      }
+      try {
+        showDynamicIsland({
+          title: error instanceof Error ? error.message : 'Action impossible',
+          subtitle: 'Réessaie dans un instant.',
+        });
+      } catch {
+        /* noop */
+      }
     },
     onSettled: () => {
       setBusyId(null);
@@ -74,8 +161,33 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ requestId: request.id, action }),
       });
-      if (!response.ok) throw new Error('request_failed');
+      if (!response.ok) {
+        const msg = await readApiError(response, 'Impossible de traiter la demande.');
+        throw new Error(msg);
+      }
       return response.json();
+    },
+    onSuccess: (_data, { request, action }) => {
+      notifyProfileUpdated();
+      try {
+        showDynamicIsland({
+          title:
+            action === 'accept'
+              ? `${request.user.name} accepté`
+              : `Demande de ${request.user.name} refusée`,
+        });
+      } catch {
+        /* noop */
+      }
+    },
+    onError: (error) => {
+      try {
+        showDynamicIsland({
+          title: error instanceof Error ? error.message : 'Impossible de traiter la demande',
+        });
+      } catch {
+        /* noop */
+      }
     },
     onSettled: () => {
       setBusyId(null);
@@ -86,11 +198,6 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
   const activeQuery = tab === 0 ? followingQuery : followersQuery;
   const requests = requestsQuery.data?.requests ?? [];
 
-  const followingIds = useMemo(
-    () => new Set((followingQuery.data?.users ?? []).map((user) => user.id)),
-    [followingQuery.data]
-  );
-
   const newFollowers = useMemo(() => {
     const weekAgo = Date.now() - 7 * 86_400_000;
     return (followersQuery.data?.users ?? []).filter((user) => {
@@ -100,8 +207,7 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
     });
   }, [followersQuery.data]);
 
-  const visibleUsers = useMemo(() => {
-    const users = activeQuery.data?.users ?? [];
+  const filterUsers = (users: ReseauUser[]) => {
     const needle = search.trim().toLowerCase();
     return users.filter((user) => {
       if (needle) {
@@ -112,10 +218,10 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
       if (filter === 2 && !user.lastActivityAt) return false;
       return true;
     });
-  }, [activeQuery.data, filter, search]);
+  };
 
   const renderNewFollowers = () => {
-    if (tab !== 1 || search.trim() || filter > 0 || newFollowers.length === 0) return null;
+    if (search.trim() || filter > 0 || newFollowers.length === 0) return null;
     return (
       <section className="lkdv-reseau-new" aria-label="Nouveaux abonnés">
         <div className="lkdv-reseau-strip-head">
@@ -148,7 +254,7 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
   };
 
   const renderRequests = () => {
-    if (tab !== 1 || requests.length === 0) return null;
+    if (requests.length === 0) return null;
     return (
       <section className="lkdv-reseau-requests" aria-label="Demandes d’abonnement">
         <div className="lkdv-reseau-strip-head">
@@ -196,30 +302,32 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
     );
   };
 
-  const renderList = () => {
-    if (activeQuery.isLoading) {
+  const renderList = (kind: 'following' | 'followers') => {
+    const paneQuery = kind === 'following' ? followingQuery : followersQuery;
+    if (paneQuery.isLoading) {
       return (
         <div className="lkdv-reseau-rows" aria-busy="true">
           {[0, 1, 2].map((index) => <span key={index} className="lkdv-reseau-skel" />)}
         </div>
       );
     }
-    if (activeQuery.isError) return <DrawerError onRetry={() => void activeQuery.refetch()} />;
-    if (visibleUsers.length === 0) {
+    if (paneQuery.isError) return <DrawerError onRetry={() => void paneQuery.refetch()} />;
+    const paneUsers = filterUsers(paneQuery.data?.users ?? []);
+    if (paneUsers.length === 0) {
       return (
         <DrawerEmpty
-          title={search || filter > 0 ? 'Aucun résultat' : tab === 0 ? 'Tu ne suis personne' : 'Personne ne te suit encore'}
+          title={search || filter > 0 ? 'Aucun résultat' : kind === 'following' ? 'Tu ne suis personne' : 'Personne ne te suit encore'}
         />
       );
     }
     return (
       <div className="lkdv-reseau-rows">
-        {visibleUsers.map((user) => (
+        {paneUsers.map((item) => (
           <UserRow
-            key={user.id}
-            user={user}
-            mode={tab === 0 ? 'following' : 'followers'}
-            busy={busyId === user.id}
+            key={item.id}
+            user={item}
+            mode={kind}
+            busy={busyId === item.id}
             onFollow={(target) => followMutation.mutate({ user: target, action: 'follow' })}
             onUnfollow={(target) => followMutation.mutate({ user: target, action: 'unfollow' })}
           />
@@ -242,7 +350,7 @@ export function ReseauDrawer({ initialTab = 0 }: { initialTab?: number }) {
       </label>
       {kind === 'followers' ? renderRequests() : null}
       {kind === 'followers' ? renderNewFollowers() : null}
-      {renderList()}
+      {renderList(kind)}
     </div>
   );
 

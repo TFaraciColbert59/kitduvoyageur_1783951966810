@@ -266,18 +266,17 @@ function NotificationsPane({
           </button>
         ))}
       </div>
-      {items.length > 0 ? (
+      {items.length > 0 && unread > 0 ? (
         <div className="lkdv-set-row" style={{ padding: '2px 2px 0' }}>
           <div className="t">
-            <b>{unread ? `${unread} non lue${unread > 1 ? 's' : ''}` : 'Tout est lu'}</b>
+            <b>{`${unread} non lue${unread > 1 ? 's' : ''}`}</b>
           </div>
           <button
             type="button"
             className="lkdv-mbtn soft"
-            disabled={unread === 0}
             onClick={() =>
               void markRead(items.filter((n) => !n.read).map((n) => n.id)).then((ok) =>
-                onIsland?.(ok ? 'Tout est lu' : 'Impossible de marquer comme lu')
+                onIsland?.(ok ? 'Notifications marquées lues' : 'Impossible de marquer comme lu')
               )
             }
           >

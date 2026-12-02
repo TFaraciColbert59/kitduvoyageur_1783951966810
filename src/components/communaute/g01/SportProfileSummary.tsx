@@ -33,6 +33,23 @@ export function SportProfileSummary({ summary, onPreferencesChange }: SportProfi
 
   const editable = summary.owner && typeof onPreferencesChange === 'function';
   const preferences = summary.preferences;
+  const selectedSportLabels = SPORT_KEYS.filter(
+    (sport) => sport !== 'autre' && preferences.sports[sport] === true
+  ).map((sport) => sportLabel(sport));
+
+  const emptyHint = (() => {
+    if (!editable) return 'Aucune statistique sportive partagée.';
+    if (selectedSportLabels.length > 0 && preferences.audience !== 'private') {
+      return `${selectedSportLabels.join(' · ')} — tes prochaines sorties apparaîtront ici.`;
+    }
+    if (selectedSportLabels.length > 0) {
+      return `${selectedSportLabels.join(' · ')} sélectionné${selectedSportLabels.length > 1 ? 's' : ''} en privé — choisis Abonnés ou Public pour partager.`;
+    }
+    if (preferences.audience !== 'private') {
+      return `Audience ${summary.audienceLabel} active — coche au moins un sport ci-dessous.`;
+    }
+    return 'Coche un sport et choisis une audience pour partager tes chiffres.';
+  })();
 
   const setAudience = (audience: SportProfileAudience) => {
     onPreferencesChange?.({ audience });
@@ -71,11 +88,7 @@ export function SportProfileSummary({ summary, onPreferencesChange }: SportProfi
           ))}
         </div>
       ) : (
-        <p className={styles.hint}>
-          {editable
-            ? 'Coche un sport et choisis une audience pour partager tes chiffres.'
-            : 'Aucune statistique sportive partagée.'}
-        </p>
+        <p className={styles.hint}>{emptyHint}</p>
       )}
 
       {summary.records.length > 0 ? (

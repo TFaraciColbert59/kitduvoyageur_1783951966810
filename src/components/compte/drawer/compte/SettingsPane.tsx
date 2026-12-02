@@ -68,9 +68,11 @@ import { fetchJson } from './shared';
 import { useFeedPreferences } from '@/features/community/g01/useFeedPreferences';
 import { FeedPreferencesDrawer } from '@/components/communaute/g01/FeedPreferencesDrawer';
 import { SportProfileSummary } from '@/components/communaute/g01/SportProfileSummary';
-import type {
-  SportProfilePreferencesPatch,
-  SportProfileSummaryVM,
+import {
+  mergeSportProfilePreferences,
+  sportProfileAudienceLabel,
+  type SportProfilePreferencesPatch,
+  type SportProfileSummaryVM,
 } from '@/features/community/g01/sportProfile';
 
 const PREF_LABELS: Array<{ key: 'social' | 'loans' | 'orders' | 'system'; label: string }> = [
@@ -85,6 +87,7 @@ export function SettingsPane() {
   const { locale, setLocale } = useLocale();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [securityBusy, setSecurityBusy] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [sportUnits, setSportUnits] = useState<SportUnitsPreferences>(() =>
@@ -145,6 +148,7 @@ export function SettingsPane() {
 
   const announce = (text: string, isError = false) => {
     setMessage(text);
+    setErrorMessage(isError ? text : null);
     try {
       showDynamicIsland({
         title: text,
@@ -156,17 +160,36 @@ export function SettingsPane() {
   };
 
   const patchSportProfile = async (sportPatch: SportProfilePreferencesPatch) => {
+    const queryKey = ['compte', 'sport-profile', query.data?.id ?? 'self'] as const;
+    const previous = queryClient.getQueryData<{ summary: SportProfileSummaryVM }>(queryKey);
+    if (previous?.summary) {
+      const nextPrefs = mergeSportProfilePreferences(previous.summary.preferences, sportPatch);
+      queryClient.setQueryData<{ summary: SportProfileSummaryVM }>(queryKey, {
+        summary: {
+          ...previous.summary,
+          audience: nextPrefs.audience,
+          audienceLabel: sportProfileAudienceLabel(nextPrefs.audience),
+          preferences: nextPrefs,
+        },
+      });
+    }
     setBusy(true);
-    setMessage(null);
+    setErrorMessage(null);
     try {
       const updated = await fetchJson<{ summary: SportProfileSummaryVM }>('/api/compte/sport-profile', {
         method: 'PATCH',
         body: JSON.stringify(sportPatch),
       });
-      queryClient.setQueryData(['compte', 'sport-profile', query.data?.id ?? 'self'], updated);
+      queryClient.setQueryData(queryKey, updated);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('lkdv:compte-profile-updated'));
+      }
       announce('Profil sportif enregistré');
       window.setTimeout(() => setMessage(null), 2200);
     } catch (error) {
+      if (previous) {
+        queryClient.setQueryData(queryKey, previous);
+      }
       announce(error instanceof Error ? error.message : 'Modification impossible', true);
     } finally {
       setBusy(false);
@@ -180,18 +203,22 @@ export function SettingsPane() {
   const patch = async (body: Record<string, unknown>, success: string) => {
     setBusy(true);
     setMessage(null);
+    setErrorMessage(null);
     try {
       const updated = await fetchJson<ProfileSettings>('/api/compte/compte/profile', {
         method: 'PATCH',
         body: JSON.stringify(body),
       });
       queryClient.setQueryData(['compte', 'profile'], updated);
-      if (body.visibility !== undefined && typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent(PROFILE_VISIBILITY_EVENT, {
-            detail: { value: updated.visibility, persisted: true },
-          })
-        );
+      if (typeof window !== 'undefined') {
+        if (body.visibility !== undefined) {
+          window.dispatchEvent(
+            new CustomEvent(PROFILE_VISIBILITY_EVENT, {
+              detail: { value: updated.visibility, persisted: true },
+            })
+          );
+        }
+        window.dispatchEvent(new CustomEvent('lkdv:compte-profile-updated'));
       }
       announce(success);
       window.setTimeout(() => setMessage(null), 2200);
@@ -272,7 +299,7 @@ export function SettingsPane() {
   return (
     <div className="lkdv-compte-pane">
       <LiveRegion message={message ?? ''} politeness="polite" />
-      {message ? <p className="lkdv-compte-inline-status" role="status">{message}</p> : null}
+      {errorMessage ? <p className="lkdv-compte-inline-status" role="alert">{errorMessage}</p> : null}
 
       <section className="lkdv-compte-setting-card">
         <div className="lkdv-compte-setting-head">
@@ -388,12 +415,10 @@ export function SettingsPane() {
       </section>
 
       {sportProfileQuery.data?.summary ? (
-        <section className="lkdv-compte-setting-card">
-          <SportProfileSummary
-            summary={sportProfileQuery.data.summary}
-            onPreferencesChange={(sportPatch) => void patchSportProfile(sportPatch)}
-          />
-        </section>
+        <SportProfileSummary
+          summary={sportProfileQuery.data.summary}
+          onPreferencesChange={(sportPatch) => void patchSportProfile(sportPatch)}
+        />
       ) : null}
 
       <section className="lkdv-compte-setting-card">
