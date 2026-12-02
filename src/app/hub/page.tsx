@@ -26,6 +26,8 @@ import {
   DynamicSortieMenu,
 } from '@/features/hub/components/LegacyHubClient';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'Hub — Le Kit du Voyageur',
   description: 'Votre aventure active : matériel, voyage et groupe au même endroit.',
@@ -57,9 +59,18 @@ function HubCockpitSkeleton() {
   );
 }
 
-async function HubCockpitStream({ phase }: { phase: string | undefined }) {
+async function HubCockpitStream({
+  phase,
+  requestedTrip,
+  detached,
+}: {
+  phase: string | undefined;
+  requestedTrip?: string;
+  detached?: boolean;
+}) {
   const isDetail = phase === 'live' || phase === 'recount';
-  const data = await (isDetail ? getHubAdventureData() : getHubCockpitAdventureData());
+  const opts = requestedTrip || detached ? { requestedTrip, detached } : undefined;
+  const data = await (isDetail ? getHubAdventureData(opts) : getHubCockpitAdventureData(opts));
   if (data.trip && phase === 'live') {
     const stats = await getHubTripStats(data.trip.id);
     const details = getTripPhaseDetails(data.trip);
@@ -89,14 +100,17 @@ export default async function HubPage({
 }) {
   const sp = await searchParams;
   const phase = typeof sp.phase === 'string' ? sp.phase : undefined;
+  const requestedTrip =
+    typeof sp.trip === 'string' && sp.trip.trim().length > 0 ? sp.trip.trim() : undefined;
+  const detached = sp.detached === '1' || sp.detached === 'true';
 
   if (process.env.LKDV_HUB_LAYOUT !== 'legacy') {
     if (sp.studio === '1' || sp.studio === 'true') {
       redirect(sp.debug === '1' ? '/kit-studio?debug=1' : '/kit-studio');
     }
     return (
-      <Suspense fallback={<HubCockpitSkeleton />}>
-        <HubCockpitStream phase={phase} />
+      <Suspense key={requestedTrip ?? (detached ? 'detached' : 'default')} fallback={<HubCockpitSkeleton />}>
+        <HubCockpitStream phase={phase} requestedTrip={requestedTrip} detached={detached} />
       </Suspense>
     );
   }

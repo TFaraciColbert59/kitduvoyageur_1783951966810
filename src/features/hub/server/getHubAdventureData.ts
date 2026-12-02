@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
-import { getTripBySlug, getTripStats } from '@/lib/queries-trips';
+import { getTripById, getTripBySlug, getTripStats } from '@/lib/queries-trips';
 import { getAffiliateLinks } from '@/lib/queries-affiliation';
 import { getWeather, type WeatherDay } from '@/features/materiel/services/getWeather';
 import { getActiveAdventure } from '../context/activeAdventureServer';
@@ -580,7 +580,17 @@ async function resolveDefaultSortie(
   return null;
 }
 
-export async function getHubAdventureDataInner(view: 'full' | 'cockpit' = 'full'): Promise<HubAdventureData> {
+export interface HubAdventureLoadOptions {
+  requestedTrip?: string;
+  detached?: boolean;
+}
+
+const TRIP_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function getHubAdventureDataInner(
+  view: 'full' | 'cockpit' = 'full',
+  options?: HubAdventureLoadOptions,
+): Promise<HubAdventureData> {
   const supabase = await createClient();
   // P0-2 — Étage 1 parallélisé : auth et cookie d'aventure active sont
   // indépendants (lecture cookies seule pour le second).
@@ -591,19 +601,89 @@ export async function getHubAdventureDataInner(view: 'full' | 'cockpit' = 'full'
   const viewer = user
     ? { id: user.id, is_anonymous: (user as { is_anonymous?: boolean }).is_anonymous }
     : null;
-  // Sans aventure choisie (pas de cookie), on ouvre par défaut sur le voyage
-  // géolocalisé le plus récent : le hub montre alors la carte globe et
-  // l'itinéraire réel. Un choix explicite (cookie) reste prioritaire.
-  const defaultSortie =
-    !stored && user?.id ? await resolveDefaultSortie(supabase, user.id) : null;
-  const adventure: ActiveAdventureData = stored ?? defaultSortie ?? { nature: 'possession' };
 
-  if (adventure.nature === 'sortie') {
-    // P0-2 — Étage 2 parallélisé : loadLists (rail) et getTripBySlug (contenu)
-    // dépendent tous deux de user.id mais sont indépendants entre eux.
+  const requestedTrip = options?.requestedTrip?.trim();
+
+  // Sélection explicite via URL (`?trip=<id|slug>`) : prioritaire sur le cookie
+  // afin d'éviter tout cache routeur lors d'un changement rapide de voyage.
+  if (requestedTrip) {
     const [lists, trip] = await Promise.all([
       traceStage('lists', () => loadLists(user?.id)),
       traceStage('trip.full', async () => {
+        if (TRIP_UUID_RE.test(requestedTrip)) {
+          const byId = await getTripById(requestedTrip, user?.id).catch(() => null);
+          if (byId) return byId;
+        }
+        const bySlug = await getTripBySlug(requestedTrip, user?.id).catch(() => null);
+        return bySlug ?? (user ? await getConfirmedTripOverview(requestedTrip) : null);
+      }),
+    ]);
+    if (trip) {
+      const explicitAdventure: ActiveAdventureData = {
+        nature: 'sortie',
+        id: trip.id,
+        slug: trip.slug || trip.id,
+        title: trip.title,
+      };
+      const activityType = deriveActivityType(trip.primary_activity);
+      const hasGeoSteps = (trip.steps ?? []).some(
+        (s) => s.latitude != null && s.longitude != null,
+      );
+      const [group, hiking, checklist, itemImages, affiliateLinks] = await traceStage('trip.enrich', () =>
+        Promise.all([
+          loadCrewBlock(supabase, trip.id),
+          activityType === 'hiking' || hasGeoSteps
+            ? loadHikingContext(supabase, trip)
+            : Promise.resolve(null),
+          view === 'full' ? traceStage('trip.checklist', () => loadChecklist(supabase, trip.id)) : [],
+          view === 'full' ? traceStage('trip.kitImages', () => getTripItemImages(trip.id)) : [],
+          loadHubAffiliateLinks(trip.destination_country_code),
+        ]),
+      );
+      return {
+        ...lists,
+        viewer,
+        adventure: explicitAdventure,
+        input: {
+          kind: 'sortie',
+          trip,
+          enabledSections: Array.isArray(trip.metadata?.enabled_sections)
+            ? (trip.metadata.enabled_sections as HubSectionId[])
+            : undefined,
+        },
+        trip,
+        groupLabel: null,
+        linkedTripSlug: null,
+        group,
+        hiking,
+        checklist,
+        itemImages,
+        affiliateLinks,
+        bookingByStepId: buildTripBookingByStepId(trip, affiliateLinks),
+        preparation: view === 'full' ? buildHubPreparationSummary(trip, checklist.length) : null,
+      };
+    }
+  }
+
+  // Sans aventure choisie (pas de cookie), on ouvre par défaut sur le voyage
+  // géolocalisé le plus récent : le hub montre alors la carte globe et
+  // l'itinéraire réel. Un choix explicite (cookie ou détachement) reste prioritaire.
+  const defaultSortie =
+    !options?.detached && !stored && user?.id ? await resolveDefaultSortie(supabase, user.id) : null;
+  const adventure: ActiveAdventureData = options?.detached
+    ? { nature: 'possession' }
+    : stored ?? defaultSortie ?? { nature: 'possession' };
+
+  if (adventure.nature === 'sortie') {
+    // P0-2 — Étage 2 parallélisé : loadLists (rail) et chargement du voyage
+    // (priorité par ID puis repli slug pour éviter tout échec si le slug évolue).
+    const [lists, trip] = await Promise.all([
+      traceStage('lists', () => loadLists(user?.id)),
+      traceStage('trip.full', async () => {
+        if (TRIP_UUID_RE.test(adventure.id)) {
+          const byId = await getTripById(adventure.id, user?.id).catch(() => null);
+          if (byId) return byId;
+        }
         const full = await getTripBySlug(adventure.slug, user?.id).catch(() => null);
         return full ?? (user ? await getConfirmedTripOverview(adventure.slug) : null);
       }),
@@ -738,14 +818,26 @@ export function buildHubCounts(data: HubAdventureData): HubCounters {
   };
 }
 
+const getHubAdventureDataCached = cache(
+  (requestedTrip?: string, detached?: boolean) =>
+    getHubAdventureDataInner('full', requestedTrip || detached ? { requestedTrip, detached } : undefined),
+);
+
+const getHubCockpitAdventureDataCached = cache(
+  (requestedTrip?: string, detached?: boolean) =>
+    getHubAdventureDataInner('cockpit', requestedTrip || detached ? { requestedTrip, detached } : undefined),
+);
+
 /**
  * Chargeur unique par requête (layout + pages + API partagent le résultat
  * via React cache — une seule exécution des requêtes par rendu /hub).
  */
-export const getHubAdventureData = cache(() => getHubAdventureDataInner());
+export const getHubAdventureData = (options?: HubAdventureLoadOptions) =>
+  getHubAdventureDataCached(options?.requestedTrip, options?.detached);
 
 /** Données du premier écran. Les contrôles de préparation et leurs médias sont lus dans leurs sections. */
-export const getHubCockpitAdventureData = cache(() => getHubAdventureDataInner('cockpit'));
+export const getHubCockpitAdventureData = (options?: HubAdventureLoadOptions) =>
+  getHubCockpitAdventureDataCached(options?.requestedTrip, options?.detached);
 
 /** Stats voyage déduites UNE fois par requête (layout + pages partagent le cache React). */
 export const getHubTripStats = cache((tripId: string) => getTripStats(tripId));

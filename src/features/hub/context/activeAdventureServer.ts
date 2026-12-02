@@ -41,6 +41,7 @@ export async function setActiveAdventureAction(data: ActiveAdventureData): Promi
     // sans revalidation, un push vers une URL déjà en cache router afficherait
     // l'ancienne aventure (composants serveur stales).
     revalidatePath('/hub', 'layout');
+    revalidatePath('/hub', 'page');
     return { success: true };
   } catch (err) {
     console.error('[LKDV] setActiveAdventureAction error:', err);
@@ -51,8 +52,16 @@ export async function setActiveAdventureAction(data: ActiveAdventureData): Promi
 export async function clearActiveAdventureAction(): Promise<{ success: boolean }> {
   try {
     const cookieStore = await cookies();
-    cookieStore.delete(ACTIVE_ADVENTURE_COOKIE);
+    const serialized = serializeActiveAdventure({ nature: 'possession' });
+    cookieStore.set(ACTIVE_ADVENTURE_COOKIE, serialized, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production' && process.env.VERCEL === '1',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 30,
+    });
     revalidatePath('/hub', 'layout');
+    revalidatePath('/hub', 'page');
     return { success: true };
   } catch (err) {
     console.error('[LKDV] clearActiveAdventureAction error:', err);

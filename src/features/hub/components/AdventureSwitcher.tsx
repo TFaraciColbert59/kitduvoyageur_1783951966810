@@ -167,10 +167,15 @@ export function AdventureSwitcher({
     setSwitchError(false);
   }, []);
 
-  /** Cookie posé → push + refresh (l'action revalide /hub côté serveur). */
+  /** Cookie posé → navigation avec paramètre explicite + refresh pour forcer le rendu serveur du nouveau voyage. */
   const goToAdventure = useCallback(
     (entry: AdventureEntry) => {
-      const href = variant === 'dock' ? '/hub' : resolveAdventureHref(entry, getLastSection);
+      const href =
+        variant === 'dock'
+          ? entry.nature === 'sortie'
+            ? `/hub?trip=${encodeURIComponent(entry.id)}`
+            : '/hub'
+          : resolveAdventureHref(entry, getLastSection);
       closeAll();
       router.push(href);
       router.refresh();
@@ -185,7 +190,7 @@ export function AdventureSwitcher({
       const ok = await setActiveAdventure({
         nature: 'sortie',
         id: entry.id,
-        slug: entry.slug,
+        slug: entry.slug || entry.id,
         title: entry.title,
       });
       if (!ok) {
@@ -297,9 +302,11 @@ export function AdventureSwitcher({
         {activeAdventure ? (
           <button
             type="button"
-            onClick={() => {
-              clearActiveAdventure();
+            onClick={async () => {
+              await clearActiveAdventure();
               closeAll();
+              router.push('/hub?detached=1');
+              router.refresh();
             }}
             disabled={isPending}
             className={`${styles.footerPill} ${styles.footerPillDanger}`}
