@@ -52,7 +52,7 @@ vi.mock('@/contexts/ToastContext', () => ({
   useToast: () => ({ toast: vi.fn(), dismiss: vi.fn(), toasts: [] }),
 }));
 
-vi.mock('@/features/messaging/hooks/useKeyboardInset', () => ({
+vi.mock('@/hooks/useKeyboardInset', () => ({
   useKeyboardInset: () => 0,
 }));
 

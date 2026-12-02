@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyboardInsetFrom } from '../useKeyboardInset';
+import { keyboardInsetFrom } from '@/hooks/useKeyboardInset';
 
 describe('keyboardInsetFrom', () => {
   it('0 quand le viewport visuel couvre la fenêtre', () => {

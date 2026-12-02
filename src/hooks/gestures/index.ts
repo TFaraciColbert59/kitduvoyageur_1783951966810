@@ -19,6 +19,11 @@ export { useLongPress } from './useLongPress';
 export type { UseDragDismissOptions, UseDragDismissResult } from './useDragDismiss';
 export { useDragDismiss } from './useDragDismiss';
 export {
+  HORIZONTAL_SWIPE_BLOCKER_SELECTOR,
+  shouldBlockHorizontalSwipe,
+} from './shouldBlockHorizontalSwipe';
+export type { ShouldBlockHorizontalSwipeOptions } from './shouldBlockHorizontalSwipe';
+export {
   DEFAULT_DOUBLE_TAP_WINDOW_MS,
   DEFAULT_LONG_PRESS_MS,
   DEFAULT_MOVE_TOLERANCE_PX,

@@ -4,7 +4,7 @@ import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { MessagesScreen } from '@/components/messaging/MessagesScreen';
 import GuestAuthCard from '@/components/shell/GuestAuthCard';
-import { useKeyboardInset } from '@/features/messaging/hooks/useKeyboardInset';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 
 /**
  * `/messagerie` — écran de la grammaire Compte.

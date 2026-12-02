@@ -105,9 +105,6 @@ vi.mock('@/hooks/useHapticFeedback', () => ({
   useHapticFeedback: () => ({ haptic: vi.fn() }),
 }));
 
-vi.mock('@/features/messaging/hooks/useKeyboardInset', () => ({
-  useKeyboardInset: () => 0,
-}));
 
 import { MessagesScreen } from '../MessagesScreen';
 import { useConversations } from '@/features/messaging/hooks/useConversations';

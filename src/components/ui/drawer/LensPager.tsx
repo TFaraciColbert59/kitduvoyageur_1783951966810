@@ -1,7 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DEFAULT_MOVE_TOLERANCE_PX, DEFAULT_SWIPE_THRESHOLD_PX } from '@/hooks/gestures';
+import {
+  DEFAULT_MOVE_TOLERANCE_PX,
+  DEFAULT_SWIPE_THRESHOLD_PX,
+  shouldBlockHorizontalSwipe,
+} from '@/hooks/gestures';
 import { DURATION } from '@/design/motion';
 
 /** Seuil de déclenchement d'un changement de lentille par swipe : le seuil unique des gestes. */
@@ -18,6 +22,7 @@ interface DragState {
   startX: number;
   startY: number;
   axis: DragAxis;
+  target: Element | null;
 }
 
 export interface LensPagerProps {
@@ -182,9 +187,11 @@ export function LensPager({
   }, [dragging, reset, settle]);
 
   /**
-   * Détecté en phase de capture : le rail des clubs appelle
-   * `stopPropagation()` sur `pointerdown`, et le pager doit tout de même
-   * repasser en `auto` pour ce geste.
+   * Détecté en phase de capture : un rail `[data-hscroll]`, une zone
+   * `[data-no-swipe]`, un slider (`input[type="range"]`, `[role="slider"]`)
+   * ou une carte `.maplibregl-canvas` peuvent stopper la propagation sur
+   * `pointerdown`, et le pager doit tout de même repasser en `touch-action:auto`
+   * pour ce geste.
    */
   const handlePointerDownCapture = (event: React.PointerEvent<HTMLDivElement>) => {
     // Bouton primaire seulement : 0 pour un doigt ou un stylet, 1/2 pour la
@@ -192,9 +199,8 @@ export function LensPager({
     if (event.button > 0 || hscrollPointerRef.current !== null) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const hscroll = target.closest('[data-hscroll]');
     const viewport = event.currentTarget;
-    if (!hscroll || !viewport.contains(hscroll)) return;
+    if (!shouldBlockHorizontalSwipe(target, 0, { boundary: viewport })) return;
 
     hscrollPointerRef.current = event.pointerId;
     viewport.style.touchAction = 'auto';
@@ -204,11 +210,14 @@ export function LensPager({
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (hscrollPointerRef.current !== null) return;
     if (count < 2 || event.button !== 0) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (shouldBlockHorizontalSwipe(target, 0, { boundary: event.currentTarget })) return;
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       axis: 'pending',
+      target,
     };
     setDragging(true);
   };
@@ -223,6 +232,10 @@ export function LensPager({
       if (Math.abs(dx) < DEFAULT_MOVE_TOLERANCE_PX && Math.abs(dy) < DEFAULT_MOVE_TOLERANCE_PX) return;
       drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
       if (drag.axis === 'x') {
+        if (shouldBlockHorizontalSwipe(drag.target, dx, { boundary: event.currentTarget })) {
+          reset();
+          return;
+        }
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
