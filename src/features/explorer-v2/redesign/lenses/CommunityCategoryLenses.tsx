@@ -14,9 +14,9 @@ import {
   Lock,
   MapPin,
   MessageCircle,
-  Plus,
   Radar,
   Send,
+  Settings,
   ShieldCheck,
   Sparkles,
   Users,
@@ -342,33 +342,49 @@ function LensEmptyTile({
 }) {
   return (
     <div
-      className="club-glass-card"
       style={{
+        flex: '1 1 auto',
+        minHeight: 'calc(100% - 16px)',
+        width: '100%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        textAlign: 'center',
-        gap: 8,
-        padding: '22px 14px',
-        color: '#56665D',
+        padding: '24px 14px 72px',
+        boxSizing: 'border-box',
       }}
     >
-      <span
-        aria-hidden="true"
+      <div
+        className="club-glass-card"
         style={{
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          background: 'rgba(23, 64, 44, 0.08)',
-          color: '#17402C',
-          display: 'grid',
-          placeItems: 'center',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+          gap: 10,
+          padding: '22px 20px',
+          width: '100%',
+          maxWidth: 320,
+          color: '#56665D',
         }}
       >
-        {icon}
-      </span>
-      <span style={{ fontSize: 12.5, fontWeight: 600 }}>{label}</span>
+        <span
+          aria-hidden="true"
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            background: 'rgba(23, 64, 44, 0.08)',
+            color: '#17402C',
+            display: 'grid',
+            placeItems: 'center',
+          }}
+        >
+          {icon}
+        </span>
+        <span style={{ fontSize: 13, fontWeight: 650, color: '#3b5249' }}>{label}</span>
+      </div>
     </div>
   );
 }
@@ -563,9 +579,9 @@ export function CommunityBottlesLens({
 
   if (visibleBottles.length === 0) {
     return (
-      <div style={{ paddingBottom: 88 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', flex: '1 1 auto' }}>
         <LensEmptyTile
-          icon={<Send size={16} />}
+          icon={<Send size={17} />}
           label="Aucune bouteille dans cette zone"
         />
       </div>
@@ -1174,30 +1190,6 @@ export function CommunityCarnetsLens({
   selectedCarnetId = null,
   onFocusCoordinates,
 }: CommunityCarnetsLensProps) {
-  const createCarnetPill = (
-    <Link
-      href="/communaute?create=carnet"
-      style={{
-        height: 30,
-        padding: '0 12px',
-        borderRadius: 999,
-        background: '#17402C',
-        color: '#FBFAF6',
-        fontSize: 11.5,
-        fontWeight: 700,
-        textDecoration: 'none',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 5,
-        boxShadow: '0 4px 12px rgba(23, 64, 44, 0.16)',
-        flex: 'none',
-      }}
-    >
-      <Plus size={13} aria-hidden="true" />
-      <span>Créer un carnet</span>
-    </Link>
-  );
-
   if (loading && carnets.length === 0) {
     return (
       <div className="xp20-carnet-ig-list" style={{ paddingBottom: 88 }}>
@@ -1215,9 +1207,8 @@ export function CommunityCarnetsLens({
 
   if (carnets.length === 0) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 88 }}>
-        <LensEmptyTile icon={<BookOpen size={16} />} label="Aucun carnet public dans cette zone" />
-        <div style={{ display: 'flex', justifyContent: 'center' }}>{createCarnetPill}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', flex: '1 1 auto' }}>
+        <LensEmptyTile icon={<BookOpen size={17} />} label="Aucun carnet public dans cette zone" />
       </div>
     );
   }
@@ -1235,7 +1226,6 @@ export function CommunityCarnetsLens({
         <span style={{ fontSize: 11.5, fontWeight: 700, color: '#56665D' }}>
           {carnets.length} carnet{carnets.length > 1 ? 's' : ''} public{carnets.length > 1 ? 's' : ''}
         </span>
-        {createCarnetPill}
       </div>
       <div className="xp20-carnet-ig-list">
         {carnets.map((carnet) => {
@@ -1576,8 +1566,8 @@ export function CommunityClubsLens({
 
   if (clubs.length === 0 && events.length === 0) {
     return (
-      <div style={{ paddingBottom: 88 }}>
-        <LensEmptyTile icon={<Flag size={16} />} label="Aucun club ou sortie dans cette zone" />
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', flex: '1 1 auto' }}>
+        <LensEmptyTile icon={<Flag size={17} />} label="Aucun club ou sortie dans cette zone" />
       </div>
     );
   }
@@ -1984,63 +1974,7 @@ export function CommunityStoriesLens({
   onFocusCoordinates,
   onSelectStory,
 }: CommunityStoriesLensProps) {
-  const { user, profile } = useAuth();
-  const supabase = useMemo(() => createClient(), []);
-
-  const initialShareFlag =
-    profile && typeof profile === 'object' && 'share_club_location' in profile
-      ? Boolean((profile as Record<string, unknown>).share_club_location)
-      : false;
-  const [shareLocation, setShareLocation] = useState<boolean>(initialShareFlag);
-  const [savingShare, setSavingShare] = useState(false);
-
-  useEffect(() => {
-    if (!user) {
-      setShareLocation(false);
-      return;
-    }
-
-    let cancelled = false;
-    const loadSharePref = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('user_profiles')
-          .select('share_club_location')
-          .eq('id', user.id)
-          .maybeSingle();
-        if (!cancelled && !error && data && typeof data.share_club_location === 'boolean') {
-          setShareLocation(data.share_club_location);
-        }
-      } catch {
-        // Ignore gracefully
-      }
-    };
-
-    void loadSharePref();
-    return () => {
-      cancelled = true;
-    };
-  }, [user, supabase]);
-
-  const handleToggleShareLocation = async () => {
-    if (!user || savingShare) return;
-    const nextValue = !shareLocation;
-    setShareLocation(nextValue);
-    setSavingShare(true);
-    try {
-      const { error } = await supabase
-        .from('user_profiles')
-        .update({ share_club_location: nextValue })
-        .eq('id', user.id);
-      if (error) {
-        setShareLocation(!nextValue);
-      }
-    } catch {
-      setShareLocation(!nextValue);
-    } finally {
-      setSavingShare(false);
-    }
-  };
+  const { user } = useAuth();
 
   if (loading && stories.length === 0 && friends.length === 0) {
     return (
@@ -2062,72 +1996,45 @@ export function CommunityStoriesLens({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 88 }}>
-      {/* Action bar: Publish story CTA + ~250 m fuzzy location share toggle */}
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        minHeight: '100%',
+        flex: '1 1 auto',
+        paddingBottom: stories.length > 0 || friends.length > 0 ? 88 : 0,
+      }}
+    >
+      {/* Top-right compact settings icon linking directly to account location-sharing settings */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
-          flexWrap: 'wrap',
+          justifyContent: 'flex-end',
           gap: 8,
+          flex: 'none',
         }}
       >
         <Link
-          href="/communaute?composer=story"
+          href="/compte?tab=parametres"
+          aria-label="Paramètres de partage de position dans mon compte"
+          title="Paramètres de partage de position"
           style={{
-            height: 30,
-            padding: '0 12px',
-            borderRadius: 999,
-            background: '#17402C',
-            color: '#FBFAF6',
-            fontSize: 11.5,
-            fontWeight: 700,
+            width: 36,
+            height: 36,
+            borderRadius: '50%',
+            border: '0.5px solid rgba(23, 64, 44, 0.16)',
+            background: 'rgba(255, 255, 255, 0.84)',
+            color: '#17402C',
+            display: 'inline-grid',
+            placeItems: 'center',
             textDecoration: 'none',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            boxShadow: '0 4px 12px rgba(23, 64, 44, 0.16)',
+            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 3px 10px rgba(23, 43, 36, 0.08)',
           }}
         >
-          <Plus size={13} aria-hidden="true" />
-          <span>Publier une story</span>
+          <Settings size={16} aria-hidden="true" />
         </Link>
-
-        {user ? (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={shareLocation}
-            disabled={savingShare}
-            onClick={() => void handleToggleShareLocation()}
-            style={{
-              height: 30,
-              padding: '0 11px',
-              borderRadius: 999,
-              border: shareLocation
-                ? '1px solid rgba(23, 64, 44, 0.28)'
-                : '0.5px solid rgba(23, 64, 44, 0.14)',
-              background: shareLocation
-                ? 'rgba(150, 186, 142, 0.28)'
-                : 'rgba(255, 255, 255, 0.76)',
-              color: '#17402C',
-              fontSize: 11.5,
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              cursor: savingShare ? 'default' : 'pointer',
-              opacity: savingShare ? 0.7 : 1,
-            }}
-          >
-            <Radar size={12} aria-hidden="true" />
-            <span>
-              {shareLocation
-                ? 'Position partagée (~250 m) ✓'
-                : 'Partager ma position (~250 m)'}
-            </span>
-          </button>
-        ) : null}
       </div>
 
       {/* Stories highlight row (.ig-hl-row) */}
@@ -2410,25 +2317,7 @@ export function CommunityStoriesLens({
             );
           })}
         </div>
-      ) : (
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '6px 10px',
-            borderRadius: 999,
-            background: 'rgba(23, 64, 44, 0.06)',
-            color: '#56665D',
-            fontSize: 11.5,
-            fontWeight: 600,
-            alignSelf: 'flex-start',
-          }}
-        >
-          <Radar size={12} color="#17402C" aria-hidden="true" />
-          Aucun ami à proximité (~250 m)
-        </div>
-      )}
+      ) : null}
     </div>
   );
 }

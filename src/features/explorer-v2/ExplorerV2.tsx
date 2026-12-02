@@ -5031,7 +5031,7 @@ function ExplorerV2Inner({
         );
       }
 
-      const slopeOn = Boolean(lv.avalancheSlope);
+      const slopeOn = Boolean(effectiveLayerVisibility.avalancheSlope);
       const groups: SortMenuGroup[] = [
         {
           id: 'hazard-kind',
@@ -6398,7 +6398,7 @@ function ExplorerV2Inner({
             <SafetyWeatherLens
               weather={weather}
               daylight={offlineDaylight}
-              radarEnabled={Boolean(lv.rainRadar)}
+              radarEnabled={Boolean(effectiveLayerVisibility.rainRadar)}
               onToggleRadar={() => state.toggleLayer('rainRadar')}
               radarUpdatedAt={radarManifestQuery.data?.meta.fetchedAt ?? null}
               loading={weatherLoading}

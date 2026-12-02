@@ -53,19 +53,25 @@ export function selectExplorerMapContext({
   }
 
   if (category === 'activities') {
+    const isMountain = lensId === 'mountain';
+    const isBike = lensId === 'bike';
     return {
       ...userLayerVisibility,
       routes: true,
-      walkRoutes: lensId !== 'bike',
-      bikeRoutes: lensId === 'all' || lensId === 'bike',
-      bikePois: lensId === 'bike' || Boolean(userLayerVisibility.bikePois),
+      walkRoutes: !isBike,
+      bikeRoutes: lensId === 'all' || isBike,
+      bikePois: isBike || Boolean(userLayerVisibility.bikePois),
+      surfaceLayer: isBike || Boolean(userLayerVisibility.surfaceLayer),
       distanceMarkers: true,
       hillshade: true,
       terrain3d: true,
       water: true,
       refuges: true,
-      snow: lensId === 'mountain' || Boolean(userLayerVisibility.snow),
-      slope: lensId === 'mountain' || Boolean(userLayerVisibility.slope),
+      snow: isMountain || Boolean(userLayerVisibility.snow),
+      slope: isMountain || Boolean(userLayerVisibility.slope),
+      avalancheSlope: isMountain || Boolean(userLayerVisibility.avalancheSlope),
+      waterwaysNav: isMountain || Boolean(userLayerVisibility.waterwaysNav),
+      seamarks: isMountain || Boolean(userLayerVisibility.seamarks),
     };
   }
 
@@ -92,6 +98,7 @@ export function selectExplorerMapContext({
       return {
         ...userLayerVisibility,
         rainRadar: true,
+        hillshade: true,
       };
     }
     if (lensId === 'survival') {

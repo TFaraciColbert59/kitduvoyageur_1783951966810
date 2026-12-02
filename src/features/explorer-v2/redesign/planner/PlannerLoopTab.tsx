@@ -171,20 +171,22 @@ export function PlannerLoopTab({
     );
   }
 
-  /* Sous-volet 1 : COMPAS & DISTANCE (Vue simplifiée) */
+  /* Sous-volet 1 : COMPAS & DISTANCE (Vue compacte Liquid Glass qui laisse le dock bas-droite dégagé) */
   return (
     <div className="xp20-rp-pane">
       <div className="xp20-rp-card xp20-rp-loop-hero">
-        <PlannerCompassDial bearingDeg={loopBearing} onChange={onLoopBearingChange} />
+        <div className="xp20-rp-loop-top-grid">
+          <PlannerCompassDial bearingDeg={loopBearing} onChange={onLoopBearingChange} />
 
-        <div className="xp20-rp-loop-readout">
-          <div className="xp20-rp-loop-metric">
-            <strong>{loopKm} km</strong>
-            <span>Distance cible</span>
-          </div>
-          <div className="xp20-rp-loop-metric">
-            <strong>{estimatedDurationLabel}</strong>
-            <span>Durée estimée</span>
+          <div className="xp20-rp-loop-readout-col">
+            <div className="xp20-rp-loop-metric">
+              <strong>{loopKm} km</strong>
+              <span>Distance cible</span>
+            </div>
+            <div className="xp20-rp-loop-metric">
+              <strong>{estimatedDurationLabel}</strong>
+              <span>Durée estimée</span>
+            </div>
           </div>
         </div>
 

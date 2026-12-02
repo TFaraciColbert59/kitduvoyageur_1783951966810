@@ -70,6 +70,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  Scale,
   Share2,
   ShieldCheck,
   ShoppingBag,
@@ -79,6 +80,7 @@ import {
   Tent,
   Ticket,
   Trash2,
+  UserPlus,
   Users,
   Utensils,
   Wallet,
@@ -126,6 +128,14 @@ import {
   type PlannerGroupMember,
 } from '@/features/explorer-v2/redesign/planner/PlannerGroupTab';
 import { rebalancePlanForGroup, type GroupWeakestLevel } from '../engine/groupEngine';
+import {
+  buildGroupParticipantKits,
+  regenerateOwnerKitForPlan,
+} from '../engine/groupKitAutoGenerator';
+import {
+  CompasTricountBudget,
+  type TricountBudgetLine,
+} from './CompasTricountBudget';
 
 const KitProductSheetV2 = dynamic(
   () => import('@/features/community/v2/create/kit/KitProductSheetV2').then((m) => m.KitProductSheetV2),
@@ -180,8 +190,8 @@ const SAC_LENSES: SlotLens[] = [
 ];
 
 const BUDGET_LENSES: SlotLens[] = [
-  { id: 'lines', label: 'Postes', icon: <Wallet size={15} /> },
-  { id: 'timeline', label: 'Timeline', icon: <Clock size={15} /> },
+  { id: 'lines', label: 'Dépenses', icon: <Wallet size={15} /> },
+  { id: 'timeline', label: 'Équilibres', icon: <Scale size={15} /> },
 ];
 
 const RESA_LENSES: SlotLens[] = [
@@ -823,56 +833,42 @@ export function CompasLivingWorkspace({
     });
   }, [visibleDays, plan.brain?.dayStates, plan.brain?.decisionNodes, plan.dayWeather, plan.bookings, plan.budgetLines, plan.days.length, plan.partySize]);
 
+  // Kits auto-générés (Moi + chaque abonné invité) synchronisés avec le projet & les lentilles Sac
+  const [selectedKitMemberId, setSelectedKitMemberId] = useState<string>('owner');
+  const lastAutoKitSigRef = useRef<string | null>(null);
+  const autoKitSignature = `${plan.tripId ?? plan.destination}|${plan.activity}|${plan.nights}|${plan.durationDays}|${1 + groupMembers.length}`;
+
+  useEffect(() => {
+    const targetParty = 1 + groupMembers.length;
+    if (plan.kit.length === 0) {
+      lastAutoKitSigRef.current = autoKitSignature;
+      onPlanChange({ ...plan, kit: regenerateOwnerKitForPlan(plan, targetParty) });
+      return;
+    }
+    if (lastAutoKitSigRef.current === null) {
+      lastAutoKitSigRef.current = autoKitSignature;
+      return;
+    }
+    if (lastAutoKitSigRef.current !== autoKitSignature) {
+      lastAutoKitSigRef.current = autoKitSignature;
+      onPlanChange({ ...plan, kit: regenerateOwnerKitForPlan(plan, targetParty) });
+    }
+  }, [autoKitSignature, groupMembers.length, onPlanChange, plan]);
+
+  const participantKits = useMemo(
+    () => buildGroupParticipantKits(plan, groupMembers, heroCover, sacLens),
+    [plan, groupMembers, heroCover, sacLens],
+  );
+
+  const activeMemberKit = useMemo(
+    () =>
+      participantKits.find((k) => k.memberId === selectedKitMemberId) ??
+      participantKits[0],
+    [participantKits, selectedKitMemberId],
+  );
+
   // Bloc Kit canonique LKDV (`KitCard` + sous-volets produits + fiche produit `KitProductSheetV2`)
-  const compasKitEntry = useMemo<KitEntry>(() => {
-    const products: KitProductView[] = plan.kit.map((item) => {
-      const condLabel =
-        item.status === 'owned_ok'
-          ? 'En stock'
-          : item.status === 'owned_worn'
-            ? 'Usé'
-            : item.status === 'owned_expired'
-              ? 'Périmé'
-              : item.status === 'owned_maintenance'
-                ? 'Entretien'
-                : item.status === 'owned_lent_out'
-                  ? 'Prêté'
-                  : 'À compléter';
-      const priceEur = item.shopOffer?.priceEur ?? item.socialOffers[0]?.priceEur ?? null;
-      return {
-        id: item.id,
-        name: item.name,
-        category: item.category ?? 'Équipement',
-        weightG: item.weightG ?? null,
-        quantity: 1,
-        condition: condLabel,
-        priority: item.priority,
-        vital: item.priority === 'essentiel',
-        brand: item.ownedItem?.brand ?? null,
-        description:
-          item.explicitRecommendation ??
-          `${condLabel} · ${item.category} pour ${plan.title}.`,
-        image: resolveGearProductImage(
-          item.name,
-          item.category ?? '',
-          item.shopOffer?.image ?? undefined
-        ),
-        priceCents: priceEur != null ? Math.round(priceEur * 100) : null,
-        isLent: item.status === 'owned_lent_out',
-        status: item.status,
-      };
-    });
-    const totalWeightG = products.reduce((sum, p) => sum + (p.weightG ?? 0), 0);
-    return {
-      id: `compas-kit-${plan.tripId ?? plan.destination}`,
-      name: `Kit ${plan.title}`,
-      description: `Sac optimisé Compas (${plan.activity}) · ${products.length} équipements`,
-      coverImage: heroCover,
-      total_weight_g: totalWeightG,
-      items: products.length,
-      products,
-    };
-  }, [plan.kit, plan.tripId, plan.destination, plan.title, plan.activity, heroCover]);
+  const compasKitEntry = useMemo<KitEntry>(() => activeMemberKit.kitEntry, [activeMemberKit]);
 
   const kitStats = useMemo(() => {
     const total = plan.kit.length || 1;
@@ -2341,33 +2337,19 @@ export function CompasLivingWorkspace({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <div>
                   <strong style={{ fontSize: 14, color: '#172920', display: 'block' }}>
-                    {plan.partySize <= 1 ? 'Solo · 1 voyageur' : `Équipage · ${plan.partySize} voyageurs`}
+                    {1 + groupMembers.length <= 1
+                      ? 'Solo · 1 voyageur'
+                      : `Équipage · ${1 + groupMembers.length} abonnés`}
                   </strong>
                   <span style={{ fontSize: 12, color: 'var(--cp6-ink2)' }}>
-                    {plan.budgetPerPersonEur} €/pers · {plan.totalBudgetEur} € total
+                    Invitations réservées à tes abonnés LKDV · parcours &amp; kits synchronisés
                   </span>
                 </div>
-                <div className="cp6-party-pill" aria-label={`Voyageurs (${plan.partySize})`}>
-                  <button
-                    type="button"
-                    className="cp6-party-btn"
-                    aria-label="Retirer un voyageur"
-                    onClick={() => updatePartySize(-1)}
-                  >
-                    <Minus size={13} />
-                  </button>
-                  <span className="cp6-party-val">
+                <div className="cp6-party-pill" aria-label={`Voyageurs (${1 + groupMembers.length})`}>
+                  <span className="cp6-party-val" style={{ padding: '0 8px' }}>
                     <Users size={12} aria-hidden="true" />
-                    {plan.partySize}
+                    {1 + groupMembers.length}
                   </span>
-                  <button
-                    type="button"
-                    className="cp6-party-btn"
-                    aria-label="Ajouter un voyageur"
-                    onClick={() => updatePartySize(1)}
-                  >
-                    <Plus size={13} />
-                  </button>
                 </div>
               </div>
 
@@ -2463,19 +2445,27 @@ export function CompasLivingWorkspace({
                   };
                   const nextList = [...groupMembers, nextMember];
                   setGroupMembers(nextList);
-                  const targetParty = Math.max(plan.partySize, 1 + nextList.length);
-                  if (targetParty !== plan.partySize) {
-                    onPlanChange(rebalancePlanForGroup(plan, targetParty));
-                  }
-                  setStatusToast({ message: `${candidate.name} ajouté à l'équipage`, tone: 'good' });
+                  const targetParty = 1 + nextList.length;
+                  const rebalanced = rebalancePlanForGroup(plan, targetParty, autoCalibratedGroup.weakestLevel);
+                  onPlanChange({
+                    ...rebalanced,
+                    kit: regenerateOwnerKitForPlan(rebalanced, targetParty),
+                  });
+                  setStatusToast({
+                    message: `${candidate.name} ajouté · parcours et kits mis à jour`,
+                    tone: 'good',
+                  });
                 }}
                 onRemoveMember={(id) => {
                   const nextList = groupMembers.filter((m) => m.id !== id);
                   setGroupMembers(nextList);
+                  if (selectedKitMemberId === id) setSelectedKitMemberId('owner');
                   const targetParty = Math.max(1, 1 + nextList.length);
-                  if (targetParty !== plan.partySize) {
-                    onPlanChange(rebalancePlanForGroup(plan, targetParty));
-                  }
+                  const rebalanced = rebalancePlanForGroup(plan, targetParty, autoCalibratedGroup.weakestLevel);
+                  onPlanChange({
+                    ...rebalanced,
+                    kit: regenerateOwnerKitForPlan(rebalanced, targetParty),
+                  });
                 }}
                 onToggleMemberEdit={(id) => {
                   setGroupMembers((prev) =>
@@ -2496,10 +2486,133 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 3 : SAC (UNIQUEMENT LE HERO KITCARD CANONIQUE LKDV AVEC SOUS-VOLETS PRODUITS & FICHE PRODUIT) */}
+        {/* VOLET 3 : SAC — MON KIT + KITS DES ABONNÉS DU GROUPE (AUTO-GÉNÉRÉS & SYNCHRONISÉS) */}
         {tab === 'sac' && (
-          <div className="cp6-list cp6-animate-in">
+          <div className="cp6-list cp6-animate-in" style={{ paddingBottom: 72 }}>
             <style dangerouslySetInnerHTML={{ __html: KIT_CARD_CSS }} />
+
+            {/* Sélecteur de membre (Moi + abonnés invités) + génération auto kit */}
+            <div
+              className="cp6-panel"
+              style={{
+                padding: '10px 12px',
+                gap: 8,
+                background: 'rgba(255, 255, 255, 0.86)',
+                border: '0.5px solid rgba(23, 64, 44, 0.12)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div style={{ minWidth: 0 }}>
+                  <strong style={{ fontSize: 12.5, color: '#172B24', display: 'block' }}>
+                    {participantKits.length > 1
+                      ? `Kits de l’équipage (${participantKits.length})`
+                      : 'Kit auto-généré · synchronisé'}
+                  </strong>
+                  <span style={{ fontSize: 11, color: '#56665D' }}>
+                    Adapté à {plan.title} · mis à jour à chaque modification
+                  </span>
+                </div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    aria-label="Inviter un abonné pour synchroniser son kit"
+                    title="Inviter un abonné"
+                    onClick={() => setTab('groupe')}
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: '50%',
+                      border: '0.5px solid rgba(23, 64, 44, 0.16)',
+                      background: 'rgba(255, 255, 255, 0.9)',
+                      color: '#17402C',
+                      display: 'inline-grid',
+                      placeItems: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <UserPlus size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Régénérer les kits avec le générateur"
+                    title="Régénérer les kits"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      const fresh = regenerateOwnerKitForPlan(plan, 1 + groupMembers.length);
+                      onPlanChange({ ...plan, kit: fresh });
+                      setStatusToast({
+                        message: `Kits régénérés pour ${1 + groupMembers.length} voyageur${1 + groupMembers.length > 1 ? 's' : ''}`,
+                        tone: 'good',
+                      });
+                    }}
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: '50%',
+                      border: '0.5px solid rgba(23, 64, 44, 0.16)',
+                      background: 'rgba(236, 245, 240, 0.9)',
+                      color: '#17402C',
+                      display: 'inline-grid',
+                      placeItems: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              {participantKits.length > 1 && (
+                <div
+                  role="tablist"
+                  aria-label="Choisir le kit d’un membre"
+                  style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}
+                >
+                  {participantKits.map((mk) => {
+                    const active = mk.memberId === activeMemberKit.memberId;
+                    const weightKg = (mk.totalWeightG / 1000).toFixed(1).replace('.', ',');
+                    return (
+                      <button
+                        key={mk.memberId}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setSelectedKitMemberId(mk.memberId)}
+                        style={{
+                          flexShrink: 0,
+                          padding: '6px 11px',
+                          borderRadius: 9999,
+                          border: active
+                            ? '1px solid #17402C'
+                            : '0.5px solid rgba(23, 64, 44, 0.15)',
+                          background: active ? '#17402C' : 'rgba(255, 255, 255, 0.9)',
+                          color: active ? '#FBFAF6' : '#172B24',
+                          fontSize: 12,
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            background: active ? '#96BA8E' : mk.color,
+                          }}
+                        />
+                        <span>{mk.memberName}</span>
+                        <span style={{ opacity: 0.78, fontSize: 11 }}>{weightKg} kg</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <KitCard
               kit={compasKitEntry}
               viewer="owner"
@@ -2515,16 +2628,9 @@ export function CompasLivingWorkspace({
           </div>
         )}
 
-        {/* VOLET 4 : BUDGET — SOBRE, ÉPURÉ, VISUEL (SOLO & GROUPE) */}
-        {tab === 'budget' && (() => {
-          const isGroup = plan.partySize > 1;
-          const showPerPerson = !isGroup || budgetViewMode === 'per_person';
-          const divisor = showPerPerson ? Math.max(1, plan.partySize) : 1;
-          const headlineAmount = showPerPerson ? plan.budgetPerPersonEur : plan.totalBudgetEur;
-          const perDayEur = Math.max(1, Math.round(headlineAmount / Math.max(1, plan.durationDays)));
-
-          return (
-          <div className="cp6-list cp6-animate-in" style={{ paddingBottom: 64 }}>
+        {/* VOLET 4 : BUDGET — SYSTÈME TRICOUNT COMPLET (DÉPENSES, PARTAGE & ÉQUILIBRES) */}
+        {tab === 'budget' && (
+          <div className="cp6-list cp6-animate-in">
             <style>{`
               .cp6-sheet .lkdv-slot-shell > .lkdv-lens-tabs {
                 background: rgba(255, 255, 255, 0.94) !important;
@@ -2544,391 +2650,29 @@ export function CompasLivingWorkspace({
                 color: #ffffff !important;
               }
             `}</style>
-            {plan.budgetAlert && (
-              <div className="cp6-panel cp6-panel-warn" style={{ gap: 6 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cp6-warn)' }}>
-                    <AlertTriangle size={15} />
-                    Attention · Dépassement budget
-                  </strong>
-                  <Link
-                    href="/hub"
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: '#17402C',
-                      background: 'rgba(255,255,255,0.75)',
-                      padding: '3px 9px',
-                      borderRadius: 9999,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    Suivi Hub ↗
-                  </Link>
-                </div>
-                <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4 }}>{plan.budgetAlert}</p>
-              </div>
-            )}
-
-            {/* Carte synthèse épurée Solo / Groupe + bouton + ajout dépense */}
-            <div
-              className="cp6-panel"
-              style={{
-                gap: 12,
-                padding: '16px 16px 14px',
-                background: 'linear-gradient(180deg, rgba(236, 245, 240, 0.72), rgba(255, 255, 255, 0.92))',
-                border: '1px solid rgba(23, 64, 44, 0.1)',
+            <CompasTricountBudget
+              lines={plan.budgetLines as TricountBudgetLine[]}
+              durationDays={plan.durationDays}
+              groupMembers={groupMembers}
+              activeView={budgetLens === 'timeline' ? 'balances' : 'expenses'}
+              onChangeView={(view) => setBudgetLens(view === 'balances' ? 'timeline' : 'lines')}
+              onUpdateLines={(nextLines) => {
+                const realTotal = nextLines
+                  .filter((l) => !l.isSettlement)
+                  .reduce((s, l) => s + Math.max(0, l.amountEur), 0);
+                const party = Math.max(1, 1 + groupMembers.length);
+                onPlanChange({
+                  ...plan,
+                  partySize: party,
+                  budgetLines: nextLines,
+                  totalBudgetEur: Math.round(realTotal),
+                  budgetPerPersonEur: Math.round(realTotal / party),
+                });
               }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                <div>
-                  <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--cp6-ink2)', letterSpacing: '0.01em' }}>
-                    {isGroup
-                      ? showPerPerson
-                        ? `Part par personne (sur ${plan.partySize})`
-                        : `Budget total (${plan.partySize} pers.)`
-                      : `Budget estimé · ${plan.durationDays} j`}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
-                    <strong style={{ fontSize: 28, lineHeight: 1.1, color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
-                      {headlineAmount.toLocaleString('fr-FR')} €
-                    </strong>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--cp6-ink2)' }}>
-                      ~{perDayEur} €/j
-                    </span>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {isGroup && (
-                    <div
-                      role="group"
-                      aria-label="Mode d'affichage du budget"
-                      style={{
-                        display: 'inline-flex',
-                        padding: 3,
-                        borderRadius: 9999,
-                        background: 'rgba(23, 64, 44, 0.08)',
-                        gap: 2,
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setBudgetViewMode('per_person')}
-                        style={{
-                          border: 0,
-                          borderRadius: 9999,
-                          padding: '5px 10px',
-                          fontSize: 11,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          background: showPerPerson ? '#17402C' : 'transparent',
-                          color: showPerPerson ? '#ffffff' : '#394D43',
-                        }}
-                      >
-                        / pers
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBudgetViewMode('group')}
-                        style={{
-                          border: 0,
-                          borderRadius: 9999,
-                          padding: '5px 10px',
-                          fontSize: 11,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          background: !showPerPerson ? '#17402C' : 'transparent',
-                          color: !showPerPerson ? '#ffffff' : '#394D43',
-                        }}
-                      >
-                        Groupe
-                      </button>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    aria-label="Ajouter une dépense"
-                    title="Ajouter une dépense"
-                    onClick={() => setShowAddExpense((v) => !v)}
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: 9999,
-                      border: 0,
-                      background: showAddExpense ? '#17402C' : 'rgba(23, 64, 44, 0.12)',
-                      color: showAddExpense ? '#ffffff' : '#17402C',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Plus size={15} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Formulaire d'ajout de dépense (catégorie + personne imputée) */}
-              {showAddExpense && (
-                <div
-                  className="cp6-animate-in"
-                  style={{
-                    padding: 10,
-                    borderRadius: 14,
-                    background: 'rgba(255, 255, 255, 0.94)',
-                    border: '1px solid rgba(23, 64, 44, 0.14)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
-                  }}
-                >
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <input
-                      className="cp6-inline-input"
-                      placeholder="Dépense (ex. Dîner, Forfait)"
-                      value={newExpenseLabel}
-                      onChange={(e) => setNewExpenseLabel(e.target.value)}
-                    />
-                    <input
-                      type="number"
-                      min={1}
-                      className="cp6-inline-input"
-                      style={{ width: 82 }}
-                      placeholder="€"
-                      value={newExpenseAmount}
-                      onChange={(e) => setNewExpenseAmount(e.target.value)}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <select
-                      aria-label="Catégorie de la dépense"
-                      className="cp6-inline-input"
-                      style={{ flex: '1 1 110px' }}
-                      value={newExpenseCategory}
-                      onChange={(e) => setNewExpenseCategory(e.target.value as CompasV6BudgetLine['category'])}
-                    >
-                      <option value="transport">Transport</option>
-                      <option value="hebergement">Nuits</option>
-                      <option value="repas">Repas</option>
-                      <option value="activites">Activités</option>
-                      <option value="materiel">Matériel</option>
-                      <option value="divers">Divers</option>
-                    </select>
-                    <select
-                      aria-label="Personne imputée"
-                      className="cp6-inline-input"
-                      style={{ flex: '1 1 110px' }}
-                      value={newExpenseAssignee}
-                      onChange={(e) => setNewExpenseAssignee(e.target.value)}
-                    >
-                      <option value="Partagé">Partagé (tous)</option>
-                      <option value="Moi">Moi</option>
-                      {groupMembers.map((m) => (
-                        <option key={m.id} value={m.name}>
-                          {m.name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="cp6-btn-primary"
-                      style={{ minHeight: 34, padding: '0 14px', fontSize: 12 }}
-                      onClick={addBudgetLine}
-                    >
-                      Ajouter
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Barre segmentée fine & légende visuelle */}
-              {budgetSegments.length > 0 && (
-                <>
-                  <div className="cp6-budget-bar" style={{ height: 7 }} role="img" aria-label="Répartition du budget par catégorie">
-                    {budgetSegments.map((seg) => (
-                      <span
-                        key={seg.category}
-                        className="cp6-budget-seg"
-                        style={{
-                          width: `${Math.max(4, seg.pct)}%`,
-                          background: seg.meta.color,
-                        }}
-                        title={`${seg.meta.label} : ${Math.round(seg.amountEur / divisor)} € (${seg.pct}%)`}
-                      />
-                    ))}
-                  </div>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                      gap: 6,
-                    }}
-                  >
-                    {budgetSegments.map((seg) => {
-                      const val = Math.round(seg.amountEur / divisor);
-                      return (
-                        <div
-                          key={seg.category}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '6px 9px',
-                            borderRadius: 12,
-                            background: 'rgba(255, 255, 255, 0.78)',
-                            border: '0.5px solid rgba(23, 64, 44, 0.08)',
-                            fontSize: 12,
-                          }}
-                        >
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#394D43' }}>
-                            <span className="cp6-budget-dot" style={{ background: seg.meta.color }} aria-hidden="true" />
-                            <span>{seg.meta.label}</span>
-                          </span>
-                          <strong style={{ color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
-                            {val} € <small style={{ fontWeight: 500, opacity: 0.65 }}>{seg.pct}%</small>
-                          </strong>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {budgetLens === 'lines' ? (
-              <>
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    borderRadius: 18,
-                    background: 'rgba(255, 255, 255, 0.9)',
-                    border: '1px solid rgba(23, 64, 44, 0.08)',
-                    overflow: 'hidden',
-                  }}
-                >
-                  {plan.budgetLines.map((line, idx) => {
-                    const isEditing = editingBudgetId === line.id;
-                    const displayAmount = showPerPerson ? line.perPersonEur : line.amountEur;
-                    const shortSub = line.detail
-                      ? line.detail.split('·')[0].replace(/barème[^)]+/i, '').trim()
-                      : null;
-                    return (
-                      <div
-                        key={line.id}
-                        style={{
-                          padding: '11px 13px',
-                          borderTop: idx > 0 ? '1px solid rgba(23, 64, 44, 0.07)' : 'none',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 8,
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <span
-                            style={{
-                              width: 30,
-                              height: 30,
-                              borderRadius: 9999,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              background: 'rgba(23, 64, 44, 0.08)',
-                              color: '#17402C',
-                              flexShrink: 0,
-                            }}
-                          >
-                            <BudgetCategoryIcon category={line.category} />
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setEditingBudgetId(isEditing ? null : line.id)}
-                            style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', flex: 1, minWidth: 0 }}
-                          >
-                            <strong style={{ fontSize: 13.5, display: 'block', color: '#172920' }}>{line.label}</strong>
-                            <span style={{ fontSize: 11.5, color: 'var(--cp6-ink2)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {[line.assignedTo && line.assignedTo !== 'Partagé' ? `Imputé à ${line.assignedTo}` : isGroup ? 'Partagé' : null, shortSub]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingBudgetId(isEditing ? null : line.id)}
-                            aria-label={`Modifier ${line.label}`}
-                            style={{ border: 0, background: 'transparent', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', flexShrink: 0 }}
-                          >
-                            <strong style={{ fontSize: 14.5, color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
-                              {displayAmount} €
-                            </strong>
-                            <Pencil size={12} color="var(--cp6-ink2)" />
-                          </button>
-                        </div>
-                        {isEditing && (
-                          <div style={{ display: 'flex', gap: 6, alignItems: 'center', paddingLeft: 40, flexWrap: 'wrap' }}>
-                            <input
-                              type="number"
-                              min={0}
-                              className="cp6-inline-input"
-                              style={{ width: 88 }}
-                              value={line.amountEur}
-                              onChange={(e) => updateBudgetLine(line.id, Number(e.target.value) || 0)}
-                            />
-                            <select
-                              aria-label={`Imputer ${line.label} à`}
-                              className="cp6-inline-input"
-                              style={{ flex: '1 1 110px' }}
-                              value={line.assignedTo ?? 'Partagé'}
-                              onChange={(e) => updateBudgetLine(line.id, line.amountEur, e.target.value)}
-                            >
-                              <option value="Partagé">Partagé (tous)</option>
-                              <option value="Moi">Moi</option>
-                              {groupMembers.map((m) => (
-                                <option key={m.id} value={m.name}>
-                                  {m.name}
-                                </option>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              className="cp6-btn-ghost"
-                              aria-label="Supprimer cette ligne"
-                              style={{ minHeight: 36, color: 'var(--cp6-bad)' }}
-                              onClick={() => removeBudgetLine(line.id)}
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              /* Sous-volet TIMELINE du budget */
-              <div className="cp6-timeline">
-                {budgetTimeline.map((step) => (
-                  <div key={step.id} className="cp6-tl-item">
-                    <span className="cp6-tl-dot" aria-hidden="true" />
-                    <div className="cp6-tl-head" style={{ cursor: 'default' }}>
-                      <div>
-                        <span className="cp6-chip" style={{ marginBottom: 4 }}>{step.badge}</span>
-                        <div style={{ fontSize: 13, fontWeight: 600 }}>{step.title}</div>
-                      </div>
-                      <strong style={{ fontSize: 15, color: 'var(--cp6-brand)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                        {Math.round(step.amountEur / divisor)} €
-                      </strong>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+              onOpenGroupInvite={() => setTab('groupe')}
+            />
           </div>
-          );
-        })()}
+        )}
 
         {/* VOLET 5 : RÉSERVATIONS (UNIQUEMENT NOS RÉSERVATIONS SÉLECTIONNÉES · LENTILLES = FILTRES) */}
         {tab === 'logistique' && (

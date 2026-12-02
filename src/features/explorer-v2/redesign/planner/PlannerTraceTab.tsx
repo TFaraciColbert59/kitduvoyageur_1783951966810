@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowLeftRight,
   ArrowUp,
+  Loader2,
   MapPin,
   Plus,
   RefreshCw,
@@ -26,6 +27,7 @@ import { haptic } from '../../state/haptics';
 
 export interface GeocodeSuggestion {
   label: string;
+  subtitle?: string;
   lat: number;
   lon: number;
 }
@@ -314,10 +316,14 @@ export function PlannerTraceTab({
         </span>
       </div>
 
-      {/* Recherche rapide d'étape */}
+      {/* Recherche temps réel d'étape (autocomplétion géocodage) */}
       <div className="xp20-rp-block">
         <div className="xp20-rp-search-bar">
-          <Search size={15} className="xp20-rp-search-ico" aria-hidden="true" />
+          {searchingPlace ? (
+            <Loader2 size={15} className="xp20-rp-search-ico xp20-route-spin" aria-hidden="true" />
+          ) : (
+            <Search size={15} className="xp20-rp-search-ico" aria-hidden="true" />
+          )}
           <input
             type="search"
             value={placeQuery}
@@ -325,35 +331,53 @@ export function PlannerTraceTab({
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                onSearchPlace();
+                if (placeResults.length > 0) {
+                  onPickPlaceResult(placeResults[0]);
+                } else {
+                  onSearchPlace();
+                }
               }
             }}
-            placeholder="Col, village, gare, sommet…"
+            placeholder="Rechercher un col, village, gare, sommet…"
             aria-label="Rechercher un lieu à ajouter à l’itinéraire"
           />
-          <button
-            type="button"
-            className="xp20-rp-search-cta"
-            disabled={searchingPlace || placeQuery.trim().length < 2}
-            onClick={onSearchPlace}
-          >
-            {searchingPlace ? '…' : 'Ajouter'}
-          </button>
+          {placeQuery.trim().length > 0 ? (
+            <button
+              type="button"
+              className="xp20-rp-search-clear"
+              aria-label="Effacer la recherche"
+              onClick={() => onPlaceQueryChange('')}
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
 
         {placeResults.length > 0 ? (
-          <div className="xp20-rp-results">
+          <div className="xp20-rp-results" role="listbox" aria-label="Suggestions de lieux">
             {placeResults.map((res, idx) => (
               <button
                 key={`${res.lat}-${res.lon}-${idx}`}
                 type="button"
+                role="option"
+                aria-selected={false}
                 className="xp20-rp-result-row"
                 onClick={() => onPickPlaceResult(res)}
               >
-                <Plus size={14} aria-hidden="true" />
-                <span>{res.label}</span>
+                <span className="xp20-rp-result-pin" aria-hidden="true">
+                  <MapPin size={13} />
+                </span>
+                <span className="xp20-rp-result-copy">
+                  <strong>{res.label}</strong>
+                  {res.subtitle ? <small>{res.subtitle}</small> : null}
+                </span>
+                <Plus size={14} className="xp20-rp-result-add" aria-hidden="true" />
               </button>
             ))}
+          </div>
+        ) : placeQuery.trim().length >= 2 && !searchingPlace ? (
+          <div className="xp20-rp-results-empty">
+            Aucun lieu trouvé pour « {placeQuery.trim()} »
           </div>
         ) : null}
       </div>

@@ -770,32 +770,87 @@ export function ExplorerRoutePlannerHud({
     return () => window.removeEventListener('lkdv:planner-map-pick', handler);
   }, [addWaypoint]);
 
-  const handleSearchPlace = useCallback(async () => {
-    const q = placeQuery.trim();
-    if (q.length < 2) return;
+  const searchAbortRef = useRef<AbortController | null>(null);
+
+  const runGeocodeSearch = useCallback(async (rawQuery: string) => {
+    const q = rawQuery.trim();
+    searchAbortRef.current?.abort();
+    if (q.length < 2) {
+      setPlaceResults([]);
+      setSearchingPlace(false);
+      return;
+    }
+    const ctrl = new AbortController();
+    searchAbortRef.current = ctrl;
     setSearchingPlace(true);
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, {
+        signal: ctrl.signal,
+      });
+      if (ctrl.signal.aborted) return;
       if (!res.ok) {
         setPlaceResults([]);
         return;
       }
       const json = (await res.json()) as {
-        matches?: Array<{ label?: string; name?: string; lat: number; lon: number }>;
+        matches?: Array<{
+          id?: string;
+          label?: string;
+          name?: string;
+          context?: string | null;
+          country?: string | null;
+          lat: number;
+          lon: number;
+        }>;
       };
-      setPlaceResults(
-        (json.matches ?? []).slice(0, 5).map((m) => ({
-          label: m.label ?? m.name ?? `${m.lat.toFixed(3)}, ${m.lon.toFixed(3)}`,
+      if (ctrl.signal.aborted) return;
+      const seen = new Set<string>();
+      const deduped: GeocodeSuggestion[] = [];
+      for (const m of json.matches ?? []) {
+        if (!Number.isFinite(m.lat) || !Number.isFinite(m.lon)) continue;
+        const key = `${(m.name ?? m.label ?? '').toLowerCase()}|${m.lat.toFixed(3)},${m.lon.toFixed(3)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const subtitleParts = [m.context, m.country].filter(
+          (part): part is string => Boolean(part && part.trim()),
+        );
+        deduped.push({
+          label: m.name ?? m.label ?? `${m.lat.toFixed(3)}, ${m.lon.toFixed(3)}`,
+          subtitle: subtitleParts.length > 0 ? subtitleParts.join(', ') : undefined,
           lat: m.lat,
           lon: m.lon,
-        })),
-      );
-    } catch {
+        });
+        if (deduped.length >= 6) break;
+      }
+      setPlaceResults(deduped);
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
       setPlaceResults([]);
     } finally {
-      setSearchingPlace(false);
+      if (!ctrl.signal.aborted) {
+        setSearchingPlace(false);
+      }
     }
-  }, [placeQuery]);
+  }, []);
+
+  // Autocomplétion temps réel dès 2 caractères saisis
+  useEffect(() => {
+    const q = placeQuery.trim();
+    if (q.length < 2) {
+      searchAbortRef.current?.abort();
+      setPlaceResults([]);
+      setSearchingPlace(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void runGeocodeSearch(q);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [placeQuery, runGeocodeSearch]);
+
+  const handleSearchPlace = useCallback(async () => {
+    await runGeocodeSearch(placeQuery);
+  }, [placeQuery, runGeocodeSearch]);
 
   const handleGenerateLoop = useCallback(async () => {
     haptic('activity-start');

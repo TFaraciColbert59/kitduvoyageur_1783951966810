@@ -13,19 +13,19 @@
   z-index: 26;
   max-width: 540px;
   margin: 0 auto;
-  border-radius: var(--radius-lg, 24px);
-  background: var(--glass-prominent-bg, rgba(235, 242, 236, 0.9));
+  border-radius: 28px;
+  background: rgba(251, 250, 246, 0.84);
   background-image: linear-gradient(
     180deg,
-    var(--surface-elevated, rgba(255, 255, 255, 0.94)) 0%,
-    var(--bg-body, rgba(251, 250, 246, 0.92)) 100%
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(245, 249, 245, 0.82) 100%
   );
-  -webkit-backdrop-filter: blur(var(--glass-prominent-blur, 36px)) saturate(190%);
-  backdrop-filter: blur(var(--glass-prominent-blur, 36px)) saturate(190%);
-  border: 0.5px solid var(--border-default, rgba(23, 43, 36, 0.12));
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
+  border: 0.5px solid rgba(255, 255, 255, 0.88);
   box-shadow:
-    inset 0 1px 0 var(--surface-elevated, rgba(255, 255, 255, 0.96)),
-    var(--shadow-elevated, 0 16px 48px rgba(23, 64, 44, 0.16));
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 16px 46px rgba(23, 64, 44, 0.16);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -202,7 +202,7 @@
   flex: none;
 }
 
-/* --- Zone Contenu Scrollable --- */
+/* --- Zone Contenu Scrollable (dégage toujours le dock bas-droite) --- */
 .xp20-root .xp20-planner-hud .xp20-rp-stage {
   position: relative;
   flex: 1 1 auto;
@@ -210,7 +210,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 2px 14px 72px;
+  padding: 2px 14px 96px;
   border-top: 0.5px solid var(--border-subtle, rgba(23, 43, 36, 0.06));
 }
 
@@ -283,11 +283,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 5px 0 12px;
-  border-radius: var(--radius-xs, 12px);
-  border: 0.5px solid var(--border-default, rgba(23, 43, 36, 0.14));
-  background: var(--surface-elevated, #ffffff);
+  height: 44px;
+  padding: 0 8px 0 13px;
+  border-radius: 15px;
+  border: 0.5px solid rgba(23, 64, 44, 0.16);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 2px 10px rgba(23, 43, 36, 0.05);
 }
 
 .xp20-root .xp20-planner-hud .xp20-rp-search-ico {
@@ -302,51 +303,99 @@
   background: transparent;
   color: var(--label, #172b24);
   font-size: 13.5px;
+  font-weight: 500;
   outline: none;
 }
 
-.xp20-root .xp20-planner-hud .xp20-rp-search-cta {
-  height: 30px;
-  padding: 0 12px;
+.xp20-root .xp20-planner-hud .xp20-rp-search-clear {
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
-  border-radius: 9px;
-  background: var(--tint, #17402c);
-  color: var(--on-brand, #ffffff);
-  font-size: 12px;
-  font-weight: 700;
+  border-radius: 9999px;
+  background: rgba(23, 64, 44, 0.08);
+  color: #172b24;
+  display: inline-grid;
+  place-items: center;
   cursor: pointer;
   flex: none;
-}
-
-.xp20-root .xp20-planner-hud .xp20-rp-search-cta:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
 }
 
 .xp20-root .xp20-planner-hud .xp20-rp-results {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--radius-xs, 12px);
-  background: var(--surface-elevated, #ffffff);
-  border: 0.5px solid var(--border-default, rgba(23, 43, 36, 0.12));
+  gap: 2px;
+  padding: 5px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 0.5px solid rgba(23, 64, 44, 0.14);
+  box-shadow: 0 10px 26px rgba(23, 43, 36, 0.1);
 }
 
 .xp20-root .xp20-planner-hud .xp20-rp-result-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   padding: 9px 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 11px;
   background: transparent;
   color: var(--label, #172b24);
-  font-size: 13px;
-  font-weight: 600;
   text-align: left;
   cursor: pointer;
+}
+
+.xp20-root .xp20-planner-hud .xp20-rp-result-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: rgba(23, 64, 44, 0.09);
+  color: #17402c;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.xp20-root .xp20-planner-hud .xp20-rp-result-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.xp20-root .xp20-planner-hud .xp20-rp-result-copy > strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #172b24;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xp20-root .xp20-planner-hud .xp20-rp-result-copy > small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #56665d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xp20-root .xp20-planner-hud .xp20-rp-result-add {
+  color: #17402c;
+  flex: none;
+}
+
+.xp20-root .xp20-planner-hud .xp20-rp-results-empty {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 0.5px solid rgba(23, 64, 44, 0.1);
+  font-size: 12px;
+  color: #56665d;
+  text-align: center;
 }
 
 .xp20-root .xp20-planner-hud .xp20-rp-result-row:hover {
@@ -660,28 +709,41 @@
   flex: none;
 }
 
-/* --- Compas 8 directions (Onglet Boucle) --- */
+/* --- Compas 8 directions (Onglet Boucle — mise en page compacte sans collision dock) --- */
 .xp20-root .xp20-planner-hud .xp20-rp-loop-hero {
+  align-items: stretch;
+  gap: 11px;
+}
+
+.xp20-root .xp20-planner-hud .xp20-rp-loop-top-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+}
+
+.xp20-root .xp20-planner-hud .xp20-rp-loop-readout-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .xp20-root .xp20-planner-hud .xp20-rp-compass {
   display: flex;
   justify-content: center;
-  padding: 4px 0;
+  padding: 2px 0;
 }
 
 .xp20-root .xp20-planner-hud .xp20-rp-compass-ring {
   position: relative;
-  width: 158px;
-  height: 158px;
+  width: 132px;
+  height: 132px;
   border-radius: 9999px;
-  background: var(--glass-capsule-bg, rgba(255, 255, 255, 0.78));
+  background: var(--glass-capsule-bg, rgba(255, 255, 255, 0.82));
   border: 1px solid var(--border-default, rgba(23, 43, 36, 0.14));
   box-shadow:
     inset 0 1px 0 var(--surface-elevated, #ffffff),
-    var(--shadow-standard, 0 8px 24px rgba(23, 64, 44, 0.1));
+    var(--shadow-standard, 0 8px 22px rgba(23, 64, 44, 0.1));
 }
 
 .xp20-root .xp20-planner-hud .xp20-rp-compass-needle {

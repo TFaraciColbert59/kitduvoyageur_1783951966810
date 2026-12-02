@@ -1304,6 +1304,9 @@ html body .xp20-root .xp20-drawer .xp20-drawer-head-tabs .lkdv-slot-selector.lkd
 /* Pane padding matching club-drawers-v2.css (68px clears bottom-right 30px lens pill) */
 
 .xp20-root .xp20-drawer .lkdv-lens-pane {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100% !important;
   padding: 4px 10px 68px !important;
   box-sizing: border-box !important;
 }
