@@ -297,7 +297,7 @@ export function SlotShell({
             position: 'absolute',
             right: 10,
             bottom: 10,
-            zIndex: 15,
+            zIndex: 35,
             display: 'flex',
             alignItems: 'center',
           }}

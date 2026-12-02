@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 export interface SortOption {
   value: string;
@@ -71,6 +71,7 @@ export function SortMenuButton({
   disabled = false,
 }: SortMenuButtonProps) {
   const [open, setOpen] = useState(false);
+  const [menuMaxHeight, setMenuMaxHeight] = useState<number | undefined>(undefined);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -81,6 +82,34 @@ export function SortMenuButton({
       : [{ id: 'default', label: 'Trier par', value, defaultValue, options, onChange }];
   const flatOptions = resolvedGroups.flatMap((g) => g.options);
   const isModified = resolvedGroups.some((g) => g.value !== g.defaultValue);
+
+  const updateMenuBounds = useCallback(() => {
+    if (typeof window === 'undefined' || !buttonRef.current) return;
+    const btnRect = buttonRef.current.getBoundingClientRect();
+    if (btnRect.width === 0 && btnRect.height === 0) return;
+    const shell = buttonRef.current.closest<HTMLElement>(
+      '.lkdv-slot-shell, .xp20-drawer, [role="dialog"]',
+    );
+    const topHeader = shell?.querySelector<HTMLElement>('.lkdv-slot-topnav, .lkdv-cv2-head');
+    const ceilingY = topHeader
+      ? topHeader.getBoundingClientRect().bottom + 8
+      : shell
+        ? shell.getBoundingClientRect().top + 12
+        : 16;
+    const available = Math.round(btnRect.top - 10 - ceilingY);
+    if (available > 0) {
+      setMenuMaxHeight(Math.max(148, Math.min(280, available)));
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updateMenuBounds();
+    window.addEventListener('resize', updateMenuBounds);
+    return () => {
+      window.removeEventListener('resize', updateMenuBounds);
+    };
+  }, [open, updateMenuBounds]);
 
   const focusItem = useCallback((index: number) => {
     if (flatOptions.length === 0) return;
@@ -203,6 +232,7 @@ export function SortMenuButton({
           aria-label={label}
           data-testid="cv2-sort-menu"
           tabIndex={-1}
+          style={menuMaxHeight ? { maxHeight: menuMaxHeight } : undefined}
           onKeyDown={handleMenuKeyDown}
         >
           {(() => {
