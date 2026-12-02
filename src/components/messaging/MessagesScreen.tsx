@@ -1808,98 +1808,67 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                           </button>
                         </div>
                       ) : (
-                        visibleClubs.map((club) => {
+                        visibleClubs.map((club, index) => {
                           const isCur = club.id === selectedClubId;
                           return (
-                            <button
+                            <div
                               key={club.id}
-                              type="button"
-                              className={`mitem${isCur ? ' on' : ''}`}
-                              onClick={() => {
-                                haptic('selection');
-                                setSelectedId(null);
-                                setSelectedClubId(club.id);
-                              }}
+                              className="mfeed-item"
                               style={{
-                                width: '100%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 10,
-                                padding: '9px 10px',
-                                borderRadius: 16,
-                                border: isCur ? '0.5px solid rgba(23, 64, 44, 0.22)' : '0.5px solid transparent',
-                                background: isCur
-                                  ? 'linear-gradient(180deg, rgba(150, 186, 142, 0.24), rgba(150, 186, 142, 0.12))'
-                                  : 'transparent',
-                                textAlign: 'left',
-                                cursor: 'pointer',
+                                position: 'relative',
+                                overflow: 'hidden',
+                                borderRadius: 18,
+                                flex: 'none',
+                                ['--i' as string]: index,
                               }}
                             >
-                              <span
+                              <button
+                                type="button"
+                                className={`ig-feed-row mitem${isCur ? ' on' : ''}`}
+                                aria-current={isCur ? 'true' : undefined}
+                                onClick={() => {
+                                  haptic('selection');
+                                  setSelectedId(null);
+                                  setSelectedClubId(club.id);
+                                }}
                                 style={{
-                                  width: 40,
-                                  height: 40,
-                                  borderRadius: '50%',
-                                  overflow: 'hidden',
-                                  flex: 'none',
-                                  display: 'grid',
-                                  placeItems: 'center',
-                                  background: 'rgba(23, 64, 44, 0.12)',
-                                  color: '#17402c',
-                                  fontWeight: 700,
-                                  fontSize: 13,
+                                  width: '100%',
+                                  border: isCur ? '0.5px solid var(--subtle)' : 0,
+                                  background: isCur ? 'var(--mint)' : undefined,
+                                  textAlign: 'left',
+                                  cursor: 'pointer',
                                 }}
                               >
-                                {club.coverUrl ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={club.coverUrl}
-                                    alt=""
-                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                  />
-                                ) : (
-                                  initials(club.name)
-                                )}
-                              </span>
-                              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                                <b
-                                  style={{
-                                    fontSize: 13.5,
-                                    fontWeight: 700,
-                                    color: '#172b24',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                >
-                                  {club.name}
-                                </b>
-                                <span
-                                  style={{
-                                    fontSize: 11.5,
-                                    color: '#56665d',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                >
-                                  {[club.massif, `${club.membersCount} membres`].filter(Boolean).join(' · ')}
+                                <span className="fa" aria-hidden="true">
+                                  {club.coverUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                      src={club.coverUrl}
+                                      alt=""
+                                      loading="lazy"
+                                      decoding="async"
+                                      referrerPolicy="no-referrer"
+                                      width={40}
+                                      height={40}
+                                    />
+                                  ) : (
+                                    initials(club.name)
+                                  )}
+                                  <span className="fa-grp">
+                                    <Mountain size={9} aria-hidden="true" />
+                                  </span>
                                 </span>
-                              </span>
-                              <span
-                                style={{
-                                  flex: 'none',
-                                  fontSize: 10,
-                                  fontWeight: 700,
-                                  padding: '2px 7px',
-                                  borderRadius: 999,
-                                  background: 'rgba(23, 64, 44, 0.09)',
-                                  color: '#17402c',
-                                }}
-                              >
-                                Salons
-                              </span>
-                            </button>
+                                <span style={{ minWidth: 0 }}>
+                                  <b>{club.name}</b>
+                                  <small>
+                                    {[club.massif, `${club.membersCount} membres`].filter(Boolean).join(' · ')}
+                                  </small>
+                                </span>
+                                <span className="mrow-side">
+                                  <span className="mclub-salons-pill">Salons</span>
+                                </span>
+                              </button>
+                            </div>
                           );
                         })
                       )
