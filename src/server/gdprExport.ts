@@ -21,7 +21,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** Version du schéma d'export — incrémenter à toute évolution de forme. */
-export const GDPR_EXPORT_SCHEMA_VERSION = 'a14-v3';
+export const GDPR_EXPORT_SCHEMA_VERSION = 'a14-v4';
 
 /** Une table du domaine et la colonne qui identifie le sujet. */
 export interface GdprUserTable {
@@ -83,6 +83,12 @@ export const GDPR_USER_TABLES: readonly GdprUserTable[] = [
   // Profil voyageur du Compas (migration 20261010100000, PLAN-100 4.1) : nationalité,
   // résidence, domicile arrondi — données de la personne, rendues à elle seule.
   { table: 'user_traveller', userColumn: 'user_id' },
+  // LKDV Cortex & Compas Brain (migrations 20261129120000 & 20261202204500 — zéro donnée santé Art. 9).
+  { table: 'compas_user_learning_state', userColumn: 'user_id' },
+  { table: 'compas_feedback_events', userColumn: 'user_id' },
+  { table: 'compas_plan_snapshots', userColumn: 'user_id' },
+  { table: 'cortex_explorer_twins', userColumn: 'user_id' },
+  { table: 'cortex_proactive_proposals', userColumn: 'user_id' },
 ] as const;
 
 /**
@@ -104,6 +110,12 @@ export const GDPR_OPTIONAL_TABLES: ReadonlySet<string> = new Set([
   // Table additive A05/S2.19 : le code peut être déployé avant l'application
   // de la migration. Absente, elle est vide ; présente, elle est exportée.
   'progression_goals',
+  // LKDV Cortex & Compas Brain : tables additives optionnelles avant migration.
+  'compas_user_learning_state',
+  'compas_feedback_events',
+  'compas_plan_snapshots',
+  'cortex_explorer_twins',
+  'cortex_proactive_proposals',
 ]);
 
 /**

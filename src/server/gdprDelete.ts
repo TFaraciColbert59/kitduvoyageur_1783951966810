@@ -81,10 +81,23 @@ export async function deleteAccountData(
   return { deleted: true, deletedAt, residual };
 }
 
+/** Tables préexistantes avec FK ON DELETE RESTRICT à purger avant deleteUser. */
+const RESTRICT_PRE_DELETE_TABLES = [
+  'compas_plan_snapshots',
+  'compas_feedback_events',
+  'compas_user_learning_state',
+] as const;
+
 /** Adaptateur service_role : suppression auth + recomptage du registre. */
 export function createSupabaseGdprDeleteDeps(supabase: SupabaseClient): GdprDeleteDeps {
   return {
     async deleteAuthUser(userId) {
+      for (const table of RESTRICT_PRE_DELETE_TABLES) {
+        const { error: preErr } = await supabase.from(table).delete().eq('user_id', userId);
+        if (preErr && !isMissingRelation(preErr)) {
+          throw new Error(`purge ${table}: ${preErr.message}`);
+        }
+      }
       const { error } = await supabase.auth.admin.deleteUser(userId);
       if (error) throw new Error(`suppression auth: ${error.message}`);
     },

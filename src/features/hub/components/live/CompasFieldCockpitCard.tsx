@@ -23,6 +23,8 @@ import {
   generateEveningBriefing,
   type EveningBriefingResult,
 } from '@/features/compas/v6/brain/fieldBriefingEngine';
+import { buildExplorerTwinV1, evaluateCortex, type ProactiveProposal } from '@/brains';
+import { CortexProposalPill } from '@/brains/proposals/CortexProposalPill';
 
 const OFFLINE_CACHE_KEY = 'lkdv.compas.v6.offline_plan';
 const COMPAS_PLAN_TTL_MS = 30_000;
@@ -169,6 +171,48 @@ export function CompasFieldCockpitCard({
     });
   }, [plan, totalSpentEur, currentDay]);
 
+  const cortexProposals = useMemo<ProactiveProposal[]>(() => {
+    if (!plan) return [];
+    const activeDay = plan.days[Math.max(0, Math.min(plan.days.length - 1, currentDay - 1))];
+    const twin = buildExplorerTwinV1({
+      userId: 'hub-active-member',
+      level: 'regulier',
+      archetype: 'polyvalent',
+      sessions: [],
+      gearSummary: { basePackKg: 8.0, sleepingBagComfortC: 5, criticalWearAlerts: 0 },
+      wishes: [],
+      clubs: [],
+      pokedexKingdoms: [],
+      typicalDailyBudgetEur: Math.round((plan.budgetPerPersonEur || 90) / Math.max(1, plan.durationDays || 1)),
+    });
+    const out = evaluateCortex({
+      trigger: 'trip_check',
+      surface: 'hub',
+      twin,
+      targetEntityType: 'trip',
+      targetEntityId: plan.tripId ?? null,
+      context: {
+        stage: {
+          distanceKm: activeDay?.distanceKm ?? 14,
+          elevationGainM: activeDay?.elevationGainM ?? 600,
+          departHour: currentHour,
+          sunsetHour: 19.5,
+          mode: 'trail',
+        },
+        weather: tomorrowStorm
+          ? {
+              valleyTempC: 10,
+              valleyElevationM: 600,
+              targetElevationM: 2100,
+              windKmh: 56,
+              stormExpectedAfterHour: 14,
+            }
+          : undefined,
+      },
+    });
+    return out.proposals;
+  }, [plan, currentDay, currentHour, tomorrowStorm]);
+
   if (!plan) return null;
 
   return (
@@ -233,6 +277,34 @@ export function CompasFieldCockpitCard({
           Ouvrir Compas ↗
         </Link>
       </div>
+
+      {cortexProposals.length > 0 && (
+        <CortexProposalPill
+          proposals={cortexProposals}
+          onApply={async (proposal) => {
+            try {
+              await fetch('/api/cortex/proposals', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ proposalId: proposal.id, decision: 'applied' }),
+              });
+            } catch {
+              /* offline silencieux */
+            }
+          }}
+          onIgnore={async (proposal) => {
+            try {
+              await fetch('/api/cortex/proposals', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ proposalId: proposal.id, decision: 'ignored' }),
+              });
+            } catch {
+              /* offline silencieux */
+            }
+          }}
+        />
+      )}
 
       {/* Sous-volets compacts */}
       <div

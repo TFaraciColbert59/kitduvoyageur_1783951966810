@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Check, ShieldAlert, X } from 'lucide-react';
 import RuleSimulator from '@/features/progression/components/RuleSimulator';
 import PartnerCampaignsPanel from '@/components/progression/PartnerCampaignsPanel';
+import { computeCortexAdminHealth, LKDV_13_AGENTS } from '@/brains';
 import type { AdminModerationItem, AdminSnapshot } from '@/features/admin/types';
 import {
   AdminBentoCard,
@@ -57,6 +58,7 @@ export function EconomyOpsHub({
           { id: 'contributions', label: 'Contributions à valider', count: contributions.length },
           { id: 'progression', label: 'Barème XP 2.0 & Campagnes' },
           { id: 'ops', label: 'Santé Ops & Audit', count: snapshot.ops.auditLogs.length },
+          { id: 'cortex', label: 'Cortex & 13 Agents', count: LKDV_13_AGENTS.length },
         ]}
         activeSubTab={subTab}
         onSelectSubTab={onSelectSubTab}
@@ -419,6 +421,76 @@ export function EconomyOpsHub({
           </AdminBentoCard>
         </div>
       )}
+
+      {/* ─── ONGLET 5 : TOUR DE CONTRÔLE LKDV CORTEX & 13 AGENTS ──────────────── */}
+      {subTab === 'cortex' && (() => {
+        const cortexHealth = computeCortexAdminHealth({ totalAgents: LKDV_13_AGENTS.length });
+        return (
+          <div className="grid grid-cols-12 gap-5">
+            <AdminBentoCard
+              className="col-span-12 md:col-span-4"
+              title="Agents actifs"
+              subtitle="Registre canonique isomorphe (< 40 ms)"
+            >
+              <AdminSplitNumber integer={String(cortexHealth.totalAgents)} suffix="/13" />
+              <p className="mt-2 text-[12px] text-[#8D8D9B]">
+                MAE ETA estimée : <strong>{cortexHealth.etaMaePct} %</strong> ·{' '}
+                {cortexHealth.driftAlert ? 'Alerte dérive' : 'Calibration nominale'}
+              </p>
+            </AdminBentoCard>
+
+            <AdminBentoCard
+              className="col-span-12 md:col-span-4"
+              title="Capsules Système 0"
+              subtitle="Intérêts composés (Système 2 → Système 0)"
+            >
+              <AdminSplitNumber integer={String(cortexHealth.capsulesTotal)} suffix=" capsules" />
+              <p className="mt-2 text-[12px] text-[#8D8D9B]">
+                Or Offline : {cortexHealth.capsulesGoldOffline} · Vérifiées : {cortexHealth.capsulesVerified} ·
+                Tokens économisés : {cortexHealth.totalTokensSaved}
+              </p>
+            </AdminBentoCard>
+
+            <AdminBentoCard
+              className="col-span-12 md:col-span-4"
+              title="Cellules Géo Mutualisées"
+              subtitle="Économie d'APIs externes (k >= 5, floutage 250 m)"
+            >
+              <AdminSplitNumber integer={String(cortexHealth.geoCachedCells)} suffix=" cellules" />
+              <p className="mt-2 text-[12px] text-[#8D8D9B]">
+                Appels API externes évités : <strong>{cortexHealth.geoApiCallsSaved}</strong>
+              </p>
+            </AdminBentoCard>
+
+            <AdminBentoCard
+              className="col-span-12"
+              title="Escouade complète des 13 Agents-Cerveaux"
+              subtitle="Verrou final Privacy & Anti-Triche (Agent 11) systématique sur chaque passe"
+            >
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th>Agent</th>
+                    <th>Version</th>
+                    <th>Déclencheurs actifs</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {LKDV_13_AGENTS.map((agent) => (
+                    <tr key={agent.id}>
+                      <td className="font-medium">{agent.id}</td>
+                      <td>
+                        <span className="adm-badge-lavender-soft">{agent.version}</span>
+                      </td>
+                      <td className="text-[#595966]">{agent.triggers.join(' · ')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </AdminBentoCard>
+          </div>
+        );
+      })()}
     </div>
   );
 }
