@@ -52,6 +52,8 @@ export const DAILY_CRON_TASKS: readonly DailyCronTask[] = [
   { name: 'refresh-atlas-density', method: 'GET', load: () => import('@/app/api/cron/refresh-atlas-density/route') },
   // Comparaison silencieuse : ne lit rien tant qu'aucun drapeau shadow n'est allumé.
   { name: 'run-adventure-shadows', method: 'POST', load: () => import('@/app/api/cron/run-adventure-shadows/route') },
+  // Sommeil du Cortex : 100 % déterministe SQL/TS (0 appel LLM, 0 €).
+  { name: 'cortex-nightly-sleep', method: 'POST', load: () => import('@/app/api/cron/cortex-nightly-sleep/route') },
 ];
 
 /**
@@ -60,6 +62,8 @@ export const DAILY_CRON_TASKS: readonly DailyCronTask[] = [
  * `DAILY_CRON_TASKS` ni ici : on ne laisse plus une route oubliée.
  */
 export const MANUAL_ONLY_CRON_ROUTES: Readonly<Record<string, string>> = {
+  'recompile-deprecated-capsules':
+    'distillation contrastive LLM (Muse Spark 1.3) sur capsules publiques dépréciées : exécutée manuellement ou sous flag CORTEX_AUTO_DISTILL_ENABLED=true après accord multi-utilisateurs OpenCode Go',
   'finalize-kit-attributions':
     'verse des crédits boutique (finalize_kit_attributions) : la reprise au remboursement (reverse_kit_attribution_by_session) ne reprend que le solde restant (GREATEST(0, …)) alors que le registre écrit le débit entier, et le webhook Stripe avale l’erreur du reversement (supabase.rpc renvoie l’erreur, il ne la lève pas) : un tir automatique peut payer ce qu’on ne sait pas reprendre. À lancer à la main, sur décision de Tony, après correction de ces deux points',
   'process-ai-jobs':
