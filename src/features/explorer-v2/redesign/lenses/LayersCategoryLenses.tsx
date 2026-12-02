@@ -7,6 +7,7 @@ import {
   Anchor,
   Bike,
   Bookmark,
+  Check,
   CloudDownload,
   CloudRain,
   Droplets,
@@ -60,19 +61,94 @@ interface AtomicPresetTileMeta {
   readonly id: AtomicExplorerPresetId;
   readonly label: string;
   readonly subtitle: string;
+  readonly accent: string;
+  readonly softBg: string;
+  readonly tintWash: string;
   readonly icon: React.ReactNode;
 }
 
 const ATOMIC_PRESET_TILES: readonly AtomicPresetTileMeta[] = [
-  { id: 'clean', label: 'Épuré', subtitle: 'Fond topo calme', icon: <MapIcon size={17} aria-hidden="true" /> },
-  { id: 'hiking', label: 'Rando', subtitle: 'Sommets & sentiers', icon: <Mountain size={17} aria-hidden="true" /> },
-  { id: 'trail', label: 'Trail', subtitle: 'Pentes & radar', icon: <Footprints size={17} aria-hidden="true" /> },
-  { id: 'mtb', label: 'VTT', subtitle: 'Singles & ateliers', icon: <Bike size={17} aria-hidden="true" /> },
-  { id: 'bivouac', label: 'Bivouac', subtitle: 'Abris & ciel noir', icon: <Tent size={17} aria-hidden="true" /> },
-  { id: 'nautical', label: 'Nautique', subtitle: 'Rivières & balises', icon: <Waves size={17} aria-hidden="true" /> },
-  { id: 'safety', label: 'Sécurité', subtitle: 'Alertes & pentes', icon: <ShieldAlert size={17} aria-hidden="true" /> },
-  { id: 'pokedex', label: 'Pokédex', subtitle: 'Faune & flore', icon: <Leaf size={17} aria-hidden="true" /> },
-  { id: 'community', label: 'Communauté', subtitle: 'Clubs & carnets', icon: <Users size={17} aria-hidden="true" /> },
+  {
+    id: 'clean',
+    label: 'Épuré',
+    subtitle: 'Fond topo calme',
+    accent: '#2B5B44',
+    softBg: 'rgba(43, 91, 68, 0.13)',
+    tintWash: 'linear-gradient(145deg, rgba(255, 255, 255, 0.86) 0%, rgba(239, 245, 240, 0.72) 100%)',
+    icon: <MapIcon size={18} strokeWidth={2.1} aria-hidden="true" />,
+  },
+  {
+    id: 'hiking',
+    label: 'Rando',
+    subtitle: 'Sommets & sentiers',
+    accent: '#17402C',
+    softBg: 'rgba(23, 64, 44, 0.14)',
+    tintWash: 'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(227, 242, 232, 0.74) 100%)',
+    icon: <Mountain size={18} strokeWidth={2.1} aria-hidden="true" />,
+  },
+  {
+    id: 'trail',
+    label: 'Trail',
+    subtitle: 'Pentes & radar',
+    accent: '#8A5A19',
+    softBg: 'rgba(138, 90, 25, 0.14)',
+    tintWash: 'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(250, 241, 225, 0.72) 100%)',
+    icon: <Footprints size={18} strokeWidth={2.1} aria-hidden="true" />,
+  },
+  {
+    id: 'mtb',
+    label: 'VTT',
+    subtitle: 'Singles & ateliers',
+    accent: '#2C5447',
+    softBg: 'rgba(44, 84, 71, 0.14)',
+    tintWash: 'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(232, 243, 238, 0.74) 100%)',
+    icon: <Bike size={18} strokeWidth={2.1} aria-hidden="true" />,
+  },
+  {
+    id: 'bivouac',
+    label: 'Bivouac',
+    subtitle: 'Abris & ciel noir',
+    accent: '#264653',
+    softBg: 'rgba(38, 70, 83, 0.14)',
+    tintWash: 'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(231, 239, 244, 0.74) 100%)',
+    icon: <Tent size={18} strokeWidth={2.1} aria-hidden="true" />,
+  },
+  {
+    id: 'nautical',
+    label: 'Nautique',
+    subtitle: 'Rivières & balises',
+    accent: '#1F5673',
+    softBg: 'rgba(31, 86, 115, 0.14)',
+    tintWash: 'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(226, 241, 249, 0.76) 100%)',
+    icon: <Waves size={18} strokeWidth={2.1} aria-hidden="true" />,
+  },
+  {
+    id: 'safety',
+    label: 'Sécurité',
+    subtitle: 'Alertes & pentes',
+    accent: '#9A462B',
+    softBg: 'rgba(154, 70, 43, 0.14)',
+    tintWash: 'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(250, 236, 230, 0.74) 100%)',
+    icon: <ShieldAlert size={18} strokeWidth={2.1} aria-hidden="true" />,
+  },
+  {
+    id: 'pokedex',
+    label: 'Pokédex',
+    subtitle: 'Faune & flore',
+    accent: '#2D6A4F',
+    softBg: 'rgba(45, 106, 79, 0.14)',
+    tintWash: 'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(229, 245, 235, 0.76) 100%)',
+    icon: <Leaf size={18} strokeWidth={2.1} aria-hidden="true" />,
+  },
+  {
+    id: 'community',
+    label: 'Communauté',
+    subtitle: 'Clubs & carnets',
+    accent: '#1B4332',
+    softBg: 'rgba(27, 67, 50, 0.14)',
+    tintWash: 'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(233, 243, 236, 0.76) 100%)',
+    icon: <Users size={18} strokeWidth={2.1} aria-hidden="true" />,
+  },
 ];
 
 export interface LayersPresetsLensProps {
@@ -85,14 +161,7 @@ export function LayersPresetsLens({
   onSelectPreset,
 }: LayersPresetsLensProps) {
   return (
-    <StaggerList
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-        gap: 8,
-        paddingBottom: 112,
-      }}
-    >
+    <StaggerList className="xp20-presets-grid">
       {ATOMIC_PRESET_TILES.map((preset, index) => {
         const isActive = activePreset === preset.id;
         const isFullWidthLast =
@@ -101,70 +170,58 @@ export function LayersPresetsLens({
           <StaggerCard
             key={preset.id}
             asButton
-            className={isActive ? undefined : 'club-glass-card'}
+            aria-pressed={isActive}
+            data-active={isActive ? 'true' : undefined}
+            className={`xp20-preset-tile xp20-tactile${isActive ? ' is-active' : ''}${isFullWidthLast ? ' is-wide' : ''}`}
             onClick={() => onSelectPreset(preset.id)}
-            style={{
-              gridColumn: isFullWidthLast ? '1 / -1' : undefined,
-              height: 64,
-              borderRadius: 18,
-              border: 0,
-              padding: '0 12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              textAlign: 'left',
-              cursor: 'pointer',
-              minWidth: 0,
-              background: isActive
-                ? 'linear-gradient(180deg, #1f543a, #17402c)'
-                : 'rgba(255, 255, 255, 0.78)',
-              color: isActive ? '#FBFAF6' : '#172B24',
-              boxShadow: isActive
-                ? 'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px rgba(23, 64, 44, 0.24)'
-                : 'inset 0 0 0 0.5px rgba(27, 67, 50, 0.12)',
-            }}
+            style={
+              isActive
+                ? undefined
+                : {
+                    background: preset.tintWash,
+                  }
+            }
           >
-            <span
+            {/* Subtle Alpine topographic contour watermark */}
+            <svg
+              className="xp20-preset-topo"
+              viewBox="0 0 120 72"
+              fill="none"
               aria-hidden="true"
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 999,
-                flex: 'none',
-                display: 'grid',
-                placeItems: 'center',
-                background: isActive ? 'rgba(255, 255, 255, 0.18)' : 'rgba(150, 186, 142, 0.26)',
-                color: isActive ? '#FBFAF6' : '#17402C',
-              }}
+            >
+              <path
+                d="M62 -8 C86 8, 92 26, 126 30 M76 -12 C98 4, 108 18, 128 20 M48 68 C74 52, 92 46, 126 54"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <span
+              className="xp20-preset-medallion"
+              aria-hidden="true"
+              style={
+                isActive
+                  ? undefined
+                  : {
+                      background: preset.softBg,
+                      color: preset.accent,
+                    }
+              }
             >
               {preset.icon}
             </span>
-            <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <span
-                style={{
-                  fontSize: 13,
-                  fontWeight: 700,
-                  lineHeight: 1.15,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {preset.label}
+
+            <span className="xp20-preset-copy">
+              <span className="xp20-preset-title-row">
+                <span className="xp20-preset-label">{preset.label}</span>
+                {isActive ? (
+                  <span className="xp20-preset-check" aria-hidden="true">
+                    <Check size={11} strokeWidth={3} />
+                  </span>
+                ) : null}
               </span>
-              <span
-                style={{
-                  fontSize: 10.5,
-                  fontWeight: 600,
-                  lineHeight: 1.2,
-                  color: isActive ? 'rgba(251, 250, 246, 0.8)' : '#56665D',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {preset.subtitle}
-              </span>
+              <span className="xp20-preset-sub">{preset.subtitle}</span>
             </span>
           </StaggerCard>
         );

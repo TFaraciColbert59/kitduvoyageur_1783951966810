@@ -6,8 +6,9 @@ import {
   Bookmark,
   Cloud,
   CloudOff,
+  MapPin,
   Mountain,
-  Navigation,
+  Play,
   Route,
   Search,
   Trash2,
@@ -17,12 +18,15 @@ import {
 import { CARNET_SPRING } from '@/components/carnet/v2/CarnetDrawerMotion';
 import type { SavedPlace } from '../savedPlaces';
 import { resolvePoiPresentation } from '../poiTaxonomy';
+import { distanceKm } from '../sheet/context';
 import { renderPoiIcon } from './lenses/ExplorerPoiDetailView';
 
 export interface SavedPlacesDrawerProps {
   places: ReadonlyArray<SavedPlace>;
   syncedToCloud?: boolean;
+  userCoords?: [number, number] | null;
   onSelectPlace: (place: SavedPlace) => void;
+  onPlayPlace?: (place: SavedPlace) => void;
   onRouteToPlace?: (place: SavedPlace) => void;
   onRemovePlace: (place: SavedPlace) => void;
   onImportGpxFile?: (file: File) => void;
@@ -36,13 +40,20 @@ const KIND_FALLBACK_LABELS: Record<SavedPlace['kind'], string> = {
   route: 'Parcours',
 };
 
+function formatDistancePill(km: number): string {
+  if (km < 1) return `${Math.max(10, Math.round(km * 1000))} m`;
+  if (km < 10) return `${km.toFixed(1).replace('.', ',')} km`;
+  return `${Math.round(km)} km`;
+}
+
 function resolveSavedPlaceVisual(place: SavedPlace) {
   if (place.kind === 'route') {
     return {
       badge: 'Parcours',
       color: '#17402C',
       bgTint: 'rgba(23, 64, 44, 0.12)',
-      icon: <Route size={16} color="#17402C" aria-hidden="true" />,
+      borderTint: 'rgba(23, 64, 44, 0.2)',
+      icon: <Route size={18} color="#17402C" aria-hidden="true" />,
     };
   }
   const pres = resolvePoiPresentation(place.kind, place.subtype);
@@ -54,14 +65,17 @@ function resolveSavedPlaceVisual(place: SavedPlace) {
     badge,
     color: pres.color,
     bgTint: pres.bgTint,
-    icon: renderPoiIcon(pres.iconKey, 16, pres.color),
+    borderTint: 'rgba(23, 64, 44, 0.14)',
+    icon: renderPoiIcon(pres.iconKey, 18, pres.color),
   };
 }
 
 export function SavedPlacesDrawer({
   places,
   syncedToCloud = false,
+  userCoords = null,
   onSelectPlace,
+  onPlayPlace,
   onRouteToPlace,
   onRemovePlace,
   onImportGpxFile,
@@ -105,24 +119,24 @@ export function SavedPlacesDrawer({
     event.target.value = '';
   };
 
+  const handlePlay = (place: SavedPlace) => {
+    if (onPlayPlace) {
+      onPlayPlace(place);
+    } else if (onRouteToPlace) {
+      onRouteToPlace(place);
+    } else {
+      onSelectPlace(place);
+    }
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Mes lieux enregistrés"
+      className="xp20-saved-scrim"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
-      }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 72,
-        background: 'rgba(15, 29, 24, 0.28)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex',
-        justifyContent: 'flex-end',
-        padding: 12,
       }}
     >
       <motion.div
@@ -130,94 +144,20 @@ export function SavedPlacesDrawer({
         animate={{ opacity: 1, x: 0, scale: 1 }}
         exit={{ opacity: 0, x: 20, scale: 0.98 }}
         transition={CARNET_SPRING}
-        style={{
-          width: 'min(410px, 100%)',
-          height: '100%',
-          maxHeight: '100%',
-          borderRadius: 26,
-          background: 'rgba(251, 250, 246, 0.88)',
-          backdropFilter: 'blur(26px) saturate(1.4)',
-          WebkitBackdropFilter: 'blur(26px) saturate(1.4)',
-          border: '0.5px solid rgba(255, 255, 255, 0.72)',
-          boxShadow:
-            'inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 22px 48px rgba(17, 36, 28, 0.22)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
+        className="xp20-saved-sheet"
       >
         {/* Header */}
-        <div
-          style={{
-            padding: '16px 16px 12px',
-            borderBottom: '0.5px solid rgba(23, 64, 44, 0.1)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-              <span
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 10,
-                  background: 'rgba(23, 64, 44, 0.1)',
-                  color: '#17402C',
-                  display: 'inline-grid',
-                  placeItems: 'center',
-                  flex: 'none',
-                }}
-              >
-                <Bookmark size={15} aria-hidden="true" />
+        <div className="xp20-saved-head">
+          <div className="xp20-saved-head-meta">
+            <div className="xp20-saved-title-row">
+              <span className="xp20-saved-head-icon" aria-hidden="true">
+                <Bookmark size={16} />
               </span>
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: 15.5,
-                  fontWeight: 800,
-                  color: '#172B24',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                Mes lieux enregistrés
-              </h2>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  padding: '2px 7px',
-                  borderRadius: 999,
-                  background: 'rgba(23, 64, 44, 0.1)',
-                  color: '#17402C',
-                  fontVariantNumeric: 'tabular-nums',
-                  flex: 'none',
-                }}
-              >
-                {places.length}
-              </span>
+              <h2 className="xp20-saved-title">Mes lieux enregistrés</h2>
+              <span className="xp20-saved-count">{places.length}</span>
             </div>
 
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                width: 'fit-content',
-                padding: '2px 8px',
-                borderRadius: 999,
-                background: syncedToCloud
-                  ? 'rgba(21, 128, 61, 0.11)'
-                  : 'rgba(86, 102, 93, 0.1)',
-                color: syncedToCloud ? '#15803D' : '#56665D',
-                fontSize: 10.5,
-                fontWeight: 700,
-              }}
-            >
+            <span className="xp20-saved-sync" data-synced={syncedToCloud ? 'true' : undefined}>
               {syncedToCloud ? (
                 <Cloud size={11} aria-hidden="true" />
               ) : (
@@ -231,47 +171,15 @@ export function SavedPlacesDrawer({
             type="button"
             onClick={onClose}
             aria-label="Fermer mes lieux enregistrés"
-            style={{
-              width: 34,
-              height: 34,
-              flex: 'none',
-              borderRadius: 999,
-              border: '0.5px solid rgba(23, 64, 44, 0.16)',
-              background: 'rgba(255, 255, 255, 0.9)',
-              color: '#17402C',
-              display: 'inline-grid',
-              placeItems: 'center',
-              cursor: 'pointer',
-              boxShadow: 'inset 0 1px 0 #fff, 0 2px 6px rgba(23, 43, 36, 0.06)',
-            }}
+            className="xp20-saved-close xp20-tactile"
           >
             <X size={16} aria-hidden="true" />
           </button>
         </div>
 
         {/* Search + Optional GPX Import */}
-        <div
-          style={{
-            padding: '10px 16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            borderBottom: '0.5px solid rgba(23, 64, 44, 0.08)',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              height: 38,
-              padding: '0 12px',
-              borderRadius: 14,
-              background: 'rgba(255, 255, 255, 0.85)',
-              border: '0.5px solid rgba(23, 64, 44, 0.15)',
-              boxShadow: 'inset 0 1px 2px rgba(23, 43, 36, 0.04)',
-            }}
-          >
+        <div className="xp20-saved-tools">
+          <div className="xp20-saved-search">
             <Search size={14} color="#56665D" aria-hidden="true" style={{ flex: 'none' }} />
             <input
               type="search"
@@ -279,31 +187,13 @@ export function SavedPlacesDrawer({
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Rechercher un refuge, sommet, trace…"
               aria-label="Rechercher dans mes lieux enregistrés"
-              style={{
-                flex: 1,
-                minWidth: 0,
-                border: 0,
-                outline: 'none',
-                background: 'transparent',
-                fontSize: 13,
-                fontWeight: 500,
-                color: '#172B24',
-              }}
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Effacer la recherche"
-                style={{
-                  border: 0,
-                  background: 'transparent',
-                  color: '#56665D',
-                  display: 'inline-grid',
-                  placeItems: 'center',
-                  cursor: 'pointer',
-                  padding: 2,
-                }}
+                className="xp20-saved-search-clear"
               >
                 <X size={13} aria-hidden="true" />
               </button>
@@ -324,21 +214,7 @@ export function SavedPlacesDrawer({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                style={{
-                  height: 34,
-                  padding: '0 12px',
-                  borderRadius: 12,
-                  border: '0.5px dashed rgba(23, 64, 44, 0.28)',
-                  background: 'rgba(23, 64, 44, 0.05)',
-                  color: '#17402C',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  cursor: 'pointer',
-                }}
+                className="xp20-saved-import xp20-tactile"
               >
                 <Upload size={13} aria-hidden="true" />
                 <span>Importer une trace GPX</span>
@@ -348,53 +224,18 @@ export function SavedPlacesDrawer({
         </div>
 
         {/* Saved Places List */}
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            overflowY: 'auto',
-            padding: '12px 16px 20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-          }}
-        >
+        <div className="xp20-saved-list">
           {filteredPlaces.length === 0 ? (
-            <div
-              className="club-glass-card"
-              style={{
-                padding: '26px 18px',
-                borderRadius: 20,
-                background:
-                  'linear-gradient(180deg, rgba(240, 249, 244, 0.85), rgba(255, 255, 255, 0.82))',
-                border: '0.5px solid rgba(23, 64, 44, 0.14)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 8,
-                textAlign: 'center',
-                marginTop: 12,
-              }}
-            >
-              <span
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 999,
-                  background: 'rgba(23, 64, 44, 0.1)',
-                  color: '#17402C',
-                  display: 'inline-grid',
-                  placeItems: 'center',
-                }}
-              >
-                <Bookmark size={20} aria-hidden="true" />
+            <div className="xp20-saved-empty">
+              <span className="xp20-saved-empty-ico" aria-hidden="true">
+                <Bookmark size={20} />
               </span>
-              <strong style={{ fontSize: 14, fontWeight: 800, color: '#172B24' }}>
+              <strong>
                 {places.length === 0
                   ? 'Aucun lieu enregistré'
                   : 'Aucun lieu ne correspond à votre recherche'}
               </strong>
-              <span style={{ fontSize: 12, color: '#56665D', lineHeight: 1.45, maxWidth: 260 }}>
+              <span>
                 {places.length === 0
                   ? 'Enregistrez vos refuges, points d’eau, sommets ou parcours favoris pour les retrouver rapidement.'
                   : 'Essayez un autre mot-clé ou effacez le filtre.'}
@@ -403,178 +244,95 @@ export function SavedPlacesDrawer({
           ) : (
             filteredPlaces.map((place) => {
               const visual = resolveSavedPlaceVisual(place);
+              const distFromUser =
+                userCoords &&
+                Number.isFinite(place.lng) &&
+                Number.isFinite(place.lat)
+                  ? distanceKm(userCoords, [place.lng, place.lat])
+                  : null;
+              const isNearby = distFromUser !== null && distFromUser <= 0.5;
+
               return (
-                <div
-                  key={place.id}
-                  className="club-glass-card"
-                  style={{
-                    borderRadius: 18,
-                    background: 'rgba(255, 255, 255, 0.86)',
-                    border: '0.5px solid rgba(23, 64, 44, 0.12)',
-                    boxShadow:
-                      'inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 12px rgba(23, 43, 36, 0.05)',
-                    padding: '10px 11px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                  }}
-                >
+                <article key={place.id} className="xp20-saved-card">
                   <button
                     type="button"
                     onClick={() => onSelectPlace(place)}
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      border: 0,
-                      padding: 0,
-                      background: 'transparent',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                    }}
+                    className="xp20-saved-card-main"
                   >
                     <span
+                      className="xp20-saved-medallion"
                       style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 12,
                         background: visual.bgTint,
                         color: visual.color,
-                        display: 'inline-grid',
-                        placeItems: 'center',
-                        flex: 'none',
+                        borderColor: visual.borderTint,
                       }}
+                      aria-hidden="true"
                     >
                       {visual.icon}
                     </span>
 
-                    <div
-                      style={{
-                        minWidth: 0,
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 3,
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 13,
-                          fontWeight: 700,
-                          color: '#172B24',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {place.name}
-                      </span>
+                    <div className="xp20-saved-card-copy">
+                      <span className="xp20-saved-card-name">{place.name}</span>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 5,
-                          flexWrap: 'wrap',
-                        }}
-                      >
+                      <div className="xp20-saved-card-tags">
                         <span
+                          className="xp20-saved-kind-pill"
                           style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            padding: '1.5px 7px',
-                            borderRadius: 999,
                             background: visual.bgTint,
                             color: visual.color,
                           }}
                         >
                           {visual.badge}
                         </span>
-                        {typeof place.eleM === 'number' && Number.isFinite(place.eleM) ? (
-                          <span
-                            style={{
-                              fontSize: 10.5,
-                              fontWeight: 600,
-                              color: '#56665D',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 2,
-                              fontVariantNumeric: 'tabular-nums',
-                            }}
-                          >
-                            <Mountain size={10} aria-hidden="true" />
-                            {Math.round(place.eleM)} m
+
+                        {place.areaLabel ? (
+                          <span className="xp20-saved-meta-chip">
+                            <MapPin size={10} aria-hidden="true" />
+                            <span>{place.areaLabel}</span>
                           </span>
                         ) : null}
-                        {place.areaLabel ? (
+
+                        {typeof place.eleM === 'number' && Number.isFinite(place.eleM) ? (
+                          <span className="xp20-saved-meta-chip">
+                            <Mountain size={10} aria-hidden="true" />
+                            <span>{Math.round(place.eleM)} m</span>
+                          </span>
+                        ) : null}
+
+                        {distFromUser !== null ? (
                           <span
-                            style={{
-                              fontSize: 10.5,
-                              fontWeight: 600,
-                              color: '#6E7F76',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              maxWidth: 130,
-                            }}
+                            className="xp20-saved-dist-chip"
+                            data-near={isNearby ? 'true' : undefined}
                           >
-                            {place.areaLabel}
+                            {isNearby ? 'Sur place' : `À ${formatDistancePill(distFromUser)}`}
                           </span>
                         ) : null}
                       </div>
                     </div>
                   </button>
 
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flex: 'none' }}>
-                    {onRouteToPlace ? (
-                      <button
-                        type="button"
-                        onClick={() => onRouteToPlace(place)}
-                        aria-label={`Itinéraire vers ${place.name}`}
-                        style={{
-                          height: 30,
-                          padding: '0 10px',
-                          borderRadius: 999,
-                          border: 0,
-                          background: 'linear-gradient(180deg, #1f543a, #17402c)',
-                          color: '#FBFAF6',
-                          fontSize: 11,
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          cursor: 'pointer',
-                          boxShadow: '0 3px 8px rgba(23, 64, 44, 0.2)',
-                        }}
-                      >
-                        <Navigation size={11} aria-hidden="true" />
-                        <span>Y aller</span>
-                      </button>
-                    ) : null}
+                  <div className="xp20-saved-card-actions">
+                    <button
+                      type="button"
+                      onClick={() => handlePlay(place)}
+                      aria-label={`Lancer ${place.name}`}
+                      title={`Lancer ${place.name}`}
+                      className="xp20-saved-play-btn xp20-tactile"
+                    >
+                      <Play size={16} fill="currentColor" aria-hidden="true" style={{ marginLeft: 2 }} />
+                    </button>
 
                     <button
                       type="button"
                       onClick={() => onRemovePlace(place)}
                       aria-label={`Supprimer ${place.name}`}
                       title="Supprimer"
-                      style={{
-                        width: 30,
-                        height: 30,
-                        borderRadius: 999,
-                        border: '0.5px solid rgba(220, 38, 38, 0.18)',
-                        background: 'rgba(220, 38, 38, 0.06)',
-                        color: '#B91C1C',
-                        display: 'inline-grid',
-                        placeItems: 'center',
-                        cursor: 'pointer',
-                      }}
+                      className="xp20-saved-del-btn xp20-tactile"
                     >
-                      <Trash2 size={13} aria-hidden="true" />
+                      <Trash2 size={14} aria-hidden="true" />
                     </button>
                   </div>
-                </div>
+                </article>
               );
             })
           )}

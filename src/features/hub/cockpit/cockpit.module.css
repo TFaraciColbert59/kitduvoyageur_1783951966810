@@ -3,12 +3,15 @@
    Aligné sur docs/06-design-system/DESIGN_SYSTEM.md & DRAWERS_AND_NAVIGATION.md
    ============================================================================ */
 
+/* Toile unifiée LKDV (identique à Compte / Communauté / Messagerie) */
 .shell {
+  position: relative;
+  isolation: isolate;
   width: min(100%, 72rem);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-height: 100dvh;
   padding:
     calc(max(env(safe-area-inset-top, 0px), 8px) + 6px)
@@ -19,6 +22,31 @@
   box-sizing: border-box;
 }
 
+.shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: var(--account-canvas-image, url('/assets/images/account-bg.webp')) center 30% / cover no-repeat;
+  filter: brightness(1.1) saturate(1.05);
+  pointer-events: none;
+}
+
+.shell::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 250, 236, 0.08) 0%,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(245, 242, 236, 0.14) 60%,
+    rgba(226, 238, 220, 0.24) 100%
+  );
+  pointer-events: none;
+}
+
 /* ── 1. COMMAND BAR LIQUID GLASS COMPACTE ────────────────────────────────── */
 
 .commandBar {
@@ -26,15 +54,21 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.8);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
-  backdrop-filter: blur(24px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 24px;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.64) 0%,
+    rgba(251, 250, 246, 0.48) 55%,
+    rgba(238, 245, 240, 0.56) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.74);
   box-shadow:
-    0 8px 24px rgba(23, 64, 44, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 0 0 0.5px rgba(23, 43, 36, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 0 0 0.5px rgba(23, 64, 44, 0.08),
+    0 10px 28px rgba(23, 64, 44, 0.12);
 }
 
 .commandTop {
@@ -335,30 +369,44 @@
   }
 }
 
-/* Tuile Verre g2 Compacte (Liquid Glass clair authentique) */
+/* Tuile Verre Liquid Glass authentique (texture verre translucide spéculaire) */
 .glassTile {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding: 9px 11px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.84);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  padding: 10px 12px;
+  border-radius: 24px;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(251, 250, 246, 0.44) 52%,
+    rgba(236, 245, 239, 0.54) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
   box-shadow:
-    0 8px 24px rgba(23, 64, 44, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 0 0 0.5px rgba(23, 43, 36, 0.08);
-  transition: box-shadow 200ms ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 0 0 0.5px rgba(23, 64, 44, 0.09),
+    0 10px 28px rgba(23, 64, 44, 0.11);
+  transition: box-shadow 200ms ease, background 200ms ease;
 }
 
 .glassTile:hover {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(251, 250, 246, 0.52) 52%,
+    rgba(236, 245, 239, 0.62) 100%
+  );
   box-shadow:
-    0 12px 30px rgba(23, 64, 44, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 0 0 0.5px rgba(23, 43, 36, 0.11);
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 0.5px rgba(23, 64, 44, 0.12),
+    0 14px 32px rgba(23, 64, 44, 0.14);
 }
 
 .tileHeader {
@@ -599,9 +647,14 @@
   min-width: 48px;
   min-height: 44px;
   padding: 5px 6px;
-  border-radius: 11px;
-  border: 1px solid rgba(23, 43, 36, 0.08);
-  background: rgba(240, 245, 238, 0.85);
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.52);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 8px rgba(23, 64, 44, 0.06);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -611,7 +664,7 @@
   transition: transform 120ms ease, background 160ms ease;
 }
 
-.forecastPill:hover { background: #ebf2ec; }
+.forecastPill:hover { background: rgba(255, 255, 255, 0.74); }
 .forecastPill:active { transform: scale(0.96); }
 
 .forecastDay {
@@ -647,16 +700,19 @@
   width: 100%;
   min-height: 44px;
   padding: 6px 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(23, 43, 36, 0.08);
-  background: rgba(251, 250, 246, 0.85);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.52);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(165%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86);
   color: #172b24;
   text-align: left;
   cursor: pointer;
   transition: transform 120ms ease, background 160ms ease;
 }
 
-.stepRowBtn:hover { background: #ebf2ec; }
+.stepRowBtn:hover { background: rgba(255, 255, 255, 0.74); }
 .stepRowBtn:active { transform: scale(0.98); }
 
 .stepNode {

@@ -1496,12 +1496,18 @@ export function createExplorerThree3DLayer(): ExplorerThree3DController {
       const entry = entries[i];
       if (entry.exiting || entry.appearDelaySec > 0) return true;
       const st = springStates.get(entry.item.id);
+      if (!st) return true;
+      const targetAlpha = st.admitted ? 1 : 0;
+      const targetScale = st.admitted ? 1 : 0.25;
       if (
-        st &&
-        (Math.abs(1 - st.spawnScale) > 0.015 ||
-          Math.abs(st.spawnVel) > 0.02 ||
-          Math.abs(st.tapScale - 1) > 0.01 ||
-          Math.abs(st.tapVel) > 0.02)
+        Math.abs(targetAlpha - st.alpha) > 0.015 ||
+        Math.abs(targetScale - st.spawnScale) > 0.015 ||
+        Math.abs(st.spawnVel) > 0.02 ||
+        Math.abs(st.jumpY) > 0.01 ||
+        Math.abs(st.jumpVel) > 0.02 ||
+        Math.abs(st.spinBoost) > 0.02 ||
+        Math.abs(1 - st.squashX) > 0.01 ||
+        (st.hoverLift > 0.01 && st.hoverLift < 0.99)
       ) {
         return true;
       }
@@ -1918,6 +1924,9 @@ export function createExplorerThree3DLayer(): ExplorerThree3DController {
         for (let i = 0; i < capped.length; i += 1) {
           entries[i].item = capped[i];
         }
+        if (capped.length > 0 && screenCache.size === 0) {
+          onMapMove();
+        }
         return;
       }
 
@@ -1949,9 +1958,8 @@ export function createExplorerThree3DLayer(): ExplorerThree3DController {
       isMoving = moving;
       // Pause heavy Draco GLB decodes while actively panning; never resize WebGL framebuffer!
       glbRegistry?.setPaused(moving);
-      if (moving) {
-        onMapMove();
-      }
+      // Always schedule a frame on BOTH move start and move end so settled POIs finish fading in & load GLBs!
+      onMapMove();
     },
 
     setEnabled(next: boolean) {
@@ -1967,8 +1975,12 @@ export function createExplorerThree3DLayer(): ExplorerThree3DController {
     },
 
     setSafeBounds(topPx: number, bottomPx: number) {
-      safeTopPx = Math.max(40, topPx);
-      safeBottomPx = Math.max(safeTopPx + 40, bottomPx);
+      const nextTop = Math.max(40, topPx);
+      const nextBottom = Math.max(nextTop + 40, bottomPx);
+      if (safeTopPx === nextTop && safeBottomPx === nextBottom) return;
+      safeTopPx = nextTop;
+      safeBottomPx = nextBottom;
+      onMapMove();
     },
 
     setPointerScreenPos(x: number | null, y: number | null) {

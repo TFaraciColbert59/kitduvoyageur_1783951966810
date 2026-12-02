@@ -83,6 +83,11 @@ const SavedPlacesDrawer = dynamic(
   () => import('./redesign/SavedPlacesDrawer').then((m) => m.SavedPlacesDrawer),
   { ssr: false },
 );
+import type { ProximityLaunchPromptState } from './redesign/ExplorerProximityLaunchModal';
+const ExplorerProximityLaunchModal = dynamic(
+  () => import('./redesign/ExplorerProximityLaunchModal').then((m) => m.ExplorerProximityLaunchModal),
+  { ssr: false },
+);
 import type { SafetyReportOfflinePayload } from './redesign/SafetyReportModal';
 const SafetyReportModal = dynamic(
   () => import('./redesign/SafetyReportModal').then((m) => m.SafetyReportModal),
@@ -857,6 +862,8 @@ function ExplorerV2Inner({
   const [beaconShareUrl, setBeaconShareUrl] = useState<string | null>(null);
   const [observedTaxonIds, setObservedTaxonIds] = useState<Set<number>>(() => new Set());
   const [safetyReportOpen, setSafetyReportOpen] = useState(false);
+  const [proximityPrompt, setProximityPrompt] = useState<ProximityLaunchPromptState | null>(null);
+  const proximityBypassedRef = useRef(false);
   const sessionPointsRef = useRef<ExplorerSummaryPoint[]>([]);
   const autoLocatedRef = useRef(false);
 
@@ -2859,6 +2866,61 @@ function ExplorerV2Inner({
     handlePlanRouteToPoi(selectedPoi);
   }, [selectedPoi, handlePlanRouteToPoi]);
 
+  const activeUserCoords = useMemo<[number, number] | null>(() => {
+    if (me && Number.isFinite(me.lng) && Number.isFinite(me.lat)) {
+      return [me.lng, me.lat];
+    }
+    if (
+      verifiedGps.status === 'verified' &&
+      typeof verifiedGps.lng === 'number' &&
+      typeof verifiedGps.lat === 'number'
+    ) {
+      return [verifiedGps.lng, verifiedGps.lat];
+    }
+    return null;
+  }, [me, verifiedGps]);
+
+  const tryLaunchAtLocation = useCallback(
+    (params: {
+      targetId: string;
+      targetName: string;
+      targetKind: string;
+      targetSubtype?: string;
+      targetCoords: [number, number] | null | undefined;
+      onProceed: () => void;
+    }) => {
+      const { targetCoords, onProceed } = params;
+      if (
+        !proximityBypassedRef.current &&
+        activeUserCoords &&
+        targetCoords &&
+        Number.isFinite(targetCoords[0]) &&
+        Number.isFinite(targetCoords[1])
+      ) {
+        const km = distanceKm(activeUserCoords, targetCoords);
+        if (Number.isFinite(km) && km > 0.5) {
+          haptic('sheet-open');
+          setProximityPrompt({
+            targetId: params.targetId,
+            targetName: params.targetName,
+            targetKind: params.targetKind,
+            targetSubtype: params.targetSubtype,
+            targetCoords,
+            distanceKm: km,
+            onProceed: () => {
+              proximityBypassedRef.current = true;
+              onProceed();
+            },
+          });
+          return;
+        }
+      }
+      proximityBypassedRef.current = false;
+      onProceed();
+    },
+    [activeUserCoords],
+  );
+
   const [activeGuidedItinerary, setActiveGuidedItinerary] = useState<ComputedItinerary | null>(null);
 
   const handleToggleCompasMode = useCallback(() => {
@@ -2915,37 +2977,52 @@ function ExplorerV2Inner({
     });
   }, []);
 
-  const handleLaunchPlannerRoute = useCallback((draft: RouteDraft, routeTitle: string) => {
-    haptic('activity-start');
-    const mappedSport: Sport =
-      draft.sport === 'route' || draft.sport === 'gravel'
-        ? 'velo'
-        : draft.sport === 'vtt' || draft.sport === 'enduro'
-          ? 'vtt'
-          : 'rando';
-    const readyRoute: TrailRouteSnapshot = {
-      id: draft.id || `planner-${Date.now()}`,
-      name: routeTitle,
-      geojson: draft.geometry,
-      status: 'ready',
-    };
-    useExplorerStore.setState({
-      mode: 'EXPLORE',
-      plannerMapPick: false,
-      selection: { kind: 'trail', id: readyRoute.id },
-      trailRoute: readyRoute,
-    });
-    setPreFlightSport(mappedSport);
-    setPreFlightSelection(undefined);
-    setHasInteracted(true);
-    setOverlayMode('preflight');
-    setDetentState('mid');
-    useExplorerStore.getState().showToast({
-      title: `Parcours « ${routeTitle} » prêt`,
-      sub: 'Vérifiez le départ puis lancez le guidage GPS',
-      tone: 'good',
-    });
-  }, []);
+  const handleLaunchPlannerRoute = useCallback(
+    (draft: RouteDraft, routeTitle: string) => {
+      const startCoord = extractRouteFirstCoord(draft.geometry);
+      const proceed = () => {
+        haptic('activity-start');
+        const mappedSport: Sport =
+          draft.sport === 'route' || draft.sport === 'gravel'
+            ? 'velo'
+            : draft.sport === 'vtt' || draft.sport === 'enduro'
+              ? 'vtt'
+              : 'rando';
+        const readyRoute: TrailRouteSnapshot = {
+          id: draft.id || `planner-${Date.now()}`,
+          name: routeTitle,
+          geojson: draft.geometry,
+          status: 'ready',
+        };
+        useExplorerStore.setState({
+          mode: 'EXPLORE',
+          plannerMapPick: false,
+          selection: { kind: 'trail', id: readyRoute.id },
+          trailRoute: readyRoute,
+        });
+        setPreFlightSport(mappedSport);
+        setPreFlightSelection(undefined);
+        setHasInteracted(true);
+        setOverlayMode('preflight');
+        setDetentState('mid');
+        useExplorerStore.getState().showToast({
+          title: `Parcours « ${routeTitle} » prêt`,
+          sub: 'Vérifiez le départ puis lancez le guidage GPS',
+          tone: 'good',
+        });
+      };
+
+      tryLaunchAtLocation({
+        targetId: draft.id || `planner-${routeTitle}`,
+        targetName: routeTitle,
+        targetKind: 'route',
+        targetSubtype: 'trailhead',
+        targetCoords: startCoord,
+        onProceed: proceed,
+      });
+    },
+    [tryLaunchAtLocation],
+  );
 
   const handleStartComputedItinerary = useCallback(
     (itinerary: ComputedItinerary) => {
@@ -6509,11 +6586,34 @@ function ExplorerV2Inner({
           sunsetHm={sunsetHm}
           offlineReady={offlineReady}
           onDownloadOffline={handleDownloadCurrentSector}
-          onLaunch={({ express }) =>
-            express
-              ? confirmStartImmediate(preFlightSport, preFlightSelection)
-              : requestStartSafe(preFlightSport, preFlightSelection)
-          }
+          onLaunch={({ express }) => {
+            const proceed = () =>
+              express
+                ? confirmStartImmediate(preFlightSport, preFlightSelection)
+                : requestStartSafe(preFlightSport, preFlightSelection);
+            const routeStart = extractRouteFirstCoord(
+              state.trailRoute?.geojson ?? selectedRoute?.geojson ?? null,
+            );
+            const targetCoords =
+              routeStart ??
+              (selectedPoi && Number.isFinite(selectedPoi.lon) && Number.isFinite(selectedPoi.lat)
+                ? ([selectedPoi.lon, selectedPoi.lat] as [number, number])
+                : null);
+            const targetName =
+              state.trailRoute?.name ?? selectedRoute?.name ?? selectedPoi?.name ?? null;
+            if (targetCoords && targetName) {
+              tryLaunchAtLocation({
+                targetId: state.trailRoute?.id ?? String(selectedRoute?.id ?? selectedPoi?.id ?? 'target'),
+                targetName,
+                targetKind: selectedRoute ? 'route' : (selectedPoi?.kind ?? 'route'),
+                targetSubtype: selectedPoi?.subtype ?? 'trailhead',
+                targetCoords,
+                onProceed: proceed,
+              });
+              return;
+            }
+            proceed();
+          }}
           onBack={() => setOverlayMode(selectedRoute ? 'route-detail' : 'sport')}
           onClose={() => setOverlayMode('none')}
         />
@@ -6678,11 +6778,20 @@ function ExplorerV2Inner({
               className="xp20-floating-pill-primary"
               style={{ width: '100%', justifyContent: 'center', height: 42, fontSize: 13.5 }}
               onClick={() => {
-                haptic('sheet-open');
-                setPreFlightSport(inferSportFromRouteNetwork(selectedRoute.network));
-                setPreFlightSelection(undefined);
-                setOverlayMode('preflight');
-                setDetentState('mid');
+                tryLaunchAtLocation({
+                  targetId: `trailhead-${selectedRoute.id}`,
+                  targetName: routeTitle,
+                  targetKind: 'route',
+                  targetSubtype: 'trailhead',
+                  targetCoords: trailheadCoord,
+                  onProceed: () => {
+                    haptic('sheet-open');
+                    setPreFlightSport(inferSportFromRouteNetwork(selectedRoute.network));
+                    setPreFlightSelection(undefined);
+                    setOverlayMode('preflight');
+                    setDetentState('mid');
+                  },
+                });
               }}
             >
               <Play size={13} fill="currentColor" aria-hidden="true" />
@@ -6720,9 +6829,18 @@ function ExplorerV2Inner({
             });
           }}
           onStartActivity={() => {
-            setPreFlightSport('rando');
-            setPreFlightSelection(undefined);
-            setOverlayMode('preflight');
+            tryLaunchAtLocation({
+              targetId: selectedPoi.id,
+              targetName: selectedPoi.name,
+              targetKind: selectedPoi.kind,
+              targetSubtype: selectedPoi.subtype,
+              targetCoords: [selectedPoi.lon, selectedPoi.lat],
+              onProceed: () => {
+                setPreFlightSport('rando');
+                setPreFlightSelection(undefined);
+                setOverlayMode('preflight');
+              },
+            });
           }}
           onPlanRouteToPoi={handlePlanRouteToSelectedPoi}
           onSelectNearbyPoi={(poi) =>
@@ -7053,6 +7171,7 @@ function ExplorerV2Inner({
     requestPosition,
     handleDownloadCurrentSector,
     confirmStartImmediate,
+    tryLaunchAtLocation,
     toggleSavedPlaceSynced,
     locationLabel,
     handlePlanRouteToPoi,
@@ -7651,6 +7770,7 @@ function ExplorerV2Inner({
         <SavedPlacesDrawer
           places={state.savedPlaces ?? []}
           syncedToCloud={Boolean(user)}
+          userCoords={activeUserCoords}
           onSelectPlace={(savedPlace) => {
             haptic('pin');
             setOverlayMode('none');
@@ -7668,6 +7788,54 @@ function ExplorerV2Inner({
               sub: savedPlace.eleM != null ? `${Math.round(savedPlace.eleM)} m` : undefined,
               lat: savedPlace.lat,
               lon: savedPlace.lng,
+            });
+          }}
+          onPlayPlace={(savedPlace) => {
+            setOverlayMode('none');
+            setHasInteracted(true);
+            tryLaunchAtLocation({
+              targetId: savedPlace.id,
+              targetName: savedPlace.name,
+              targetKind: savedPlace.kind,
+              targetSubtype: savedPlace.subtype,
+              targetCoords: [savedPlace.lng, savedPlace.lat],
+              onProceed: () => {
+                haptic('activity-start');
+                if (savedPlace.kind === 'route') {
+                  const rawRouteId = savedPlace.id.replace(/^route-/, '');
+                  const found = routesRef.current.find((r) => String(r.id) === rawRouteId);
+                  if (found) {
+                    setSelectedRoute(found);
+                    if (found.geojson) {
+                      useExplorerStore.setState({
+                        selection: { kind: 'trail', id: String(found.id) },
+                        trailRoute: {
+                          id: String(found.id),
+                          name: found.name ?? savedPlace.name,
+                          geojson: found.geojson,
+                          status: 'ready',
+                        },
+                      });
+                    }
+                    setPreFlightSport(inferSportFromRouteNetwork(found.network));
+                  } else {
+                    setPreFlightSport('rando');
+                  }
+                } else {
+                  setSelectedPoi({
+                    id: savedPlace.id,
+                    kind: savedPlace.subtype ?? savedPlace.kind,
+                    subtype: savedPlace.subtype,
+                    name: savedPlace.name,
+                    lat: savedPlace.lat,
+                    lon: savedPlace.lng,
+                  });
+                  setPreFlightSport('rando');
+                }
+                setPreFlightSelection(undefined);
+                setOverlayMode('preflight');
+                setDetentState('mid');
+              },
             });
           }}
           onRouteToPlace={(savedPlace) => {
@@ -7695,6 +7863,31 @@ function ExplorerV2Inner({
           }}
           onImportGpxFile={handleImportGpxFile}
           onClose={() => setOverlayMode('none')}
+        />
+      ) : null}
+
+      {/* Proximity Launch Prompt — proposes approach itinerary when starting far from site */}
+      {proximityPrompt ? (
+        <ExplorerProximityLaunchModal
+          prompt={proximityPrompt}
+          onPlanItinerary={() => {
+            const target = proximityPrompt;
+            setProximityPrompt(null);
+            handlePlanRouteToPoi({
+              id: target.targetId,
+              kind: target.targetSubtype ?? target.targetKind,
+              subtype: target.targetSubtype,
+              name: target.targetName,
+              lat: target.targetCoords[1],
+              lon: target.targetCoords[0],
+            });
+          }}
+          onLaunchAnyway={() => {
+            const proceed = proximityPrompt.onProceed;
+            setProximityPrompt(null);
+            proceed();
+          }}
+          onClose={() => setProximityPrompt(null)}
         />
       ) : null}
 

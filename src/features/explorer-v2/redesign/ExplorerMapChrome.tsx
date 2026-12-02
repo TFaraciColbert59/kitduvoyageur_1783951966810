@@ -351,8 +351,8 @@ export const ExplorerMapChrome = React.memo(function ExplorerMapChrome({
             <svg
               className="xp20-sync-ring"
               viewBox="0 0 36 36"
-              width="34"
-              height="34"
+              width="36"
+              height="36"
               aria-hidden="true"
             >
               <circle className="xp20-sync-ring-track" cx="18" cy="18" r="15.5" />

@@ -245,7 +245,7 @@ const initialState: ExplorerState = {
     hillshade: true,
     terrain3d: true,
     bikePois: false,
-    savedPlaces: false,
+    savedPlaces: true,
     fires: false,
     highlights: true,
     distanceMarkers: true,

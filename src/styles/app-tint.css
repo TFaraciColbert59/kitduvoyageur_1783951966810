@@ -28,6 +28,11 @@ html body .lkdv-feed-shell::after {
   background: var(--lkdv-bg-tint);
 }
 
+/* Hub Cockpit : utilise la même toile unifiée que Compte / Communauté / Messages. */
+body:has([data-hub-cockpit]) .lkv-app-background {
+  display: none !important;
+}
+
 /* Compte, Messages, Clubs (fond `.bg` de la maquette iPhone). */
 .phone > .bg::after {
   content: '';

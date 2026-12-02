@@ -1411,11 +1411,7 @@ const MapStage = React.memo(function MapStage({
     let tilesLoadingTimer: number | null = null;
     const onDataLoadingActivity = (ev?: { dataType?: string }) => {
       if (ev?.dataType === 'source' || ev?.dataType === 'style') {
-        if (
-          tilesLoadingTimer === null &&
-          !mapActivityRef.current.tilesLoading &&
-          !three3DRef.current
-        ) {
+        if (tilesLoadingTimer === null && !mapActivityRef.current.tilesLoading) {
           tilesLoadingTimer = window.setTimeout(() => {
             tilesLoadingTimer = null;
             emitMapActivity({ tilesLoading: true });
@@ -2155,7 +2151,7 @@ const MapStage = React.memo(function MapStage({
     syncLayer('xp-personal-heatmap', 'xp-personal-heatmap-layer', personalHeatmapGeo, Boolean(personalHeatmapGeo));
     syncLayer('xp-surfaces', 'xp-surfaces-line', surfacesGeo, layerVisibility?.surfaceLayer === true);
     syncLayer('xp-bike-pois', 'xp-bike-pois-layer', bikePoisGeo, layerVisibility?.bikePois === true);
-    syncLayer('xp-saved-places', 'xp-saved-places-layer', savedPlacesGeo, layerVisibility?.savedPlaces === true);
+    syncLayer('xp-saved-places', 'xp-saved-places-layer', savedPlacesGeo, layerVisibility?.savedPlaces !== false);
     syncLayer('xp-fires', 'xp-fires-layer', firesGeo, layerVisibility?.fires === true);
     syncLayer('xp-highlights', 'xp-highlights-layer', highlightsGeo, layerVisibility?.highlights !== false);
   }, [
@@ -2492,7 +2488,7 @@ const MapStage = React.memo(function MapStage({
       prefix: string;
     }> = [
       { collection: bikePoisGeo, enabled: lv.bikePois === true, defaultKind: 'bike_shop', prefix: 'bike' },
-      { collection: savedPlacesGeo, enabled: lv.savedPlaces === true, defaultKind: 'saved_place', prefix: 'saved' },
+      { collection: savedPlacesGeo, enabled: lv.savedPlaces !== false, defaultKind: 'saved_place', prefix: 'saved' },
       { collection: highlightsGeo, enabled: lv.highlights !== false, defaultKind: 'saved_place', prefix: 'highlight' },
     ];
 
@@ -3018,6 +3014,7 @@ const MapStage = React.memo(function MapStage({
 
     project();
     const hasProjectedDom =
+      pins.length > 0 ||
       Boolean(me && Number.isFinite(me.lng) && Number.isFinite(me.lat)) ||
       Boolean(distanceMarkers && distanceMarkers.length > 0);
     if (hasProjectedDom) {
@@ -3035,7 +3032,7 @@ const MapStage = React.memo(function MapStage({
       }
       window.removeEventListener('resize', measureChrome);
     };
-  }, [distanceMarkers, level, me, ready, sheetHeightPx]);
+  }, [distanceMarkers, level, me, pins, ready, sheetHeightPx]);
 
   return (
     <div

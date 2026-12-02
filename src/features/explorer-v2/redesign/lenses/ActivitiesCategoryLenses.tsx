@@ -278,7 +278,7 @@ export function ActivitiesRoutesLens({
   selectedRouteId,
   loading,
   fetchingLive,
-  clamped = false,
+  clamped: _clamped = false,
   locationLabel,
   disciplineFilter = 'all',
   sortBy = 'relevance',
@@ -334,7 +334,7 @@ export function ActivitiesRoutesLens({
 
   return (
     <div className="xp20-act-lens" data-testid="xp20-activities-lens">
-      {/* Header Strip: Live Map Sync + Traceur Shortcut + Refresh */}
+      {/* Header Strip: Live Map Sync */}
       <div className="xp20-act-head">
         <div className="xp20-act-head-copy">
           <span className="xp20-act-eyebrow">
@@ -348,29 +348,6 @@ export function ActivitiesRoutesLens({
                 ? `OSM temporairement lent · ${locationLabel}`
                 : `${visibleRoutes.length} parcours · ${locationLabel}`}
           </span>
-          {clamped ? (
-            <span className="xp20-act-subnote">Zone centrée sur la carte — zoomez pour plus de sentiers locaux</span>
-          ) : null}
-        </div>
-        <div className="xp20-act-head-actions">
-          <button
-            type="button"
-            className="xp20-act-icon-btn is-primary xp20-tactile"
-            onClick={onOpenPlanner}
-            aria-label="Tracer un itinéraire sur la carte"
-            title="Tracer un itinéraire"
-          >
-            <Pencil size={14} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="xp20-act-icon-btn xp20-tactile"
-            onClick={handleRefreshClick}
-            aria-label="Actualiser les parcours sur cette zone"
-            title="Actualiser"
-          >
-            <RefreshCw size={13} className={effectiveFetchingLive ? 'xp20-route-spin' : undefined} aria-hidden="true" />
-          </button>
         </div>
       </div>
 

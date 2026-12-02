@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { m } from 'framer-motion';
 import type { ReactNode } from 'react';
 import Icon from '@/components/ui/Icon';
-import { IdentityPill } from '@/features/community/feed/PostAuthorPill';
 import { CarnetClock } from './CarnetClock';
 import { weatherGlyph } from './weatherGlyph';
 import { formatWeight, type KitWeightSummary } from './kitMath';
@@ -124,7 +123,7 @@ export function HubCockpitTiles({
   mapPack,
   executionFor,
   onOpen,
-  onOpenShare,
+  onOpenShare: _onOpenShare,
 }: HubCockpitTilesProps) {
   const dayDist = daySteps.reduce((sum, st) => sum + (st.distance ?? 0), 0) || data.distance || 0;
   const dayElev = daySteps.reduce((sum, st) => sum + (st.elevation ?? 0), 0) || data.elevation || 0;
@@ -545,61 +544,6 @@ export function HubCockpitTiles({
             </div>
           </TileShell>
         </div>
-      )}
-
-      {/* 4. BANDEAU CORDÉE & SÉCURITÉ */}
-      {(data.trip || data.collective) && (
-        <TileShell
-          widgetKey="groupe"
-          icon="users"
-          title="Cordée & Sécurité"
-          className={styles.tileCrew}
-          onOpen={onOpen}
-          badge={
-            <div className={styles.crewHeaderActions}>
-              {data.pending > 0 && (
-                <span className={styles.miniChip} data-tone="warn">
-                  {data.pending} en attente
-                </span>
-              )}
-              {!fixture && onOpenShare && (
-                <button
-                  type="button"
-                  className={styles.miniActionBtn}
-                  onClick={onOpenShare}
-                  aria-label="Partager l'aventure dans une discussion"
-                >
-                  <Icon name="send" size={12} /> Partager
-                </button>
-              )}
-            </div>
-          }
-        >
-          <div className={styles.crewRow}>
-            {data.people.length > 0 ? (
-              <div className={styles.softRail} data-no-swipe="true" role="group" aria-label="Membres actifs">
-                {data.people.map((person) => (
-                  <IdentityPill
-                    key={person.id}
-                    name={person.name ?? 'Participant'}
-                    avatarUrl={person.avatar}
-                    meta={person.role}
-                    itemId={person.id}
-                    onClick={(element) => onOpen('groupe', person.id, element)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className={styles.meta}>
-                {data.pending > 0 ? `${data.pending} invitation(s) en attente` : 'Aventure en solo'}
-              </p>
-            )}
-
-            <a href="tel:112" className={styles.sosChip} aria-label="Urgence secours officiels 112">
-              <Icon name="phone" size={13} /> 112
-            </a>
-          </div>
-        </TileShell>
       )}
     </div>
   );
