@@ -3134,3 +3134,59 @@ html body .lkdv-feed-post .lkdv-post-panel--freedom {
   text-shadow: 0 1px 2px rgba(10, 20, 14, 0.25);
   cursor: pointer;
 }
+
+/* ── Compaction pilule auteur (haut gauche) & bouton options (haut droite) — même échelle que la barre d'actions en bas à droite ── */
+.lkdv-feed-post .lkdv-feed-post-top .lkdv-post-author,
+.lkdv-feed-post .lkdv-post-author.lkdv-account-glass {
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 3px 10px 3px 3px !important;
+  gap: 6px !important;
+}
+
+.lkdv-feed-post .lkdv-feed-post-top .lkdv-post-author-av {
+  width: 26px !important;
+  height: 26px !important;
+  font-size: 11px !important;
+}
+
+.lkdv-feed-post .lkdv-feed-post-top .lkdv-post-author-txt {
+  gap: 0 !important;
+}
+
+.lkdv-feed-post .lkdv-feed-post-top .lkdv-post-author-line b {
+  font-size: 11.5px !important;
+  line-height: 1.15 !important;
+}
+
+.lkdv-feed-post .lkdv-feed-post-top .lkdv-post-author-meta {
+  font-size: 9.5px !important;
+  line-height: 1.15 !important;
+}
+
+.lkdv-feed-post > .pmi-more-pill,
+.lkdv-feed-post .lkdv-feed-post-options {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  margin-top: 0 !important;
+}
+
+.lkdv-feed-post > .pmi-more-pill svg,
+.lkdv-feed-post .lkdv-feed-post-options svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.lkdv-feed-post .lkdv-feed-options-rail {
+  top: 52px !important;
+}
+
+.lkdv-feed-post--sortie .lkdv-feed-creation-card--sortie {
+  padding-top: 54px !important;
+}
+
+.lkdv-feed-post--text:not(.lkdv-feed-post--sortie):not(.lkdv-feed-post--kit):not(.lkdv-feed-post--sport):not(.lkdv-feed-post--carnet):not(.lkdv-feed-post--club) {
+  padding-top: 54px !important;
+}

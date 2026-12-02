@@ -698,7 +698,7 @@ export function CommunityFeedPost({
             setMenuOpen((open) => !open);
           }}
         >
-          <MoreHorizontal size={26} strokeWidth={2.4} aria-hidden="true" />
+          <MoreHorizontal size={18} strokeWidth={2.2} aria-hidden="true" />
         </button>
       )}
 
