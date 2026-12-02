@@ -1190,45 +1190,29 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
   const router = useRouter();
   const phone = useRef<HTMLDivElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
-  // Répartition 60 % carte supérieure / 40 % carte inférieure au démarrage.
-  const SPLIT_KEY = 'lkdv:messages:split';
+  // Répartition 45 % carte supérieure (4 discussions visibles) / 55 % conversation à l'arrivée.
   const computeDefaultSplit = useCallback(() => {
-    if (typeof window === 'undefined') return 480;
-    const h = phone.current?.getBoundingClientRect().height || window.innerHeight || 800;
-    return Math.round(h * 0.60);
+    if (typeof window === 'undefined') return 380;
+    const h = phone.current?.getBoundingClientRect().height || window.innerHeight || 844;
+    return Math.round(h * 0.45);
   }, []);
   const [split, setSplit] = useState<number>(() => {
     if (typeof window !== 'undefined') {
-      try {
-        const saved = Number(window.localStorage.getItem(SPLIT_KEY));
-        if (Number.isFinite(saved) && saved >= 160) return saved;
-      } catch {}
-      return Math.round((window.innerHeight || 800) * 0.60);
+      return Math.round((window.innerHeight || 844) * 0.45);
     }
-    return 480;
+    return 380;
   });
   const [splitting, setSplitting] = useState(false);
   const splitDrag = useRef<{ startY: number; startSplit: number } | null>(null);
   useEffect(() => {
-    try {
-      const saved = Number(window.localStorage.getItem(SPLIT_KEY));
-      if (Number.isFinite(saved) && saved >= 160) {
-        setSplit(saved);
-      } else {
-        setSplit(computeDefaultSplit());
-      }
-    } catch {
-      setSplit(computeDefaultSplit());
-    }
+    setSplit(computeDefaultSplit());
   }, [computeDefaultSplit]);
   const clampSplit = useCallback((value: number) => {
     const total = phone.current?.getBoundingClientRect().height ?? 700;
     return Math.round(Math.min(Math.max(value, 190), Math.max(260, total - 220)));
   }, []);
-  const persistSplit = (value: number) => {
-    try {
-      window.localStorage.setItem(SPLIT_KEY, String(value));
-    } catch {}
+  const persistSplit = (_value: number) => {
+    // Hauteur réinitialisée proprement à 45 % à chaque arrivée sur /messagerie.
   };
   const searchRef = useRef<HTMLInputElement>(null);
   const { conversations, loading, error, refreshConversations } = useConversations(currentUserId ?? undefined);

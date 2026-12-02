@@ -871,8 +871,8 @@
    La carte (liste) tient le haut, la zone de conversation occupe le reste.
    La barre basse reste visible : la zone réserve sa hauteur (padding 64). */
 .lkdv-messages .phone {
-  /* Inversion des proportions initiales : 60 % carte supérieure / 40 % carte inférieure */
-  grid-template-rows: var(--msg-split, calc(60% - 24px)) minmax(0, 1fr) !important;
+  /* Proportions par défaut à l'arrivée : 45 % carte supérieure / 55 % conversation */
+  grid-template-rows: var(--msg-split, 45%) minmax(0, 1fr) !important;
 }
 .lkdv-messages .phone[data-splitting='true'] {
   transition: none !important;
