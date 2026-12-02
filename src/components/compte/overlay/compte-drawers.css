@@ -479,3 +479,152 @@
   top: 0 !important;
 }
 
+/* ==========================================================================
+   Alignement strict profil /compte (indépendant de l'ordre des chunks CSS) :
+   1) Anneau avatar concentrique sans vide gris entre la bague et la photo
+   2) Stories à la une généreuses (58 px) comme sur Clubs & Communauté
+   3) Grille 3 colonnes centrée symétriquement dans la carte (zéro décalage gauche)
+   ========================================================================== */
+.lkdv-compte-v8 #phone #card .ig-head {
+  grid-template-columns: 76px minmax(0, 1fr) !important;
+  gap: 12px !important;
+  align-items: center !important;
+}
+.lkdv-compte-v8 #phone #card .ig-left {
+  width: 76px !important;
+}
+.lkdv-compte-v8 #phone #card .ig-avi-wrap {
+  width: 76px !important;
+  height: 76px !important;
+  padding: 3px !important;
+  border-radius: 50% !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  place-items: center !important;
+  position: relative !important;
+}
+.lkdv-compte-v8 #phone #card .ig-avi-wrap::before {
+  inset: 0 !important;
+  border-radius: 50% !important;
+}
+.lkdv-compte-v8 #phone #card .ig-avi-in {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
+  border: 2px solid rgba(255, 255, 255, 0.94) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  display: grid !important;
+  place-items: center !important;
+  position: relative !important;
+  z-index: 1 !important;
+}
+.lkdv-compte-v8 #phone #card .ig-avi-in img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block !important;
+}
+
+.lkdv-compte-v8 #phone #card .ig-hl-row {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  padding: 6px 2px 6px !important;
+  margin: 2px 0 4px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.lkdv-compte-v8 #phone #card .ig-hl-row::-webkit-scrollbar {
+  display: none !important;
+}
+.lkdv-compte-v8 #phone #card .ig-hl {
+  flex: 0 0 auto !important;
+  width: 64px !important;
+  min-width: 64px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 0 !important;
+}
+.lkdv-compte-v8 #phone #card .ig-hl-ring {
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: 50% !important;
+  padding: 2.5px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: conic-gradient(
+    from var(--la, 140deg),
+    rgba(23, 64, 44, 0.72),
+    rgba(91, 127, 85, 0.45),
+    rgba(255, 255, 255, 0.92),
+    rgba(23, 64, 44, 0.72)
+  ) !important;
+  box-shadow:
+    0 5px 14px -4px rgba(16, 32, 25, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+}
+.lkdv-compte-v8 #phone #card .ig-hl-in {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(244, 247, 243, 0.9) !important;
+}
+.lkdv-compte-v8 #phone #card .ig-hl-in img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block !important;
+}
+.lkdv-compte-v8 #phone #card .ig-hl > span:last-child {
+  font: 500 10.5px/1.15 var(--sf) !important;
+  color: #172b24 !important;
+  max-width: 66px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  text-align: center !important;
+}
+
+.lkdv-compte-v8 #phone #card .ig-swipe-view {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+.lkdv-compte-v8 #phone #card .ig-grid-wrap {
+  margin: 4px 0 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+}
+.lkdv-compte-v8 #phone #card .ig-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+
