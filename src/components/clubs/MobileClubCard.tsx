@@ -42,7 +42,7 @@ export default function MobileClubCard({
     <Card className="lkdv-social-club-card relative flex flex-col justify-between space-y-[var(--space-3)] p-[var(--space-4)] transition-transform active:scale-[0.99] motion-reduce:transition-none">
       <div className="flex items-start justify-between gap-[var(--space-3)]">
         <div className="flex min-w-0 items-center gap-[var(--space-3)]">
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lkv-radius-2xl)] border border-[color:var(--lkv-primary)]/10 bg-[color:var(--btn-tint)] backdrop-blur-[var(--btn-blur)] saturate-[var(--btn-saturate)] lkv-rim-btn text-[length:var(--lkv-text-title-sm)]">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lkv-radius-2xl)] border border-[color:var(--lkv-primary)]/10 bg-[rgba(255,255,255,0.82)] shadow-[inset_0_1px_0_rgba(255,255,255,0.92)] lkv-rim-btn text-[length:var(--lkv-text-title-sm)]">
             {club.cover_image ? (
               <img
                 src={club.cover_image}
@@ -117,7 +117,7 @@ export default function MobileClubCard({
           <Link
             href={clubHref}
             onClick={() => triggerHaptic('light')}
-            className="inline-flex min-h-[var(--control-height-sm)] items-center gap-[var(--space-1)] rounded-full border border-[color:var(--lkv-border)] bg-[color:var(--card-tint-strong)] px-[var(--space-3)] text-[length:var(--lkv-text-caption-2)] font-bold text-[color:var(--lkv-text-primary)] backdrop-blur-[var(--blur-md)]"
+            className="inline-flex min-h-[var(--control-height-sm)] items-center gap-[var(--space-1)] rounded-full border border-[color:var(--lkv-border)] bg-[rgba(255,255,255,0.82)] px-[var(--space-3)] text-[length:var(--lkv-text-caption-2)] font-bold text-[color:var(--lkv-text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.92)]"
           >
             <span>Ouvrir</span>
             <Icon name="ArrowRightIcon" size={12} aria-hidden="true" />
@@ -127,7 +127,7 @@ export default function MobileClubCard({
             <Link
               href={clubHref}
               onClick={() => triggerHaptic('light')}
-              className="inline-flex min-h-[var(--control-height-sm)] items-center rounded-full border border-[color:var(--lkv-border)] bg-[color:var(--card-tint-strong)] px-[var(--space-3)] text-[length:var(--lkv-text-caption-2)] font-bold text-[color:var(--lkv-text-primary)] backdrop-blur-[var(--blur-md)]"
+              className="inline-flex min-h-[var(--control-height-sm)] items-center rounded-full border border-[color:var(--lkv-border)] bg-[rgba(255,255,255,0.82)] px-[var(--space-3)] text-[length:var(--lkv-text-caption-2)] font-bold text-[color:var(--lkv-text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.92)]"
             >
               <span>Détails</span>
             </Link>

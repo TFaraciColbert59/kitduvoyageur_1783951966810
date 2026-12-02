@@ -203,7 +203,7 @@ export default function RootLayout({
           id="lkdv-theme-init"
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(function(){var r=document.documentElement;r.classList.remove('dark');r.setAttribute('data-theme', 'light');r.style.colorScheme='light';try{var g=localStorage.getItem('lkdv_glass_intensity');if(g)r.style.setProperty('--glass-intensity',g);var n=navigator;var m=n&&n.deviceMemory;var c=n&&n.connection;if((typeof m==='number'&&m<=4)||(c&&c.saveData)){r.setAttribute('data-perf-tier','lite');}}catch(e){}})();`,
+            __html: `(function(){var r=document.documentElement;r.classList.remove('dark');r.setAttribute('data-theme','light');r.style.colorScheme='light';var p=null;try{var g=localStorage.getItem('lkdv_glass_intensity');if(g)r.style.setProperty('--glass-intensity',g);p=localStorage.getItem('lkdv_perf_tier');}catch(e){}try{if(p==='lite'){r.setAttribute('data-perf-tier','lite');}else if(p!=='full'){var n=navigator;var m=n&&n.deviceMemory;var hc=n&&n.hardwareConcurrency;var c=n&&n.connection;var rt=window.matchMedia&&window.matchMedia('(prefers-reduced-transparency: reduce)').matches;if(rt||(c&&c.saveData)||(typeof m==='number'&&m<=4)||(typeof hc==='number'&&hc<=4)){r.setAttribute('data-perf-tier','lite');}}}catch(e){}})();`,
           }}
         />
         {/* DNS prefetch for external domains */}
