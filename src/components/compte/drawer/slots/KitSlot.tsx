@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   KitCard,
   KIT_CARD_CSS,
   resolveKitViewer,
   type KitEntry,
+  type KitProductView,
   type KitViewer,
 } from '../cards/KitCard';
 import {
@@ -14,6 +16,46 @@ import {
   gearCategory,
   type GearEntry,
 } from '../cards/GearRow';
+import type { PickerProduct } from '@/features/community/create/kit/types';
+
+const KitProductSheetV2 = dynamic(
+  () =>
+    import('@/features/community/v2/create/kit/KitProductSheetV2').then(
+      (mod) => mod.KitProductSheetV2
+    ),
+  { ssr: false }
+);
+
+function kitProductToPicker(
+  product: KitProductView,
+  kitName: string
+): PickerProduct {
+  const priceLabel =
+    typeof product.priceCents === 'number' && product.priceCents > 0
+      ? `${(product.priceCents / 100)
+          .toFixed(product.priceCents % 100 === 0 ? 0 : 2)
+          .replace('.', ',')} €`
+      : null;
+
+  return {
+    key: product.id,
+    source: product.isLent ? 'pret' : 'inventory',
+    id: product.id,
+    name: product.name,
+    brand: product.brand ?? null,
+    category: product.category ?? null,
+    weightG: product.weightG ?? null,
+    image: product.image ?? null,
+    wear: null,
+    conditionLabel: product.condition ?? (product.isLent ? 'Prêté' : 'Dans mon kit'),
+    description: product.description ?? `Inclus dans ${kitName}.`,
+    priceLabel,
+    owner: null,
+    cartable: null,
+    ownershipId: null,
+    productId: null,
+  };
+}
 
 export type KitLens = 'kits' | 'inventory';
 export type { KitViewer };
@@ -112,7 +154,8 @@ export function KitSlot({
     const root = rootRef.current;
     const host = root?.closest('.lkdv-drawer-viewport, .lkdv-slot-shell') as HTMLElement | null;
     if (!host) return;
-    const measure = () => setAvailableHeight(Math.max(240, Math.floor(host.getBoundingClientRect().height) - 68));
+    const measure = () =>
+      setAvailableHeight(Math.max(380, Math.floor(host.getBoundingClientRect().height) - 96));
     measure();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     observer?.observe(host);
@@ -199,6 +242,10 @@ export function KitSlot({
                 (typeof kit.realId === 'string' && kit.realId) ||
                 (typeof kit.id === 'string' && kit.id) ||
                 `kit-${index}`;
+              const kitDisplayName =
+                (typeof kit.n === 'string' && kit.n.trim()) ||
+                (typeof kit.name === 'string' && kit.name.trim()) ||
+                'Mon kit';
               return (
                 <li key={key} className="lkdv-kit-list-item">
                   <KitCard
@@ -207,6 +254,30 @@ export function KitSlot({
                     payload={records}
                     expandedHeight={availableHeight || undefined}
                     contentUnavailable={kitContentUnavailable}
+                    renderProductPane={({
+                      product,
+                      products,
+                      index,
+                      totalWeightG,
+                      onPrev,
+                      onNext,
+                      onBack,
+                    }) => (
+                      <KitProductSheetV2
+                        embedded
+                        product={kitProductToPicker(product, kitDisplayName)}
+                        initialCategory={product.category || undefined}
+                        currentKitWeightG={totalWeightG}
+                        alreadyInKit
+                        positionLabel={`${index + 1} / ${products.length}`}
+                        hasPrev={products.length > 1}
+                        hasNext={products.length > 1}
+                        onPrev={onPrev}
+                        onNext={onNext}
+                        onAdd={() => onBack()}
+                        onClose={onBack}
+                      />
+                    )}
                   />
                 </li>
               );

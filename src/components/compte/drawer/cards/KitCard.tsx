@@ -966,6 +966,7 @@ export const KIT_CARD_CSS = `
 .lkdv-kit-track.is-dragging{transition:none!important;}
 .lkdv-kit-pane{position:relative!important;flex:0 0 100%!important;width:100%!important;height:100%!important;padding:11px 11px 48px!important;box-sizing:border-box!important;overflow:hidden!important;border-radius:0 0 16px 16px!important;opacity:.5!important;transform:scale(.97)!important;transition:opacity .4s ease,transform .5s var(--ease-glass)!important;}
 .lkdv-kit-pane[data-view="composition"]{padding:11px 11px 0!important;border-radius:20px!important;}
+.lkdv-kit-pane[data-view="product"]:has(.is-embedded){padding:0!important;border-radius:20px!important;}
 .lkdv-kit-card-v2[data-view="0"] .lkdv-kit-pane[data-view="base"],
 .lkdv-kit-card-v2[data-view="1"] .lkdv-kit-pane[data-view="composition"],
 .lkdv-kit-card-v2[data-view="2"] .lkdv-kit-pane[data-view="product"]{opacity:1!important;transform:none!important;}
