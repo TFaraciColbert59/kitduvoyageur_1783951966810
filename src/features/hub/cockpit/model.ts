@@ -28,6 +28,7 @@ export interface CockpitWeatherDay {
   day: string;
   low: number | null;
   high: number | null;
+  weatherCode?: number | null;
   condition: string | null;
   wind?: number | null;
   rain?: number | null;

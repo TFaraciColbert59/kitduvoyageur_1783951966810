@@ -11,14 +11,15 @@
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 100dvh;
+  gap: 7px;
+  height: 100dvh;
+  max-height: 100dvh;
   padding:
-    calc(max(env(safe-area-inset-top, 0px), 8px) + 6px)
-    clamp(10px, 2.5vw, 24px)
-    calc(max(var(--page-bottom-inset, 96px), 96px) + env(safe-area-inset-bottom, 0px));
+    calc(max(env(safe-area-inset-top, 0px), 6px) + 4px)
+    clamp(8px, 2.2vw, 22px)
+    calc(max(var(--page-bottom-inset, 84px), 84px) + env(safe-area-inset-bottom, 0px));
   color: #172b24;
-  overflow-x: clip;
+  overflow: hidden;
   box-sizing: border-box;
 }
 
@@ -334,72 +335,85 @@
 .signalPill[data-tone='warn'] { background: #fbf1dc; color: #8f671e; border-color: #e8cf96; }
 .signalPill[data-tone='bad'] { background: #f5ddd9; color: #85261e; border-color: #dfa8a1; }
 
-/* ── 2. BENTO SPATIAL COMPACT ────────────────────────────────────────────── */
+/* ── 2. BENTO SPATIAL FULLSCREEN (ZÉRO SCROLL 100dvh) ────────────────────── */
 
 .bentoLayout {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.heroBand {
+  flex: 1 1 0;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-.tacticalCol {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  grid-template-rows: minmax(0, 1.3fr) minmax(0, 1.18fr) minmax(0, 0.56fr) minmax(0, 0.96fr);
+  gap: 7px;
   min-width: 0;
+  overflow: hidden;
 }
 
 .opsGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-height: 0;
 }
 
 @media (min-width: 48rem) {
-  .heroBand {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: stretch;
+  .bentoLayout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 0.65fr) minmax(0, 0.95fr);
+    gap: 10px;
   }
-}
 
-@media (min-width: 64rem) {
+  .tileMap {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+
+  .tileMeteo {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .tileSteps {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
   .opsGrid {
+    grid-column: 1 / 3;
+    grid-row: 3;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 10px;
   }
 }
 
-/* Tuile Verre Liquid Glass authentique (texture verre translucide spéculaire) */
+/* Tuile Verre Liquid Glass authentique (sans titre, 100% contenu) */
 .glassTile {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px;
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: 24px;
+  min-height: 0;
+  padding: 8px 10px;
+  border-radius: 22px;
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(251, 250, 246, 0.44) 52%,
-    rgba(236, 245, 239, 0.54) 100%
+    rgba(255, 255, 255, 0.64) 0%,
+    rgba(251, 250, 246, 0.46) 52%,
+    rgba(236, 245, 239, 0.56) 100%
   );
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.74);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 -1px 0 rgba(255, 255, 255, 0.34),
     inset 0 0 0 0.5px rgba(23, 64, 44, 0.09),
-    0 10px 28px rgba(23, 64, 44, 0.11);
-  transition: box-shadow 200ms ease, background 200ms ease;
+    0 8px 24px rgba(23, 64, 44, 0.1);
+  overflow: hidden;
+  transition: box-shadow 200ms ease, background 200ms ease, transform 120ms ease;
 }
 
 .glassTile:hover {
@@ -494,24 +508,21 @@
   color: #17402c;
 }
 
-/* ── 3. CARTE HERO + HUD VERRE g1 COMPACTE ───────────────────────────────── */
+/* ── 3. CARTE HERO PLEIN CADRE ────────────────────────────────────────────── */
 
 .tileMap {
-  min-height: 185px;
-}
-
-@media (min-width: 48rem) {
-  .tileMap {
-    min-height: 255px;
-  }
+  padding: 4px;
+  min-height: 0;
 }
 
 .mapStageWrap {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 168px;
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   display: flex;
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
   background: linear-gradient(180deg, #ddeaf4 0%, #edf4ee 100%);
   border: 0.5px solid rgba(23, 43, 36, 0.08);
@@ -520,9 +531,11 @@
 .mapInteractiveHost {
   position: relative;
   flex: 1 1 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   min-width: 0;
-  min-height: 168px;
+  min-height: 0;
 }
 
 .mapExpandBtn {
@@ -594,7 +607,7 @@
   background: linear-gradient(180deg, #ddeaf4 0%, #edf4ee 100%);
 }
 
-.map { min-height: 168px; flex: 1; }
+.map { min-height: 0; height: 100%; flex: 1; }
 .map > div:first-child,
 .largeMap > div:first-child { position: absolute; inset: 0; }
 .largeMap { min-height: min(44dvh, 26rem); flex: 1; }
@@ -1213,7 +1226,372 @@
 .hourTick:focus-visible,
 .momentAddBox:focus-visible,
 .heading:focus-visible,
-.stepRowBtn:focus-visible {
+.stepRowBtn:focus-visible,
+.stepCardBtn:focus-visible,
+.opsCardBtn:focus-visible,
+.forecastPillCompact:focus-visible,
+.legendBtn:focus-visible {
   outline: 2px solid #226148;
   outline-offset: 2px;
+}
+
+/* ── 7. MÉTÉO SPLIT INTERACTIVE (GAUCHE JOURS/ANIMÉ · DROITE TIMELINE) ───── */
+
+.tileMeteo {
+  padding: 8px 10px;
+}
+
+.meteoSplitGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.08fr);
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.meteoLeftCol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.meteoHeroBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.meteoHeroText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.meteoTempWrap {
+  display: inline-flex;
+  align-items: baseline;
+  min-height: 26px;
+  overflow: hidden;
+}
+
+.bigFigureAnimated {
+  display: inline-block;
+  font-size: clamp(1.3rem, 4.6vw, 1.65rem);
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #172b24;
+  will-change: transform, opacity;
+}
+
+.meteoSubLine {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  color: #56665d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meteoMicroChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.microStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 0.5px solid rgba(23, 43, 36, 0.08);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #465b50;
+  white-space: nowrap;
+}
+
+.microStat[data-tone='water'] {
+  background: rgba(221, 235, 245, 0.85);
+  color: #216c94;
+}
+
+.microStat[data-tone='good'] {
+  background: rgba(226, 242, 230, 0.85);
+  color: #27583a;
+}
+
+.meteoDayStrip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+}
+
+.forecastPillCompact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 2px;
+  border-radius: 10px;
+  border: 0.5px solid rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.52);
+  color: #172b24;
+  cursor: pointer;
+  transition: background 160ms ease, transform 120ms ease, box-shadow 160ms ease;
+}
+
+.forecastPillCompact:active {
+  transform: scale(0.94);
+}
+
+.forecastPillActive {
+  background: #17402c;
+  border-color: rgba(23, 64, 44, 0.4);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(23, 64, 44, 0.24);
+}
+
+.forecastDayCompact {
+  font-size: 8.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+  opacity: 0.78;
+}
+
+.forecastTempCompact {
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.meteoRightCol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 6px 7px 5px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.44);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  min-width: 0;
+  min-height: 0;
+}
+
+.timelineReadout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.timelineSlotTag {
+  font-size: 9px;
+  font-weight: 700;
+  color: #465b50;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.timelineValues {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timelineChartWrap {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+}
+
+.timelineSvg {
+  width: 100%;
+  height: 100%;
+  max-height: 68px;
+  display: block;
+  overflow: visible;
+}
+
+.timelineLegend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.legendBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #4a5d53;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.legendBtnActive {
+  background: rgba(255, 255, 255, 0.85);
+  color: #172b24;
+  box-shadow: 0 1px 4px rgba(16, 32, 24, 0.1);
+}
+
+.legendDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex: none;
+}
+
+/* ── 8. RAIL ÉTAPES HORIZONTAL COMPACT (ZÉRO TITRE) ──────────────────────── */
+
+.tileSteps {
+  padding: 6px 8px;
+  justify-content: center;
+}
+
+.stepsHorizontalRail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  height: 100%;
+  min-width: 0;
+}
+
+.stepsHorizontalRail::-webkit-scrollbar {
+  display: none;
+}
+
+.stepCardBtn {
+  flex: 0 0 auto;
+  min-width: min(215px, 76%);
+  max-width: 260px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border-radius: 14px;
+  border: 0.5px solid rgba(255, 255, 255, 0.84);
+  background: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  color: #172b24;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease, background 160ms ease;
+}
+
+.stepCardBtn:active {
+  transform: scale(0.97);
+}
+
+/* ── 9. GRILLE OPÉRATIONNELLE 2×2 SANS TITRE ─────────────────────────────── */
+
+.tileOps {
+  min-height: 0;
+  padding: 8px 10px;
+  justify-content: space-between;
+}
+
+.opsCardBtn {
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.opsCardBtn:active {
+  transform: scale(0.975);
+}
+
+.opsTopRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.opsIconPill {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(23, 64, 44, 0.1);
+  color: #17402c;
+}
+
+.opsTopRow .miniChip,
+.opsTopRow .monoChip {
+  margin-left: auto;
+}
+
+.opsBottomStack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.carnetBodyCompact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.momentAddBoxCompact {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  background: #17402c;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(23, 64, 44, 0.24);
+  transition: transform 120ms ease;
+}
+
+.momentAddBoxCompact:active {
+  transform: scale(0.93);
 }

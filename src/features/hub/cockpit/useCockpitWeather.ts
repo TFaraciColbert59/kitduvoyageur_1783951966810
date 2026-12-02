@@ -68,6 +68,7 @@ export function toCockpitForecast(payload: WeatherResponse, place: string): Fore
       day: new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: 'UTC' }).format(new Date(date)),
       low: daily.temperature_2m_min[index] ?? null,
       high: daily.temperature_2m_max[index] ?? null,
+      weatherCode: daily.weather_code[index] ?? null,
       condition: daily.weather_code[index] == null ? null : weatherLabel(daily.weather_code[index]),
       wind: daily.wind_speed_10m_max[index] ?? null,
       rain: daily.precipitation_sum[index] ?? null,

@@ -3,15 +3,13 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { m } from 'framer-motion';
-import type { ReactNode } from 'react';
 import Icon from '@/components/ui/Icon';
 import { CarnetClock } from './CarnetClock';
-import { weatherGlyph } from './weatherGlyph';
+import { HubWeatherTile } from './HubWeatherTile';
 import { formatWeight, type KitWeightSummary } from './kitMath';
 import { evaluateDocumentExpiry } from './paperasseStatus';
-import { estimateTrailCondition } from './weatherAdvanced';
 import { stepStatusLabels, type StepExecution } from './stepExecution';
-import type { CockpitData, CockpitExpense, CockpitReservation, CockpitStep, CockpitWeatherDay } from './model';
+import type { CockpitData, CockpitExpense, CockpitReservation, CockpitStep } from './model';
 import type { CockpitWidgetKey } from './cockpitReadiness';
 import type { OfflineMapPack } from './offlineMapPack';
 import { hubSectionHref } from '../registry/hubSectionRegistry';
@@ -62,47 +60,6 @@ export interface HubCockpitTilesProps {
   onOpenShare?: () => void;
 }
 
-function TileShell({
-  widgetKey,
-  icon,
-  title,
-  badge,
-  className,
-  onOpen,
-  children,
-}: {
-  widgetKey: CockpitWidgetKey;
-  icon: string;
-  title: string;
-  badge?: ReactNode;
-  className?: string;
-  onOpen: (widget: CockpitWidgetKey, detail?: string, opener?: HTMLElement | null) => void;
-  children: ReactNode;
-}) {
-  return (
-    <section className={`${styles.glassTile} ${className ?? ''}`} data-widget={widgetKey}>
-      <div className={styles.tileHeader}>
-        <h2>
-          <button
-            className={styles.heading}
-            type="button"
-            aria-haspopup="dialog"
-            onClick={(event) => onOpen(widgetKey, undefined, event.currentTarget)}
-          >
-            <span className={styles.headingBadge} aria-hidden="true">
-              <Icon name={icon} size={15} />
-            </span>
-            <span>{title}</span>
-            <Icon className={styles.chevron} name="chevron-right" size={14} />
-          </button>
-        </h2>
-        {badge}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 export function HubCockpitTiles({
   data,
   fixture,
@@ -127,19 +84,6 @@ export function HubCockpitTiles({
 }: HubCockpitTilesProps) {
   const dayDist = daySteps.reduce((sum, st) => sum + (st.distance ?? 0), 0) || data.distance || 0;
   const dayElev = daySteps.reduce((sum, st) => sum + (st.elevation ?? 0), 0) || data.elevation || 0;
-  const completedSteps = daySteps.filter((st) => executionFor(st.id)?.status === 'completed').length;
-
-  const currentWeatherDay: CockpitWeatherDay | undefined = forecast?.days[0];
-  const trailCond = estimateTrailCondition({
-    rainMm: currentWeatherDay?.rain,
-    minTempC: currentWeatherDay?.low,
-    maxTempC: currentWeatherDay?.high,
-  });
-
-  const forecastDate = forecast?.observedAt?.slice(0, 10);
-  const upcomingWeatherDays = (
-    forecastDate ? forecast?.days.filter((entry) => entry.date > forecastDate) : forecast?.days
-  )?.slice(0, 5);
 
   // Budget summary
   const defaultCurrency = dailyBudget?.planned[0]?.currency ?? dailyBudget?.spent[0]?.currency ?? 'EUR';
@@ -157,404 +101,294 @@ export function HubCockpitTiles({
   ).length;
   const urgentRes = reservations.filter((r) => r.status === 'À réserver').length;
 
+  if (!data.trip) return null;
+
   return (
     <div className={styles.bentoLayout}>
-      {data.trip && (
-        <div className={styles.heroBand}>
-          {/* 1. CARTE SPATIALE HERO */}
-          <TileShell
-            widgetKey="carte"
-            icon="map"
-            title="Carte & Trace"
-            className={styles.tileMap}
-            onOpen={onOpen}
-            badge={
-              mapPack ? (
-                <span className={styles.miniChip} data-tone="good">
-                  <Icon name="check" size={11} /> Hors ligne
-                </span>
-              ) : null
-            }
+      {/* 1. CARTE INTERACTIVE PLEIN CADRE (zéro titre de carte) */}
+      <section
+        className={`${styles.glassTile} ${styles.tileMap}`}
+        data-widget="carte"
+        aria-label="Carte et trace"
+      >
+        <div className={styles.mapStageWrap} data-no-swipe="true">
+          <div className={styles.mapInteractiveHost}>
+            <Map
+              data={dayMap}
+              fixture={fixture}
+              interactive
+              onStep={(step) => onOpen('etapes', `step:${step.id}`)}
+            />
+          </div>
+
+          <button
+            className={styles.mapExpandBtn}
+            type="button"
+            aria-label="Ouvrir la carte complète"
+            title="Ouvrir la carte complète"
+            onClick={(event) => onOpen('carte', undefined, event.currentTarget)}
           >
-            <div className={styles.mapStageWrap} data-no-swipe="true">
-              <div className={styles.mapInteractiveHost}>
-                <Map
-                  data={dayMap}
-                  fixture={fixture}
-                  interactive
-                  onStep={(step) => onOpen('etapes', `step:${step.id}`)}
-                />
-              </div>
+            <Icon name="maximize-2" size={14} />
+          </button>
 
-              <button
-                className={styles.mapExpandBtn}
-                type="button"
-                aria-label="Ouvrir la carte complète"
-                title="Ouvrir la carte complète"
-                onClick={(event) => onOpen('carte', undefined, event.currentTarget)}
-              >
-                <Icon name="maximize-2" size={14} />
-              </button>
-
-              <div className={styles.mapHudOverlay} aria-hidden="true">
-                {dayDist > 0 && (
-                  <span className={styles.mapHudPill}>
-                    <strong>{numberFmt(dayDist)}</strong> km
-                  </span>
-                )}
-                {dayElev > 0 && (
-                  <span className={styles.mapHudPill}>
-                    <strong>+{numberFmt(dayElev)}</strong> m
-                  </span>
-                )}
-                <span className={styles.mapHudPill}>
-                  <strong>{daySteps.length}</strong> étape{daySteps.length > 1 ? 's' : ''}
-                </span>
-              </div>
-            </div>
-          </TileShell>
-
-          {/* 2. COLONNE TACTIQUE : MÉTÉO + ÉTAPES */}
-          <div className={styles.tacticalCol}>
-            {/* MÉTÉO ATMOSPHÉRIQUE */}
-            <TileShell
-              widgetKey="meteo"
-              icon="cloud-sun"
-              title="Météo"
-              className={styles.tileMeteo}
-              onOpen={onOpen}
-              badge={
-                forecast?.source ? (
-                  <span className={styles.miniChip} data-tone="water">{forecast.source}</span>
-                ) : null
-              }
-            >
-              {forecast ? (
-                <div className={styles.meteoContent}>
-                  <div className={styles.meteoPrimary}>
-                    <div className={styles.meteoTempGroup}>
-                      {forecast.weatherCode != null && (
-                        <span className={styles.meteoGlyphBubble} aria-hidden="true">
-                          <Icon name={weatherGlyph(forecast.weatherCode)} size={24} />
-                        </span>
-                      )}
-                      <div>
-                        <span className={styles.bigFigure}>{numberFmt(forecast.temperature)}°</span>
-                        <p className={styles.subCaption}>
-                          {forecast.condition}
-                          {forecast.place ? ` · ${forecast.place}` : ''}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className={styles.meteoMetricsRow}>
-                      {currentWeatherDay?.wind != null && (
-                        <span className={styles.miniChip} data-tone="neutral">
-                          <Icon name="wind" size={12} /> {numberFmt(currentWeatherDay.wind)} km/h
-                        </span>
-                      )}
-                      {currentWeatherDay?.rain != null && (
-                        <span className={styles.miniChip} data-tone={currentWeatherDay.rain >= 5 ? 'water' : 'neutral'}>
-                          <Icon name="cloud-rain" size={12} /> {numberFmt(currentWeatherDay.rain)} mm
-                        </span>
-                      )}
-                      {trailCond.condition !== 'unknown' && (
-                        <span className={styles.miniChip} data-tone="good">
-                          {trailCond.label.replace(' (estimation)', '')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {upcomingWeatherDays && upcomingWeatherDays.length > 0 && (
-                    <div className={styles.softRail} data-no-swipe="true" role="group" aria-label="Prochains jours">
-                      {upcomingWeatherDays.map((entry) => (
-                        <button
-                          key={entry.date}
-                          type="button"
-                          className={styles.forecastPill}
-                          data-hub-item={entry.date}
-                          onClick={(e) => onOpen('meteo', entry.date, e.currentTarget)}
-                        >
-                          <span className={styles.forecastDay}>{entry.day}</span>
-                          <strong className={styles.forecastTemp}>
-                            {entry.high != null ? `${numberFmt(entry.high)}°` : '—'}
-                          </strong>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className={styles.emptyInline}>
-                  <p className={styles.meta}>
-                    {weatherPending ? 'Récupération des prévisions…' : 'Météo locale non chargée'}
-                  </p>
-                  {!fixture && (
-                    <button
-                      type="button"
-                      className={styles.softActionBtn}
-                      disabled={weatherPending}
-                      onClick={onLocateWeather}
-                    >
-                      <Icon name="locate" size={14} /> Ma position
-                    </button>
-                  )}
-                </div>
-              )}
-            </TileShell>
-
-            {/* ÉTAPES TIMELINE DU JOUR */}
-            <TileShell
-              widgetKey="etapes"
-              icon="footprints"
-              title={`Étapes · J${day}`}
-              className={styles.tileSteps}
-              onOpen={onOpen}
-              badge={
-                daySteps.length > 0 ? (
-                  <span className={styles.miniChip} data-tone={completedSteps === daySteps.length ? 'good' : 'tint'}>
-                    {completedSteps}/{daySteps.length}
-                  </span>
-                ) : null
-              }
-            >
-              <m.div
-                key={day}
-                className={styles.stepsTimeline}
-                initial={{ opacity: 0.72 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.16 }}
-              >
-                {daySteps.length > 0 ? (
-                  daySteps.slice(0, 3).map((step, index) => {
-                    const exec = executionFor(step.id);
-                    const status = exec?.status ?? 'planned';
-                    return (
-                      <button
-                        key={step.id}
-                        type="button"
-                        className={styles.stepRowBtn}
-                        data-hub-item={step.id}
-                        onClick={(e) => onOpen('etapes', step.id, e.currentTarget)}
-                      >
-                        <span className={styles.stepNode} data-status={status} aria-hidden="true">
-                          {status === 'completed' ? '✓' : index + 1}
-                        </span>
-                        <span className={styles.stepRowBody}>
-                          <strong className={styles.stepRowTitle}>{step.title}</strong>
-                          <span className={styles.stepRowMeta}>
-                            {[
-                              step.time,
-                              step.distance ? `${numberFmt(step.distance)} km` : null,
-                              step.elevation ? `+${numberFmt(step.elevation)} m` : null,
-                              step.place,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ') || stepStatusLabels[status]}
-                          </span>
-                        </span>
-                        <Icon className={styles.chevron} name="chevron-right" size={14} />
-                      </button>
-                    );
-                  })
-                ) : (
-                  <div className={styles.emptyInline}>
-                    <p className={styles.meta}>
-                      {data.unavailableSections?.includes('steps')
-                        ? 'Étapes momentanément indisponibles'
-                        : `Aucune étape prévue le jour ${day}`}
-                    </p>
-                    {!fixture && (
-                      <Link href={`${hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'itinerary')}?jour=${day}`} className={styles.softActionBtn}>
-                        Planifier <Icon name="chevron-right" size={14} />
-                      </Link>
-                    )}
-                  </div>
-                )}
-              </m.div>
-            </TileShell>
+          <div className={styles.mapHudOverlay} aria-hidden="true">
+            {dayDist > 0 && (
+              <span className={styles.mapHudPill}>
+                <strong>{numberFmt(dayDist)}</strong> km
+              </span>
+            )}
+            {dayElev > 0 && (
+              <span className={styles.mapHudPill}>
+                <strong>+{numberFmt(dayElev)}</strong> m
+              </span>
+            )}
+            <span className={styles.mapHudPill}>
+              <strong>{daySteps.length}</strong> étape{daySteps.length > 1 ? 's' : ''}
+            </span>
+            {mapPack && (
+              <span className={styles.mapHudPill}>
+                <Icon name="check" size={10} /> Hors ligne
+              </span>
+            )}
           </div>
         </div>
-      )}
+      </section>
 
-      {/* 3. RANGÉE OPÉRATIONNELLE (KITS · BUDGET · CARNET · PAPERASSE) */}
-      {data.trip && (
-        <div className={styles.opsGrid}>
-          {/* KITS & SAC */}
-          <TileShell
-            widgetKey="kit"
-            icon="backpack"
-            title="Sac & Kit"
-            className={styles.tileOps}
-            onOpen={onOpen}
-            badge={
-              kitWeights.vitalUnpackedCount > 0 ? (
-                <span className={styles.miniChip} data-tone="bad">
-                  {kitWeights.vitalUnpackedCount} vital
-                </span>
-              ) : null
-            }
-          >
-            <div className={styles.opsBody}>
-              <div className={styles.opsMetricRow}>
-                <span className={styles.opsFigure}>
-                  {dayKit.length > 0 ? `${packedCount}/${dayKit.length}` : '—'}
-                </span>
-                {kitWeights.totalWeightGrams > 0 && (
-                  <span className={styles.monoChip}>{formatWeight(kitWeights.totalWeightGrams)}</span>
-                )}
-              </div>
-              {dayKit.length > 0 ? (
-                <div
-                  className={styles.meterTrack}
-                  role="progressbar"
-                  aria-label="Progression de préparation du sac"
-                  aria-valuenow={kitPct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
+      {/* 2. MÉTÉO INTERACTIVE : ICÔNE COLORÉE + TEMP ANIMÉE + JOURS À GAUCHE / TIMELINE À DROITE */}
+      <HubWeatherTile
+        forecast={forecast}
+        weatherPending={weatherPending}
+        fixture={fixture}
+        onLocateWeather={onLocateWeather}
+        onOpenMeteo={(detail, opener) => onOpen('meteo', detail, opener)}
+      />
+
+      {/* 3. ÉTAPES DU JOUR (zéro titre de carte, rail compact horizontal / fluide) */}
+      <section
+        className={`${styles.glassTile} ${styles.tileSteps}`}
+        data-widget="etapes"
+        aria-label={`Étapes du jour ${day}`}
+      >
+        <m.div
+          key={day}
+          className={styles.stepsHorizontalRail}
+          data-no-swipe="true"
+          initial={{ opacity: 0.72 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.16 }}
+        >
+          {daySteps.length > 0 ? (
+            daySteps.map((step, index) => {
+              const exec = executionFor(step.id);
+              const status = exec?.status ?? 'planned';
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  className={styles.stepCardBtn}
+                  data-hub-item={step.id}
+                  onClick={(e) => onOpen('etapes', step.id, e.currentTarget)}
                 >
-                  <span
-                    className={styles.meterFill}
-                    data-tone={kitPct === 100 ? 'good' : 'tint'}
-                    style={{ width: `${kitPct}%` }}
-                  />
-                </div>
-              ) : null}
-              <p className={styles.subCaption}>
-                {data.kitName ?? (data.confirmedParticipant ? 'Accès équipe' : dayKit.length ? 'Éléments prêts' : 'Aucun kit lié')}
+                  <span className={styles.stepNode} data-status={status} aria-hidden="true">
+                    {status === 'completed' ? '✓' : index + 1}
+                  </span>
+                  <span className={styles.stepRowBody}>
+                    <strong className={styles.stepRowTitle}>{step.title}</strong>
+                    <span className={styles.stepRowMeta}>
+                      {[
+                        step.time,
+                        step.distance ? `${numberFmt(step.distance)} km` : null,
+                        step.elevation ? `+${numberFmt(step.elevation)} m` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || stepStatusLabels[status]}
+                    </span>
+                  </span>
+                  <Icon className={styles.chevron} name="chevron-right" size={13} />
+                </button>
+              );
+            })
+          ) : (
+            <div className={styles.emptyInline}>
+              <p className={styles.meta}>
+                {data.unavailableSections?.includes('steps')
+                  ? 'Étapes indisponibles'
+                  : `Aucune étape · J${day}`}
               </p>
-            </div>
-          </TileShell>
-
-          {/* BUDGET */}
-          <TileShell
-            widgetKey="budget"
-            icon="wallet"
-            title="Budget"
-            className={styles.tileOps}
-            onOpen={onOpen}
-          >
-            <div className={styles.opsBody}>
-              {dailyBudget ? (
-                <>
-                  <div className={styles.opsMetricRow}>
-                    <span className={styles.opsFigure}>{moneyFmt({ amount: spentDay, currency: defaultCurrency })}</span>
-                    {plannedDay != null && (
-                      <span className={styles.subCaption}>/{moneyFmt({ amount: plannedDay, currency: defaultCurrency })}</span>
-                    )}
-                  </div>
-                  {plannedDay != null && (
-                    <div
-                      className={styles.meterTrack}
-                      role="progressbar"
-                      aria-label="Progression du budget du jour"
-                      aria-valuenow={budgetPct}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                    >
-                      <span
-                        className={styles.meterFill}
-                        data-tone={budgetTone}
-                        style={{ width: `${budgetPct}%` }}
-                      />
-                    </div>
-                  )}
-                  <p className={styles.subCaption}>
-                    {dailyBudget.expenses.length > 0
-                      ? `${dailyBudget.expenses.length} dépense${dailyBudget.expenses.length > 1 ? 's' : ''} · J${day}`
-                      : `Aucune dépense · J${day}`}
-                  </p>
-                </>
-              ) : (
-                <p className={styles.meta}>Budget non configuré</p>
+              {!fixture && (
+                <Link
+                  href={`${hubSectionHref({ nature: 'sortie', slug: data.key || 'voyage' }, 'itinerary')}?jour=${day}`}
+                  className={styles.softActionBtn}
+                >
+                  Planifier <Icon name="chevron-right" size={13} />
+                </Link>
               )}
             </div>
-          </TileShell>
+          )}
+        </m.div>
+      </section>
 
-          {/* CARNET & MOMENTS */}
-          <TileShell
-            widgetKey="carnet"
-            icon="book-open"
-            title="Carnet"
-            className={styles.tileOps}
-            onOpen={onOpen}
-            badge={
-              dayMoments.length > 0 ? (
-                <span className={styles.miniChip} data-tone="good">{dayMoments.length}</span>
-              ) : null
-            }
-          >
-            <m.div
-              key={day}
-              className={styles.carnetBody}
-              initial={{ opacity: 0.72 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.16 }}
-            >
-              <CarnetClock
-                focusHour={clockHour}
-                moments={dayMoments}
-                onOpen={(value, element) => onOpen('carnet', `heure-${value}`, element)}
-              />
-              <button
-                className={styles.momentAddBox}
-                type="button"
-                aria-label="Ajouter un moment"
-                title="Ajouter un moment"
-                data-hub-item="ajouter"
-                onClick={(event) => onOpen('carnet', 'ajouter', event.currentTarget)}
+      {/* 4. GRILLE OPÉRATIONNELLE 2×2 COMPACTE (KITS · BUDGET · CARNET · PAPERASSE — zéro titre) */}
+      <div className={styles.opsGrid}>
+        {/* KITS & SAC */}
+        <button
+          type="button"
+          className={`${styles.glassTile} ${styles.tileOps} ${styles.opsCardBtn}`}
+          data-widget="kit"
+          aria-haspopup="dialog"
+          aria-label={`Sac et kit : ${packedCount} sur ${dayKit.length} préparés`}
+          onClick={(e) => onOpen('kit', undefined, e.currentTarget)}
+        >
+          <div className={styles.opsTopRow}>
+            <span className={styles.opsIconPill} aria-hidden="true">
+              <Icon name="backpack" size={14} />
+            </span>
+            <span className={styles.opsFigure}>
+              {dayKit.length > 0 ? `${packedCount}/${dayKit.length}` : '—'}
+            </span>
+            {kitWeights.vitalUnpackedCount > 0 ? (
+              <span className={styles.miniChip} data-tone="bad">
+                {kitWeights.vitalUnpackedCount} vital
+              </span>
+            ) : kitWeights.totalWeightGrams > 0 ? (
+              <span className={styles.monoChip}>{formatWeight(kitWeights.totalWeightGrams)}</span>
+            ) : null}
+          </div>
+          <div className={styles.opsBottomStack}>
+            {dayKit.length > 0 && (
+              <div
+                className={styles.meterTrack}
+                role="progressbar"
+                aria-label="Progression de préparation du sac"
+                aria-valuenow={kitPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
               >
-                <Icon name="plus" size={20} />
-              </button>
-            </m.div>
-          </TileShell>
+                <span
+                  className={styles.meterFill}
+                  data-tone={kitPct === 100 ? 'good' : 'tint'}
+                  style={{ width: `${kitPct}%` }}
+                />
+              </div>
+            )}
+            <p className={styles.subCaption}>
+              {data.kitName ?? (dayKit.length ? `${kitPct}% prêt` : 'Aucun kit')}
+            </p>
+          </div>
+        </button>
 
-          {/* PAPERASSE & RÉSERVATIONS */}
-          <TileShell
-            widgetKey="paperasse"
-            icon="folder"
-            title="Paperasse"
-            className={styles.tileOps}
-            onOpen={onOpen}
-            badge={
-              expiredDocs > 0 ? (
-                <span className={styles.miniChip} data-tone="bad">{expiredDocs} expiré</span>
-              ) : urgentRes > 0 ? (
-                <span className={styles.miniChip} data-tone="warn">{urgentRes} à faire</span>
-              ) : null
-            }
+        {/* BUDGET */}
+        <button
+          type="button"
+          className={`${styles.glassTile} ${styles.tileOps} ${styles.opsCardBtn}`}
+          data-widget="budget"
+          aria-haspopup="dialog"
+          aria-label={`Budget : ${moneyFmt({ amount: spentDay, currency: defaultCurrency })}`}
+          onClick={(e) => onOpen('budget', undefined, e.currentTarget)}
+        >
+          <div className={styles.opsTopRow}>
+            <span className={styles.opsIconPill} aria-hidden="true">
+              <Icon name="wallet" size={14} />
+            </span>
+            <span className={styles.opsFigure}>
+              {dailyBudget ? moneyFmt({ amount: spentDay, currency: defaultCurrency }) : '—'}
+            </span>
+          </div>
+          <div className={styles.opsBottomStack}>
+            {plannedDay != null && (
+              <div
+                className={styles.meterTrack}
+                role="progressbar"
+                aria-label="Progression du budget du jour"
+                aria-valuenow={budgetPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <span
+                  className={styles.meterFill}
+                  data-tone={budgetTone}
+                  style={{ width: `${budgetPct}%` }}
+                />
+              </div>
+            )}
+            <p className={styles.subCaption}>
+              {dailyBudget
+                ? dailyBudget.expenses.length > 0
+                  ? `${dailyBudget.expenses.length} dép. · J${day}`
+                  : plannedDay != null
+                    ? `sur ${moneyFmt({ amount: plannedDay, currency: defaultCurrency })}`
+                    : `0 dép. · J${day}`
+                : 'Non configuré'}
+            </p>
+          </div>
+        </button>
+
+        {/* CARNET & MOMENTS */}
+        <section
+          className={`${styles.glassTile} ${styles.tileOps}`}
+          data-widget="carnet"
+          aria-label="Carnet et moments"
+        >
+          <m.div
+            key={day}
+            className={styles.carnetBodyCompact}
+            initial={{ opacity: 0.72 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.16 }}
           >
-            <div className={styles.opsBody}>
-              {reservations.length > 0 ? (
-                <div className={styles.softRail} data-no-swipe="true" role="group" aria-label="Réservations">
-                  {reservations.slice(0, 3).map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      className={styles.compactChipBtn}
-                      data-hub-item={entry.id}
-                      onClick={(e) => onOpen('paperasse', entry.id, e.currentTarget)}
-                    >
-                      <strong>{entry.title}</strong>
-                      <span>{dateShort(entry.due) ?? entry.status}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <span className={styles.opsFigure}>{data.documents?.length ?? 0}</span>
-                  <p className={styles.subCaption}>
-                    {data.documents?.length
-                      ? `document${data.documents.length > 1 ? 's' : ''} · 0 résa en retard`
-                      : 'Tout est en ordre'}
-                  </p>
-                </>
-              )}
-            </div>
-          </TileShell>
-        </div>
-      )}
+            <CarnetClock
+              focusHour={clockHour}
+              moments={dayMoments}
+              onOpen={(value, element) => onOpen('carnet', `heure-${value}`, element)}
+            />
+            <button
+              className={styles.momentAddBoxCompact}
+              type="button"
+              aria-label="Ajouter un moment"
+              title="Ajouter un moment"
+              data-hub-item="ajouter"
+              onClick={(event) => onOpen('carnet', 'ajouter', event.currentTarget)}
+            >
+              <Icon name="plus" size={18} />
+            </button>
+          </m.div>
+        </section>
+
+        {/* PAPERASSE & RÉSERVATIONS */}
+        <button
+          type="button"
+          className={`${styles.glassTile} ${styles.tileOps} ${styles.opsCardBtn}`}
+          data-widget="paperasse"
+          aria-haspopup="dialog"
+          aria-label={`Paperasse et réservations : ${data.documents?.length ?? 0} documents`}
+          onClick={(e) => onOpen('paperasse', undefined, e.currentTarget)}
+        >
+          <div className={styles.opsTopRow}>
+            <span className={styles.opsIconPill} aria-hidden="true">
+              <Icon name="folder" size={14} />
+            </span>
+            <span className={styles.opsFigure}>
+              {reservations.length > 0 ? reservations.length : data.documents?.length ?? 0}
+            </span>
+            {expiredDocs > 0 ? (
+              <span className={styles.miniChip} data-tone="bad">{expiredDocs} exp.</span>
+            ) : urgentRes > 0 ? (
+              <span className={styles.miniChip} data-tone="warn">{urgentRes} résa</span>
+            ) : (
+              <span className={styles.miniChip} data-tone="good">OK</span>
+            )}
+          </div>
+          <div className={styles.opsBottomStack}>
+            <p className={styles.subCaption}>
+              {reservations.length > 0
+                ? `${reservations[0].title}${dateShort(reservations[0].due) ? ` · ${dateShort(reservations[0].due)}` : ''}`
+                : data.documents?.length
+                  ? `${data.documents.length} doc${data.documents.length > 1 ? 's' : ''} prêts`
+                  : 'Tout est en ordre'}
+            </p>
+          </div>
+        </button>
+      </div>
     </div>
   );
 }
