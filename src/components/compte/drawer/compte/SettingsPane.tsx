@@ -6,6 +6,8 @@ import {
   Accessibility,
   Bell,
   Bluetooth,
+  ChevronDown,
+  ChevronRight,
   Crown,
   Eye,
   Globe,
@@ -411,43 +413,38 @@ export function SettingsPane() {
             onClick={() => setZonesOpen(true)}
           />
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 10, marginTop: 10, borderTop: '0.5px solid rgba(23,43,36,.08)' }}>
-          <span style={{ fontSize: 12, color: 'var(--label2)' }}>
+        <div className="lkdv-compte-select-row">
+          <span className="lkdv-compte-select-label">
             Visibilité par défaut des nouvelles sorties
           </span>
-          <select
-            aria-label="Visibilité par défaut des nouvelles sorties"
-            disabled={busy}
-            value={defaultOutingVis}
-            onChange={(e) => {
-              const next = e.target.value as StoredOutingVisibility;
-              setDefaultOutingVis(next);
-              try {
-                window.localStorage.setItem('lkdv.default_outing_visibility.v1', next);
-              } catch {
-                /* noop */
-              }
-              void patch(
-                { defaultOutingVisibility: next },
-                `Visibilité par défaut : ${outingVisibilityLabel(next)}`
-              );
-            }}
-            style={{
-              height: 30,
-              borderRadius: 10,
-              border: '0.5px solid rgba(23,43,36,.16)',
-              background: 'rgba(255,255,255,.85)',
-              padding: '0 8px',
-              fontSize: 12,
-              color: 'var(--label)',
-            }}
-          >
-            {OUTING_VISIBILITIES.map((vis) => (
-              <option key={vis} value={vis}>
-                {outingVisibilityLabel(vis)}
-              </option>
-            ))}
-          </select>
+          <div className="lkdv-compte-select-wrap">
+            <select
+              aria-label="Visibilité par défaut des nouvelles sorties"
+              className="lkdv-compte-select"
+              disabled={busy}
+              value={defaultOutingVis}
+              onChange={(e) => {
+                const next = e.target.value as StoredOutingVisibility;
+                setDefaultOutingVis(next);
+                try {
+                  window.localStorage.setItem('lkdv.default_outing_visibility.v1', next);
+                } catch {
+                  /* noop */
+                }
+                void patch(
+                  { defaultOutingVisibility: next },
+                  `Visibilité par défaut : ${outingVisibilityLabel(next)}`
+                );
+              }}
+            >
+              {OUTING_VISIBILITIES.map((vis) => (
+                <option key={vis} value={vis}>
+                  {outingVisibilityLabel(vis)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={14} className="lkdv-compte-select-chev" aria-hidden="true" />
+          </div>
         </div>
       </section>
 
@@ -458,7 +455,7 @@ export function SettingsPane() {
           </span>
           <div>
             <b>Appareils, services et agrégats</b>
-            <small>GPS, Strava, capteurs BLE/Santé, montres, heatmaps, agrégats et RGPD</small>
+            <small>GPS, Strava, capteurs BLE/Santé, montres, heatmaps et RGPD</small>
           </div>
           <ActionPill
             className="lkdv-compte-setting-pill"
@@ -468,15 +465,21 @@ export function SettingsPane() {
             onClick={() => setConsentOpen(true)}
           />
         </div>
-        <div className="lkdv-compte-security-actions lkdv-apill-row is-start">
-          <a className="lkdv-compte-pref on" href="/compte/connecteurs">
-            <Link2 size={13} aria-hidden="true" /> Connecteurs
+        <div className="lkdv-compte-link-grid">
+          <a className="lkdv-compte-setting-link" href="/compte/connecteurs">
+            <Link2 size={13} aria-hidden="true" />
+            <span>Connecteurs</span>
+            <ChevronRight size={12} className="lkdv-compte-link-chev" aria-hidden="true" />
           </a>
-          <a className="lkdv-compte-pref on" href="/compte/sensors">
-            <Bluetooth size={13} aria-hidden="true" /> Capteurs &amp; Santé
+          <a className="lkdv-compte-setting-link" href="/compte/sensors">
+            <Bluetooth size={13} aria-hidden="true" />
+            <span>Capteurs &amp; Santé</span>
+            <ChevronRight size={12} className="lkdv-compte-link-chev" aria-hidden="true" />
           </a>
-          <a className="lkdv-compte-pref on" href="/compte/montres">
-            <Watch size={13} aria-hidden="true" /> Montres
+          <a className="lkdv-compte-setting-link" href="/compte/montres">
+            <Watch size={13} aria-hidden="true" />
+            <span>Montres</span>
+            <ChevronRight size={12} className="lkdv-compte-link-chev" aria-hidden="true" />
           </a>
         </div>
       </section>
@@ -496,7 +499,7 @@ export function SettingsPane() {
           <button
             ref={sportNotifTriggerRef}
             type="button"
-            className="lkdv-compte-pref on"
+            className="lkdv-compte-setting-cta"
             onClick={() => setSportNotifDrawerOpen(true)}
           >
             Alertes sportives
@@ -540,7 +543,7 @@ export function SettingsPane() {
           <button
             ref={unitsTriggerRef}
             type="button"
-            className="lkdv-compte-pref on"
+            className="lkdv-compte-setting-cta"
             onClick={() => setUnitsDrawerOpen(true)}
           >
             Personnaliser
@@ -576,7 +579,7 @@ export function SettingsPane() {
           <button
             ref={a11yTriggerRef}
             type="button"
-            className="lkdv-compte-pref on"
+            className="lkdv-compte-setting-cta"
             onClick={() => setA11yDrawerOpen(true)}
           >
             Régler
@@ -596,7 +599,7 @@ export function SettingsPane() {
           <button
             ref={offersTriggerRef}
             type="button"
-            className="lkdv-compte-pref on"
+            className="lkdv-compte-setting-cta"
             onClick={() => setOffersDrawerOpen(true)}
           >
             Gérer

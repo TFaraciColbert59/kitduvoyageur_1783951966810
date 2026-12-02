@@ -1437,6 +1437,200 @@ body:has(.lkdv-compte-v8) [data-state='open'].fixed.inset-x-0 {
   z-index: 1340 !important;
 }
 
+/* Harmonisation complète des cartes Paramètres (Zones, Appareils, Notifications, Unités, Accessibilité, Offres) */
+.lkdv-compte-v8 #sheet .lkdv-compte-setting-card {
+  gap: 10px !important;
+  padding: 13px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.64), rgba(246, 250, 246, 0.48)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 0.5px rgba(23, 43, 36, 0.08),
+    0 6px 18px rgba(16, 32, 25, 0.05) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-select-row {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  padding-top: 10px !important;
+  margin-top: 2px !important;
+  border-top: 0.5px solid rgba(23, 43, 36, 0.08) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-select-label {
+  font: 600 10.5px/1.2 var(--sf) !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: #56665D !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-select-wrap {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 100% !important;
+  height: 36px !important;
+  padding: 0 34px 0 13px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(246, 250, 246, 0.72)) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 3px 10px rgba(16, 32, 25, 0.06) !important;
+  font: 600 12.5px/1 var(--sf) !important;
+  color: #172B24 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  cursor: pointer !important;
+  outline: none !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-select:focus-visible {
+  box-shadow:
+    0 0 0 2px rgba(23, 64, 44, 0.28),
+    inset 0 1px 0 #ffffff !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-select-chev {
+  position: absolute !important;
+  right: 12px !important;
+  pointer-events: none !important;
+  color: #17402C !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-setting-cta {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(247, 251, 247, 0.78)) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 4px 12px rgba(16, 32, 25, 0.08) !important;
+  color: #17402C !important;
+  font: 600 11.5px/1 var(--sf) !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-setting-cta:active {
+  transform: scale(0.96) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-link-grid {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  padding-top: 8px !important;
+  border-top: 0.5px solid rgba(23, 43, 36, 0.08) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-setting-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 32px !important;
+  padding: 0 10px 0 11px !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.68) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 0.5px rgba(23, 43, 36, 0.1),
+    0 2px 8px rgba(16, 32, 25, 0.04) !important;
+  color: #172B24 !important;
+  font: 600 11.5px/1 var(--sf) !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-setting-link svg:first-child {
+  color: #17402C !important;
+  flex: none !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-link-chev {
+  color: rgba(23, 43, 36, 0.42) !important;
+  flex: none !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-prefs {
+  gap: 6px !important;
+  padding-top: 8px !important;
+  border-top: 0.5px solid rgba(23, 43, 36, 0.08) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-pref {
+  height: 30px !important;
+  padding: 0 11px !important;
+  gap: 6px !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 0 0 0.5px rgba(23, 43, 36, 0.1) !important;
+  color: #56665D !important;
+  font: 600 11.5px/1 var(--sf) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-pref.on {
+  background: #17402C !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 4px 12px rgba(23, 64, 44, 0.22) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-pref.on i {
+  background: #A6D8B4 !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-segment {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  width: 100% !important;
+  gap: 3px !important;
+  padding: 3px !important;
+  border-radius: 9999px !important;
+  background: rgba(23, 43, 36, 0.06) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(16, 32, 25, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-segment button {
+  justify-content: center !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  font: 600 11.5px/1 var(--sf) !important;
+  color: #56665D !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-compte-segment button.on {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(246, 251, 247, 0.88)) !important;
+  color: #17402C !important;
+  font-weight: 700 !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 8px rgba(16, 32, 25, 0.12),
+    0 0 0 0.5px rgba(23, 43, 36, 0.08) !important;
+}
+
+
 
 
 
