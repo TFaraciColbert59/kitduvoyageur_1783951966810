@@ -294,7 +294,7 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
         onChange={handlePhotoPick}
       />
 
-      <div className="msheet-body" style={{ position: 'relative', height: '100%', minHeight: 340, display: 'flex', flexDirection: 'column' }}>
+      <div className="msheet-body" style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {preview ? (
         <div
           className="composer-preview"
@@ -522,8 +522,14 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
           )}
 
           {view === 'menu' && (
-            <div>
-              <div className="li nt">
+            <div className="msheet-menu-list">
+              <div
+                className="li nt"
+                onClick={() => {
+                  haptic('light');
+                  photoInputRef.current?.click();
+                }}
+              >
                 <div>
                   <div className="ttl">Photo</div>
                   <div className="s2">Depuis votre galerie</div>
@@ -532,7 +538,8 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                   type="button"
                   className="mbtn-arrow"
                   aria-label="Envoyer une photo"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     haptic('light');
                     photoInputRef.current?.click();
                   }}
@@ -543,7 +550,7 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                 </button>
               </div>
 
-              <div className="li nt">
+              <div className="li nt" onClick={openGpx}>
                 <div>
                   <div className="ttl">Carte GPX</div>
                   <div className="s2">Fichier .gpx de votre itinéraire</div>
@@ -552,7 +559,10 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                   type="button"
                   className="mbtn-arrow"
                   aria-label="Voir mes fichiers GPX"
-                  onClick={openGpx}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openGpx();
+                  }}
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M9 6l6 6-6 6" />
@@ -560,7 +570,7 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                 </button>
               </div>
 
-              <div className="li nt">
+              <div className="li nt" onClick={openTrails}>
                 <div>
                   <div className="ttl">Randonnée</div>
                   <div className="s2">Itinéraires enregistrés et tracés réels</div>
@@ -569,7 +579,10 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                   type="button"
                   className="mbtn-arrow"
                   aria-label="Ouvrir les randonnées"
-                  onClick={openTrails}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openTrails();
+                  }}
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M9 6l6 6-6 6" />
@@ -577,7 +590,7 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                 </button>
               </div>
 
-              <div className="li nt">
+              <div className="li nt" onClick={openEquip}>
                 <div>
                   <div className="ttl">Équipement</div>
                   <div className="s2">Depuis votre inventaire</div>
@@ -586,7 +599,10 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                   type="button"
                   className="mbtn-arrow"
                   aria-label="Ouvrir l’équipement"
-                  onClick={openEquip}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openEquip();
+                  }}
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M9 6l6 6-6 6" />
@@ -594,7 +610,7 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                 </button>
               </div>
 
-              <div className="li nt">
+              <div className="li nt" onClick={openKits}>
                 <div>
                   <div className="ttl">Kit</div>
                   <div className="s2">Un kit de matériel</div>
@@ -603,7 +619,10 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                   type="button"
                   className="mbtn-arrow"
                   aria-label="Ouvrir les kits"
-                  onClick={openKits}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openKits();
+                  }}
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M9 6l6 6-6 6" />

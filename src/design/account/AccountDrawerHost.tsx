@@ -275,6 +275,7 @@ export function AccountDrawerHost({
             <b>{title}</b>
             {subtitle ? <span>{subtitle}</span> : null}
           </div>
+          {headerAction}
           {!hideCloseButton ? (
             <button type="button" className="lg gbtn" aria-label="Fermer" onClick={onClose}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
