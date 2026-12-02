@@ -32,9 +32,9 @@ export function progressionProfileQuery(userId: string) {
     // canonical projection while visible; never estimate or optimistically add XP.
     refetchInterval: PROGRESSION_REFRESH_MS,
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
-    networkMode: 'always',
+    networkMode: 'online',
   });
 }
 
@@ -52,9 +52,9 @@ export function progressionCityRankQuery(userId: string) {
     },
     staleTime: PROGRESSION_REFRESH_MS,
     retry: false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
-    networkMode: 'always',
+    networkMode: 'online',
   });
 }
 

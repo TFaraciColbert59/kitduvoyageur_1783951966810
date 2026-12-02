@@ -148,14 +148,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const applySession = useCallback((nextSession: Session | null, newSession = false) => {
     const nextId = nextSession?.user.id ?? null;
     const previousId = identity.current.userId;
+    const identityChanged = previousId !== nextId;
     // Invalidate before publishing state: already-resolved requests can resume
     // before React renders/unmounts the previous account's providers.
-    setMyTripsAuthUser(nextId, newSession);
-    if (previousId !== nextId || newSession) {
+    setMyTripsAuthUser(nextId, identityChanged);
+    if (identityChanged) {
       invalidateAllAuthCaches();
     }
     let hasFreshCachedProfile = false;
-    if (previousId !== nextId || newSession) {
+    if (identityChanged) {
       identity.current = { userId: nextId, generation: identity.current.generation + 1 };
       profileRequest.current = null;
       setProfile(null);
@@ -178,10 +179,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           }
         }
       } catch { /* optional cache */ }
+    } else if (nextId) {
+      try {
+        const ts = Number(window.sessionStorage.getItem(profileTsKey(nextId)) || 0);
+        hasFreshCachedProfile = ts > 0 && Date.now() - ts < 300_000;
+      } catch { /* optional cache */ }
     }
     if (nextId) lastCacheOwner.current = nextId;
     setSession(nextSession);
-    setUser(nextSession?.user ?? null);
+    const nextUser = nextSession?.user ?? null;
+    setUser((prevUser) => {
+      if (
+        prevUser &&
+        nextUser &&
+        prevUser.id === nextUser.id &&
+        prevUser.updated_at === nextUser.updated_at &&
+        prevUser.email_confirmed_at === nextUser.email_confirmed_at
+      ) {
+        return prevUser;
+      }
+      return nextUser;
+    });
     if (nextSession?.user && !hasFreshCachedProfile) void ensureProfile(nextSession.user);
     setLoading(false);
   }, [ensureProfile]);
@@ -348,11 +366,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     })
       .then(async (response) => {
         if (cancelled || !response.ok) return;
-        if (isStaleTestUser) {
-          await supabase.auth.refreshSession();
-        } else {
-          window.location.reload();
-        }
+        await supabase.auth.refreshSession();
       })
       .catch(() => {
         /* le formulaire de connexion reste disponible */
