@@ -11,11 +11,11 @@
  *   - `effectiveType` 3g          ⇒ routes autorisées, données refusées ;
  *   - `effectiveType` 4g          ⇒ prefetch complet.
  *
- * M08 — réseau INCONNU : quand l'API `connection` est absente (Safari/iOS,
- * Firefox…), la politique courante est CONSERVATRICE : tout est coupé. On ne
- * suppose jamais une connexion illimitée. `evaluatePrefetchPolicy` reste pur et
- * fail-open pour un objet connection vide (contrat testé) ; c'est
- * `evaluateCurrentPrefetchPolicy` qui applique la règle « inconnu = limité ».
+ * Axe A1 — Safari/iOS & Firefox (sans `navigator.connection`) :
+ *   - `navigator.onLine === false` ⇒ tout est coupé (`reason: 'offline'`) ;
+ *   - en ligne sans `navigator.connection` ⇒ prefetch léger de routes autorisé,
+ *     données refusées (`allow: true, allowData: false, reason: 'webkit-light-prefetch'`).
+ * `evaluatePrefetchPolicy` reste pur et fail-open pour un objet connection vide.
  */
 
 export interface ConnectionLike {
@@ -28,6 +28,8 @@ export type PrefetchReason =
   | 'save-data'
   | 'slow-network'
   | 'reduced-data'
+  | 'webkit-light-prefetch'
+  | 'offline'
   | 'unknown-network';
 
 export interface PrefetchDecision {
@@ -69,15 +71,17 @@ export function readConnection(): ConnectionLike | null {
 }
 
 export function evaluateCurrentPrefetchPolicy(): PrefetchDecision {
-  // M08 — API `connection` absente = réseau inconnu, traité comme limité.
-  // Sans ce garde, un iPhone (Safari ne fournit pas navigator.connection)
-  // déclencherait la cascade complète de prefetch sur un réseau non qualifié.
   if (typeof navigator === 'undefined') {
     return { allow: false, allowData: false, reason: 'unknown-network' };
   }
-  const nav = navigator as Navigator & { connection?: ConnectionLike };
+  const nav = navigator as Navigator & { connection?: ConnectionLike; onLine?: boolean };
+  if (nav.onLine === false) {
+    return { allow: false, allowData: false, reason: 'offline' };
+  }
+  // Safari/iOS et Firefox n'exposent pas navigator.connection :
+  // autoriser le prefetch léger de routes sans prefetch lourd de données.
   if (!nav.connection) {
-    return { allow: false, allowData: false, reason: 'unknown-network' };
+    return { allow: true, allowData: false, reason: 'webkit-light-prefetch' };
   }
   return evaluatePrefetchPolicy(nav.connection);
 }

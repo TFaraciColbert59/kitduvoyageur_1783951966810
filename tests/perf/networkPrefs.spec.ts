@@ -45,28 +45,38 @@ describe('PERF — politique de prefetch réseau (P0)', () => {
   });
 });
 
-describe('M08 — politique courante : réseau inconnu = limité', () => {
+describe('Axe A1 — politique courante : WebKit léger en ligne, coupé hors ligne', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('API connection absente ⇒ aucun prefetch (conservateur)', () => {
-    vi.stubGlobal('navigator', {});
+  it('API connection absente et en ligne ⇒ prefetch léger de routes uniquement', () => {
+    vi.stubGlobal('navigator', { onLine: true });
+    const verdict = evaluateCurrentPrefetchPolicy();
+    expect(verdict).toMatchObject({
+      allow: true,
+      allowData: false,
+      reason: 'webkit-light-prefetch',
+    });
+  });
+
+  it('hors ligne (navigator.onLine === false) ⇒ tout est coupé', () => {
+    vi.stubGlobal('navigator', { onLine: false });
     const verdict = evaluateCurrentPrefetchPolicy();
     expect(verdict).toMatchObject({
       allow: false,
       allowData: false,
-      reason: 'unknown-network',
+      reason: 'offline',
     });
   });
 
   it('API connection présente ⇒ verdict de la connexion réelle', () => {
-    vi.stubGlobal('navigator', { connection: { effectiveType: '4g' } });
+    vi.stubGlobal('navigator', { onLine: true, connection: { effectiveType: '4g' } });
     expect(evaluateCurrentPrefetchPolicy()).toMatchObject({ allow: true, allowData: true });
   });
 
   it('saveData via la politique courante ⇒ tout est coupé', () => {
-    vi.stubGlobal('navigator', { connection: { saveData: true, effectiveType: '4g' } });
+    vi.stubGlobal('navigator', { onLine: true, connection: { saveData: true, effectiveType: '4g' } });
     expect(evaluateCurrentPrefetchPolicy()).toMatchObject({
       allow: false,
       allowData: false,
