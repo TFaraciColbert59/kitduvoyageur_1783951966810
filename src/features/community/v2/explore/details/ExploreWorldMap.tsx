@@ -27,9 +27,8 @@ import {
 } from '../../data/communityFeedRpc';
 import { fetchCarnetExtras, routeTraceFromMapPoints } from '../../data/communityDetails';
 import { toNumber } from '../../data/communityFeedMappers';
-import { MapDiscoveryPoisOverlay } from '@/features/discovery-activities/map/MapDiscoveryPoisOverlay';
 
-export type WorldMapCriterion = 'popular' | 'recent' | 'verified';
+export type WorldMapCriterion = 'popular' | 'recent' | 'verified' | 'open_spots' | 'with_trace' | 'following';
 export type WorldMapBaseMode = 'relief' | 'satellite' | 'plan';
 
 export interface ExploreWorldMapProps {
@@ -270,6 +269,7 @@ export function ExploreWorldMap({
         });
         const rows = Array.isArray(res.data) ? res.data : [];
         for (const row of rows) {
+          if (criterion === 'open_spots' && String(row.privacy ?? 'open') === 'closed') continue;
           const lat = toNumber(row.lat);
           const lng = toNumber(row.lng);
           if (lat == null || lng == null || !inBounds(lat, lng, bounds)) continue;
@@ -324,6 +324,12 @@ export function ExploreWorldMap({
         }
         for (const row of rows) {
           const trace = traceByEvent.get(row.id);
+          if (criterion === 'with_trace' && (!trace || trace.length < 2)) continue;
+          if (criterion === 'open_spots') {
+            const maxP = toNumber(row.max_participants) ?? 0;
+            const curP = toNumber(row.current_participants) ?? 0;
+            if (maxP > 0 && curP >= maxP) continue;
+          }
           let lat = toNumber(row.lat);
           let lng = toNumber(row.lng);
           if ((lat == null || lng == null) && trace && trace.length > 0) {
@@ -354,12 +360,43 @@ export function ExploreWorldMap({
       if (kind === 'kits') {
         try {
           const supabase = createClient();
-          const { data: postRows } = await supabase
+          let followingAuthorIds: string[] | null = null;
+          if (criterion === 'following') {
+            const { data: authData } = await supabase.auth.getUser();
+            const uid = authData?.user?.id ?? null;
+            if (uid) {
+              const [followingRes, followersRes] = await Promise.all([
+                supabase.from('user_follows').select('following_id').eq('follower_id', uid).limit(200),
+                supabase.from('user_follows').select('follower_id').eq('following_id', uid).limit(200),
+              ]);
+              const idSet = new Set<string>();
+              for (const r of (followingRes.data ?? []) as Array<{ following_id?: string }>) {
+                if (r.following_id) idSet.add(String(r.following_id));
+              }
+              for (const r of (followersRes.data ?? []) as Array<{ follower_id?: string }>) {
+                if (r.follower_id) idSet.add(String(r.follower_id));
+              }
+              idSet.delete(uid);
+              followingAuthorIds = Array.from(idSet);
+            } else {
+              followingAuthorIds = [];
+            }
+          }
+
+          let postsQuery = supabase
             .from('community_posts')
-            .select('id, linked_kit_id, likes_count, image_url, creation_meta, snapshot_payload, created_at')
+            .select('id, user_id, linked_kit_id, likes_count, image_url, creation_meta, snapshot_payload, created_at')
             .not('linked_kit_id', 'is', null)
             .order(criterion === 'recent' ? 'created_at' : 'likes_count', { ascending: false })
             .limit(40);
+          if (followingAuthorIds !== null) {
+            if (followingAuthorIds.length === 0) {
+              setItems([]);
+              return;
+            }
+            postsQuery = postsQuery.in('user_id', followingAuthorIds);
+          }
+          const { data: postRows } = await postsQuery;
           const carnetIds = new Set<string>();
           const metaList: Array<{
             postId: string;
@@ -415,6 +452,7 @@ export function ExploreWorldMap({
           for (const entry of metaList) {
             const cInfo = entry.carnetId ? carnetMap.get(entry.carnetId) : undefined;
             const trace = entry.trace ?? cInfo?.trace;
+            if (criterion === 'with_trace' && (!trace || trace.length < 2)) continue;
             const lat = entry.lat ?? cInfo?.lat ?? (trace?.[0]?.[1] ?? null);
             const lng = entry.lng ?? cInfo?.lng ?? (trace?.[0]?.[0] ?? null);
             if (lat == null || lng == null || !inBounds(lat, lng, bounds, trace)) continue;
@@ -514,8 +552,14 @@ export function ExploreWorldMap({
           } else {
             map.setLayoutProperty('xp-hillshade', 'visibility', 'visible');
           }
-        } else if (map.getLayer('xp-hillshade')) {
-          map.setLayoutProperty('xp-hillshade', 'visibility', 'none');
+          if (map.getZoom() >= 7) {
+            map.setTerrain({ source: 'xp-terrain', exaggeration: 1.25 });
+          }
+        } else {
+          if (map.getLayer('xp-hillshade')) {
+            map.setLayoutProperty('xp-hillshade', 'visibility', 'none');
+          }
+          map.setTerrain(null);
         }
       } catch {
         /* relief DEM indisponible */
@@ -695,8 +739,35 @@ export function ExploreWorldMap({
     }
   }, [items, ready]);
 
+  const criterionOptions: Array<{ value: WorldMapCriterion; label: string }> =
+    kind === 'sorties'
+      ? [
+          { value: 'popular', label: 'Plus populaires' },
+          { value: 'recent', label: 'Prochaines sorties' },
+          { value: 'open_spots', label: 'Places disponibles' },
+          { value: 'with_trace', label: 'Avec tracé GPX' },
+        ]
+      : kind === 'kits'
+        ? [
+            { value: 'popular', label: 'Plus populaires' },
+            { value: 'recent', label: 'Récents' },
+            { value: 'following', label: 'Kits abonnés' },
+            { value: 'with_trace', label: 'Avec tracé GPX' },
+          ]
+        : kind === 'clubs'
+          ? [
+              { value: 'popular', label: 'Plus actifs' },
+              { value: 'recent', label: 'Récents' },
+              { value: 'open_spots', label: 'Accès ouvert' },
+            ]
+          : [
+              { value: 'popular', label: 'Plus populaires' },
+              { value: 'recent', label: 'Récents' },
+              ...(kind === 'carnets' ? [{ value: 'verified' as const, label: 'Tracés GPS vérifiés' }] : []),
+            ];
+
   const criterionLabel =
-    criterion === 'popular' ? 'Plus populaires' : criterion === 'recent' ? 'Récents' : 'Vérifiés GPS';
+    criterionOptions.find((opt) => opt.value === criterion)?.label ?? 'Plus populaires';
 
   return (
     <div className="lkdv-cv2x-world-map" data-testid={`cv2-world-map-${kind}`}>
@@ -747,13 +818,7 @@ export function ExploreWorldMap({
                 {opt.label}
               </button>
             ))}
-            {(
-              [
-                { value: 'popular', label: 'Plus populaires' },
-                { value: 'recent', label: 'Récents' },
-                ...(kind === 'carnets' ? [{ value: 'verified', label: 'Tracés GPS vérifiés' }] : []),
-              ] as Array<{ value: WorldMapCriterion; label: string }>
-            ).map((opt) => (
+            {criterionOptions.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
@@ -780,7 +845,6 @@ export function ExploreWorldMap({
           <span>{criterionLabel}</span>
         </button>
       </div>
-      <MapDiscoveryPoisOverlay map={ready ? mapRef.current : null} enabled={ready} compact minZoom={2} />
     </div>
   );
 }
