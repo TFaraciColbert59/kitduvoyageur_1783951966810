@@ -16,6 +16,14 @@ import {
   applySmoothMapPhysics,
   createMapStyle,
 } from '@/components/map/engine/createMapStyle';
+import { OPENFREEMAP_STYLE_URL } from '@/components/map/engine/standardBase';
+import {
+  applyExplorerBaseCartography,
+  applyExplorerSky,
+  asCartoMap,
+  findHillshadeBeforeId,
+  hillshadePaintForTheme,
+} from '@/features/explorer-v2/map/explorerCartography';
 import { prefersReducedMotion } from '@/components/map/engine/camera';
 import { getIncidentMeta } from '@/features/carnet/detail/momentTypes';
 import {
@@ -39,11 +47,15 @@ import type {
   TrackPoint,
 } from '@/features/compte/map/types';
 import { carnetMapSummary } from '@/features/compte/map/a11y';
-import { CompteMapAttribution, CompteMapHud } from './CompteMapHud';
+import {
+  CompteMapAttribution,
+  CompteMapHud,
+  type CompteMapBaseStyle,
+  type CompteMapLayerToggles,
+} from './CompteMapHud';
 import { CompteMapCallout } from './CompteMapCallout';
 import { CompteMapFallback } from './CompteMapFallback';
 import { CompteMapState } from './CompteMapState';
-import { MapDiscoveryPoisOverlay } from '@/features/discovery-activities/map/MapDiscoveryPoisOverlay';
 import './compte-map.css';
 
 const DEFAULT_CENTER: [number, number] = [2.35, 46.6];
@@ -329,12 +341,22 @@ export function CompteMap({
   const [selected, setSelected] = useState<Selected | null>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
   const [scale, setScale] = useState<MapScale>('globe');
-  const [tileMode, setTileMode] = useState<'satellite' | 'topo'>(
-    variant === 'carnet' ? 'topo' : 'satellite'
-  );
+  const [baseStyle, setBaseStyle] = useState<CompteMapBaseStyle>('relief');
+  const [terrain3d, setTerrain3d] = useState<boolean>(true);
+  const [layersOpen, setLayersOpen] = useState<boolean>(false);
+  const [layerToggles, setLayerToggles] = useState<CompteMapLayerToggles>({
+    tracks: true,
+    carnets: true,
+    massifs: true,
+    pois: true,
+  });
   const [online, setOnline] = useState(true);
   const [year, setYear] = useState<number | null>(null);
   const [zoomBand, setZoomBand] = useState<MapZoomBand>('world');
+
+  useEffect(() => {
+    if (contextMode) setLayersOpen(false);
+  }, [contextMode]);
 
   useEffect(() => {
     if (!map) return;
@@ -350,15 +372,104 @@ export function CompteMap({
     };
   }, [map]);
 
-  /* Le carnet s'ouvre sur la carte topo (maquette) ; le toggle reste possible. */
+  /* Synchronise le fond de carte Explorer (Relief / Satellite / Plan) et le relief 3D DEM. */
   useEffect(() => {
     if (!map || !ready) return;
-    for (const layer of ['atlas-tile-satellite', 'atlas-tile-topo']) {
-      if (!map.getLayer(layer)) continue;
-      const wanted = layer === 'atlas-tile-topo' ? 'topo' : 'satellite';
-      map.setLayoutProperty(layer, 'visibility', tileMode === wanted ? 'visible' : 'none');
+    try {
+      const showRelief = baseStyle === 'relief' || baseStyle === 'satellite';
+      if (showRelief) {
+        if (!map.getSource('xp-terrain')) {
+          map.addSource('xp-terrain', {
+            type: 'raster-dem',
+            tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+            encoding: 'terrarium',
+            tileSize: 256,
+            maxzoom: 14,
+          } as never);
+        }
+        if (!map.getLayer('xp-hillshade')) {
+          const cartoMap = asCartoMap(map);
+          const beforeId = cartoMap ? findHillshadeBeforeId(cartoMap) : undefined;
+          map.addLayer(
+            {
+              id: 'xp-hillshade',
+              type: 'hillshade',
+              source: 'xp-terrain',
+              paint: hillshadePaintForTheme('light', 0.45, baseStyle === 'satellite'),
+            } as never,
+            beforeId
+          );
+        } else {
+          map.setLayoutProperty('xp-hillshade', 'visibility', 'visible');
+        }
+        if (terrain3d && map.getZoom() >= 6.5) {
+          map.setTerrain({ source: 'xp-terrain', exaggeration: 1.25 });
+        } else {
+          map.setTerrain(null);
+        }
+      } else {
+        if (map.getLayer('xp-hillshade')) {
+          map.setLayoutProperty('xp-hillshade', 'visibility', 'none');
+        }
+        map.setTerrain(null);
+      }
+    } catch {
+      /* relief DEM indisponible */
     }
-  }, [map, ready, tileMode]);
+    try {
+      if (baseStyle === 'satellite') {
+        const satSpec = createMapStyle('satellite');
+        const satSrc = satSpec.sources?.atlas as { tiles?: string[]; tileSize?: number } | undefined;
+        if (!map.getSource('xp-sat-world') && satSrc?.tiles?.length) {
+          map.addSource('xp-sat-world', {
+            type: 'raster',
+            tiles: satSrc.tiles,
+            tileSize: satSrc.tileSize ?? 256,
+            maxzoom: 18,
+          } as never);
+        }
+        if (!map.getLayer('xp-sat-world-layer') && map.getSource('xp-sat-world')) {
+          const beforeId = map.getLayer('xp-hillshade') ? 'xp-hillshade' : undefined;
+          map.addLayer(
+            {
+              id: 'xp-sat-world-layer',
+              type: 'raster',
+              source: 'xp-sat-world',
+              paint: { 'raster-opacity': 0.92 },
+            } as never,
+            beforeId
+          );
+        } else if (map.getLayer('xp-sat-world-layer')) {
+          map.setLayoutProperty('xp-sat-world-layer', 'visibility', 'visible');
+        }
+      } else if (map.getLayer('xp-sat-world-layer')) {
+        map.setLayoutProperty('xp-sat-world-layer', 'visibility', 'none');
+      }
+    } catch {
+      /* satellite optionnel */
+    }
+  }, [map, ready, baseStyle, terrain3d]);
+
+  /* Active/désactive le relief 3D dynamiquement selon le zoom. */
+  useEffect(() => {
+    if (!map || !ready) return;
+    const syncTerrain = () => {
+      try {
+        const wantTerrain =
+          terrain3d &&
+          (baseStyle === 'relief' || baseStyle === 'satellite') &&
+          Boolean(map.getSource('xp-terrain')) &&
+          map.getZoom() >= 6.5;
+        map.setTerrain(wantTerrain ? { source: 'xp-terrain', exaggeration: 1.25 } : null);
+      } catch {
+        /* ignore */
+      }
+    };
+    map.on('zoomend', syncTerrain);
+    return () => {
+      map.off('zoomend', syncTerrain);
+    };
+  }, [map, ready, baseStyle, terrain3d]);
 
   /* Fiche carnet : la carte ne montre que le tracé du carnet. Un
      MultiLineString reste une liste de morceaux ; on ne l'aplatit jamais en
@@ -435,9 +546,9 @@ export function CompteMap({
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
     const instance = new MapLibreMap({
       container: containerRef.current,
-      style: createMapStyle('satellite'),
+      style: OPENFREEMAP_STYLE_URL,
       center: DEFAULT_CENTER,
-      zoom: 6.1,
+      zoom: 5.2,
       minZoom: 1.2,
       maxZoom: 18,
       maxPitch: 70,
@@ -463,9 +574,23 @@ export function CompteMap({
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => instance.resize()) : null;
     observer?.observe(containerRef.current);
 
-    const timeout = window.setTimeout(() => setStyleFailed(true), 4000);
+    const timeout = window.setTimeout(() => setStyleFailed(true), 7000);
     instance.on('style.load', () => {
       window.clearTimeout(timeout);
+      try {
+        instance.setProjection({ type: 'globe' });
+      } catch {
+        /* globe indisponible */
+      }
+      try {
+        const cartoMap = asCartoMap(instance);
+        if (cartoMap) {
+          applyExplorerBaseCartography(cartoMap, 'light');
+          applyExplorerSky(cartoMap, 'light');
+        }
+      } catch {
+        /* cartographie par défaut */
+      }
       setStyleFailed(false);
       setReady(true);
     });
@@ -712,21 +837,22 @@ export function CompteMap({
     });
 
     const layers = mapModeConfig(context.mode).layers;
+    const showTracks = layers.tracks !== 'none' && layerToggles.tracks;
     const visibility: Array<[string, boolean]> = [
-      ['compte-carnets-dot', layers.carnets],
-      ['compte-pois-dot', layers.pois],
-      ['compte-track-starts-dot', layers.outingPins],
-      ['compte-track-ends-dot', layers.tracks !== 'none'],
-      ['compte-tracks-casing', layers.tracks !== 'none'],
-      ['compte-tracks-glow', layers.tracks !== 'none'],
-      ['compte-tracks-line', layers.tracks !== 'none'],
+      ['compte-carnets-dot', layers.carnets && layerToggles.carnets],
+      ['compte-pois-dot', layers.pois && layerToggles.pois],
+      ['compte-track-starts-dot', layers.outingPins && layerToggles.tracks],
+      ['compte-track-ends-dot', showTracks],
+      ['compte-tracks-casing', showTracks],
+      ['compte-tracks-glow', showTracks],
+      ['compte-tracks-line', showTracks],
     ];
     for (const [layer, visible] of visibility) {
       if (map.getLayer(layer)) {
         map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
       }
     }
-  }, [map, ready, data, visibleTracks, context.mode]);
+  }, [map, ready, data, visibleTracks, context.mode, layerToggles]);
 
   /* Tracé du carnet : même peinture que les traces du Compte (liseré blanc,
      halo vert, ligne encre), mais la donnée vient de la fiche, pas du compte. */
@@ -969,6 +1095,7 @@ export function CompteMap({
   useEffect(() => {
     if (!map) return;
     const close = (event: { point: { x: number; y: number } }) => {
+      setLayersOpen(false);
       const hits = map.queryRenderedFeatures(event.point as never, {
         layers: ['compte-track-starts-dot', 'compte-carnets-dot', 'compte-pois-dot'].filter(
           (layer) => Boolean(map.getLayer(layer))
@@ -986,7 +1113,7 @@ export function CompteMap({
     if (!map || !ready || !data) return;
     for (const marker of markerRefs.current) marker.remove();
     markerRefs.current = [];
-    if (!config.layers.massifs) return;
+    if (!config.layers.massifs || !layerToggles.massifs) return;
 
     for (const massif of data.massifs) {
       const element = document.createElement('button');
@@ -1016,7 +1143,7 @@ export function CompteMap({
           .addTo(map)
       );
     }
-  }, [map, ready, data, config.layers.massifs]);
+  }, [map, ready, data, config.layers.massifs, layerToggles.massifs]);
 
   useEffect(() => {
     if (!map || !data || !ready) return;
@@ -1149,20 +1276,25 @@ export function CompteMap({
   }, [map, data, context.mode, isCarnet, traceBounds]);
 
   const handleLayers = useCallback(() => {
-    if (!map) return;
-    const next = tileMode === 'satellite' ? 'topo' : 'satellite';
-    if (map.getLayer('atlas-tile-satellite')) {
-      map.setLayoutProperty(
-        'atlas-tile-satellite',
-        'visibility',
-        next === 'satellite' ? 'visible' : 'none'
-      );
-    }
-    if (map.getLayer('atlas-tile-topo')) {
-      map.setLayoutProperty('atlas-tile-topo', 'visibility', next === 'topo' ? 'visible' : 'none');
-    }
-    setTileMode(next);
-  }, [map, tileMode]);
+    setLayersOpen((prev) => !prev);
+  }, []);
+
+  const handleToggleTerrain3d = useCallback(() => {
+    setTerrain3d((prev) => {
+      const next = !prev;
+      if (map && map.getZoom() >= 6.5) {
+        map.easeTo({
+          pitch: next ? 46 : 0,
+          duration: prefersReducedMotion() ? 0 : 450,
+        });
+      }
+      return next;
+    });
+  }, [map]);
+
+  const handleToggleLayer = useCallback((key: keyof CompteMapLayerToggles) => {
+    setLayerToggles((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
 
   const carnetMarkerRefs = useRef<Marker[]>([]);
 
@@ -1390,6 +1522,13 @@ export function CompteMap({
           onLayers={handleLayers}
           onZoomIn={handleZoomIn}
           onZoomOut={handleZoomOut}
+          baseStyle={baseStyle}
+          onBaseStyleChange={setBaseStyle}
+          terrain3d={terrain3d}
+          onToggleTerrain3d={handleToggleTerrain3d}
+          layerToggles={layerToggles}
+          onToggleLayer={handleToggleLayer}
+          layersOpen={layersOpen}
           showLayers={!isCarnet}
         />
       ) : null}
@@ -1428,8 +1567,7 @@ export function CompteMap({
         </div>
       ) : null}
 
-      {ready ? <CompteMapAttribution /> : null}
-      {ready ? <MapDiscoveryPoisOverlay map={map} enabled={ready} compact minZoom={3} /> : null}
+      {ready ? <CompteMapAttribution baseStyle={baseStyle} /> : null}
       {!online ? <div className="lkdv-map-offline">Hors ligne</div> : null}
     </div>
   );

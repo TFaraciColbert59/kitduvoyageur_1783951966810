@@ -28,7 +28,10 @@ import {
 } from './offlineQueue';
 import { recordStepExecution } from './stepExecutionActions';
 import { createCockpitExpense } from './budgetActions';
-import { toggleCockpitKitItem } from './kitActions';
+import { addCockpitKitItem, removeCockpitKitItem, toggleCockpitKitItem } from './kitActions';
+import type { PickerProduct } from '@/features/community/create/kit/types';
+import type { ProductAddOverrides } from '@/features/community/v2/create/kit/KitProductSheetV2';
+import { showDynamicIsland } from '@/lib/dynamic-island';
 import type { StepExecution } from './stepExecution';
 import type { CockpitData, CockpitExpense } from './model';
 import { HubCockpitHeader } from './HubCockpitHeader';
@@ -90,6 +93,8 @@ export function HubCockpit({
   const [savedSteps, setSavedSteps] = useState<Record<string, StepExecution>>({});
   const [addedExpenses, setAddedExpenses] = useState<CockpitExpense[]>([]);
   const [addedDocuments, setAddedDocuments] = useState<NonNullable<CockpitData['documents']>>([]);
+  const [addedKitItems, setAddedKitItems] = useState<CockpitData['kit']>([]);
+  const [removedKitIds, setRemovedKitIds] = useState<Record<string, boolean>>({});
   const [kitOverrides, setKitOverrides] = useState<Record<string, boolean>>({});
   const [groupPage, setGroupPage] = useState(0);
   const [meteoTab, setMeteoTab] = useState<'today' | 'days' | 'alerts'>('today');
@@ -152,10 +157,15 @@ export function HubCockpit({
       : dayMoments.reduce((first, moment) => Math.min(first, momentHour(moment.time) ?? 24), 24);
   const clockHour = hour < 24 ? hour : 12;
 
-  const mergedKit = useMemo(
-    () => data.kit.map((item) => (Object.hasOwn(kitOverrides, item.id) ? { ...item, packed: kitOverrides[item.id] } : item)),
-    [data.kit, kitOverrides],
-  );
+  const mergedKit = useMemo(() => {
+    const seen = new Set(data.kit.map((item) => item.id));
+    const extras = addedKitItems.filter((item) => !seen.has(item.id));
+    return [...extras, ...data.kit]
+      .filter((item) => !removedKitIds[item.id])
+      .map((item) =>
+        Object.hasOwn(kitOverrides, item.id) ? { ...item, packed: kitOverrides[item.id] } : item,
+      );
+  }, [data.kit, addedKitItems, removedKitIds, kitOverrides]);
   const dayKit = mergedKit.filter((item) => item.day == null || item.day === day);
   const packedCount = dayKit.filter((item) => item.packed).length;
   const kitWeights = useMemo(() => computeKitWeights(dayKit), [dayKit]);
@@ -416,6 +426,90 @@ export function HubCockpit({
     [data.key, isOnline, refreshOfflineOps],
   );
 
+  const onAddKitItem = useCallback(
+    (product: PickerProduct, targetCategory?: string, overrides?: ProductAddOverrides) => {
+      const tempId = `temp-${newId()}`;
+      const category = overrides?.category ?? targetCategory ?? product.category ?? 'Divers';
+      const amount = overrides?.quantity ?? 1;
+      const weightGrams = overrides?.weightG ?? product.weightG ?? null;
+      const shopProductId = product.source === 'achat' ? product.id : product.productId ?? null;
+      const inventoryItemId = product.source === 'inventory' ? product.ownershipId ?? product.id : null;
+
+      const optimisticItem: CockpitData['kit'][number] = {
+        id: tempId,
+        title: product.name,
+        amount,
+        packed: false,
+        day: null,
+        category,
+        weightGrams,
+        shopProductId,
+        inventoryItemId,
+      };
+      setAddedKitItems((prev) => [optimisticItem, ...prev]);
+
+      if (fixture) return;
+
+      void addCockpitKitItem({
+        tripId: data.key,
+        itemName: product.name,
+        category,
+        quantity: amount,
+        weightGrams,
+        shopProductId,
+        inventoryItemId,
+      }).then((res) => {
+        if (res.ok) {
+          setAddedKitItems((prev) => prev.map((it) => (it.id === tempId ? { ...it, ...res.item } : it)));
+          try {
+            showDynamicIsland({ title: `${product.name} ajouté au voyage` });
+          } catch {
+            /* noop */
+          }
+        } else {
+          setAddedKitItems((prev) => prev.filter((it) => it.id !== tempId));
+          try {
+            showDynamicIsland({ title: res.message });
+          } catch {
+            /* noop */
+          }
+        }
+      });
+    },
+    [data.key, fixture],
+  );
+
+  const onRemoveKitItem = useCallback(
+    (itemId: string) => {
+      setRemovedKitIds((prev) => ({ ...prev, [itemId]: true }));
+      if (fixture || itemId.startsWith('temp-')) {
+        setAddedKitItems((prev) => prev.filter((it) => it.id !== itemId));
+        return;
+      }
+      void removeCockpitKitItem({ tripId: data.key, itemId }).then((res) => {
+        if (!res.ok) {
+          setRemovedKitIds((prev) => {
+            const copy = { ...prev };
+            delete copy[itemId];
+            return copy;
+          });
+          try {
+            showDynamicIsland({ title: res.message });
+          } catch {
+            /* noop */
+          }
+        } else {
+          try {
+            showDynamicIsland({ title: 'Produit retiré du voyage' });
+          } catch {
+            /* noop */
+          }
+        }
+      });
+    },
+    [data.key, fixture],
+  );
+
   const openShare = useCallback(() => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const permalink = carnet ? `${origin}/carnets/${carnet.id}` : `${origin}/hub`;
@@ -491,6 +585,8 @@ export function HubCockpit({
     packedCount,
     kitWeights,
     onToggleKitItem,
+    onAddKitItem,
+    onRemoveKitItem,
     reservations,
     addedDocuments,
     onDocumentAdded: (doc: NonNullable<CockpitData['documents']>[number]) => setAddedDocuments((prev) => [doc, ...prev]),

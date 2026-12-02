@@ -25,6 +25,9 @@ import {
 } from './offlineMapPack';
 import { clearCarnetDraft, saveCarnetDraft, type CarnetLocalDraft } from './CarnetDraftStore';
 import type { CockpitData, CockpitExpense, CockpitReservation, CockpitStep, CockpitWeatherDay } from './model';
+import type { PickerProduct } from '@/features/community/create/kit/types';
+import type { ProductAddOverrides } from '@/features/community/v2/create/kit/KitProductSheetV2';
+import { HubKitChecklistBlock } from './HubKitChecklistBlock';
 import type { CockpitOfflineOperation, ExpenseCreatePayload, StepExecutionPayload } from './offlineQueue';
 import type { CockpitWidgetKey } from './cockpitReadiness';
 import { hubSectionHref } from '../registry/hubSectionRegistry';
@@ -154,6 +157,8 @@ export interface HubDrawerStateProps {
   packedCount: number;
   kitWeights: KitWeightSummary;
   onToggleKitItem: (itemId: string, nextPacked: boolean) => void;
+  onAddKitItem?: (product: PickerProduct, targetCategory?: string, overrides?: ProductAddOverrides) => void;
+  onRemoveKitItem?: (itemId: string) => void;
   reservations: CockpitReservation[];
   addedDocuments: NonNullable<CockpitData['documents']>;
   onDocumentAdded: (doc: NonNullable<CockpitData['documents']>[number]) => void;
@@ -214,6 +219,8 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
     packedCount,
     kitWeights,
     onToggleKitItem,
+    onAddKitItem,
+    onRemoveKitItem,
     reservations,
     addedDocuments,
     onDocumentAdded,
@@ -477,7 +484,7 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
       return (
         <div className={ds.drawerRoot}>
           <div className={ds.card} style={{ borderRadius: 22 }}>
-            <Map data={dayMap} fixture={fixture} onStep={(step) => onGo('carte', step.id)} />
+            <Map data={dayMap} fixture={fixture} large onStep={(step) => onGo('carte', step.id)} />
           </div>
 
           <div className={ds.kpiGrid3}>
@@ -900,47 +907,15 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
           </div>
 
           {kitTab === 'list' && (
-            dayKit.length > 0 ? (
-              <DrawerSection title="Équipement du voyage">
-                {dayKit.map((item) => (
-                  <label
-                    key={item.id}
-                    className={`${ds.row} ${data.canEdit && !fixture ? ds.rowInteractive : ''}`}
-                    style={{ opacity: item.packed ? 0.68 : 1 }}
-                  >
-                    {data.canEdit && !fixture && (
-                      <>
-                        <input
-                          type="checkbox"
-                          className="sr-only"
-                          checked={item.packed}
-                          aria-label={`Marquer ${item.title} comme préparé`}
-                          onChange={(event) => onToggleKitItem(item.id, event.currentTarget.checked)}
-                        />
-                        <span className={ds.checkCircle} data-checked={item.packed} aria-hidden="true">
-                          {item.packed && '✓'}
-                        </span>
-                      </>
-                    )}
-                    <span className={ds.rowBody}>
-                      <span className={ds.rowTitle} style={{ textDecoration: item.packed ? 'line-through' : undefined }}>
-                        {item.title}{item.amount > 1 ? ` × ${item.amount}` : ''}
-                      </span>
-                      <span className={ds.rowSub}>
-                        {item.packed ? 'Préparé' : 'À préparer'}
-                        {item.weightGrams ? ` · ${formatWeight(item.weightGrams * item.amount)}` : ''}
-                      </span>
-                    </span>
-                    <span className={ds.rowRight}>
-                      {item.vital && !item.packed && <StatusBadge tone="bad">Vital</StatusBadge>}
-                      {item.shared && <StatusBadge tone="good">Partagé</StatusBadge>}
-                    </span>
-                  </label>
-                ))}
-              </DrawerSection>
-            ) : (
-              <EmptyBox icon="backpack" message="Aucun équipement listé pour ce jour." />
-            )
+            <HubKitChecklistBlock
+              items={dayKit}
+              totalWeightGrams={kitWeights.totalWeightGrams}
+              canEdit={Boolean(data.canEdit)}
+              fixture={fixture}
+              onToggleKitItem={onToggleKitItem}
+              onAddKitItem={onAddKitItem}
+              onRemoveKitItem={onRemoveKitItem}
+            />
           )}
 
           {kitTab === 'weights' && (

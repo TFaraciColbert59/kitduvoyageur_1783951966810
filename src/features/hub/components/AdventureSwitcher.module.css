@@ -25,3 +25,302 @@
   outline: 2px solid var(--lkv-focus-ring);
   outline-offset: -2px;
 }
+
+/* ── Sélecteur d'activité — Apple Liquid Glass (Mode Clair Pur LKDV) ─────── */
+
+.switcherRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #172b24;
+  padding: 2px 2px 4px;
+}
+
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(244, 249, 245, 0.68));
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 0.5px rgba(23, 43, 36, 0.1),
+    0 4px 12px rgba(16, 32, 24, 0.06);
+  color: #56665d;
+}
+
+.searchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: #172b24;
+}
+
+.searchInput::placeholder {
+  color: rgba(23, 43, 36, 0.44);
+}
+
+.searchClear {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(23, 43, 36, 0.08);
+  color: #172b24;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(46dvh, 340px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 2px 1px;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.group :global([cmdk-group-heading]) {
+  padding: 4px 8px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #56665d;
+}
+
+.group :global([cmdk-group-items]) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.entryItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 0.5px solid rgba(255, 255, 255, 0.88);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(246, 251, 247, 0.58));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 0 0 0.5px rgba(23, 43, 36, 0.08),
+    0 3px 10px rgba(16, 32, 24, 0.05);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 120ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.entryItem:hover,
+.entryItem[aria-selected='true'] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(241, 248, 243, 0.84));
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 0.5px rgba(23, 64, 44, 0.18),
+    0 6px 16px rgba(23, 64, 44, 0.1);
+}
+
+.entryItem:active {
+  transform: scale(0.985);
+}
+
+.entryItemActive {
+  background: linear-gradient(155deg, rgba(231, 245, 235, 0.92), rgba(247, 252, 248, 0.86));
+  border-color: rgba(23, 64, 44, 0.24);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px rgba(23, 64, 44, 0.2),
+    0 6px 18px rgba(23, 64, 44, 0.12);
+}
+
+.entryIcon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(23, 64, 44, 0.08);
+  color: #17402c;
+}
+
+.entryItemActive .entryIcon {
+  background: #17402c;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(23, 64, 44, 0.24);
+}
+
+.entryBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.entryTitle {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: #172b24;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entryBadges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: rgba(23, 43, 36, 0.07);
+  color: #4b5d53;
+}
+
+.statusBadge[data-tone='good'] {
+  background: #e1f2e6;
+  color: #17402c;
+}
+
+.statusBadge[data-tone='warn'] {
+  background: #fbf1dc;
+  color: #8f671e;
+}
+
+.activityBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.72);
+  border: 0.5px solid rgba(23, 43, 36, 0.1);
+  color: #56665d;
+}
+
+.activeCheck {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #17402c;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 8px rgba(23, 64, 44, 0.24);
+}
+
+.emptyMsg {
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #56665d;
+}
+
+.errorMsg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f5ddd9;
+  color: #85261e;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.footerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 0.5px solid rgba(23, 43, 36, 0.1);
+}
+
+.footerPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(244, 249, 245, 0.7));
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 0.5px rgba(23, 43, 36, 0.11),
+    0 4px 12px rgba(16, 32, 24, 0.08);
+  color: #17402c;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 120ms ease, background 160ms ease;
+}
+
+.footerPill:active {
+  transform: scale(0.95);
+}
+
+.footerPill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.footerPillDanger {
+  color: #9c2f22;
+  background: linear-gradient(180deg, rgba(254, 244, 242, 0.92), rgba(249, 232, 229, 0.8));
+  border-color: rgba(179, 58, 44, 0.22);
+}
+
+.footerMuted {
+  font-size: 11.5px;
+  color: #56665d;
+  padding-left: 4px;
+}
+
+.desktopPanel {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.88), rgba(243, 249, 244, 0.82));
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  border: 0.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 22px 48px rgba(16, 32, 24, 0.18);
+  border-radius: 26px;
+  padding: 12px;
+}

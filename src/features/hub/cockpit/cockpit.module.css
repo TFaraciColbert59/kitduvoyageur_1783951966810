@@ -52,9 +52,9 @@
 .commandBar {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 24px;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 22px;
   background: linear-gradient(
     155deg,
     rgba(255, 255, 255, 0.64) 0%,
@@ -243,15 +243,19 @@
 .iconActionBtn:hover { background: #ebf2ec; }
 .iconActionBtn:active { transform: scale(0.95); }
 
-/* Strip Jours + Signaux prioritaires */
+/* Strip Jours + Signaux prioritaires (compact) */
 .commandStrip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
   min-width: 0;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+
+.commandStrip::-webkit-scrollbar { display: none; }
 
 .dayRail {
   position: relative;
@@ -266,21 +270,22 @@
   overscroll-behavior-inline: contain;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
+  flex: none;
 }
 
 .dayRail::-webkit-scrollbar { display: none; }
 
 .dayPill {
   position: relative;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  padding-inline: 10px;
+  min-inline-size: 32px;
+  min-block-size: 28px;
+  padding-inline: 8px;
   flex: none;
   border: none;
   border-radius: 9999px;
   background: transparent;
   color: #56665d;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   scroll-snap-align: center;
@@ -295,29 +300,31 @@
   inset: 0;
   border-radius: inherit;
   background: #17402c;
-  box-shadow: 0 2px 8px rgba(23, 64, 44, 0.24);
+  box-shadow: 0 2px 6px rgba(23, 64, 44, 0.22);
 }
 
 .signalRail {
   display: flex;
   align-items: center;
   gap: 5px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-width: 0;
+  flex: none;
 }
 
 .signalPill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 44px;
-  padding: 6px 12px;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 10px;
   border-radius: 9999px;
   border: 1px solid rgba(23, 43, 36, 0.1);
   background: rgba(255, 255, 255, 0.88);
   color: #17402c;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
   transition: transform 120ms ease;
 }
@@ -502,11 +509,67 @@
 .mapStageWrap {
   position: relative;
   flex: 1 1 auto;
-  min-height: 145px;
+  min-height: 168px;
   display: flex;
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
-  background: #edf1ea;
+  background: linear-gradient(180deg, #ddeaf4 0%, #edf4ee 100%);
+  border: 0.5px solid rgba(23, 43, 36, 0.08);
+}
+
+.mapInteractiveHost {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  min-width: 0;
+  min-height: 168px;
+}
+
+.mapExpandBtn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  background: var(--lg-bar-bg, linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(244, 249, 245, 0.72)));
+  -webkit-backdrop-filter: var(--lg-bar-blur, blur(20px) saturate(185%));
+  backdrop-filter: var(--lg-bar-blur, blur(20px) saturate(185%));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 0.5px rgba(23, 43, 36, 0.12),
+    0 4px 12px rgba(16, 32, 24, 0.14);
+  color: #17402c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 120ms ease, background 160ms ease;
+}
+
+.mapExpandBtn:active {
+  transform: scale(0.92);
+}
+
+.mapStepPin {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: #17402c;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(23, 64, 44, 0.32);
+  transition: transform 140ms ease;
+}
+
+.mapStepPin:active {
+  transform: scale(0.92);
 }
 
 .mapOpen {
@@ -528,13 +591,13 @@
   isolation: isolate;
   border-radius: 14px;
   overflow: hidden;
-  background: #edf1ea;
+  background: linear-gradient(180deg, #ddeaf4 0%, #edf4ee 100%);
 }
 
-.map { min-height: 145px; flex: 1; }
+.map { min-height: 168px; flex: 1; }
 .map > div:first-child,
 .largeMap > div:first-child { position: absolute; inset: 0; }
-.largeMap { min-height: min(42dvh, 26rem); }
+.largeMap { min-height: min(44dvh, 26rem); flex: 1; }
 
 .mapHudOverlay {
   position: absolute;

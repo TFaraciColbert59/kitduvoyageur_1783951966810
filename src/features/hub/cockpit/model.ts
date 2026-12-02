@@ -106,12 +106,17 @@ export interface CockpitData {
     amount: number;
     packed: boolean;
     day?: number | null;
+    category?: string | null;
     weightGrams?: number | null;
     worn?: boolean;
     consumable?: boolean;
     vital?: boolean;
     shared?: boolean;
     ownerId?: string | null;
+    shopProductId?: string | null;
+    inventoryItemId?: string | null;
+    notes?: string | null;
+    condition?: string | null;
   }[];
   documents: { id: string; title: string; category: string; expiration: string | null }[] | null;
   people: { id: string; name: string | null; role: string; avatar?: string | null; handle?: string | null; confirmed?: boolean }[];
@@ -238,12 +243,17 @@ export function buildCockpit(data: HubAdventureData): CockpitData {
       amount: item.quantity,
       packed: item.is_packed,
       day: item.day_number,
+      category: item.category ?? null,
       weightGrams: item.weight_grams != null ? Number(item.weight_grams) : null,
       worn: Boolean(item.is_worn),
       consumable: Boolean(item.is_consumable),
       vital: Boolean(item.is_vital || item.priority === 'vital'),
       shared: item.ownership === 'shared',
       ownerId: item.owner_id ?? null,
+      shopProductId: item.shop_product_id ?? null,
+      inventoryItemId: item.inventory_item_id ?? null,
+      notes: item.notes ?? null,
+      condition: item.condition ?? null,
     })),
     documents: trip?.permissions.canViewDocuments ? trip.documents.map(({ id, title, category, expires_at }) =>
       ({ id, title, category, expiration: expires_at })) : null,

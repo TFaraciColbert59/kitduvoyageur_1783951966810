@@ -176,14 +176,24 @@ export function HubCockpitTiles({
               ) : null
             }
           >
-            <div className={styles.mapStageWrap}>
+            <div className={styles.mapStageWrap} data-no-swipe="true">
+              <div className={styles.mapInteractiveHost}>
+                <Map
+                  data={dayMap}
+                  fixture={fixture}
+                  interactive
+                  onStep={(step) => onOpen('etapes', `step:${step.id}`)}
+                />
+              </div>
+
               <button
-                className={styles.mapOpen}
+                className={styles.mapExpandBtn}
                 type="button"
                 aria-label="Ouvrir la carte complète"
+                title="Ouvrir la carte complète"
                 onClick={(event) => onOpen('carte', undefined, event.currentTarget)}
               >
-                <Map data={dayMap} fixture={fixture} />
+                <Icon name="maximize-2" size={14} />
               </button>
 
               <div className={styles.mapHudOverlay} aria-hidden="true">

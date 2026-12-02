@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import * as Cmd from 'cmdk';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Compass } from 'lucide-react';
+import { Check, Compass, RefreshCw, Search, Unlink2, X } from 'lucide-react';
 import { Sheet } from '@/components/ui/Sheet';
 import { CommunitySheetShell } from '@/features/community/v2/shared/CommunitySheetShell';
 import { zIndex } from '@/lib/ui/zIndex';
@@ -199,42 +199,73 @@ export function AdventureSwitcher({
     [goToAdventure, setActiveAdventure, triggerHaptic]
   );
 
-  const entrySubtitle = (entry: TripEntry): string => {
-    const bits = [entry.status, entry.primary_activity].filter(Boolean);
-    return bits.join(' · ') || 'Activité';
+  const formatStatusMeta = (raw?: string | null): { label: string; tone: 'good' | 'warn' | 'neutral' } | null => {
+    if (!raw) return null;
+    const key = raw.trim().toLowerCase();
+    if (key === 'active' || key === 'in_progress' || key === 'en_cours') return { label: 'En cours', tone: 'good' };
+    if (key === 'planned' || key === 'planifie' || key === 'planifiée') return { label: 'Planifiée', tone: 'good' };
+    if (key === 'draft' || key === 'brouillon') return { label: 'Brouillon', tone: 'warn' };
+    if (key === 'completed' || key === 'done' || key === 'terminee' || key === 'terminée') return { label: 'Terminée', tone: 'neutral' };
+    if (key === 'archived' || key === 'archivee') return { label: 'Archivée', tone: 'neutral' };
+    return { label: raw, tone: 'neutral' };
+  };
+
+  const formatActivityLabel = (raw?: string | null): string | null => {
+    if (!raw) return null;
+    const key = raw.trim().toLowerCase();
+    const map: Record<string, string> = {
+      mixed: 'Mixte',
+      bivouac: 'Bivouac',
+      hiking: 'Randonnée',
+      rando: 'Randonnée',
+      trek: 'Trekking',
+      trekking: 'Trekking',
+      trail: 'Trail',
+      alpinism: 'Alpinisme',
+      mountaineering: 'Alpinisme',
+      bikepacking: 'Bikepacking',
+      cycling: 'Vélo',
+      ski: 'Ski',
+      ski_touring: 'Ski de rando',
+      kayak: 'Nautique',
+      roadtrip: 'Roadtrip',
+      camping: 'Camping',
+      climbing: 'Escalade',
+    };
+    return map[key] ?? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
   };
 
   const renderEntry = (entry: TripEntry) => {
     const key = adventureKey(entry);
     const isCurrent = isCurrentAdventure(key);
-    const value = `${entry.title} ${entry.status ?? ''} ${entry.primary_activity ?? ''}`;
+    const statusMeta = formatStatusMeta(entry.status);
+    const activityLabel = formatActivityLabel(entry.primary_activity);
+    const value = `${entry.title} ${entry.status ?? ''} ${statusMeta?.label ?? ''} ${entry.primary_activity ?? ''} ${activityLabel ?? ''}`;
     return (
       <Cmd.CommandItem
         key={key}
         value={value}
         onSelect={() => activate(entry)}
-        className="flex items-center gap-2 px-3 py-2.5 rounded-[var(--lkv-radius-md)] text-left cursor-pointer aria-selected:bg-white/40 aria-selected:text-[var(--lkv-text-primary)]"
+        className={`${styles.entryItem} ${isCurrent ? styles.entryItemActive : ''}`}
       >
-        <Compass
-          size={14}
-          className="shrink-0 text-[var(--lkv-text-secondary)]"
-          aria-hidden="true"
-        />
-        <span className="flex-1 min-w-0">
-          <span className="block text-sm font-semibold text-[var(--lkv-text-primary)] truncate">
-            {entry.title}
-          </span>
-          <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--lkv-text-secondary)] truncate">
-            {entrySubtitle(entry)}
+        <span className={styles.entryIcon} aria-hidden="true">
+          <Compass size={16} strokeWidth={2.1} />
+        </span>
+        <span className={styles.entryBody}>
+          <span className={styles.entryTitle}>{entry.title}</span>
+          <span className={styles.entryBadges}>
+            {statusMeta && (
+              <span className={styles.statusBadge} data-tone={statusMeta.tone}>
+                {statusMeta.label}
+              </span>
+            )}
+            {activityLabel && <span className={styles.activityBadge}>{activityLabel}</span>}
           </span>
         </span>
         {isCurrent && (
-          <Icon
-            name="check"
-            size={14}
-            className="shrink-0 text-[var(--lkv-secondary-ink)]"
-            aria-hidden="true"
-          />
+          <span className={styles.activeCheck} aria-label="Activité active">
+            <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+          </span>
         )}
       </Cmd.CommandItem>
     );
@@ -244,13 +275,10 @@ export function AdventureSwitcher({
   // CommandItem dans CommandList) : cmdk 1.x + React 19 crashait au filtrage
   // (« appendChild … not of type Node ») quand la structure de la liste
   // changeait sous des divs non managés.
-  const GROUP_HEADING_CLASS =
-    '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.14em] [&_[cmdk-group-heading]]:text-[var(--lkv-text-muted)]';
-
   const renderGroup = (title: string, entries: TripEntry[], emptyLabel: string) => (
-    <Cmd.CommandGroup heading={`${title} · ${entries.length}`} className={GROUP_HEADING_CLASS}>
+    <Cmd.CommandGroup heading={`${title} · ${entries.length}`} className={styles.group}>
       {entries.length === 0 ? (
-        <p className="px-3 py-2 text-xs text-[var(--lkv-text-muted)]">{emptyLabel}</p>
+        <p className={styles.emptyMsg}>{emptyLabel}</p>
       ) : (
         entries.map(renderEntry)
       )}
@@ -259,72 +287,70 @@ export function AdventureSwitcher({
 
   const footer = (
     <>
-      <Cmd.CommandSeparator className="my-2 border-t border-[var(--lkv-border-subtle)]" />
       {switchError && (
-        <p
-          className="flex items-center gap-1.5 px-2 pb-1 text-[10.5px] font-semibold text-[var(--lkv-danger)]"
-          role="alert"
-        >
-          <Icon name="alert-triangle" size={11} aria-hidden="true" />
+        <p className={styles.errorMsg} role="alert">
+          <Icon name="alert-triangle" size={13} aria-hidden="true" />
           Impossible de changer d’activité — vérifiez la connexion puis réessayez.
         </p>
       )}
-      <div className="flex items-center justify-between px-2 pb-1">
+      <div className={styles.footerBar}>
         {activeAdventure ? (
-          <Button
-            variant="secondary"
+          <button
             type="button"
             onClick={() => {
               clearActiveAdventure();
               closeAll();
             }}
             disabled={isPending}
-            className="!min-h-[44px] !px-3 !py-1 !text-[10.5px] font-semibold !text-[var(--lkv-danger)] cursor-pointer disabled:opacity-50"
+            className={`${styles.footerPill} ${styles.footerPillDanger}`}
           >
-            Détacher l’activité active
-          </Button>
+            <Unlink2 size={13} strokeWidth={2.1} aria-hidden="true" />
+            <span>Détacher</span>
+          </button>
         ) : (
-          <span className="text-[10.5px] text-[var(--lkv-text-muted)]">Aucune activité active</span>
+          <span className={styles.footerMuted}>Aucune activité active</span>
         )}
-        <Button
-          variant="secondary"
+        <button
           type="button"
           onClick={() => reloadAdventures()}
-          className="!min-h-[44px] !px-3 !py-1 inline-flex items-center gap-1 !text-[10.5px] font-semibold cursor-pointer"
+          className={styles.footerPill}
           aria-label="Recharger la liste des activités"
         >
-          <Icon name="refresh-cw" size={11} />
-          Recharger
-        </Button>
+          <RefreshCw size={13} strokeWidth={2.1} aria-hidden="true" />
+          <span>Actualiser</span>
+        </button>
       </div>
     </>
   );
 
   /** Contenu cmdk complet : input en entête + liste + pied (structure miroir desktop/sheet). */
   const listContent = (withSearchIcon: boolean) => (
-    <Cmd.CommandRoot loop shouldFilter={false}>
-      <div className="flex items-center gap-2 px-3 h-11 rounded-[var(--lkv-radius-md)] bg-white/35">
-        {withSearchIcon && (
-          <Icon
-            name="search"
-            size={16}
-            className="shrink-0 text-[var(--lkv-text-secondary)]"
-            aria-hidden="true"
-          />
-        )}
+    <Cmd.CommandRoot loop shouldFilter={false} className={styles.switcherRoot}>
+      <div className={styles.searchBar}>
+        {withSearchIcon && <Search size={15} strokeWidth={2.1} aria-hidden="true" />}
         <Cmd.CommandInput
           value={query}
           onValueChange={setQuery}
           placeholder="Rechercher une activité…"
           autoFocus={variant !== 'dock'}
-          className="w-full bg-transparent outline-none font-body text-[15px] text-[color:var(--label)] placeholder:text-[color:var(--label-tertiary)]"
+          className={styles.searchInput}
           aria-label="Rechercher une activité"
         />
+        {query && (
+          <button
+            type="button"
+            className={styles.searchClear}
+            onClick={() => setQuery('')}
+            aria-label="Effacer la recherche"
+          >
+            <X size={12} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        )}
       </div>
-      <Cmd.CommandEmpty className="px-3 py-4 text-xs text-[color:var(--label-tertiary)]">
+      <Cmd.CommandEmpty className={styles.emptyMsg}>
         Aucune activité ne correspond à « {query} ».
       </Cmd.CommandEmpty>
-      <Cmd.CommandList className="mt-1 flex flex-col gap-1 max-h-[340px] overflow-y-auto no-scrollbar">
+      <Cmd.CommandList className={styles.list}>
         {renderGroup('Mes activités', filtered.sorties, 'Aucune activité pour cette recherche.')}
       </Cmd.CommandList>
       {footer}
@@ -386,7 +412,7 @@ export function AdventureSwitcher({
             >
               {/* .glass sur un enfant : la classe impose position:relative et
                   écraserait .fixed sur le Content lui-même. */}
-              <div className="glass p-2">{listContent(true)}</div>
+              <div className={styles.desktopPanel}>{listContent(true)}</div>
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
@@ -413,6 +439,7 @@ export function AdventureSwitcher({
       {variant === 'dock' ? <CommunitySheetShell
         open={sheetOpen}
         onClose={closeAll}
+        initialDetent="medium"
         label="Changer de sortie"
         hideCapsule
         capsule={{ items: [{ id: 'hub-sorties', label: 'Sorties', icon: null }], active: 0, onChange: () => undefined }}
@@ -425,7 +452,7 @@ export function AdventureSwitcher({
         }}
         title="Changer d'activité"
       >
-        <div className="glass p-2 rounded-[var(--lkv-radius-card)]">{listContent(false)}</div>
+        <div className={styles.desktopPanel}>{listContent(true)}</div>
       </Sheet>}
     </>
   );
