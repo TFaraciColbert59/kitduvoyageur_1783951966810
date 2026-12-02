@@ -29,6 +29,7 @@ import {
   formatDrawerStateAnnouncement,
   useDrawerFocusRestoration,
 } from '@/features/accessibility';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import { AccessibilityStyles } from './AccessibilityStyles';
 
 export type AccessibleDrawerSide = 'bottom' | 'left' | 'right';
@@ -96,8 +97,6 @@ export function AccessibleDrawer({
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  const openRef = useRef(open);
-  openRef.current = open;
 
   const announceClosed = useCallback(() => {
     if (announceOnOpen) {
@@ -115,8 +114,13 @@ export function AccessibleDrawer({
     if (closeOnEscape) requestClose();
   }, [closeOnEscape, onEscape, requestClose]);
 
+  useOverlayEntry(open, {
+    locksScroll: modal,
+    hidesTabbar: modal,
+    onDismiss: handleEscape,
+  });
+
   useDrawerFocusRestoration(open && modal, panelRef, {
-    onEscape: handleEscape,
     initialFocus: initialFocusRef?.current ?? (showCloseButton ? closeRef.current : null),
     restoreFocusTo,
     allowTabExit: !modal,
@@ -137,36 +141,9 @@ export function AccessibleDrawer({
   }, [initialFocusRef, modal, open]);
 
   useEffect(() => {
-    if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    if (modal) document.body.style.overflow = 'hidden';
-    if (announceOnOpen) {
-      announceToScreenReader(formatDrawerStateAnnouncement(title, true));
-    }
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [announceOnOpen, modal, open, title]);
-
-  // Filet de sécurité si le focus est sorti du panneau (contenu remplacé).
-  useEffect(() => {
-    if (!open || !modal) return;
-    const onFocusIn = (event: FocusEvent) => {
-      if (!openRef.current) return;
-      const panel = panelRef.current;
-      if (!panel) return;
-      const target = event.target as Node | null;
-      if (target && panel.contains(target)) return;
-      const fallback = closeRef.current ?? panel;
-      try {
-        fallback.focus({ preventScroll: true });
-      } catch {
-        fallback.focus?.();
-      }
-    };
-    document.addEventListener('focusin', onFocusIn);
-    return () => document.removeEventListener('focusin', onFocusIn);
-  }, [modal, open]);
+    if (!open || !announceOnOpen) return;
+    announceToScreenReader(formatDrawerStateAnnouncement(title, true));
+  }, [announceOnOpen, open, title]);
 
   if (!open || typeof document === 'undefined') return null;
 

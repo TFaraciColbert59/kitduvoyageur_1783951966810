@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck } from 'lucide-react';
 import type { NotificationItem } from '@/features/compte/server/compte';
 import { ActionPill } from '@/components/ui/ActionPill';
-import { DrawerEmpty, DrawerError, DrawerSkeleton } from '../shell/DrawerShell';
+import { DrawerEmpty, DrawerError, DrawerSkeleton } from '@/components/ui/drawer/DrawerShell';
 import {
   NOTIFICATION_GROUP_LABEL,
   fetchJson,

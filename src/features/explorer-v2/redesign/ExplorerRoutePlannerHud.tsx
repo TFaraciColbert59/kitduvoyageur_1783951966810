@@ -31,6 +31,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CapsuleTabs, type CapsuleTabItem } from '@/components/ui/CapsuleTabs';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import {
   ebikeSupportedForSport,
   ROUTE_SPORTS,
@@ -233,15 +234,15 @@ export function ExplorerRoutePlannerHud({
   const storeSavedPlaces = useExplorerStore((s) => s.savedPlaces);
 
   // Masque strictement la barre de navigation du bas tant que l'éditeur d'itinéraire est actif
+  useOverlayEntry(true, {
+    hidesTabbar: true,
+  });
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    document.body.classList.add('lkdv-dialog-open');
     document.documentElement.dataset.explorerSheetOpen = 'true';
-    window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: true } }));
     return () => {
-      document.body.classList.remove('lkdv-dialog-open');
       delete document.documentElement.dataset.explorerSheetOpen;
-      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
     };
   }, []);
 
@@ -373,23 +374,20 @@ export function ExplorerRoutePlannerHud({
   const eleCacheRef = useRef<Map<string, ElevationProfileStats>>(new Map());
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Sync mobile bottom nav visibility (visible in peek, hidden in mid & full)
+  // Sync mobile bottom nav visibility attribute (visible in peek, hidden in mid & full)
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return;
     const hideBar = detent !== 'peek';
     if (hideBar) {
       document.documentElement.dataset.explorerSheetOpen = 'true';
       document.documentElement.setAttribute('data-explorer-hide-bottom-bar', '1');
-      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: true } }));
     } else {
       delete document.documentElement.dataset.explorerSheetOpen;
       document.documentElement.removeAttribute('data-explorer-hide-bottom-bar');
-      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
     }
     return () => {
       delete document.documentElement.dataset.explorerSheetOpen;
       document.documentElement.removeAttribute('data-explorer-hide-bottom-bar');
-      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
     };
   }, [detent]);
 

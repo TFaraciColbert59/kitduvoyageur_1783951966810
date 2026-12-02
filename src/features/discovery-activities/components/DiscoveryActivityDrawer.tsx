@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import {
   ArrowBigDown,
   ArrowBigUp,
@@ -223,18 +224,10 @@ export function DiscoveryActivityDrawer({
     };
   }, [open, activityId, loadFull]);
 
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') return;
-    document.body.classList.add('lkdv-dialog-open');
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.classList.remove('lkdv-dialog-open');
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open, onClose]);
+  useOverlayEntry(open, {
+    hidesTabbar: true,
+    onDismiss: onClose,
+  });
 
   const verifiedActivity = activity;
 

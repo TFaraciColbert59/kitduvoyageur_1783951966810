@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Search as SearchIcon, X } from 'lucide-react';
-import { DrawerEmpty } from '@/components/compte/drawer/shell/DrawerShell';
+import { DrawerEmpty } from '@/components/ui/drawer/DrawerShell';
 import {
   kindLabel,
   paginate,

@@ -16,7 +16,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { DrawerShell, DrawerSkeleton, type DrawerSecondaryItem, type DrawerTab } from '../shell/DrawerShell';
+import { DrawerShell, DrawerSkeleton, type DrawerSecondaryItem, type DrawerTab } from '@/components/ui/drawer/DrawerShell';
 import { DrawerAuthRequired } from '../shell/DrawerAuthRequired';
 import { useAuth } from '@/contexts/AuthContext';
 import { OrdersPane } from './OrdersPane';

@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import { useSwipe } from '@/hooks/useSwipe';
 import { useDragDismiss, useDoubleTap } from '@/hooks/gestures';
 import { EASE_DECELERATE } from '@/lib/animations/constants';
@@ -93,20 +94,23 @@ export default function ImageViewer({
     onSwipeRight: () => { if (scale === MIN_SCALE) goTo(index - 1); },
   }, { threshold: 50 });
 
-  // ── Scroll lock + clavier ──
+  // ── Scroll lock + Escape via overlayStack, navigation flèches ──
+  useOverlayEntry(true, {
+    locksScroll: true,
+    hidesTabbar: true,
+    onDismiss: onClose,
+  });
+
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') goTo(index + 1);
       if (e.key === 'ArrowLeft') goTo(index - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = '';
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose, goTo, index]);
+  }, [goTo, index]);
 
   // ── Focus : entrée dans le dialogue, restitution au déclencheur ──
   useEffect(() => {

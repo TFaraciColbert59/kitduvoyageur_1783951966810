@@ -6,7 +6,7 @@ import { LikeIcon } from '@/components/social-kit';
 import type { CarnetMomentEngagementItem, CarnetMomentItem } from '@/features/carnet/detail/types';
 import { useMomentEngagement } from '@/features/carnet/detail/useMomentEngagement';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
-import { useCarnetDialog } from './useCarnetDialog';
+import { useOverlayDialog } from '@/hooks/useOverlayEntry';
 
 /**
  * État d'engagement vivant d'un moment, remonté à la fiche : il survit à la
@@ -96,7 +96,7 @@ export function CarnetPeek({
   }, [closing, haptic, onClose]);
 
   // Échap et clic extérieur passent par la sortie animée.
-  const dialogRef = useCarnetDialog(true, requestClose);
+  const dialogRef = useOverlayDialog(true, requestClose);
 
   const hasPost = Boolean(moment.imageUrl);
   const title =

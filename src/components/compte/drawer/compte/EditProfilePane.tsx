@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Check, Link2, Plus, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
 import type { ProfileLink, ProfileSettings } from '@/features/compte/server/compte';
 import { ActionPill } from '@/components/ui/ActionPill';
-import { DrawerError, DrawerSkeleton } from '../shell/DrawerShell';
+import { DrawerError, DrawerSkeleton } from '@/components/ui/drawer/DrawerShell';
 import { fetchJson, initials } from './shared';
 import { createClient } from '@/lib/supabase/client';
 

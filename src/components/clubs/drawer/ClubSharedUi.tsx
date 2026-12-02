@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, SlidersHorizontal, X } from 'lucide-react';
-import { useClubDialog } from './useClubDialog';
+import { useOverlayDialog } from '@/hooks/useOverlayEntry';
 
 export function normalizeSearchText(value: string): string {
   return String(value || '')
@@ -148,7 +148,7 @@ export function ClubEntityPeek({
     }, 160);
   }, [closing, onClose]);
 
-  const dialogRef = useClubDialog(open, requestClose);
+  const dialogRef = useOverlayDialog(open, requestClose);
 
   if (!open) return null;
 

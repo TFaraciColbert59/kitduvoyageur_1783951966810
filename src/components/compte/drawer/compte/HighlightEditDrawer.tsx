@@ -5,7 +5,7 @@ import { Check, Image as ImageIcon, Layers, Plus, Trash2, Type, X } from 'lucide
 import { fetchJson } from './shared';
 import { ActionPill } from '@/components/ui/ActionPill';
 import { lkvConfirm } from '@/components/ui/dialogs';
-import { DrawerEmpty, DrawerError, DrawerShell, DrawerSkeleton, type DrawerTab } from '../shell/DrawerShell';
+import { DrawerEmpty, DrawerError, DrawerShell, DrawerSkeleton, type DrawerTab } from '@/components/ui/drawer/DrawerShell';
 import './HighlightEditDrawer.css';
 
 /** Évènement écouté par le Compte : relit les stories à la une après une modification. */

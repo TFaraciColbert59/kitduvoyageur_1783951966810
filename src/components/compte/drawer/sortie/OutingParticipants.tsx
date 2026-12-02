@@ -6,7 +6,7 @@ import { Route, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import { ActionPill } from '@/components/ui/ActionPill';
 import type { OutingParticipant } from '@/features/compte/server/sorties';
 import type { RecordedActivityInvite } from '@/features/clubs';
-import { DrawerEmpty } from '../shell/DrawerShell';
+import { DrawerEmpty } from '@/components/ui/drawer/DrawerShell';
 import { initials } from './shared';
 
 export interface OutingParticipantsProps {

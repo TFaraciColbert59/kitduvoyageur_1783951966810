@@ -12,13 +12,17 @@
   position: fixed;
   inset: 0;
   z-index: var(--cv2-layer-z, 60);
-  pointer-events: none;
+  pointer-events: auto;
   isolation: isolate;
   background: rgba(23, 43, 36, 0.16);
   --cv2-card-top: max(10dvh, calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 48px));
   --cv2-card-bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 14px);
   --cv2-card-side: 8px;
   --cv2-radius: 32px;
+}
+
+.lkdv-cv2-layer[data-state='closing'] {
+  pointer-events: none;
 }
 
 /* La barre d'onglets de l'application s'efface derrière la carte, comme sur

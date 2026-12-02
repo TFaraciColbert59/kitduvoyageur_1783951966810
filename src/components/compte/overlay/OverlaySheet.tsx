@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import './compte-overlay.css';
 
 export interface OverlaySheetProps {
@@ -45,11 +46,15 @@ export function OverlaySheet({
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const [bounds, setBounds] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
 
+  useOverlayEntry(true, {
+    locksScroll: true,
+    hidesTabbar: true,
+    onDismiss: onClose,
+  });
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
     restoreFocusRef.current = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const runtimeSheet = document.getElementById('sheet');
     const wasInert = runtimeSheet?.hasAttribute('inert') ?? false;
     if (runtimeSheet) runtimeSheet.setAttribute('inert', '');
@@ -59,7 +64,6 @@ export function OverlaySheet({
     });
     return () => {
       window.cancelAnimationFrame(frame);
-      document.body.style.overflow = previousOverflow;
       if (runtimeSheet && !wasInert) runtimeSheet.removeAttribute('inert');
       const previous = restoreFocusRef.current;
       if (previous && typeof previous.focus === 'function') {
@@ -90,11 +94,6 @@ export function OverlaySheet({
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-        return;
-      }
       if (event.key !== 'Tab') return;
       const nodes = Array.from(sheetRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
       if (!nodes.length) {
@@ -112,7 +111,7 @@ export function OverlaySheet({
         first.focus();
       }
     },
-    [onClose]
+    []
   );
 
   if (typeof document === 'undefined') return null;

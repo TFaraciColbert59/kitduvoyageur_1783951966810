@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 
 export interface SortOption {
   value: string;
@@ -127,6 +128,10 @@ export function SortMenuButton({
       });
     }
   }, []);
+
+  useOverlayEntry(open, {
+    onDismiss: () => close(true),
+  });
 
   // À l'ouverture : focus sur l'option cochée (ou la première).
   useEffect(() => {

@@ -39,7 +39,7 @@ import {
   type TraceImportPreview,
 } from '@/features/hiking/import';
 import { DrawerAuthRequired } from '../shell/DrawerAuthRequired';
-import { DRAWER_SHELL_CSS } from '../shell/DrawerShell';
+import { DRAWER_SHELL_CSS } from '@/components/ui/drawer/DrawerShell';
 import { TraceMap, formatDuration, formatNumber } from './shared';
 
 type Phase = 'idle' | 'reading' | 'ready' | 'saving' | 'saved';

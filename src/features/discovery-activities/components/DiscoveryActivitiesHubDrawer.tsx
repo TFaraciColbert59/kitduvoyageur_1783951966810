@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import {
   ArrowBigUp,
   CheckCircle2,
@@ -108,24 +109,17 @@ export function DiscoveryActivitiesHubDrawer({
     }
   }, [open, initialActivityId]);
 
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') return;
-    document.body.classList.add('lkdv-dialog-open');
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !activeId && !createOpen) {
-        if (filtersOpen) {
-          setFiltersOpen(false);
-        } else {
-          onClose();
-        }
+  useOverlayEntry(open, {
+    hidesTabbar: true,
+    onDismiss: () => {
+      if (activeId || createOpen) return;
+      if (filtersOpen) {
+        setFiltersOpen(false);
+      } else {
+        onClose();
       }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.classList.remove('lkdv-dialog-open');
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open, activeId, createOpen, filtersOpen, onClose]);
+    },
+  });
 
   if (!open && !activeId && !createOpen) return null;
   if (typeof document === 'undefined') return null;

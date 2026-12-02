@@ -18,6 +18,7 @@ import {
   filterWorkspaceBookings,
 } from '../engine/workspaceStateHelpers';
 import type { StoryUser } from '@/components/communaute/StoriesViewer';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import { useAuth } from '@/contexts/AuthContext';
 
 const DiscoveryActivityDrawer = dynamic(
@@ -502,14 +503,10 @@ export function CompasLivingWorkspace({
   }, [statusToast]);
 
   // En mode Compas (autonome ou fusionné Explorer), la bottom bar est STRICTEMENT interdite
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const shouldHideNav = Boolean(externalMap) || sheetDetent !== 'closed';
-    document.body.classList.toggle('lkdv-dialog-open', shouldHideNav);
-    return () => {
-      document.body.classList.remove('lkdv-dialog-open');
-    };
-  }, [sheetDetent, externalMap]);
+  const shouldHideNav = Boolean(externalMap) || sheetDetent !== 'closed';
+  useOverlayEntry(shouldHideNav, {
+    hidesTabbar: true,
+  });
 
   const totalKm = useMemo(
     () => Math.round(plan.days.reduce((s, d) => s + (d.distanceKm ?? 0), 0)),

@@ -10,6 +10,7 @@ import {
   type SlotLens,
 } from '@/components/compte/drawer/SlotShell';
 import { CapsuleTabs, type CapsuleTabItem } from '@/components/ui/CapsuleTabs';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import '@/styles/carnet-v2.css';
 import '@/components/clubs/drawer/club-drawers-v2.css';
 import '@/styles/explorer-glass.css';
@@ -136,24 +137,21 @@ export function ExplorerGlassDrawer({
 
   const shouldHideBottomBar = forceHideBottomBar || detent !== 'peek';
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (shouldHideBottomBar) {
-      document.documentElement.dataset.explorerSheetOpen = 'true';
-      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: true } }));
-    } else {
-      delete document.documentElement.dataset.explorerSheetOpen;
-      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
-    }
-  }, [shouldHideBottomBar]);
+  useOverlayEntry(shouldHideBottomBar, {
+    hidesTabbar: true,
+  });
 
   useEffect(() => {
-    return () => {
-      if (typeof window === 'undefined') return;
+    if (typeof document === 'undefined') return;
+    if (shouldHideBottomBar) {
+      document.documentElement.dataset.explorerSheetOpen = 'true';
+    } else {
       delete document.documentElement.dataset.explorerSheetOpen;
-      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
+    }
+    return () => {
+      delete document.documentElement.dataset.explorerSheetOpen;
     };
-  }, []);
+  }, [shouldHideBottomBar]);
 
   const categoryItems = useMemo<CapsuleTabItem[]>(
     () =>

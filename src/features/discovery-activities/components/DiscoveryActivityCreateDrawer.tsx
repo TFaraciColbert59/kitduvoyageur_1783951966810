@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LocateFixed, MapPin, Plus, Search, Sparkles } from 'lucide-react';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import { queryGearItems } from '@/lib/materiel/taxonomy';
 import {
   DISCOVERY_ACTIVITY_TYPES,
@@ -55,18 +56,10 @@ export function DiscoveryActivityCreateDrawer({
     setError(null);
   }, [open, initialLat, initialLon, initialLocationLabel]);
 
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') return;
-    document.body.classList.add('lkdv-dialog-open');
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.classList.remove('lkdv-dialog-open');
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open, onClose]);
+  useOverlayEntry(open, {
+    hidesTabbar: true,
+    onDismiss: onClose,
+  });
 
   // Suggestions d'équipement canoniques LKDV adaptées au type d'activité
   const suggestedGear = useMemo(() => {

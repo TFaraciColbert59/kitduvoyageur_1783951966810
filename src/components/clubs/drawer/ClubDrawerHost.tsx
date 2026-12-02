@@ -36,7 +36,7 @@ import {
 import {
   type DrawerSecondaryItem,
   type DrawerTab,
-} from '@/components/compte/drawer/shell/DrawerShell';
+} from '@/components/ui/drawer/DrawerShell';
 import { SlotShell } from '@/components/compte/drawer/SlotShell';
 import { KIT_CARD_CSS } from '@/components/compte/drawer/cards/KitCard';
 import { SortMenuButton } from '@/components/ui/drawer/SortMenuButton';
@@ -50,7 +50,7 @@ import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import '@/styles/carnet-v2.css';
 import './club-drawers-v2.css';
 import { ClubMotionRoot, LensTransition } from './ClubDrawerMotion';
-import { useClubDialog } from './useClubDialog';
+import { useOverlayDialog } from '@/hooks/useOverlayEntry';
 import { ClubIsland, type ClubIslandToast } from './ClubIsland';
 import { ClubStatsHubDrawerBody, type MemberRoleFilter, type MemberSortMetric } from './ClubStatsHubDrawerBody';
 import type { ClubStatsWindow } from './clubStatsTypes';
@@ -458,7 +458,7 @@ export function ClubDrawerHost({
     onClose?.();
   }, [haptic, inspectedMember, inspectedOuting, onClose, popStack, stack.length]);
 
-  const dialogRef = useClubDialog(isOpen, handleEscapeOrClose);
+  const dialogRef = useOverlayDialog(isOpen, handleEscapeOrClose);
   const paneRootRef = useRef<HTMLDivElement | null>(null);
   const attachPaneRoot = useCallback(
     (node: HTMLDivElement | null) => {

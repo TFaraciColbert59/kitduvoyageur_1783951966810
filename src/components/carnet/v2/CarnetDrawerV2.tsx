@@ -59,7 +59,7 @@ import type {
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { useCarnetDayReactions } from '@/features/carnet/detail/useCarnetDayReactions';
 import { useKitFork } from '@/features/carnet/detail/useKitFork';
-import { useCarnetDialog } from './useCarnetDialog';
+import { useOverlayDialog } from '@/hooks/useOverlayEntry';
 import {
   AnimatedNumber,
   CarnetMotionRoot,
@@ -345,8 +345,8 @@ export function CarnetDrawerV2({
     onIsland,
   });
 
-  // Focus piégé, Échap, retour de focus, verrou de scroll (socle §7.2).
-  const dialogRef = useCarnetDialog(isOpen, onClose);
+  // Focus piégé, Échap LIFO, retour de focus, verrou de scroll (socle §7.2).
+  const dialogRef = useOverlayDialog(isOpen, onClose);
 
   const activeLensIndex = lensIndexBySlot[activeSlot] ?? 0;
 

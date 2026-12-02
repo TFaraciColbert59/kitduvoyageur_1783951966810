@@ -15,7 +15,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import type { OutingDetail } from '@/features/compte/server/sorties';
 import type { OutingMetricKey } from '@/features/compte/domain/metricVisibility';
-import { DrawerError, DrawerShell, DrawerSkeleton, type DrawerTab } from '../shell/DrawerShell';
+import { DrawerError, DrawerShell, DrawerSkeleton, type DrawerTab } from '@/components/ui/drawer/DrawerShell';
 import { DrawerAuthRequired } from '../shell/DrawerAuthRequired';
 import { OutingSummary } from './OutingSummary';
 import { OutingTrace } from './OutingTrace';

@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { LensPager } from '@/components/compte/drawer/LensPager';
+import { LensPager } from '@/components/ui/drawer/LensPager';
 import { Square, ImagePlus, Pencil, Send, Sparkles, BookOpen, Map, Backpack, Camera, Share2, Users, Shield, Route, Check, UserPlus } from 'lucide-react';
 import type { CreateKind } from '../engine/createSchemas';
 import { useStepGuard } from '../engine/stepGuard';

@@ -7,6 +7,7 @@ import LkvIcon, { type LkvIconName } from '@/components/ui/LkvIcon';
 import { Button, IconButton } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCartCount } from '@/hooks/useCartCount';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import { DESTINATIONS } from '@/components/mobile-nav/destinationRegistry';
 
 interface MobileDrawerProps {
@@ -111,54 +112,53 @@ export default function MobileDrawer({ isOpen, onClose, onSearchOpen }: MobileDr
     : 'hiver';
   const version = 'v0.1.0';
 
-  // Lock body scroll and handle focus trap / escape key
+  useOverlayEntry(isOpen, {
+    locksScroll: true,
+    hidesTabbar: true,
+    onDismiss: onClose,
+  });
+
+  // Handle focus trap and focus restoration
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      previousFocusRef.current = document.activeElement as HTMLElement;
+    if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement;
 
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          onClose();
-        } else if (e.key === 'Tab') {
-          if (!panelRef.current) return;
-          const focusable = panelRef.current.querySelectorAll(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-          );
-          if (focusable.length === 0) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      if (!panelRef.current) return;
+      const focusable = panelRef.current.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length === 0) return;
 
-          const first = focusable[0] as HTMLElement;
-          const last = focusable[focusable.length - 1] as HTMLElement;
+      const first = focusable[0] as HTMLElement;
+      const last = focusable[focusable.length - 1] as HTMLElement;
 
-          if (e.shiftKey && document.activeElement === first) {
-            e.preventDefault();
-            last.focus();
-          } else if (!e.shiftKey && document.activeElement === last) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      };
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
 
-      document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
 
-      // Focus close button or panel
-      setTimeout(() => {
-        if (panelRef.current) {
-          const closeBtn = panelRef.current.querySelector('button');
-          if (closeBtn) closeBtn.focus();
-        }
-      }, 50);
+    // Focus close button or panel
+    const focusTimer = window.setTimeout(() => {
+      if (panelRef.current) {
+        const closeBtn = panelRef.current.querySelector('button');
+        if (closeBtn) closeBtn.focus();
+      }
+    }, 50);
 
-      return () => {
-        document.body.style.overflow = '';
-        document.removeEventListener('keydown', handleKeyDown);
-        if (previousFocusRef.current) previousFocusRef.current.focus();
-      };
-    } else {
-      document.body.style.overflow = '';
-    }
-  }, [isOpen, onClose]);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previousFocusRef.current) previousFocusRef.current.focus();
+    };
+  }, [isOpen]);
 
   return (
     visible && (

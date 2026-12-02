@@ -59,7 +59,7 @@ import {
   setDiscoveryEnabled,
   useDiscoveryState,
 } from '@/features/discovery/store';
-import { DrawerError, DrawerSkeleton } from '../shell/DrawerShell';
+import { DrawerError, DrawerSkeleton } from '@/components/ui/drawer/DrawerShell';
 import { createClient } from '@/lib/supabase/client';
 import { ConsentSettingsSheet } from './ConsentSettingsSheet';
 import { PrivacyZonesSheet } from './PrivacyZonesSheet';

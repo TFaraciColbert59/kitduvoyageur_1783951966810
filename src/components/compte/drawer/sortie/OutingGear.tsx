@@ -5,7 +5,7 @@ import { Backpack, Bike, Gauge, PackagePlus, Trash2 } from 'lucide-react';
 import { AccessibleDrawer } from '@/components/accessibility';
 import { ActionPill } from '@/components/ui/ActionPill';
 import type { OutingGearItem, OutingKit } from '@/features/compte/server/sorties';
-import { DrawerEmpty } from '../shell/DrawerShell';
+import { DrawerEmpty } from '@/components/ui/drawer/DrawerShell';
 import { generatedProductImage } from '../cards/productImage';
 import { formatWeight } from './shared';
 import { GearAssociationSheet } from '../gear/GearAssociationSheet';

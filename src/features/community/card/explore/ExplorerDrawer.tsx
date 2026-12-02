@@ -18,7 +18,7 @@ import {
   DrawerShell,
   type DrawerSecondaryItem,
   type DrawerTab,
-} from '@/components/compte/drawer/shell/DrawerShell';
+} from '@/components/ui/drawer/DrawerShell';
 import { useToast } from '@/contexts/ToastContext';
 import { useRecentSearches } from '@/hooks/useRecentSearches';
 import { CommunityCardDrawer } from '@/features/community/card/shell/CommunityCardDrawer';

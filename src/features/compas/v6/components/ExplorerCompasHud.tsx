@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { CompasTripChoice } from '../../server/myTrips';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import type {
   CompasHardSettings,
   CompasSseEvent,
@@ -210,13 +211,11 @@ export function ExplorerCompasHud({
   const skippedRef = useRef(false);
 
   // En mode COMPAS, la bottom bar mobile est STRICTEMENT interdite
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    document.body.classList.add('lkdv-dialog-open');
-    return () => {
-      document.body.classList.remove('lkdv-dialog-open');
-    };
-  }, []);
+  const dismissHudRef = useRef<() => void>(() => {});
+  useOverlayEntry(true, {
+    hidesTabbar: true,
+    onDismiss: () => dismissHudRef.current(),
+  });
 
   // Nettoyage cinématique & couches carte à la sortie du mode Compas
   useEffect(() => {
@@ -776,16 +775,10 @@ export function ExplorerCompasHud({
     onClose();
   }, [plan, onClose]);
 
-  useEffect(() => {
+  dismissHudRef.current = () => {
     if (view !== 'prompt' || settingsOpen || tripsOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      handleDismissPrompt();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [view, settingsOpen, tripsOpen, handleDismissPrompt]);
+    handleDismissPrompt();
+  };
 
   const handleSkipCinematic = () => {
     skippedRef.current = true;

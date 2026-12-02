@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LensPager } from '../LensPager';
+import { LensPager } from '@/components/ui/drawer/LensPager';
 
 /**
  * jsdom n'implémente pas PointerEvent : polyfill minimal pour piloter les
