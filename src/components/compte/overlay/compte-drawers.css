@@ -1248,7 +1248,9 @@ html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs button[aria-
 }
 
 /* Paramètres /compte :
-   - Profil sportif intégré sans double boîte blanche opaque dans la carte verre liquide
+   - Profil sportif intégré sans double boîte blanche opaque dans la carte verre liquide,
+     typographie harmonisée (12.5px / 10.5px), sélecteur 3 colonnes Liquid Glass, chips tactiles
+     et switches alignés bord droit comme Confidentialité / Position club.
    - Tous les sous-drawers (AccessibleDrawer, Sheet / FeedPreferencesDrawer) passent AU-DESSUS
      de la bottom bar (.tabbar z-index: 1250) avec rendu Apple Liquid Glass clair. */
 .lkdv-compte-v8 #sheet .lkdv-compte-setting-card > section[aria-label='Profil sportif'] {
@@ -1257,6 +1259,154 @@ html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs button[aria-
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  gap: 10px !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] header {
+  align-items: center !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] header h2 {
+  font: 600 13px/1.2 var(--sf) !important;
+  color: #172B24 !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] header span {
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 9px !important;
+  border-radius: 9999px !important;
+  background: rgba(61, 122, 82, 0.14) !important;
+  color: #17402C !important;
+  font: 650 10.5px/1 var(--sf) !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] > p {
+  font: 400 11px/1.4 var(--sf) !important;
+  color: #56665D !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] h3 {
+  font: 650 10.5px/1.2 var(--sf) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: #56665D !important;
+  margin-top: 2px !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] button[aria-pressed] {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 11px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.62) !important;
+  color: #172B24 !important;
+  font: 600 11.5px/1 var(--sf) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 0 0 0.5px rgba(23, 43, 36, 0.1) !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] button[aria-pressed='true'] {
+  background: #17402C !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 4px 12px rgba(23, 64, 44, 0.24) !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] [role='group'][aria-label='Audience du profil sportif'] {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+  padding: 3px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: rgba(23, 43, 36, 0.06) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(16, 32, 25, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] [role='group'][aria-label='Audience du profil sportif'] button {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: transparent !important;
+  color: #56665D !important;
+  font: 600 11.5px/1 var(--sf) !important;
+  box-shadow: none !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] [role='group'][aria-label='Audience du profil sportif'] button[aria-pressed='true'] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(246, 251, 247, 0.88)) !important;
+  color: #17402C !important;
+  font-weight: 700 !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 8px rgba(16, 32, 25, 0.12),
+    0 0 0 0.5px rgba(23, 43, 36, 0.08) !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] div:has(> button[role='switch']) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  min-height: 38px !important;
+  gap: 10px !important;
+  padding-top: 8px !important;
+  border-top: 0.5px solid rgba(23, 43, 36, 0.08) !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] div:has(> button[role='switch']) > span {
+  font: 500 12px/1.3 var(--sf) !important;
+  color: #172B24 !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] button[role='switch'] {
+  min-width: 42px !important;
+  min-height: 32px !important;
+  width: 42px !important;
+  height: 25px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  flex: none !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] button[role='switch'] > span {
+  width: 42px !important;
+  height: 25px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: rgba(23, 43, 36, 0.16) !important;
+  box-shadow: inset 0 1px 2px rgba(16, 32, 25, 0.12) !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] button[role='switch'][aria-checked='true'] > span {
+  background: #3D7A52 !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] button[role='switch'] > span > span {
+  top: 2px !important;
+  left: 0 !important;
+  width: 21px !important;
+  height: 21px !important;
+  border: 0 !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(16, 32, 25, 0.22) !important;
+  translate: none !important;
+  transform: translateX(2px) !important;
+}
+
+.lkdv-compte-v8 #sheet section[aria-label='Profil sportif'] button[role='switch'][aria-checked='true'] > span > span {
+  transform: translateX(19px) !important;
 }
 
 body:has(.lkdv-compte-v8) .lkdv-a11y-scrim {
