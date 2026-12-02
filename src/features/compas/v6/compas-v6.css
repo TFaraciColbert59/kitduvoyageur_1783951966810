@@ -520,7 +520,8 @@
 
 .cp6-sheet-main[data-dragging='true'],
 .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-dragging='true'],
-.cp6-sheet-main[data-dragging='true'] > .lkdv-slot-shell > .lkdv-lens-tabs {
+.cp6-sheet-main[data-dragging='true'] > .lkdv-slot-shell > .lkdv-lens-tabs,
+.cp6-sheet-main[data-dragging='true'] [data-discover='drawer-filter'] {
   transition: none !important;
   will-change: transform;
 }
@@ -578,6 +579,11 @@
 
 .cp6-sheet-main.lkdv-club-carnet-drawer > .lkdv-slot-shell > .lkdv-lens-tabs.has-sort {
   right: 48px !important;
+}
+
+.cp6-sheet-main.lkdv-club-carnet-drawer [data-discover='drawer-filter'] {
+  transform: translate3d(0, calc(-1 * var(--sheet-y, 0px)), 0);
+  transition: transform 320ms var(--cp6-spring);
 }
 
 .cp6-sheet-main.lkdv-club-carnet-drawer > .lkdv-slot-shell > .lkdv-lens-tabs .ig-th {
@@ -1101,8 +1107,13 @@
     border-radius: 0 28px 28px 0;
     overflow: hidden;
     padding: 0;
-    --sheet-y: 0px;
+    --sheet-y: 0px !important;
     transform: none;
+  }
+
+  .cp6-sheet-main.lkdv-club-carnet-drawer > .lkdv-slot-shell > .lkdv-lens-tabs,
+  .cp6-sheet-main.lkdv-club-carnet-drawer [data-discover='drawer-filter'] {
+    transform: none !important;
   }
 
   .cp6-copilot-dock {
