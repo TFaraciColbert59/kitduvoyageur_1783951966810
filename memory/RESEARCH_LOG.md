@@ -22,3 +22,8 @@
 - **Système multicouches 3→6 niveaux** (Base mérinos/synthétique → Mid polaire/active → Doudoune duvet/synthétique humide → Hardshell 3L/Softshell → Parka relais expédition + 3 couches mains/extrémités).
 - **Wilderness First Aid & Nécessités Physiques** : irrigation plaie 20–60 ml, Steri-Strips, Compeed/Moleskin, SAM Splint, ordonnance +3j cabine, soins menstruels & LNT pack-out (pelle 15–20 cm, > 60 m eau), vision/Cat. 4 glacier, règles IATA lithium/gaz/lames (`cabinAllowed`).
 - **Source unique codée** : `src/lib/materiel/taxonomy/` (20 catégories, 64 sous-catégories, 39 sous-sous-catégories, 200 items canoniques) + `docs/05-modules-produit/GEAR_TAXONOMY.md`.
+
+## Agents Auto-Distillants & Économie Composée (2026-12-02)
+- **Compilation Système 2 → Système 0 (SkillCache / SKILL-KD, arXiv 2025–2026)** : compiler toute trajectoire/réponse LLM validée en capsule symbolique paramétrée réduit les tokens de 70–80 % sans perte de précision.
+- **Cascades Frugales (FrugalGPT / RouteLLM)** : escalier `Cache Système 0 (0 ms) → Solveur WASM/TS (< 40 ms) → Modèle rapide 1-passe (< 800 ms) → Modèle ZDR` (-90 à -98 % de coût d'inférence).
+- **Sélection Naturelle Bêta-Binomiale + Distillation Contrastive** : borne inférieure de crédibilité sur retours terrain (`[Appliquer]/[Ignorer]`, écarts GPS/dépenses) pour promouvoir en `gold_offline` ou purger/recompiler les règles défaillantes.

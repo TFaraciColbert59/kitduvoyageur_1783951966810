@@ -8,7 +8,7 @@ Bienvenue dans la documentation officielle et exhaustive de **Le Kit du Voyageur
 
 | # | Dossier / Document | Contenu principal | Public |
 | :---: | :--- | :--- | :--- |
-| **01** | [Architecture Globale](01-architecture/ARCHITECTURE.md) | Stack Next.js 15 / React 19, diagrammes Mermaid, App Router, Middleware, Cloudflare Workers (`vinext`), Capacitor iOS/Android, Rust/WASM | Tech & Archi |
+| **01** | [Architecture Globale](01-architecture/ARCHITECTURE.md) · **[Cortex & 13 Agents](01-architecture/CORTEX_AND_13_AGENTS.md)** | Stack Next.js 15 / React 19, Cloudflare Workers (`vinext`), Capacitor iOS/Android, Rust/WASM + **Système nerveux `LKDV Cortex` & encyclopédie des 13 Agents auto-distillants** | Tech & Archi |
 | **02** | [Base de Données Supabase](02-database-supabase/DATABASE.md) | PostgreSQL 17 + PostGIS, ERD Mermaid par domaine, Politiques RLS, Storage (8 buckets), Edge Functions, Migrations | Backend & Data |
 | **03** | [Routes App & API REST](03-api-routes/API_AND_ROUTES.md) | Inventaire des 46 pages App Router, redirections (`routeRegistry.json`), 80+ namespaces `/api/*`, Auth & Cron | Fullstack |
 | **04** | [Explorer v2 & GIS 3D](04-explorer-gis/EXPLORER_V2.md) | MapLibre GL + Three.js r186, HUD 6 onglets, Waymarked Trails, Route Planner, Tracker GPS, Studio Analyse Avancée (6 volets / 20+ moteurs) | GIS & Perf |
