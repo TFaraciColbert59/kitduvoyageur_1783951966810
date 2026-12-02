@@ -3,6 +3,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { AccountDrawerHost } from '@/design/account/AccountDrawerHost';
+import {
+  KitCard,
+  KIT_CARD_CSS,
+  type KitEntry,
+  type KitProductView,
+} from '@/components/compte/drawer/cards/KitCard';
 import type {
   ProductMessageMeta,
   TrailMessageMeta,
@@ -27,10 +33,74 @@ type InventoryItem = {
   product_slug: string | null;
 };
 
+type RawKitItemRow = {
+  id: string;
+  name?: string | null;
+  category?: string | null;
+  weight_g?: number | null;
+  quantity?: number | null;
+  condition?: string | null;
+  priority?: string | null;
+  vital?: boolean | null;
+  brand?: string | null;
+  description?: string | null;
+  image_url?: string | null;
+  photo_url?: string | null;
+  price_cents?: number | null;
+  status?: string | null;
+};
+
 type KitItem = {
   id: string;
   name: string;
+  description?: string | null;
+  total_weight_g?: number | null;
+  generation?: number | null;
+  field_proven_count?: number | null;
+  cover_image_url?: string | null;
+  outings?: number | null;
+  materiel_kit_items?: RawKitItemRow[] | null;
 };
+
+function toKitCardEntry(kit: KitItem): KitEntry {
+  const rawItems = Array.isArray(kit.materiel_kit_items) ? kit.materiel_kit_items : [];
+  const products: KitProductView[] = rawItems.map((row, idx) => ({
+    id: row.id || `${kit.id}-item-${idx}`,
+    name: row.name?.trim() || 'Équipement',
+    category: row.category ?? null,
+    weightG: typeof row.weight_g === 'number' ? row.weight_g : null,
+    quantity: typeof row.quantity === 'number' && row.quantity > 0 ? row.quantity : 1,
+    condition: row.condition ?? null,
+    priority: row.priority ?? null,
+    vital: Boolean(row.vital),
+    brand: row.brand ?? null,
+    description: row.description ?? null,
+    image: row.image_url ?? row.photo_url ?? null,
+    priceCents: typeof row.price_cents === 'number' ? row.price_cents : null,
+    status: row.status ?? null,
+  }));
+  const computedWeightG = products.reduce(
+    (sum, p) => sum + (p.weightG ?? 0) * p.quantity,
+    0,
+  );
+  const totalWeightG =
+    typeof kit.total_weight_g === 'number' && kit.total_weight_g > 0
+      ? kit.total_weight_g
+      : computedWeightG;
+  return {
+    id: kit.id,
+    realId: kit.id,
+    name: kit.name,
+    description: kit.description ?? null,
+    total_weight_g: totalWeightG,
+    generation: kit.generation ?? null,
+    field_proven_count: kit.field_proven_count ?? null,
+    cover_image_url: kit.cover_image_url ?? null,
+    outings: kit.outings ?? null,
+    items: products.length,
+    products,
+  };
+}
 
 interface ComposerMenuSheetProps {
   isOpen: boolean;
@@ -191,7 +261,18 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
     if (preview.type === 'photo') {
       onSendPhoto?.(preview.file);
     } else if (preview.type === 'kit') {
-      onSendKit({ kind: 'kit', kit_id: preview.item.id, kit_name: preview.item.name });
+      const itemsCount = Array.isArray(preview.item.materiel_kit_items)
+        ? preview.item.materiel_kit_items.length
+        : undefined;
+      onSendKit({
+        kind: 'kit',
+        kit_id: preview.item.id,
+        kit_name: preview.item.name,
+        items_count: itemsCount,
+        total_weight_g:
+          typeof preview.item.total_weight_g === 'number' ? preview.item.total_weight_g : undefined,
+        image_url: preview.item.cover_image_url ?? null,
+      });
     } else if (preview.type === 'product') {
       onSendProduct({
         kind: 'product',
@@ -238,22 +319,8 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
     <AccountDrawerHost
       variant="card"
       open={isOpen}
-      hideHeader={Boolean(preview)}
-      hideCloseButton={false}
-      headerAction={
-        !preview && (view === 'gpx' || view === 'trail') ? (
-          <button
-            type="button"
-            className="lg gbtn"
-            aria-label="Importer un fichier GPX"
-            onClick={() => gpxInputRef.current?.click()}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-        ) : null
-      }
+      hideHeader={true}
+      hideCloseButton={true}
       title={
         preview
           ? 'Vérifier la pièce jointe'
@@ -265,19 +332,8 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                 ? 'Mes kits'
                 : 'Randonnées'
       }
-      subtitle={
-        preview
-          ? 'Confirmez avant l’envoi'
-          : view === 'menu'
-            ? 'Choisissez ce que vous voulez envoyer'
-            : view === 'equip'
-              ? 'Sélectionnez un matériel'
-              : view === 'kit'
-                ? 'Sélectionnez un kit'
-                : 'Sélectionnez un itinéraire'
-      }
       onClose={handleClose}
-      onBack={preview ? () => setPreview(null) : view !== 'menu' ? backToMenu : undefined}
+      onBack={preview ? () => setPreview(null) : undefined}
     >
       <input
         ref={gpxInputRef}
@@ -365,33 +421,24 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
           )}
 
           {preview.type === 'kit' && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, height: '100%', padding: '24px 16px' }}>
-              <div
-                style={{
-                  width: 84,
-                  height: 84,
-                  borderRadius: 24,
-                  background: 'linear-gradient(135deg, #275d3f, #17402c)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: '#fff',
-                  boxShadow: '0 8px 24px rgba(23, 43, 36, 0.2)',
-                }}
-              >
-                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M7 8V6a5 5 0 0 1 10 0v2" />
-                  <rect x="5" y="8" width="14" height="12" rx="3" />
-                  <path d="M9 13h6" />
-                </svg>
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <b style={{ display: 'block', fontSize: 17, color: '#17402C', lineHeight: 1.3 }}>
-                  {preview.item.name}
-                </b>
-                <span style={{ fontSize: 12, color: '#56665D', marginTop: 4, display: 'inline-block' }}>
-                  Kit de matériel complet vérifié
-                </span>
-              </div>
+            <div
+              data-no-drag="true"
+              style={{
+                flex: '1 1 auto',
+                minHeight: 0,
+                height: '100%',
+                overflowY: 'auto',
+                overscrollBehavior: 'contain',
+                padding: '46px 6px 66px',
+                boxSizing: 'border-box',
+              }}
+            >
+              <style dangerouslySetInnerHTML={{ __html: KIT_CARD_CSS }} />
+              <KitCard
+                kit={toKitCardEntry(preview.item)}
+                viewer="owner"
+                expandedHeight={250}
+              />
             </div>
           )}
 
@@ -426,47 +473,83 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
         </div>
       ) : (
         <>
-          {/* Barre de recherche pour les listes de pièces jointes */}
+          {/* Barre compacte Retour + Recherche (+ import GPX) pour les listes de pièces jointes */}
           {view !== 'menu' && (
-            <div style={{ padding: '4px 6px 8px', flexShrink: 0 }}>
-              <div
-                style={{
-                  position: 'relative',
-                  display: 'flex',
-                  alignItems: 'center',
-                  background: 'rgba(255, 255, 255, 0.65)',
-                  borderRadius: 14,
-                  padding: '6px 10px',
-                  boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.1)',
-                }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5, marginRight: 6 }}>
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.35-4.35" />
-                </svg>
-                <input
-                  type="text"
-                  placeholder="Rechercher une pièce jointe..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+            <div style={{ padding: '2px 2px 6px', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <button
+                  type="button"
+                  className="lg gbtn"
+                  aria-label="Retour"
+                  onClick={backToMenu}
+                  style={{ width: 34, height: 34, flex: 'none' }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                </button>
+                <div
                   style={{
                     flex: 1,
-                    border: 'none',
-                    background: 'transparent',
-                    fontSize: 13,
-                    outline: 'none',
-                    color: '#17402C',
-                    WebkitAppearance: 'none',
+                    minWidth: 0,
+                    position: 'relative',
+                    display: 'flex',
+                    alignItems: 'center',
+                    background: 'rgba(255, 255, 255, 0.68)',
+                    borderRadius: 999,
+                    height: 34,
+                    padding: '0 12px',
+                    boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
                   }}
-                />
-                {searchQuery && (
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5, marginRight: 6, flex: 'none' }}>
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.35-4.35" />
+                  </svg>
+                  <input
+                    type="text"
+                    placeholder={
+                      view === 'equip'
+                        ? 'Rechercher un équipement…'
+                        : view === 'kit'
+                          ? 'Rechercher un kit…'
+                          : 'Rechercher un itinéraire…'
+                    }
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      fontSize: 13,
+                      outline: 'none',
+                      color: '#17402C',
+                      WebkitAppearance: 'none',
+                    }}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      style={{ border: 'none', background: 'transparent', padding: 2, cursor: 'pointer', opacity: 0.5, display: 'grid', placeItems: 'center' }}
+                      aria-label="Effacer la recherche"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                  )}
+                </div>
+                {(view === 'gpx' || view === 'trail') && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
-                    style={{ border: 'none', background: 'transparent', padding: 2, cursor: 'pointer', opacity: 0.5, display: 'grid', placeItems: 'center' }}
-                    aria-label="Effacer la recherche"
+                    className="lg gbtn"
+                    aria-label="Importer un fichier GPX"
+                    onClick={() => gpxInputRef.current?.click()}
+                    style={{ width: 34, height: 34, flex: 'none' }}
                   >
-                    <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
                   </button>
                 )}
               </div>
@@ -664,36 +747,58 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
               </div>
             ) : (
               <div style={SCROLL}>
-                {filteredKits.map((kit) => (
-                  <div className="li" key={kit.id}>
-                    <span className="avi" aria-hidden="true">
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M7 8V6a5 5 0 0 1 10 0v2" />
-                        <rect x="5" y="8" width="14" height="12" rx="3" />
-                        <path d="M9 13h6" />
-                      </svg>
-                    </span>
-                    <div>
-                      <div className="ttl">
-                        <span>{kit.name}</span>
-                      </div>
-                      <div className="s2">Kit de matériel</div>
-                    </div>
-                    <button
-                      type="button"
-                      className="mbtn-arrow"
-                      aria-label={`Prévisualiser le kit ${kit.name}`}
+                {filteredKits.map((kit) => {
+                  const count = Array.isArray(kit.materiel_kit_items) ? kit.materiel_kit_items.length : 0;
+                  const weightKg =
+                    typeof kit.total_weight_g === 'number' && kit.total_weight_g > 0
+                      ? `${(kit.total_weight_g / 1000).toFixed(1).replace('.', ',')} kg`
+                      : null;
+                  const metaLabel = [
+                    count > 0 ? `${count} pièce${count > 1 ? 's' : ''}` : null,
+                    weightKg,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || 'Kit de matériel';
+                  return (
+                    <div
+                      className="li"
+                      key={kit.id}
+                      style={{ cursor: 'pointer' }}
                       onClick={() => {
                         haptic('light');
                         setPreview({ type: 'kit', item: kit });
                       }}
                     >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M9 6l6 6-6 6" />
-                      </svg>
-                    </button>
-                  </div>
-                ))}
+                      <span className="avi" aria-hidden="true">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M7 8V6a5 5 0 0 1 10 0v2" />
+                          <rect x="5" y="8" width="14" height="12" rx="3" />
+                          <path d="M9 13h6" />
+                        </svg>
+                      </span>
+                      <div>
+                        <div className="ttl">
+                          <span>{kit.name}</span>
+                        </div>
+                        <div className="s2">{metaLabel}</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="mbtn-arrow"
+                        aria-label={`Prévisualiser le kit ${kit.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          haptic('light');
+                          setPreview({ type: 'kit', item: kit });
+                        }}
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M9 6l6 6-6 6" />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )
           )}

@@ -1725,7 +1725,7 @@
   gap: 6px;
 }
 
-/* Corps du drawer partagé : sans espace mort sous l'en-tête ; 44 px seulement si la croix flotte seule. */
+/* Corps du drawer partagé : sans espace mort ; 44 px seulement si la croix flotte sans preview plein cadre. */
 .lkdv-messages .msheet-body {
   display: flex;
   flex-direction: column;
@@ -1734,7 +1734,7 @@
   min-height: 0;
   padding-top: 0 !important;
 }
-.lkdv-messages .sw-wrap[data-det='card'] .sheet:has(.sh-close-only) .msheet-body {
+.lkdv-messages .sw-wrap[data-det='card'] .sheet:has(.sh-close-only) .msheet-body:not(:has(.composer-preview)) {
   padding-top: 44px !important;
 }
 .lkdv-messages .msheet-menu-list {
