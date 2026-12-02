@@ -11,10 +11,8 @@ import { replyToStory } from '@/lib/stories/reply';
 import { createClient } from '@/lib/supabase/client';
 import { fetchPublicProfilesWith } from '@/lib/queries/publicProfilesCore';
 import dynamic from 'next/dynamic';
-import type { StoryOverlay, StorySlide, StoryUser } from './StoriesViewer';
+import StoriesViewer, { type StoryOverlay, type StorySlide, type StoryUser } from './StoriesViewer';
 
-// Les trois overlays ne servent qu'au tap : les sortir du First Load JS.
-const StoriesViewer = dynamic(() => import('./StoriesViewer'), { ssr: false });
 const StoriesViewsSheet = dynamic(() => import('./StoryViewsSheet'), { ssr: false });
 
 type StoryRow = {

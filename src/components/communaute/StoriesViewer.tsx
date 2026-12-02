@@ -170,6 +170,12 @@ export default function StoriesViewer({
   const dragRef = useRef({ active: false, startX: 0, startY: 0, startT: 0 });
   const viewerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const progressRef = useRef(0);
+  const advancingRef = useRef(false);
+  const composeVideoRef = useRef<HTMLVideoElement | null>(null);
+  const composeRef = useRef(compose);
+  composeRef.current = compose;
+
   useEffect(() => {
     if (composeRef.current) return;
     document.body.dataset.storyOpen = 'true';
@@ -190,23 +196,24 @@ export default function StoriesViewer({
     };
   }, []);
 
-  const progressRef = useRef(0);
-  const advancingRef = useRef(false);
-  const composeVideoRef = useRef<HTMLVideoElement | null>(null);
-  const composeRef = useRef(compose);
-  composeRef.current = compose;
+  useEffect(() => {
+    if (users.length === 0) return;
+    const clamped = Math.max(0, Math.min(startUser, users.length - 1));
+    setUserIndex(clamped);
+    setSlideIndex(0);
+  }, [startUser, users.length]);
 
   const user = users[userIndex];
-  const slide = user?.slides[slideIndex];
+  const slide = user?.slides?.[slideIndex];
   const isVideo = slide?.mediaType === 'video';
   const liked = Boolean(slide?.storyId && likedStoryIds?.has(slide.storyId));
   const paused = holding || pinned || hiddenTab || mediaError || needsTap || replyFocused;
-  const canReply = Boolean(onReply && user.id !== myUserId);
+  const canReply = Boolean(onReply && user && user.id !== myUserId);
 
   const next = useCallback(() => {
-    if (!users.length || advancingRef.current) return;
+    if (!users.length || !user || advancingRef.current) return;
     advancingRef.current = true;
-    if (slideIndex < user.slides.length - 1) {
+    if (slideIndex < (user.slides?.length ?? 0) - 1) {
       setSlideIndex((i) => i + 1);
     } else if (userIndex < users.length - 1) {
       setUserIndex((u) => u + 1);
@@ -222,7 +229,8 @@ export default function StoriesViewer({
       setSlideIndex((i) => i - 1);
     } else if (userIndex > 0) {
       setUserIndex((u) => u - 1);
-      setSlideIndex(users[userIndex - 1].slides.length - 1);
+      const prevLen = users[userIndex - 1]?.slides?.length ?? 1;
+      setSlideIndex(Math.max(0, prevLen - 1));
     }
   }, [slideIndex, userIndex, users]);
 
@@ -965,5 +973,6 @@ export default function StoriesViewer({
     </div>
   );
 
+  if (typeof document === 'undefined') return null;
   return createPortal(viewer, document.body);
 }
