@@ -996,6 +996,47 @@ html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs button[aria-
   padding-bottom: 58px !important;
 }
 
+/* Fallback d'erreur de slot propre en verre liquide clair */
+.lkdv-compte-v8 #sheet .lkdv-slot-error {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 8px !important;
+  padding: 24px 18px !important;
+  margin-top: 12px !important;
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, 0.64) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 0 0 0.5px rgba(23, 43, 36, 0.08),
+    0 6px 18px rgba(16, 32, 25, 0.06) !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-slot-error b {
+  font: 650 14.5px/1.25 var(--sf) !important;
+  color: #172B24 !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-slot-error p {
+  margin: 0 !important;
+  font: 400 12px/1.4 var(--sf) !important;
+  color: #56665D !important;
+}
+
+.lkdv-compte-v8 #sheet .lkdv-slot-error button {
+  margin-top: 4px !important;
+  height: 36px !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: #17402C !important;
+  color: #ffffff !important;
+  font: 600 12.5px var(--sf) !important;
+  cursor: pointer !important;
+}
+
 
 
 

@@ -155,10 +155,25 @@ function WorkoutsDrawerOwner({
       }),
     [practice, instantLevel, soreness, now]
   );
-  const focusContext = useMemo(
-    () => buildWorkoutFocusContext(payload, undefined, 'anonymous', new Date(now())),
-    [payload, now]
-  );
+  const focusContext = useMemo(() => {
+    try {
+      return buildWorkoutFocusContext(payload, undefined, 'anonymous', new Date(now()));
+    } catch {
+      return {
+        prepFocus: null,
+        daysRemaining: null,
+        loadStatus: 'unavailable' as const,
+        formStatus: null,
+        formLabel: null,
+        tsb: null,
+        ctl: null,
+        atl: null,
+        recommendedIntent: 'endurance' as const,
+        rationale:
+          'Aucune donnée de charge physiologique ni échéance configurée : la recommandation démarre sur une base d’endurance progressive.',
+      };
+    }
+  }, [payload, now]);
 
   useEffect(() => {
     const stored = loadWorkoutSession(resolvedStorage);

@@ -18,7 +18,7 @@ import { LoansSlot } from './slots/LoansSlot';
 import { MemoriesSlot } from './slots/MemoriesSlot';
 import { CommunitySlot } from './slots/CommunitySlot';
 import { VitrineSlot } from './slots/VitrineSlot';
-const WorkoutsDrawer = React.lazy(() => import('./workouts/WorkoutsDrawer'));
+import { WorkoutsDrawer } from './workouts/WorkoutsDrawer';
 
 export type { SlotId, Viewer, Visibility } from './SlotShell';
 
@@ -30,6 +30,10 @@ class SlotErrorBoundary extends React.Component<
 
   static getDerivedStateFromError(error: Error) {
     return { error };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('[ProfileDrawerHost] slot render error:', error);
   }
 
   componentDidUpdate(previous: { resetKey: string }) {
@@ -172,19 +176,7 @@ function renderSlotContent(
     case 'communaute':
       return <CommunitySlot lens={lens.id} payload={payload} />;
     case 'entrainement':
-      return (
-        <React.Suspense
-          fallback={
-            <div className="lkdv-slot-skeleton" data-state="loading" aria-busy="true">
-              <span className="lkdv-slot-skel lkdv-slot-skel-lg" />
-              <span className="lkdv-slot-skel" />
-              <span className="lkdv-slot-skel lkdv-slot-skel-sm" />
-            </div>
-          }
-        >
-          <WorkoutsDrawer payload={payload} viewer={viewer} />
-        </React.Suspense>
-      );
+      return <WorkoutsDrawer payload={payload} viewer={viewer} />;
     default:
       return <VitrineSlot lens={lens.id} payload={payload} viewer={viewer} />;
   }
