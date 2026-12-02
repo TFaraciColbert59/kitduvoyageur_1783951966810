@@ -20,6 +20,7 @@ import {
   Plane,
   Plus,
   Radio,
+  RefreshCw,
   ShieldCheck,
   Sun,
   Sunrise,
@@ -61,7 +62,7 @@ export const SAFETY_CATEGORY_LENSES: SlotLens[] = [
   { id: 'survival', label: 'Eau & Secours', icon: <Droplets size={15} aria-hidden="true" /> },
 ];
 
-export type HazardKindFilter = 'all' | 'fire' | 'flood' | 'quake' | 'airspace';
+export type HazardKindFilter = 'all' | 'terrain' | 'fire' | 'flood' | 'quake' | 'airspace';
 
 export interface SafetyHazardsLensProps {
   hazards: HazardsPayload | null | undefined;
@@ -72,7 +73,9 @@ export interface SafetyHazardsLensProps {
   areaName?: string | null;
   airspaceCount?: number;
   loading?: boolean;
+  isRefreshing?: boolean;
   onRetry?: () => void;
+  onSwitchKindFilter?: (kind: HazardKindFilter) => void;
   onFocusCoordinates?: (coords: [number, number], label?: string) => void;
   reports?: ReadonlyArray<TerrainReport>;
   onOpenReportModal?: () => void;
@@ -177,13 +180,14 @@ function renderWeatherIcon(symbol: string | null | undefined, size = 28) {
 
 interface NormalizedHazardCard {
   id: string;
-  kind: Exclude<HazardKindFilter, 'all'> | 'alert';
+  kind: Exclude<HazardKindFilter, 'all' | 'terrain'> | 'alert';
   title: string;
+  subtitle?: string;
   coords: [number, number] | null;
   distanceKm: number;
   freshness: string;
   badge?: string;
-  tone: 'red' | 'blue' | 'amber' | 'indigo';
+  tone: 'red' | 'blue' | 'amber' | 'indigo' | 'calm';
 }
 
 const HAZARD_TONE_STYLES: Record<
@@ -218,6 +222,13 @@ const HAZARD_TONE_STYLES: Record<
     pillColor: '#4338ca',
     border: 'rgba(79, 70, 229, 0.2)',
   },
+  calm: {
+    wellBg: 'rgba(23, 64, 44, 0.08)',
+    wellColor: '#17402c',
+    pillBg: 'rgba(23, 64, 44, 0.08)',
+    pillColor: '#226148',
+    border: 'rgba(23, 64, 44, 0.14)',
+  },
 };
 
 function hazardIcon(kind: NormalizedHazardCard['kind']) {
@@ -251,7 +262,9 @@ export function SafetyHazardsLens({
   areaName = null,
   airspaceCount,
   loading = false,
+  isRefreshing = false,
   onRetry,
+  onSwitchKindFilter,
   onFocusCoordinates,
   reports = [],
   onOpenReportModal,
@@ -266,11 +279,13 @@ export function SafetyHazardsLens({
   } = useLoadingTimeout(loading);
 
   const visibleReports = useMemo(() => {
-    if (kindFilter !== 'all' || !reports.length) return [];
+    if ((kindFilter !== 'all' && kindFilter !== 'terrain') || !reports.length) return [];
     return reports
       .filter((r) => {
         if (!Number.isFinite(r.lat) || !Number.isFinite(r.lng)) return false;
         if (r.status === 'resolved' || r.status === 'gone') return false;
+        // Optimistic local reports created during this session always remain visible in their sector
+        if (r.id.startsWith('local-report-')) return true;
         return isPointInViewport(r.lat, r.lng, viewportBounds);
       })
       .map((r) => ({
@@ -291,8 +306,12 @@ export function SafetyHazardsLens({
     }
   };
 
-  const items = useMemo<NormalizedHazardCard[]>(() => {
+  const { items, normalHydroCount } = useMemo<{
+    items: NormalizedHazardCard[];
+    normalHydroCount: number;
+  }>(() => {
     const list: NormalizedHazardCard[] = [];
+    let calmHydro = 0;
     const fallbackIso = hazards?.meta?.fetchedAt ?? null;
 
     if (kindFilter === 'all' || kindFilter === 'fire') {
@@ -322,6 +341,7 @@ export function SafetyHazardsLens({
           coords: validCoords,
           distanceKm: haversineKm(center, validCoords),
           freshness: formatFreshness(dateIso),
+          badge: 'Incendie',
           tone: 'red',
         });
       }
@@ -351,15 +371,15 @@ export function SafetyHazardsLens({
           typeof feat.properties?.name === 'string' && feat.properties.name.trim()
             ? feat.properties.name.trim()
             : 'Station hydro';
-        const title = river && !stationName.toLowerCase().includes(river.toLowerCase())
-          ? `${river} · ${stationName}`
-          : stationName;
+        const title =
+          river && !stationName.toLowerCase().includes(river.toLowerCase())
+            ? `${river} · ${stationName}`
+            : stationName;
         const dateIso =
           typeof feat.properties?.updatedAt === 'string'
             ? feat.properties.updatedAt
             : fallbackIso;
 
-        // Defense-in-depth: never display stale (> 7 days) administrative station records
         if (dateIso) {
           const ts = Date.parse(dateIso);
           if (Number.isFinite(ts) && nowMs - ts > maxFloodAgeMs) continue;
@@ -369,20 +389,31 @@ export function SafetyHazardsLens({
         if (seenFloodKeys.has(dedupKey)) continue;
         seenFloodKeys.add(dedupKey);
 
+        const isElevated = feat.properties?.hydroStatus === 'elevated';
+        const trend = feat.properties?.trend;
         const levelM =
           typeof feat.properties?.levelM === 'number' && Number.isFinite(feat.properties.levelM)
             ? `${feat.properties.levelM.toFixed(2).replace('.', ',')} m`
             : undefined;
 
+        // In 'all', never pollute active hazards with calm creeks — keep calm stations under 'flood'
+        if (kindFilter === 'all' && !isElevated) {
+          calmHydro += 1;
+          continue;
+        }
+
+        const trendSuffix =
+          trend === 'rising' ? ' ↑' : trend === 'falling' ? ' ↓' : '';
         list.push({
           id: `flood-${String(feat.id ?? list.length)}`,
           kind: 'flood',
           title,
+          subtitle: isElevated ? 'Niveau élevé / en hausse' : 'Niveau normal · suivi hydro',
           coords: validCoords,
           distanceKm: haversineKm(center, validCoords),
           freshness: formatFreshness(dateIso),
-          badge: levelM,
-          tone: 'blue',
+          badge: levelM ? `${levelM}${trendSuffix}` : isElevated ? 'Crue' : 'Normal',
+          tone: isElevated ? 'blue' : 'calm',
         });
       }
     }
@@ -433,23 +464,39 @@ export function SafetyHazardsLens({
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .split(/[^a-z0-9]+/)
-        .filter((t) => t.length >= 4);
+        .filter((t) => t.length >= 3);
       const isWideOverview = zoom <= 8.5;
 
-      for (const alert of hazards?.alerts ?? []) {
+      const rawAlerts = hazards?.alerts ?? [];
+      const matchingAlerts: typeof rawAlerts = [];
+      const nationalMajorAlerts: typeof rawAlerts = [];
+
+      for (const alert of rawAlerts) {
         const areaDescNorm = (alert.areaDesc ?? '')
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
           .toLowerCase();
-        // Keep national alerts only at wide/country zoom OR when their zone matches the viewed sector
-        if (
-          !isWideOverview &&
-          (!areaDescNorm ||
-            areaTokens.length === 0 ||
-            !areaTokens.some((tok) => areaDescNorm.includes(tok)))
-        ) {
-          continue;
+        const matchesLocal =
+          isWideOverview ||
+          (areaDescNorm.length > 0 &&
+            areaTokens.length > 0 &&
+            areaTokens.some((tok) => areaDescNorm.includes(tok)));
+        if (matchesLocal) {
+          matchingAlerts.push(alert);
+        } else {
+          const sev = alert.severity.toLowerCase();
+          if (sev === 'extreme' || sev === 'severe' || sev === 'moderate') {
+            nationalMajorAlerts.push(alert);
+          }
         }
+      }
+
+      const selectedAlerts =
+        matchingAlerts.length > 0
+          ? matchingAlerts.slice(0, 6)
+          : nationalMajorAlerts.slice(0, 4);
+
+      for (const alert of selectedAlerts) {
         const sev = alert.severity.toLowerCase();
         const tone: NormalizedHazardCard['tone'] =
           sev === 'extreme' || sev === 'severe'
@@ -461,6 +508,7 @@ export function SafetyHazardsLens({
           id: `alert-${alert.id}`,
           kind: 'alert',
           title: alert.headline || alert.event,
+          subtitle: alert.areaDesc ?? undefined,
           coords: null,
           distanceKm: Number.POSITIVE_INFINITY,
           freshness: formatFreshness(alert.onset ?? fallbackIso),
@@ -486,44 +534,138 @@ export function SafetyHazardsLens({
       });
     }
 
-    return list.sort((a, b) => a.distanceKm - b.distanceKm);
+    return {
+      items: list.sort((a, b) => a.distanceKm - b.distanceKm),
+      normalHydroCount: calmHydro,
+    };
   }, [hazards, kindFilter, center, viewportBounds, zoom, areaName, airspaceCount]);
 
-  const reportTriggerButton = onOpenReportModal ? (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.98 }}
-      transition={CARNET_SPRING}
-      onClick={onOpenReportModal}
+  const totalActiveCount = items.length + visibleReports.length;
+  const headerBar = (
+    <div
       style={{
-        height: 36,
-        padding: '0 13px',
-        borderRadius: 999,
-        border: '0.5px solid rgba(180, 83, 9, 0.28)',
-        background:
-          'linear-gradient(180deg, rgba(255, 251, 235, 0.96), rgba(254, 243, 199, 0.82))',
-        width: 38,
-        height: 38,
-        padding: 0,
-        borderRadius: 999,
-        color: '#92400E',
-        display: 'inline-grid',
-        placeItems: 'center',
-        cursor: 'pointer',
-        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 3px 10px rgba(180, 83, 9, 0.1)',
-        alignSelf: 'flex-end',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 8,
+        padding: '2px 2px 4px',
       }}
-      aria-label="Signaler un danger ici"
-      title="Signaler un danger ici"
     >
-      <Plus size={16} aria-hidden="true" />
-    </motion.button>
-  ) : null;
+      <div
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 7,
+          minWidth: 0,
+          padding: '5px 11px',
+          borderRadius: 999,
+          background: 'rgba(255, 255, 255, 0.72)',
+          border: '0.5px solid rgba(23, 64, 44, 0.14)',
+          boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.92)',
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: 999,
+            background: isRefreshing
+              ? '#b45309'
+              : totalActiveCount > 0
+                ? '#dc2626'
+                : '#15803d',
+            flexShrink: 0,
+          }}
+        />
+        <span
+          style={{
+            fontSize: 11.5,
+            fontWeight: 700,
+            color: '#172b24',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {isRefreshing
+            ? 'Actualisation…'
+            : totalActiveCount > 0
+              ? `${totalActiveCount} actif${totalActiveCount > 1 ? 's' : ''}${areaName ? ` · ${areaName}` : ''}`
+              : areaName
+                ? `${areaName} · Calme`
+                : 'Secteur calme'}
+        </span>
+      </div>
 
-  if (effectiveLoading && items.length === 0 && visibleReports.length === 0) {
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        {onRetry ? (
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            transition={CARNET_SPRING}
+            onClick={() => {
+              resetTimeout();
+              onRetry();
+            }}
+            style={{
+              width: 36,
+              height: 36,
+              padding: 0,
+              borderRadius: 999,
+              border: '0.5px solid rgba(23, 64, 44, 0.16)',
+              background: 'rgba(255, 255, 255, 0.84)',
+              color: '#17402c',
+              display: 'inline-grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px rgba(23, 43, 36, 0.06)',
+            }}
+            aria-label="Actualiser les risques de la zone"
+            title="Actualiser les risques"
+          >
+            <RefreshCw
+              size={14}
+              aria-hidden="true"
+              style={isRefreshing ? { animation: 'spin 0.9s linear infinite' } : undefined}
+            />
+          </motion.button>
+        ) : null}
+
+        {onOpenReportModal ? (
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            transition={CARNET_SPRING}
+            onClick={onOpenReportModal}
+            style={{
+              width: 36,
+              height: 36,
+              padding: 0,
+              borderRadius: 999,
+              border: '0.5px solid rgba(180, 83, 9, 0.28)',
+              background:
+                'linear-gradient(180deg, rgba(255, 251, 235, 0.96), rgba(254, 243, 199, 0.82))',
+              color: '#92400E',
+              display: 'inline-grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 3px 10px rgba(180, 83, 9, 0.1)',
+            }}
+            aria-label="Signaler un danger ici"
+            title="Signaler un danger ici"
+          >
+            <Plus size={16} aria-hidden="true" />
+          </motion.button>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  if ((effectiveLoading || isRefreshing) && items.length === 0 && visibleReports.length === 0) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 72 }} aria-busy="true">
-        {reportTriggerButton}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 112 }} aria-busy="true">
+        {headerBar}
         {[0, 1, 2].map((idx) => (
           <div
             key={idx}
@@ -537,86 +679,89 @@ export function SafetyHazardsLens({
 
   if (items.length === 0 && visibleReports.length === 0) {
     return (
-      <div
-        className="club-glass-card"
-        style={{
-          ...GLASS_CARD_BASE,
-          padding: '22px 16px',
-          background:
-            'linear-gradient(180deg, rgba(240, 249, 244, 0.92), rgba(255, 255, 255, 0.86))',
-          borderColor: 'rgba(23, 64, 44, 0.16)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 10,
-          textAlign: 'center',
-        }}
-      >
-        <span
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 112 }}>
+        {headerBar}
+        <div
+          className="club-glass-card"
           style={{
-            width: 42,
-            height: 42,
-            borderRadius: 999,
-            background: 'rgba(23, 64, 44, 0.1)',
-            color: '#17402c',
-            display: 'inline-grid',
-            placeItems: 'center',
+            ...GLASS_CARD_BASE,
+            padding: '22px 16px',
+            background:
+              'linear-gradient(180deg, rgba(240, 249, 244, 0.92), rgba(255, 255, 255, 0.86))',
+            borderColor: 'rgba(23, 64, 44, 0.16)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 10,
+            textAlign: 'center',
           }}
         >
-          <ShieldCheck size={22} aria-hidden="true" />
-        </span>
-        <span style={{ fontSize: 13.5, fontWeight: 700, color: '#17402c' }}>
-          {hazardsTimedOut
-            ? 'Flux risques temporairement lent'
-            : 'Aucun risque actif dans la zone'}
-        </span>
-        {hazardsTimedOut && onRetry ? (
-          <button
-            type="button"
-            className="xp20-act-pill-btn xp20-tactile"
-            onClick={() => {
-              resetTimeout();
-              onRetry();
-            }}
-          >
-            Réessayer
-          </button>
-        ) : null}
-        {onOpenReportModal ? (
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.97 }}
-            transition={CARNET_SPRING}
-            onClick={onOpenReportModal}
+          <span
             style={{
-              marginTop: 2,
-              width: 40,
-              height: 40,
-              padding: 0,
+              width: 42,
+              height: 42,
               borderRadius: 999,
-              border: '0.5px solid rgba(180, 83, 9, 0.28)',
-              background: 'rgba(255, 251, 235, 0.94)',
-              color: '#92400E',
+              background: 'rgba(23, 64, 44, 0.1)',
+              color: '#17402c',
               display: 'inline-grid',
               placeItems: 'center',
-              cursor: 'pointer',
-              boxShadow: 'inset 0 1px 0 #fff, 0 2px 8px rgba(180, 83, 9, 0.08)',
             }}
-            aria-label="Signaler un danger ici"
-            title="Signaler un danger ici"
           >
-            <Plus size={16} aria-hidden="true" />
-          </motion.button>
-        ) : null}
+            <ShieldCheck size={22} aria-hidden="true" />
+          </span>
+          <span style={{ fontSize: 13.5, fontWeight: 700, color: '#17402c' }}>
+            {hazardsTimedOut
+              ? 'Flux risques temporairement lent'
+              : kindFilter === 'all'
+                ? 'Aucun risque actif dans la zone'
+                : 'Aucun événement pour ce filtre'}
+          </span>
+          {normalHydroCount > 0 && kindFilter === 'all' ? (
+            <button
+              type="button"
+              onClick={() => onSwitchKindFilter?.('flood')}
+              style={{
+                border: '0.5px solid rgba(23, 64, 44, 0.16)',
+                background: 'rgba(255, 255, 255, 0.82)',
+                color: '#226148',
+                borderRadius: 999,
+                padding: '5px 12px',
+                fontSize: 11.5,
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                cursor: onSwitchKindFilter ? 'pointer' : 'default',
+              }}
+            >
+              <Waves size={13} aria-hidden="true" />
+              <span>
+                {normalHydroCount} station{normalHydroCount > 1 ? 's' : ''} rivière · niveau normal
+              </span>
+            </button>
+          ) : null}
+          {hazardsTimedOut && onRetry ? (
+            <button
+              type="button"
+              className="xp20-act-pill-btn xp20-tactile"
+              onClick={() => {
+                resetTimeout();
+                onRetry();
+              }}
+            >
+              Réessayer
+            </button>
+          ) : null}
+        </div>
       </div>
     );
   }
 
   return (
     <StaggerList
-      style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 64 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 112 }}
     >
-      {reportTriggerButton}
+      {headerBar}
 
       {visibleReports.map(({ report, distanceKm }) => {
         const isClear =
@@ -893,6 +1038,20 @@ export function SafetyHazardsLens({
                 {item.title}
               </div>
 
+              {item.subtitle ? (
+                <div
+                  style={{
+                    fontSize: 11.5,
+                    color: '#496057',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {item.subtitle}
+                </div>
+              ) : null}
+
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 {item.badge ? (
                   <span
@@ -944,6 +1103,32 @@ export function SafetyHazardsLens({
           </motion.button>
         );
       })}
+
+      {normalHydroCount > 0 && kindFilter === 'all' ? (
+        <button
+          type="button"
+          onClick={() => onSwitchKindFilter?.('flood')}
+          style={{
+            alignSelf: 'flex-start',
+            border: '0.5px solid rgba(23, 64, 44, 0.14)',
+            background: 'rgba(255, 255, 255, 0.78)',
+            color: '#226148',
+            borderRadius: 999,
+            padding: '6px 12px',
+            fontSize: 11.5,
+            fontWeight: 700,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            cursor: onSwitchKindFilter ? 'pointer' : 'default',
+          }}
+        >
+          <Waves size={13} aria-hidden="true" />
+          <span>
+            {normalHydroCount} station{normalHydroCount > 1 ? 's' : ''} rivière · niveau normal
+          </span>
+        </button>
+      ) : null}
     </StaggerList>
   );
 }

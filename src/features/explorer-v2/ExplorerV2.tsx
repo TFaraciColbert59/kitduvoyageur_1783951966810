@@ -904,6 +904,7 @@ function ExplorerV2Inner({
   const [spotsFilter, setSpotsFilter] = useState<SpotsFilterKind>('all');
   const [pokedexRarity, setPokedexRarity] = useState<PokedexRarityFilter>('all');
   const [hazardKindFilter, setHazardKindFilter] = useState<HazardKindFilter>('all');
+  const [hazardsRefreshNonce, setHazardsRefreshNonce] = useState(0);
   const [survivalFilter, setSurvivalFilter] = useState<SurvivalKindFilter>('all');
   const [communitySort, setCommunitySort] = useState<
     'recent' | 'spots' | 'popular' | 'members' | 'verified' | 'alpha'
@@ -2368,10 +2369,14 @@ function ExplorerV2Inner({
   ]);
 
   const hazardsUnifiedQuery = useExplorerHazards(unifiedBbox, {
-    enabled: hazardsEnabled,
+    enabled:
+      hazardsEnabled ||
+      (canFetchExplorerData && category === 'safety' && activeLensId === 'hazards'),
     zoom: livePlaceZoom,
     mode: hookHudMode,
-    debounceMs: 260,
+    country: activeGeo ?? undefined,
+    refreshToken: hazardsRefreshNonce,
+    debounceMs: 220,
   });
   const radarManifestQuery = useRadarManifest({
     enabled: radarEnabled,
@@ -5032,6 +5037,7 @@ function ExplorerV2Inner({
           defaultValue: 'all',
           options: [
             { value: 'all', label: 'Tous' },
+            { value: 'terrain', label: 'Terrain' },
             { value: 'fire', label: 'Feux' },
             { value: 'flood', label: 'Crues' },
             { value: 'quake', label: 'Séismes' },
@@ -6336,6 +6342,31 @@ function ExplorerV2Inner({
 
       if (category === 'safety') {
         if (lens.id === 'hazards') {
+          const remoteReports = reportsQuery.data ?? [];
+          const optimisticReports: TerrainReport[] = sessionSafetyPins.map((pin) => ({
+            id: pin.id,
+            category: pin.category ?? 'hazard',
+            severity: 'high',
+            passability: 'caution',
+            description: pin.sub || pin.name,
+            lat: pin.lat,
+            lng: pin.lon,
+            status: 'active',
+            present_count: 1,
+            created_at: new Date(pin.createdAtMs).toISOString(),
+          }));
+          const mergedReports: TerrainReport[] = [
+            ...optimisticReports.filter(
+              (opt) =>
+                !remoteReports.some(
+                  (rem) =>
+                    Math.abs(rem.lat - opt.lat) < 0.001 &&
+                    Math.abs(rem.lng - opt.lng) < 0.001 &&
+                    rem.category === opt.category,
+                ),
+            ),
+            ...remoteReports,
+          ];
           return (
             <SafetyHazardsLens
               hazards={hazardsUnifiedQuery.data}
@@ -6346,9 +6377,14 @@ function ExplorerV2Inner({
               areaName={locationLabel}
               airspaceCount={airspaceLiveQuery.data?.features?.length ?? 0}
               loading={hazardsUnifiedQuery.isFetching && !hazardsUnifiedQuery.data}
-              onRetry={() => void hazardsUnifiedQuery.refetch?.()}
+              isRefreshing={hazardsUnifiedQuery.isFetching || reportsQuery.isFetching}
+              onRetry={() => {
+                setHazardsRefreshNonce((n) => n + 1);
+                void reportsQuery.refetch?.();
+              }}
+              onSwitchKindFilter={(next) => setHazardKindFilter(next)}
               onFocusCoordinates={onFocusCoordinates}
-              reports={reportsQuery.data ?? []}
+              reports={mergedReports}
               onOpenReportModal={() => setSafetyReportOpen(true)}
               onConfirmReport={handleConfirmReport}
             />
@@ -6464,6 +6500,9 @@ function ExplorerV2Inner({
       handleConfirmReport,
       observedTaxonIds,
       reportsQuery.data,
+      reportsQuery.isFetching,
+      reportsQuery.refetch,
+      sessionSafetyPins,
       onPinClick,
       onFocusCoordinates,
       locationLabel,

@@ -3169,9 +3169,19 @@ body.lkdv-overlay-open .lkdv-floating-tabbar {
   cursor: pointer;
 }
 
-.lkdv-carnet-pokedex-card.is-locked {
-  opacity: 0.72;
-  background: rgba(255, 255, 255, 0.56);
+.lkdv-carnet-pokedex-card.is-locked,
+.lkdv-carnet-pokedex-card.is-undiscovered {
+  opacity: 0.78;
+  background: rgba(242, 245, 243, 0.72);
+  filter: grayscale(1);
+}
+
+.lkdv-carnet-pokedex-card.is-undiscovered .lkdv-carnet-pokedex-card-body b {
+  color: #496057;
+}
+
+.lkdv-carnet-pokedex-card.is-undiscovered .lkdv-carnet-pokedex-thumb img {
+  filter: grayscale(1) saturate(0) contrast(0.95) opacity(0.76);
 }
 
 .lkdv-carnet-pokedex-card-head {

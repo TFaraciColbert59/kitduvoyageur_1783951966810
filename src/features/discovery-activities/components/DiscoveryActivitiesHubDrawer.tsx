@@ -8,8 +8,9 @@ import {
   Clock,
   MapPin,
   Plus,
+  SlidersHorizontal,
   Sparkles,
-  Wallet,
+  X,
 } from 'lucide-react';
 import {
   DISCOVERY_ACTIVITY_TYPES,
@@ -17,7 +18,7 @@ import {
   type DiscoveryActivity,
   type DiscoveryActivityTypeId,
 } from '../types';
-import { resolveDiscoveryPoiVisual } from '../poiVisuals';
+import { DiscoverySpotMedia } from './DiscoverySpotMedia';
 import { DiscoveryActivityDrawer } from './DiscoveryActivityDrawer';
 import { DiscoveryActivityCreateDrawer } from './DiscoveryActivityCreateDrawer';
 import { fetchDiscoveryActivitiesCached } from '@/features/explorer-v2/data/hooks';
@@ -52,6 +53,7 @@ export function DiscoveryActivitiesHubDrawer({
   const [loading, setLoading] = useState(false);
   const [sort, setSort] = useState<'score' | 'recent'>('score');
   const [typeFilter, setTypeFilter] = useState<DiscoveryActivityTypeId | 'all'>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(open ? initialActivityId : null);
   const [createOpen, setCreateOpen] = useState(false);
   // Tracks whether the current Hub session started from the list (closing detail returns to list)
@@ -91,6 +93,7 @@ export function DiscoveryActivitiesHubDrawer({
       openedViaListRef.current = false;
       setActiveId(null);
       setCreateOpen(false);
+      setFiltersOpen(false);
       return;
     }
     if (!wasOpen) {
@@ -109,14 +112,20 @@ export function DiscoveryActivitiesHubDrawer({
     if (!open || typeof document === 'undefined') return;
     document.body.classList.add('lkdv-dialog-open');
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !activeId && !createOpen) onClose();
+      if (e.key === 'Escape' && !activeId && !createOpen) {
+        if (filtersOpen) {
+          setFiltersOpen(false);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.classList.remove('lkdv-dialog-open');
       window.removeEventListener('keydown', onKey);
     };
-  }, [open, activeId, createOpen, onClose]);
+  }, [open, activeId, createOpen, filtersOpen, onClose]);
 
   if (!open && !activeId && !createOpen) return null;
   if (typeof document === 'undefined') return null;
@@ -126,6 +135,9 @@ export function DiscoveryActivitiesHubDrawer({
       ? initialActivity
       : items.find((i) => i.id === activeId) ?? null
     : null;
+
+  const activeCategoryLabel =
+    typeFilter === 'all' ? null : activityTypeShortLabel(typeFilter);
 
   return (
     <>
@@ -153,64 +165,33 @@ export function DiscoveryActivitiesHubDrawer({
               <div className="lkdv-disc-header">
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <h2 className="lkdv-disc-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <Sparkles size={16} color="#17402c" /> Activités Découverte (Wiki)
+                    <Sparkles size={16} color="#17402c" aria-hidden="true" />
+                    Activités Découverte (Wiki)
                   </h2>
                   <p className="lkdv-disc-sub">
-                    Spots hors parcours éditables & votés par la communauté
+                    {activeCategoryLabel
+                      ? `${activeCategoryLabel} · ${sort === 'score' ? 'Mieux votées' : 'Récentes'}`
+                      : 'Lieux hors parcours partagés par la communauté'}
                   </p>
                 </div>
                 <button
                   type="button"
                   className="lkdv-disc-btn-primary"
-                  style={{ minHeight: 38, padding: '0 13px', fontSize: 12.5 }}
+                  style={{ width: 40, height: 40, minHeight: 40, padding: 0, flexShrink: 0 }}
                   onClick={() => setCreateOpen(true)}
+                  aria-label="Ajouter une activité découverte"
+                  title="Ajouter une activité découverte"
                 >
-                  <Plus size={14} /> Ajouter
+                  <Plus size={17} aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="lkdv-disc-tabs">
-                <button
-                  type="button"
-                  className="lkdv-disc-tab"
-                  data-active={sort === 'score'}
-                  onClick={() => setSort('score')}
-                >
-                  <ArrowBigUp size={14} /> Mieux votées
-                </button>
-                <button
-                  type="button"
-                  className="lkdv-disc-tab"
-                  data-active={sort === 'recent'}
-                  onClick={() => setSort('recent')}
-                >
-                  <Clock size={14} /> Récentes
-                </button>
-              </div>
-
-              <div className="lkdv-disc-body">
-                <div className="lkdv-disc-chip-row">
-                  <button
-                    type="button"
-                    className="lkdv-disc-chip"
-                    data-selected={typeFilter === 'all'}
-                    onClick={() => setTypeFilter('all')}
-                  >
-                    Toutes
-                  </button>
-                  {DISCOVERY_ACTIVITY_TYPES.slice(0, 9).map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className="lkdv-disc-chip"
-                      data-selected={typeFilter === t.id}
-                      onClick={() => setTypeFilter(t.id)}
-                    >
-                      {t.shortLabel}
-                    </button>
-                  ))}
-                </div>
-
+              <div
+                className="lkdv-disc-body lkdv-disc-body-with-dock"
+                onClick={() => {
+                  if (filtersOpen) setFiltersOpen(false);
+                }}
+              >
                 {loading && items.length === 0 ? (
                   <div className="lkdv-disc-card" style={{ fontSize: 13, color: '#496057' }}>
                     Chargement des activités découverte…
@@ -220,14 +201,11 @@ export function DiscoveryActivitiesHubDrawer({
                     Aucune activité dans ce filtre pour le moment. Ajoutez la première pépite du coin !
                   </div>
                 ) : (
-                  items.map((act) => {
-                    const visual = resolveDiscoveryPoiVisual(act.activityType, act.name);
-                    return (
+                  items.map((act) => (
                     <button
                       key={act.id}
                       type="button"
-                      className="lkdv-disc-card"
-                      style={{ textAlign: 'left', cursor: 'pointer' }}
+                      className="lkdv-disc-spot-card"
                       onClick={() => {
                         openedViaListRef.current = true;
                         onSelectCoordinates?.({
@@ -240,56 +218,188 @@ export function DiscoveryActivitiesHubDrawer({
                         setActiveId(act.id);
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: 9999,
-                            background: visual.bg,
-                            color: '#fbfaf6',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: 15,
-                            flexShrink: 0,
-                            border: '1.5px solid rgba(251, 250, 246, 0.95)',
-                            boxShadow: `0 0 0 2px ${visual.ring}`,
-                          }}
-                        >
-                          {visual.emoji}
-                        </span>
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <strong style={{ fontSize: 14, color: '#172b24', display: 'block' }}>
-                            {act.name}
-                          </strong>
-                          <span style={{ fontSize: 12, color: '#496057', display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                            <MapPin size={12} /> {act.locationLabel || `${act.lat.toFixed(3)}, ${act.lon.toFixed(3)}`}
+                      <DiscoverySpotMedia
+                        name={act.name}
+                        activityType={act.activityType}
+                        lat={act.lat}
+                        lon={act.lon}
+                        coverImageUrl={act.coverImageUrl}
+                        height={132}
+                        zoom={12}
+                        showCoordsPill
+                      >
+                        <div className="lkdv-disc-media-overlay-top">
+                          <span className="lkdv-disc-glass-pill">
+                            {activityTypeShortLabel(act.activityType)}
+                          </span>
+                          <span
+                            className="lkdv-disc-glass-pill"
+                            data-tone={act.trustStatus === 'verifie_communaute' ? 'verified' : undefined}
+                          >
+                            {act.trustStatus === 'verifie_communaute' ? (
+                              <CheckCircle2 size={12} aria-hidden="true" />
+                            ) : (
+                              <ArrowBigUp size={13} aria-hidden="true" />
+                            )}
+                            {act.score > 0 ? `+${act.score}` : act.score}
                           </span>
                         </div>
-                        <span className="lkdv-disc-badge" data-tone="verified">
-                          <ArrowBigUp size={13} /> {act.score > 0 ? `+${act.score}` : act.score}
-                        </span>
-                      </div>
-                      <div className="lkdv-disc-chip-row">
-                        <span className="lkdv-disc-badge">{activityTypeShortLabel(act.activityType)}</span>
-                        <span className="lkdv-disc-badge">
-                          <Wallet size={11} /> {act.priceLabel}
-                        </span>
-                        <span className="lkdv-disc-badge">
-                          <Clock size={11} /> {act.openingHours}
-                        </span>
-                        {act.trustStatus === 'verifie_communaute' && (
-                          <span className="lkdv-disc-badge" data-tone="verified">
-                            <CheckCircle2 size={11} /> Vérifié
+                      </DiscoverySpotMedia>
+
+                      <div className="lkdv-disc-spot-body">
+                        <strong className="lkdv-disc-spot-title">{act.name}</strong>
+                        <div className="lkdv-disc-spot-meta">
+                          <MapPin size={12} color="#226148" style={{ flexShrink: 0 }} aria-hidden="true" />
+                          <span className="lkdv-disc-spot-meta-text">
+                            {act.locationLabel || `${act.lat.toFixed(3)}, ${act.lon.toFixed(3)}`}
+                            {act.priceLabel ? ` · ${act.priceLabel}` : ''}
                           </span>
-                        )}
+                        </div>
+                        {act.openingHours ? (
+                          <div className="lkdv-disc-spot-foot">
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                minWidth: 0,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              <Clock size={11} aria-hidden="true" style={{ flexShrink: 0 }} />
+                              {act.openingHours}
+                            </span>
+                            {act.trustStatus === 'verifie_communaute' ? (
+                              <span style={{ color: '#226148', flexShrink: 0 }}>Vérifié</span>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
                     </button>
-                    );
-                  })
+                  ))
                 )}
+              </div>
+
+              {/* Floating Bottom-Right Liquid Glass Filters & Sort Dock */}
+              <div className="lkdv-disc-dock">
+                {filtersOpen && (
+                  <div
+                    className="lkdv-disc-dock-popover"
+                    role="region"
+                    aria-label="Filtres et tri des activités découverte"
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span className="lkdv-disc-dock-section-label" style={{ marginBottom: 0 }}>
+                        Tri & Catégories
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFiltersOpen(false)}
+                        aria-label="Fermer les filtres"
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 9999,
+                          border: 0,
+                          background: 'rgba(23, 64, 44, 0.08)',
+                          color: '#172b24',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <X size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div>
+                      <div className="lkdv-disc-dock-section-label">Trier par</div>
+                      <div className="lkdv-disc-chip-row">
+                        <button
+                          type="button"
+                          className="lkdv-disc-chip"
+                          data-selected={sort === 'score'}
+                          onClick={() => setSort('score')}
+                        >
+                          Mieux votées
+                        </button>
+                        <button
+                          type="button"
+                          className="lkdv-disc-chip"
+                          data-selected={sort === 'recent'}
+                          onClick={() => setSort('recent')}
+                        >
+                          Récentes
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="lkdv-disc-dock-section-label">Catégorie</div>
+                      <div className="lkdv-disc-chip-row">
+                        <button
+                          type="button"
+                          className="lkdv-disc-chip"
+                          data-selected={typeFilter === 'all'}
+                          onClick={() => {
+                            setTypeFilter('all');
+                            setFiltersOpen(false);
+                          }}
+                        >
+                          Toutes
+                        </button>
+                        {DISCOVERY_ACTIVITY_TYPES.slice(0, 9).map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            className="lkdv-disc-chip"
+                            data-selected={typeFilter === t.id}
+                            onClick={() => {
+                              setTypeFilter(t.id);
+                              setFiltersOpen(false);
+                            }}
+                          >
+                            {t.shortLabel}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="lkdv-disc-dock-row">
+                  <button
+                    type="button"
+                    className="lkdv-disc-dock-btn"
+                    style={{ width: 40, height: 40, padding: 0, justifyContent: 'center' }}
+                    data-active={sort === 'recent'}
+                    onClick={() => setSort(sort === 'score' ? 'recent' : 'score')}
+                    aria-label={sort === 'score' ? 'Tri actuel : Mieux votées (cliquer pour Récentes)' : 'Tri actuel : Récentes (cliquer pour Mieux votées)'}
+                    title={sort === 'score' ? 'Mieux votées' : 'Récentes'}
+                  >
+                    {sort === 'score' ? (
+                      <ArrowBigUp size={17} aria-hidden="true" />
+                    ) : (
+                      <Clock size={16} aria-hidden="true" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="lkdv-disc-dock-btn"
+                    style={{ width: 40, height: 40, padding: 0, justifyContent: 'center' }}
+                    data-active={filtersOpen || typeFilter !== 'all'}
+                    onClick={() => setFiltersOpen((prev) => !prev)}
+                    aria-expanded={filtersOpen}
+                    aria-label="Filtres et tri"
+                    title={activeCategoryLabel ? `Filtre : ${activeCategoryLabel}` : 'Filtres et tri'}
+                  >
+                    <SlidersHorizontal size={16} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>,

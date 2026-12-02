@@ -373,13 +373,25 @@ export function ActivitiesRoutesLens({
               : 'Déplacez ou zoomez la carte sur un massif, une forêt ou un littoral, ou tracez votre propre itinéraire.'}
           </p>
           <div className="xp20-act-empty-actions">
-            <button type="button" className="xp20-act-pill-btn is-primary xp20-tactile" onClick={onOpenPlanner}>
-              <Pencil size={13} aria-hidden="true" />
-              <span>Tracer sur la carte</span>
+            <button
+              type="button"
+              className="xp20-act-pill-btn is-primary xp20-tactile"
+              style={{ width: 44, height: 44, padding: 0, justifyContent: 'center' }}
+              onClick={onOpenPlanner}
+              aria-label="Tracer sur la carte"
+              title="Tracer sur la carte"
+            >
+              <Pencil size={16} aria-hidden="true" />
             </button>
-            <button type="button" className="xp20-act-pill-btn xp20-tactile" onClick={handleRefreshClick}>
-              <RefreshCw size={13} aria-hidden="true" />
-              <span>{syncTimedOut ? 'Réessayer' : 'Rechercher ici'}</span>
+            <button
+              type="button"
+              className="xp20-act-pill-btn xp20-tactile"
+              style={{ width: 44, height: 44, padding: 0, justifyContent: 'center' }}
+              onClick={handleRefreshClick}
+              aria-label={syncTimedOut ? 'Réessayer la recherche' : 'Rechercher dans cette zone'}
+              title={syncTimedOut ? 'Réessayer' : 'Rechercher ici'}
+            >
+              <RefreshCw size={16} aria-hidden="true" />
             </button>
           </div>
         </div>

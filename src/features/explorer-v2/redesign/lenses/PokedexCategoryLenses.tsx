@@ -344,9 +344,9 @@ function ExplorerPokedexHoloCard({
     <motion.button
       ref={cardRef}
       type="button"
-      className={`lkdv-carnet-pokedex-card is-discovered${rStyle.holo ? ' is-holo' : ''}`}
+      className={`lkdv-carnet-pokedex-card ${isObserved ? 'is-discovered' : 'is-locked is-undiscovered'}${isObserved && rStyle.holo ? ' is-holo' : ''}`}
       style={{
-        borderColor: rStyle.border,
+        borderColor: isObserved ? rStyle.border : 'rgba(23, 64, 44, 0.14)',
         rotateX,
         rotateY,
         transformPerspective: 700,
@@ -355,9 +355,9 @@ function ExplorerPokedexHoloCard({
       onPointerMove={handlePointerMove}
       onPointerLeave={resetPointer}
       onClick={onSelect}
-      aria-label={`${displayName} (${species.scientificName})${isObserved ? ' — Observé' : ''}`}
+      aria-label={`${displayName} (${species.scientificName})${isObserved ? ' — Observé' : ' — Non découvert'}`}
     >
-      {rStyle.holo ? (
+      {isObserved && rStyle.holo ? (
         <span className="lkdv-carnet-pokedex-holo-sheen" aria-hidden="true" />
       ) : null}
 
@@ -366,7 +366,7 @@ function ExplorerPokedexHoloCard({
         {isObserved ? (
           <span style={OBSERVED_BADGE_STYLE}>Observé ✓</span>
         ) : (
-          <span style={{ color: '#17402c', opacity: 0.72, display: 'inline-flex' }}>
+          <span style={{ color: '#56665d', opacity: 0.62, display: 'inline-flex' }}>
             {kingdomIcon(canonicalKingdom, 13)}
           </span>
         )}
@@ -375,7 +375,12 @@ function ExplorerPokedexHoloCard({
       <div className="lkdv-carnet-pokedex-thumb">
         {safePhotoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={safePhotoUrl} alt={displayName} loading="lazy" />
+          <img
+            src={safePhotoUrl}
+            alt={displayName}
+            loading="lazy"
+            className={isObserved ? undefined : 'is-silhouette-photo'}
+          />
         ) : (
           <span className="lkdv-carnet-pokedex-thumb-icon">
             {kingdomIcon(canonicalKingdom, 22)}
@@ -389,11 +394,14 @@ function ExplorerPokedexHoloCard({
         <div className="lkdv-carnet-pokedex-foot">
           <span
             className="lkdv-carnet-pokedex-rarity"
-            style={{ background: rStyle.bg, color: rStyle.color }}
+            style={
+              isObserved
+                ? { background: rStyle.bg, color: rStyle.color }
+                : { background: 'rgba(23, 43, 36, 0.08)', color: '#56665d' }
+            }
           >
             {rarity}
           </span>
-          <span className="lkdv-carnet-pokedex-obs">{species.observationCount} obs.</span>
         </div>
       </div>
     </motion.button>

@@ -1,5 +1,5 @@
 /* ============================================================================
-   LKDV Discovery Activities — Wiki × Reddit Liquid Glass UI
+   LKDV Discovery Activities — Apple Liquid Glass × Google Maps Place Sheet
    100% Pure LKDV Green Light Palette (#FBFAF6, #172B24, #17402C, #226148)
    ZERO pure black (#000 / #101010 / #121815)
    ============================================================================ */
@@ -8,25 +8,34 @@
   position: fixed;
   inset: 0;
   z-index: 9998;
-  background: rgba(23, 43, 36, 0.34);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(23, 43, 36, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
 .lkdv-disc-sheet {
+  position: relative;
   width: 100%;
   max-width: 540px;
-  min-height: 62dvh;
-  max-height: 88dvh;
-  background: #fbfaf6;
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
-  border: 1px solid rgba(23, 64, 44, 0.14);
+  min-height: 64dvh;
+  max-height: 90dvh;
+  background: linear-gradient(
+    180deg,
+    rgba(251, 250, 246, 0.94) 0%,
+    rgba(246, 249, 246, 0.92) 100%
+  );
+  backdrop-filter: blur(28px) saturate(1.65);
+  -webkit-backdrop-filter: blur(28px) saturate(1.65);
+  border-top-left-radius: 30px;
+  border-top-right-radius: 30px;
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
   border-bottom: 0;
-  box-shadow: 0 -16px 48px rgba(23, 43, 36, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 -18px 50px rgba(23, 43, 36, 0.18);
   color: #172b24;
   display: flex;
   flex-direction: column;
@@ -41,29 +50,32 @@
   background: transparent;
   border: 0;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .lkdv-disc-grabber {
   width: 38px;
-  height: 5px;
+  height: 4.5px;
   border-radius: 9999px;
   background: rgba(23, 64, 44, 0.22);
 }
 
 .lkdv-disc-header {
-  padding: 4px 16px 12px;
+  padding: 4px 18px 12px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid rgba(23, 64, 44, 0.08);
+  border-bottom: 0.5px solid rgba(23, 64, 44, 0.09);
+  flex-shrink: 0;
 }
 
 .lkdv-disc-title {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 800;
-  line-height: 1.25;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
   color: #172b24;
 }
 
@@ -77,20 +89,360 @@
   gap: 6px;
 }
 
-.lkdv-disc-tabs {
+/* ---------- Scrollable Body ---------- */
+.lkdv-disc-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px 28px;
   display: flex;
-  gap: 6px;
-  padding: 10px 16px;
-  background: rgba(235, 242, 236, 0.72);
-  border-bottom: 1px solid rgba(23, 64, 44, 0.08);
+  flex-direction: column;
+  gap: 12px;
 }
 
-.lkdv-disc-tab {
-  flex: 1;
-  min-height: 36px;
+.lkdv-disc-body-with-dock {
+  padding-bottom: 94px;
+}
+
+/* ---------- Media Banner (Photo OR Live Carto Map Preview) ---------- */
+.lkdv-disc-media {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #e3eee7;
+  flex-shrink: 0;
+}
+
+.lkdv-disc-media-topo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.lkdv-disc-media-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lkdv-disc-media-map-tile {
+  transform: scale(1.06);
+  filter: saturate(0.95) contrast(1.02);
+}
+
+.lkdv-disc-media-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
   border-radius: 9999px;
-  border: 1px solid rgba(23, 64, 44, 0.1);
-  background: rgba(255, 255, 255, 0.75);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: #fbfaf6;
+  z-index: 2;
+}
+
+.lkdv-disc-media-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(23, 43, 36, 0.16) 0%,
+    rgba(23, 43, 36, 0) 42%,
+    rgba(23, 43, 36, 0.24) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.lkdv-disc-media-coords {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: rgba(251, 250, 246, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  color: #172b24;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lkdv-disc-media-overlay-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.lkdv-disc-media-overlay-top > * {
+  pointer-events: auto;
+}
+
+.lkdv-disc-glass-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  background: rgba(251, 250, 246, 0.86);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  border: 0.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px rgba(23, 43, 36, 0.12);
+  color: #172b24;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.lkdv-disc-glass-pill[data-tone='verified'] {
+  color: #17402c;
+}
+
+.lkdv-disc-glass-pill[data-tone='warn'] {
+  background: rgba(255, 251, 235, 0.92);
+  color: #92400e;
+}
+
+/* ---------- Modern Hub Visual Cards ---------- */
+.lkdv-disc-spot-card {
+  width: 100%;
+  padding: 0;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  border: 0.5px solid rgba(23, 64, 44, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 6px 18px rgba(23, 43, 36, 0.06);
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.lkdv-disc-spot-card:hover {
+  border-color: rgba(23, 64, 44, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 10px 24px rgba(23, 43, 36, 0.1);
+}
+
+.lkdv-disc-spot-card:active {
+  transform: scale(0.985);
+}
+
+.lkdv-disc-spot-body {
+  padding: 12px 14px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lkdv-disc-spot-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: #172b24;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lkdv-disc-spot-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #496057;
+  min-width: 0;
+}
+
+.lkdv-disc-spot-meta-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lkdv-disc-spot-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #56665d;
+}
+
+/* ---------- Floating Bottom-Right Filter & Sort Dock (LKDV Design Bible) ---------- */
+.lkdv-disc-dock {
+  position: absolute;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.lkdv-disc-dock > * {
+  pointer-events: auto;
+}
+
+.lkdv-disc-dock-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 9999px;
+  background: rgba(251, 250, 246, 0.84);
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  border: 0.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 28px rgba(23, 43, 36, 0.16);
+}
+
+.lkdv-disc-dock-btn {
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: #172b24;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.lkdv-disc-dock-btn[data-active='true'] {
+  background: #17402c;
+  color: #fbfaf6;
+}
+
+.lkdv-disc-dock-popover {
+  width: min(328px, calc(100vw - 28px));
+  padding: 14px;
+  border-radius: 24px;
+  background: rgba(251, 250, 246, 0.94);
+  backdrop-filter: blur(28px) saturate(1.8);
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  border: 0.5px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 16px 40px rgba(23, 43, 36, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lkdv-disc-dock-section-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #56665d;
+  margin-bottom: 6px;
+}
+
+/* ---------- Google Maps Detail Sheet Hero & Header ---------- */
+.lkdv-disc-detail-hero-wrap {
+  padding: 0 14px;
+  flex-shrink: 0;
+}
+
+.lkdv-disc-detail-hero {
+  border-radius: 22px;
+  overflow: hidden;
+  border: 0.5px solid rgba(23, 64, 44, 0.12);
+  box-shadow: 0 8px 22px rgba(23, 43, 36, 0.1);
+}
+
+.lkdv-disc-detail-head {
+  padding: 12px 18px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.lkdv-disc-detail-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #172b24;
+}
+
+.lkdv-disc-detail-subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #496057;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Google Maps horizontal quick-action pills */
+.lkdv-disc-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 18px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.lkdv-disc-action-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.lkdv-disc-action-pill {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 0.5px solid rgba(23, 64, 44, 0.16);
+  background: rgba(255, 255, 255, 0.84);
   color: #17402c;
   font-size: 12.5px;
   font-weight: 700;
@@ -98,39 +450,193 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 2px 8px rgba(23, 43, 36, 0.05);
 }
 
-.lkdv-disc-tab[data-active='true'] {
+.lkdv-disc-action-pill[data-primary='true'] {
   background: #17402c;
   color: #fbfaf6;
   border-color: #17402c;
+  box-shadow: 0 4px 12px rgba(23, 64, 44, 0.22);
 }
 
-.lkdv-disc-body {
+/* ---------- Clean Minimal Underline Tabs (Google Maps style) ---------- */
+.lkdv-disc-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 18px;
+  border-bottom: 0.5px solid rgba(23, 64, 44, 0.1);
+  flex-shrink: 0;
+}
+
+.lkdv-disc-tab {
+  position: relative;
   flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 14px 16px 24px;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: #56665d;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.lkdv-disc-tab[data-active='true'] {
+  color: #17402c;
+}
+
+.lkdv-disc-tab[data-active='true']::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: #17402c;
+}
+
+/* ---------- Google Maps Hairline Info Rows ---------- */
+.lkdv-disc-rows-group {
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 0.5px solid rgba(23, 64, 44, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 14px rgba(23, 43, 36, 0.04);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
+.lkdv-disc-row {
+  width: 100%;
+  padding: 13px 14px;
+  border: 0;
+  border-bottom: 0.5px solid rgba(23, 64, 44, 0.08);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  color: #172b24;
+  text-decoration: none;
+  transition: background 140ms ease;
+}
+
+.lkdv-disc-row:last-child {
+  border-bottom: 0;
+}
+
+.lkdv-disc-row:hover {
+  background: rgba(23, 64, 44, 0.035);
+}
+
+.lkdv-disc-row-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(23, 64, 44, 0.07);
+  color: #17402c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lkdv-disc-row-content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lkdv-disc-row-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #56665d;
+}
+
+.lkdv-disc-row-value {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #172b24;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.lkdv-disc-row-muted {
+  font-size: 13px;
+  font-weight: 500;
+  color: #56665d;
+}
+
+.lkdv-disc-row-chevron {
+  color: #7c9085;
+  flex-shrink: 0;
+}
+
+/* ---------- Editorial About Block ---------- */
+.lkdv-disc-about {
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 0.5px solid rgba(23, 64, 44, 0.11);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lkdv-disc-about-heading {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #496057;
+}
+
+.lkdv-disc-about-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #172b24;
+}
+
+.lkdv-disc-access-callout {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(23, 64, 44, 0.055);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #243d33;
+}
+
+/* ---------- Vote Pill & Shared Controls ---------- */
 .lkdv-disc-vote-bar {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
+  gap: 2px;
+  padding: 3px 5px;
   border-radius: 9999px;
-  background: rgba(235, 242, 236, 0.92);
-  border: 1px solid rgba(23, 64, 44, 0.14);
+  background: rgba(251, 250, 246, 0.88);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  border: 0.5px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 12px rgba(23, 43, 36, 0.12);
 }
 
 .lkdv-disc-vote-btn {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 9999px;
   border: 0;
   background: transparent;
@@ -154,7 +660,7 @@
 .lkdv-disc-vote-score {
   min-width: 24px;
   text-align: center;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: #172b24;
@@ -164,11 +670,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  background: rgba(23, 64, 44, 0.09);
+  background: rgba(23, 64, 44, 0.08);
   color: #17402c;
 }
 
@@ -182,54 +688,14 @@
   color: #92400e;
 }
 
-.lkdv-disc-info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.lkdv-disc-info-cell {
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(23, 64, 44, 0.1);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 150ms ease, transform 150ms ease;
-}
-
-.lkdv-disc-info-cell:hover {
-  border-color: rgba(34, 97, 72, 0.36);
-}
-
-.lkdv-disc-info-cell-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #496057;
-}
-
-.lkdv-disc-info-cell-val {
-  font-size: 13px;
-  font-weight: 700;
-  color: #172b24;
-  word-break: break-word;
-}
-
 .lkdv-disc-card {
-  padding: 12px 14px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(23, 64, 44, 0.1);
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 0.5px solid rgba(23, 64, 44, 0.11);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .lkdv-disc-field-label {
@@ -261,13 +727,13 @@
 }
 
 .lkdv-disc-btn-primary {
-  min-height: 44px;
+  min-height: 42px;
   padding: 0 16px;
   border-radius: 9999px;
   border: 0;
   background: #17402c;
   color: #fbfaf6;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -282,10 +748,10 @@
 }
 
 .lkdv-disc-btn-ghost {
-  min-height: 40px;
+  min-height: 38px;
   padding: 0 14px;
   border-radius: 9999px;
-  border: 1px solid rgba(23, 64, 44, 0.16);
+  border: 0.5px solid rgba(23, 64, 44, 0.16);
   background: rgba(255, 255, 255, 0.88);
   color: #17402c;
   font-size: 12.5px;
@@ -305,10 +771,10 @@
 }
 
 .lkdv-disc-chip {
-  padding: 6px 11px;
+  padding: 7px 12px;
   border-radius: 9999px;
-  border: 1px solid rgba(23, 64, 44, 0.14);
-  background: rgba(255, 255, 255, 0.85);
+  border: 0.5px solid rgba(23, 64, 44, 0.15);
+  background: rgba(255, 255, 255, 0.86);
   color: #172b24;
   font-size: 12px;
   font-weight: 600;
@@ -322,13 +788,13 @@
 }
 
 .lkdv-disc-rev-item {
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(23, 64, 44, 0.1);
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 0.5px solid rgba(23, 64, 44, 0.11);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .lkdv-disc-feed-card {

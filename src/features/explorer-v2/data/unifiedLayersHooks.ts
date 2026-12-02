@@ -273,18 +273,21 @@ async function fetchLayerJson<T>(
 
 export function useExplorerHazards(
   bbox: MapBbox | null,
-  enabled?: boolean | (UnifiedLayerGateOptions & { country?: string }),
+  enabled?: boolean | (UnifiedLayerGateOptions & { country?: string; refreshToken?: number }),
 ) {
   const gate = resolveLayerGate(enabled, { safetyCritical: true, minZoom: 1 });
   const optsObj = typeof enabled === 'object' && enabled !== null ? enabled : null;
   const country = optsObj?.country;
-  const activeBbox = useBufferedBbox(bbox, 2, gate.debounceMs, {
+  const refreshToken = optsObj?.refreshToken ?? 0;
+  // Tighter buffer (1.12x, 1 decimal ~11 km) so panning refreshes hazards promptly for the viewed zone
+  const activeBbox = useBufferedBbox(bbox, 1, gate.debounceMs, {
     zoom: optsObj?.zoom,
     paused: Boolean(optsObj?.paused),
+    expandFactor: 1.12,
   });
 
   return useQuery<HazardsPayload>({
-    queryKey: ['xp-v2', 'hazards', activeBbox?.key ?? null, country ?? 'auto'],
+    queryKey: ['xp-v2', 'hazards', activeBbox?.key ?? null, country ?? 'auto', refreshToken],
     enabled: gate.enabled && Boolean(activeBbox),
     queryFn: ({ signal }) => {
       const b = activeBbox!;
@@ -295,16 +298,16 @@ export function useExplorerHazards(
         east: String(b.east),
       });
       if (country) qs.set('country', country);
+      if (refreshToken > 0) qs.set('fresh', '1');
       return fetchLayerJson<HazardsPayload>(
         'hazards',
         `/api/explorer/v2/hazards?${qs.toString()}`,
         signal,
       );
     },
-    staleTime: 180_000,
-    gcTime: 15 * 60_000,
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
     retry: 1,
-    placeholderData: (prev) => prev,
   });
 }
 

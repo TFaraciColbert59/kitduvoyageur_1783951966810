@@ -17,8 +17,8 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-const CACHE_TTL_MS = 180_000; // 3 minutes
-const CACHE_CONTROL_OK = 'public, s-maxage=180, stale-while-revalidate=600';
+const CACHE_TTL_MS = 90_000; // 90 seconds
+const CACHE_CONTROL_OK = 'private, max-age=30, stale-while-revalidate=60';
 
 const querySchema = z.object({
   south: z.coerce.number().min(-90).max(90),
@@ -30,6 +30,7 @@ const querySchema = z.object({
     .trim()
     .regex(/^[a-zA-Z-]{2,32}$/)
     .optional(),
+  fresh: z.enum(['0', '1', 'true', 'false']).optional(),
 });
 
 export interface HazardAlertItem {
@@ -320,6 +321,7 @@ async function fetchMeteoAlarmWarnings(slug: string): Promise<HazardAlertItem[]>
   const { data } = await safeFetchJson<MeteoAlarmResponse>(url, { timeoutMs: 5000 });
   const nowMs = Date.now();
   const alerts: HazardAlertItem[] = [];
+  const seenAlerts = new Set<string>();
 
   for (const item of (data.warnings ?? []).slice(0, 40)) {
     const infos = item.alert?.info ?? [];
@@ -346,6 +348,10 @@ async function fetchMeteoAlarmWarnings(slug: string): Promise<HazardAlertItem[]>
       .filter((v): v is string => Boolean(v))
       .slice(0, 5)
       .join(', ');
+
+    const dedupKey = `${(info.event ?? '').toLowerCase()}|${(info.severity ?? '').toLowerCase()}|${areaDesc.toLowerCase()}`;
+    if (seenAlerts.has(dedupKey)) continue;
+    seenAlerts.add(dedupKey);
 
     alerts.push({
       id: item.alert?.identifier ?? item.uuid ?? `ma-${alerts.length}`,
@@ -380,16 +386,17 @@ async function fetchHubEauHydrometry(
   const dLngKm =
     Math.abs(east - west) * 111.32 * Math.max(0.2, Math.cos((centerLat * Math.PI) / 180));
   const halfDiagKm = Math.hypot(dLatKm, dLngKm) / 2;
-  const searchDistanceKm = Math.min(45, Math.max(2, Math.ceil(halfDiagKm * 1.15)));
-  const padLat = Math.max(0.005, Math.abs(north - south) * 0.12);
-  const padLng = Math.max(0.006, Math.abs(east - west) * 0.12);
+  // Strictly scope search radius to visible viewport (max 35 km, never distant unrelated departments)
+  const searchDistanceKm = Math.min(35, Math.max(2, Math.ceil(halfDiagKm)));
+  const padLat = Math.max(0.003, Math.abs(north - south) * 0.05);
+  const padLng = Math.max(0.004, Math.abs(east - west) * 0.05);
 
   const stationParams = new URLSearchParams({
     longitude: centerLng.toFixed(4),
     latitude: centerLat.toFixed(4),
     distance: String(searchDistanceKm),
     en_service: 'true',
-    size: '15',
+    size: '20',
   });
   const stationUrl = `https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?${stationParams.toString()}`;
   const { data: stationsData } = await safeFetchJson<HubEauStationsResponse>(stationUrl, {
@@ -397,10 +404,11 @@ async function fetchHubEauHydrometry(
   });
 
   // Deduplicate nearby sub-sensors on the same river/station AND strictly scope to viewed viewport bbox
-  const uniqueStations = new Map<
-    string,
-    NonNullable<HubEauStationsResponse['data']>[number]
-  >();
+  const candidates: Array<{
+    code: string;
+    station: NonNullable<HubEauStationsResponse['data']>[number];
+    distSq: number;
+  }> = [];
   const seenRiverCommune = new Set<string>();
   for (const station of stationsData.data ?? []) {
     const code = station.code_station?.trim();
@@ -419,8 +427,17 @@ async function fetchHubEauHydrometry(
     const labelKey = `${(station.libelle_cours_eau ?? '').trim().toLowerCase()}|${(station.libelle_commune ?? station.libelle_station ?? '').trim().toLowerCase()}`;
     if (labelKey !== '|' && seenRiverCommune.has(labelKey)) continue;
     seenRiverCommune.add(labelKey);
-    uniqueStations.set(code, station);
-    if (uniqueStations.size >= 8) break;
+    const distSq = (lat - centerLat) ** 2 + (lng - centerLng) ** 2;
+    candidates.push({ code, station, distSq });
+  }
+
+  candidates.sort((a, b) => a.distSq - b.distSq);
+  const uniqueStations = new Map<
+    string,
+    NonNullable<HubEauStationsResponse['data']>[number]
+  >();
+  for (const c of candidates.slice(0, 6)) {
+    uniqueStations.set(c.code, c.station);
   }
 
   if (uniqueStations.size === 0) {
@@ -431,7 +448,7 @@ async function fetchHubEauHydrometry(
   const obsParams = new URLSearchParams({
     code_entite: Array.from(uniqueStations.keys()).join(','),
     grandeur_hydro: 'H',
-    size: '40',
+    size: '48',
     sort: 'desc',
   });
   const obsUrl = `https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?${obsParams.toString()}`;
@@ -439,11 +456,14 @@ async function fetchHubEauHydrometry(
     timeoutMs: 4500,
   });
 
-  const latestObsByStation = new Map<string, { dateObs: string; levelM: number }>();
+  const latestObsByStation = new Map<
+    string,
+    { dateObs: string; levelM: number; prevLevelM: number | null }
+  >();
   const nowMs = Date.now();
   for (const obs of obsData.data ?? []) {
     const code = obs.code_station?.trim();
-    if (!code || latestObsByStation.has(code)) continue;
+    if (!code) continue;
     const dateObs = obs.date_obs;
     const rawMm = obs.resultat_obs;
     if (!dateObs || typeof rawMm !== 'number' || !Number.isFinite(rawMm)) continue;
@@ -452,7 +472,13 @@ async function fetchHubEauHydrometry(
     // Hub'Eau `H` is reported in millimeters; keep sane values only
     const levelM = Number((rawMm / 1000).toFixed(2));
     if (levelM < -2 || levelM > 40) continue;
-    latestObsByStation.set(code, { dateObs, levelM });
+
+    const existing = latestObsByStation.get(code);
+    if (!existing) {
+      latestObsByStation.set(code, { dateObs, levelM, prevLevelM: null });
+    } else if (existing.prevLevelM === null) {
+      existing.prevLevelM = levelM;
+    }
   }
 
   const features: GeoJsonPointFeature[] = [];
@@ -461,6 +487,12 @@ async function fetchHubEauHydrometry(
     if (!station) continue;
     const lng = station.longitude_station!;
     const lat = station.latitude_station!;
+    const deltaM =
+      obs.prevLevelM !== null ? Number((obs.levelM - obs.prevLevelM).toFixed(2)) : 0;
+    const trend: 'rising' | 'falling' | 'steady' =
+      deltaM >= 0.08 ? 'rising' : deltaM <= -0.08 ? 'falling' : 'steady';
+    const hydroStatus: 'elevated' | 'normal' =
+      deltaM >= 0.25 || obs.levelM >= 5.5 ? 'elevated' : 'normal';
     features.push({
       type: 'Feature',
       id: code,
@@ -472,6 +504,9 @@ async function fetchHubEauHydrometry(
         commune: station.libelle_commune ?? null,
         department: station.code_departement ?? null,
         levelM: obs.levelM,
+        deltaM,
+        trend,
+        hydroStatus,
         inService: true,
         updatedAt: obs.dateObs,
         source: "Hub'Eau Hydrométrie TR",
@@ -498,6 +533,7 @@ export async function GET(request: Request) {
     north: sp.get('north'),
     east: sp.get('east'),
     country: sp.get('country') ?? undefined,
+    fresh: sp.get('fresh') ?? undefined,
   });
 
   if (!parsed.success) {
@@ -515,14 +551,21 @@ export async function GET(request: Request) {
     );
   }
 
-  const { south, west, north, east, country } = parsed.data;
+  const { south, west, north, east, country, fresh: freshParam } = parsed.data;
+  const bypassCache = freshParam === '1' || freshParam === 'true';
   const clamped = clampBbox(south, west, north, east, 20);
+  const spanDeg = Math.max(
+    Math.abs(clamped.north - clamped.south),
+    Math.abs(clamped.east - clamped.west),
+  );
+  // Adaptive quantization: 0.1° (~11 km) for local/regional views, 0.25° for medium, 0.5° for wide
+  const quantStep = spanDeg <= 1.2 ? 10 : spanDeg <= 4 ? 4 : 2;
   const quantized = quantizeBbox(
     clamped.south,
     clamped.west,
     clamped.north,
     clamped.east,
-    2,
+    quantStep,
   );
   const meteoSlug = resolveMeteoAlarmSlug(
     country,
@@ -541,7 +584,7 @@ export async function GET(request: Request) {
     );
 
   const cacheKey = `${quantized.key}|${meteoSlug ?? 'none'}|${queryHubEau ? 'fr' : 'intl'}`;
-  const fresh = hazardsCache.getEntry(cacheKey);
+  const fresh = bypassCache ? null : hazardsCache.getEntry(cacheKey);
   if (fresh && !fresh.isExpired) {
     return NextResponse.json(
       {

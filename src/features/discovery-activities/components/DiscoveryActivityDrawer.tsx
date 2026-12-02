@@ -8,6 +8,7 @@ import {
   ArrowBigUp,
   Backpack,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Compass,
   Edit3,
@@ -16,6 +17,8 @@ import {
   History,
   MapPin,
   Sparkles,
+  Tag,
+  Timer,
   Wallet,
 } from 'lucide-react';
 import { getGearItemById } from '@/lib/materiel/taxonomy';
@@ -23,10 +26,12 @@ import {
   DISCOVERY_ACTIVITY_TYPES,
   DISCOVERY_EDITABLE_FIELDS,
   activityTypeLabel,
+  activityTypeShortLabel,
   type DiscoveryActivity,
   type DiscoveryActivityRevision,
   type DiscoveryEditableField,
 } from '../types';
+import { DiscoverySpotMedia } from './DiscoverySpotMedia';
 import './discovery-activities.css';
 
 export interface DiscoveryActivityDrawerProps {
@@ -71,6 +76,22 @@ function fieldValueForActivity(
       return act.trustStatus;
     default:
       return '';
+  }
+}
+
+function formatDurationCompact(min: number | null | undefined): string | null {
+  if (typeof min !== 'number' || !Number.isFinite(min) || min <= 0) return null;
+  if (min < 60) return `~${Math.round(min)} min`;
+  const h = Math.floor(min / 60);
+  const rem = Math.round(min % 60);
+  return rem > 0 ? `~${h}h${String(rem).padStart(2, '0')}` : `~${h}h`;
+}
+
+function formatCleanHostname(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url.replace(/^https?:\/\//, '');
   }
 }
 
@@ -436,6 +457,16 @@ export function DiscoveryActivityDrawer({
   const revisions = displayActivity?.revisions ?? [];
   const proposedCount = revisions.filter((r) => r.status === 'proposed').length;
   const fieldMeta = DISCOVERY_EDITABLE_FIELDS.find((f) => f.id === editField);
+  const durationLabel = formatDurationCompact(activity?.durationMin);
+
+  const trustLabel =
+    activity?.trustStatus === 'verifie_communaute'
+      ? 'Vérifié'
+      : activity?.trustStatus === 'conteste'
+        ? 'À vérifier'
+        : activity?.trustStatus === 'ferme'
+          ? 'Fermé'
+          : 'Nouveau';
 
   const content = (
     <div
@@ -457,64 +488,131 @@ export function DiscoveryActivityDrawer({
           <span className="lkdv-disc-grabber" />
         </button>
 
-        <div className="lkdv-disc-header">
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <h2 className="lkdv-disc-title">{activity?.name ?? 'Chargement…'}</h2>
-            {activity && (
-              <div className="lkdv-disc-sub">
-                <span className="lkdv-disc-badge">{activityTypeLabel(activity.activityType)}</span>
-                <span
-                  className="lkdv-disc-badge"
-                  data-tone={
-                    activity.trustStatus === 'verifie_communaute'
-                      ? 'verified'
-                      : activity.trustStatus === 'conteste' || activity.trustStatus === 'ferme'
-                        ? 'warn'
-                        : undefined
-                  }
-                >
-                  <CheckCircle2 size={12} aria-hidden="true" />
-                  {activity.trustStatus === 'verifie_communaute'
-                    ? 'Vérifié communauté'
-                    : activity.trustStatus === 'conteste'
-                      ? 'Infos contestées'
-                      : activity.trustStatus === 'ferme'
-                        ? 'Fermé / Indisponible'
-                        : 'Nouveau spot Wiki'}
-                </span>
-              </div>
-            )}
-          </div>
+        {/* Google Maps Style Visual Hero (Photo OR Exact Map Location) */}
+        {activity ? (
+          <div className="lkdv-disc-detail-hero-wrap">
+            <div className="lkdv-disc-detail-hero">
+              <DiscoverySpotMedia
+                name={activity.name}
+                activityType={activity.activityType}
+                lat={activity.lat}
+                lon={activity.lon}
+                coverImageUrl={activity.coverImageUrl}
+                height={154}
+                zoom={13}
+                showCoordsPill
+              >
+                <div className="lkdv-disc-media-overlay-top">
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span className="lkdv-disc-glass-pill">
+                      {activityTypeShortLabel(activity.activityType)}
+                    </span>
+                    <span
+                      className="lkdv-disc-glass-pill"
+                      data-tone={
+                        activity.trustStatus === 'verifie_communaute'
+                          ? 'verified'
+                          : activity.trustStatus === 'conteste' || activity.trustStatus === 'ferme'
+                            ? 'warn'
+                            : undefined
+                      }
+                    >
+                      <CheckCircle2 size={12} aria-hidden="true" />
+                      {trustLabel}
+                    </span>
+                  </div>
 
-          {activity && (
-            <div className="lkdv-disc-vote-bar" aria-label="Votes communauté">
-              <button
-                type="button"
-                className="lkdv-disc-vote-btn"
-                data-active={activity.userVote === 1 ? 'up' : undefined}
-                aria-label="Voter pour (infos utiles et fiables)"
-                disabled={votingBusy}
-                onClick={() => void handleVoteActivity(1)}
-              >
-                <ArrowBigUp size={18} />
-              </button>
-              <span className="lkdv-disc-vote-score">
-                {activity.score > 0 ? `+${activity.score}` : activity.score}
-              </span>
-              <button
-                type="button"
-                className="lkdv-disc-vote-btn"
-                data-active={activity.userVote === -1 ? 'down' : undefined}
-                aria-label="Voter contre (infos erronées)"
-                disabled={votingBusy}
-                onClick={() => void handleVoteActivity(-1)}
-              >
-                <ArrowBigDown size={18} />
-              </button>
+                  <div className="lkdv-disc-vote-bar" aria-label="Votes communauté">
+                    <button
+                      type="button"
+                      className="lkdv-disc-vote-btn"
+                      data-active={activity.userVote === 1 ? 'up' : undefined}
+                      aria-label="Voter pour (infos utiles et fiables)"
+                      disabled={votingBusy}
+                      onClick={() => void handleVoteActivity(1)}
+                    >
+                      <ArrowBigUp size={17} />
+                    </button>
+                    <span className="lkdv-disc-vote-score">
+                      {activity.score > 0 ? `+${activity.score}` : activity.score}
+                    </span>
+                    <button
+                      type="button"
+                      className="lkdv-disc-vote-btn"
+                      data-active={activity.userVote === -1 ? 'down' : undefined}
+                      aria-label="Voter contre (infos erronées)"
+                      disabled={votingBusy}
+                      onClick={() => void handleVoteActivity(-1)}
+                    >
+                      <ArrowBigDown size={17} />
+                    </button>
+                  </div>
+                </div>
+              </DiscoverySpotMedia>
             </div>
-          )}
+          </div>
+        ) : null}
+
+        {/* Clean Google Maps Place Title & 1-line Subtitle */}
+        <div className="lkdv-disc-detail-head">
+          <h2 className="lkdv-disc-detail-title">{activity?.name ?? 'Chargement…'}</h2>
+          {activity ? (
+            <p className="lkdv-disc-detail-subtitle">
+              <span>{activity.locationLabel || `${activity.lat.toFixed(4)}, ${activity.lon.toFixed(4)}`}</span>
+              {durationLabel ? <span>· {durationLabel}</span> : null}
+              <span>· {activity.revisionCount} révision{activity.revisionCount > 1 ? 's' : ''}</span>
+            </p>
+          ) : null}
         </div>
 
+        {/* Google Maps Horizontal Action Bar */}
+        {activity ? (
+          <div className="lkdv-disc-action-bar">
+            <Link
+              href={`/explorer?compas=1&prompt=${encodeURIComponent(
+                `Organise une sortie autour de ${activity.name} (${activity.locationLabel || `${activity.lat.toFixed(3)}, ${activity.lon.toFixed(3)}`})`
+              )}`}
+              className="lkdv-disc-action-pill"
+              data-primary="true"
+              onClick={onClose}
+            >
+              <Compass size={14} aria-hidden="true" />
+              <span>Compas IA</span>
+            </Link>
+
+            <Link
+              href={`/explorer?lat=${activity.lat.toFixed(5)}&lng=${activity.lon.toFixed(5)}&zoom=13&discoveryActivity=${activity.id}`}
+              className="lkdv-disc-action-pill"
+              onClick={onClose}
+            >
+              <MapPin size={14} aria-hidden="true" />
+              <span>Carte</span>
+            </Link>
+
+            {activity.websiteUrl ? (
+              <a
+                href={activity.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="lkdv-disc-action-pill"
+              >
+                <Globe size={14} aria-hidden="true" />
+                <span>Site web</span>
+              </a>
+            ) : null}
+
+            <button
+              type="button"
+              className="lkdv-disc-action-pill"
+              onClick={() => setTab('wiki')}
+            >
+              <Edit3 size={14} aria-hidden="true" />
+              <span>Modifier</span>
+            </button>
+          </div>
+        ) : null}
+
+        {/* Minimal Underline Tabs */}
         <div className="lkdv-disc-tabs" role="tablist">
           <button
             type="button"
@@ -524,7 +622,7 @@ export function DiscoveryActivityDrawer({
             data-active={tab === 'fiche'}
             onClick={() => setTab('fiche')}
           >
-            <Sparkles size={14} /> Fiche
+            <Sparkles size={13} aria-hidden="true" /> Fiche
           </button>
           <button
             type="button"
@@ -534,7 +632,7 @@ export function DiscoveryActivityDrawer({
             data-active={tab === 'wiki'}
             onClick={() => setTab('wiki')}
           >
-            <Edit3 size={14} /> Modifier
+            <Edit3 size={13} aria-hidden="true" /> Modifier
           </button>
           <button
             type="button"
@@ -544,7 +642,7 @@ export function DiscoveryActivityDrawer({
             data-active={tab === 'history'}
             onClick={() => setTab('history')}
           >
-            <History size={14} /> Votes & Wiki{proposedCount > 0 ? ` (${proposedCount})` : ''}
+            <History size={13} aria-hidden="true" /> Votes & Wiki{proposedCount > 0 ? ` (${proposedCount})` : ''}
           </button>
         </div>
 
@@ -574,132 +672,150 @@ export function DiscoveryActivityDrawer({
 
           {activity && tab === 'fiche' && (
             <>
-              <div style={{ fontSize: 12.5, color: '#496057', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <MapPin size={14} color="#17402c" />
-                <span>
-                  {activity.locationLabel || `${activity.lat.toFixed(4)}, ${activity.lon.toFixed(4)}`}
-                </span>
-                <span style={{ opacity: 0.6 }}>· {activity.revisionCount} révision(s)</span>
-              </div>
-
-              {/* Grille d'infos cliquables pour modifier champ par champ façon Wikipédia */}
-              <div className="lkdv-disc-info-grid">
+              {/* Clean Google Maps Hairline Info Rows (tap any row to contribute a Wiki edit) */}
+              <div className="lkdv-disc-rows-group">
                 <button
                   type="button"
-                  className="lkdv-disc-info-cell"
-                  onClick={() => startEditField('price_label', activity.priceLabel)}
+                  className="lkdv-disc-row"
+                  onClick={() => startEditField('location_label', activity.locationLabel)}
                 >
-                  <span className="lkdv-disc-info-cell-head">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <Wallet size={12} /> Prix
-                    </span>
-                    <Edit3 size={11} />
+                  <span className="lkdv-disc-row-icon">
+                    <MapPin size={15} aria-hidden="true" />
                   </span>
-                  <span className="lkdv-disc-info-cell-val">{activity.priceLabel}</span>
+                  <span className="lkdv-disc-row-content">
+                    <span className="lkdv-disc-row-label">Emplacement</span>
+                    <span className="lkdv-disc-row-value">
+                      {activity.locationLabel || `${activity.lat.toFixed(4)}, ${activity.lon.toFixed(4)}`}
+                    </span>
+                  </span>
+                  <ChevronRight size={15} className="lkdv-disc-row-chevron" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  className="lkdv-disc-info-cell"
+                  className="lkdv-disc-row"
                   onClick={() => startEditField('opening_hours', activity.openingHours)}
                 >
-                  <span className="lkdv-disc-info-cell-head">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <Clock size={12} /> Horaires
-                    </span>
-                    <Edit3 size={11} />
+                  <span className="lkdv-disc-row-icon">
+                    <Clock size={15} aria-hidden="true" />
                   </span>
-                  <span className="lkdv-disc-info-cell-val">{activity.openingHours}</span>
+                  <span className="lkdv-disc-row-content">
+                    <span className="lkdv-disc-row-label">Horaires</span>
+                    <span className="lkdv-disc-row-value">{activity.openingHours}</span>
+                  </span>
+                  <ChevronRight size={15} className="lkdv-disc-row-chevron" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  className="lkdv-disc-info-cell"
-                  onClick={() => startEditField('activity_type', activity.activityType)}
+                  className="lkdv-disc-row"
+                  onClick={() => startEditField('price_label', activity.priceLabel)}
                 >
-                  <span className="lkdv-disc-info-cell-head">
-                    <span>Type</span>
-                    <Edit3 size={11} />
+                  <span className="lkdv-disc-row-icon">
+                    <Wallet size={15} aria-hidden="true" />
                   </span>
-                  <span className="lkdv-disc-info-cell-val">{activityTypeLabel(activity.activityType)}</span>
+                  <span className="lkdv-disc-row-content">
+                    <span className="lkdv-disc-row-label">Tarif</span>
+                    <span className="lkdv-disc-row-value">{activity.priceLabel}</span>
+                  </span>
+                  <ChevronRight size={15} className="lkdv-disc-row-chevron" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  className="lkdv-disc-info-cell"
+                  className="lkdv-disc-row"
                   onClick={() =>
                     startEditField('duration_min', activity.durationMin ? String(activity.durationMin) : '')
                   }
                 >
-                  <span className="lkdv-disc-info-cell-head">
-                    <span>Durée</span>
-                    <Edit3 size={11} />
+                  <span className="lkdv-disc-row-icon">
+                    <Timer size={15} aria-hidden="true" />
                   </span>
-                  <span className="lkdv-disc-info-cell-val">
-                    {activity.durationMin ? `~${activity.durationMin} min` : 'Non renseignée'}
+                  <span className="lkdv-disc-row-content">
+                    <span className="lkdv-disc-row-label">Durée conseillée</span>
+                    <span className="lkdv-disc-row-value">
+                      {activity.durationMin ? `~${activity.durationMin} min` : 'Non renseignée'}
+                    </span>
                   </span>
+                  <ChevronRight size={15} className="lkdv-disc-row-chevron" aria-hidden="true" />
                 </button>
-              </div>
 
-              {/* Site internet */}
-              <div className="lkdv-disc-card">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: '#496057', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <Globe size={13} /> Site internet / réservation
+                <button
+                  type="button"
+                  className="lkdv-disc-row"
+                  onClick={() => startEditField('activity_type', activity.activityType)}
+                >
+                  <span className="lkdv-disc-row-icon">
+                    <Tag size={15} aria-hidden="true" />
                   </span>
-                  <button
-                    type="button"
-                    className="lkdv-disc-btn-ghost"
-                    style={{ minHeight: 28, padding: '0 10px', fontSize: 11.5 }}
-                    onClick={() => startEditField('website_url', activity.websiteUrl ?? '')}
-                  >
-                    <Edit3 size={11} /> Modifier
-                  </button>
-                </div>
+                  <span className="lkdv-disc-row-content">
+                    <span className="lkdv-disc-row-label">Catégorie</span>
+                    <span className="lkdv-disc-row-value">
+                      {activityTypeLabel(activity.activityType)}
+                    </span>
+                  </span>
+                  <ChevronRight size={15} className="lkdv-disc-row-chevron" aria-hidden="true" />
+                </button>
+
                 {activity.websiteUrl ? (
                   <a
                     href={activity.websiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ fontSize: 13, fontWeight: 700, color: '#17402c', display: 'inline-flex', alignItems: 'center', gap: 5, wordBreak: 'break-all' }}
+                    className="lkdv-disc-row"
                   >
-                    {activity.websiteUrl.replace(/^https?:\/\//, '')}
-                    <ExternalLink size={12} />
+                    <span className="lkdv-disc-row-icon">
+                      <Globe size={15} aria-hidden="true" />
+                    </span>
+                    <span className="lkdv-disc-row-content">
+                      <span className="lkdv-disc-row-label">Site officiel</span>
+                      <span className="lkdv-disc-row-value" style={{ color: '#17402c' }}>
+                        {formatCleanHostname(activity.websiteUrl)}
+                      </span>
+                    </span>
+                    <ExternalLink size={14} className="lkdv-disc-row-chevron" aria-hidden="true" />
                   </a>
                 ) : (
-                  <span style={{ fontSize: 12.5, color: '#6b7f76' }}>Aucun site ajouté — cliquez pour contribuer.</span>
-                )}
-              </div>
-
-              {/* Description & Accès */}
-              <div className="lkdv-disc-card">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <strong style={{ fontSize: 13, color: '#17402c' }}>Description & conseils terrain</strong>
                   <button
                     type="button"
-                    className="lkdv-disc-btn-ghost"
-                    style={{ minHeight: 28, padding: '0 10px', fontSize: 11.5 }}
-                    onClick={() => startEditField('description', activity.description)}
+                    className="lkdv-disc-row"
+                    onClick={() => startEditField('website_url', '')}
                   >
-                    <Edit3 size={11} /> Éditer
+                    <span className="lkdv-disc-row-icon">
+                      <Globe size={15} aria-hidden="true" />
+                    </span>
+                    <span className="lkdv-disc-row-content">
+                      <span className="lkdv-disc-row-label">Site officiel</span>
+                      <span className="lkdv-disc-row-muted">Ajouter un site internet</span>
+                    </span>
+                    <ChevronRight size={15} className="lkdv-disc-row-chevron" aria-hidden="true" />
                   </button>
-                </div>
-                <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: '#172b24' }}>
-                  {activity.description || 'Pas encore de description terrain. Soyez le premier à enrichir cette fiche !'}
-                </p>
-                {activity.accessNotes && (
-                  <div style={{ paddingTop: 6, borderTop: '1px solid rgba(23,64,44,0.08)', fontSize: 12.5, color: '#3b5249' }}>
-                    <strong>Accès :</strong> {activity.accessNotes}
-                  </div>
                 )}
               </div>
 
-              {/* Matériel recommandé issu de la taxonomie canonique LKDV */}
+              {/* À propos & Accès */}
+              <div className="lkdv-disc-about">
+                <span className="lkdv-disc-about-heading">À propos</span>
+                <p className="lkdv-disc-about-text">
+                  {activity.description ||
+                    'Pas encore de description terrain. Soyez le premier à enrichir cette fiche !'}
+                </p>
+                {activity.accessNotes ? (
+                  <div className="lkdv-disc-access-callout">
+                    <strong>Accès :</strong> {activity.accessNotes}
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Équipement conseillé (Taxonomie LKDV) */}
               {activity.recommendedGearIds.length > 0 && (
-                <div className="lkdv-disc-card">
-                  <strong style={{ fontSize: 12.5, color: '#17402c', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <Backpack size={13} /> Équipement conseillé (Taxonomie LKDV)
-                  </strong>
+                <div className="lkdv-disc-about">
+                  <span
+                    className="lkdv-disc-about-heading"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                  >
+                    <Backpack size={13} aria-hidden="true" /> Équipement conseillé
+                  </span>
                   <div className="lkdv-disc-chip-row">
                     {activity.recommendedGearIds.map((gid) => {
                       const item = getGearItemById(gid);
@@ -712,36 +828,14 @@ export function DiscoveryActivityDrawer({
                   </div>
                 </div>
               )}
-
-              {/* Actions écosystème : Explorer + Compas IA */}
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Link
-                  href={`/explorer?lat=${activity.lat.toFixed(5)}&lng=${activity.lon.toFixed(5)}&zoom=13&discoveryActivity=${activity.id}`}
-                  className="lkdv-disc-btn-ghost"
-                  style={{ flex: 1 }}
-                  onClick={onClose}
-                >
-                  <MapPin size={14} /> Voir sur la carte
-                </Link>
-                <Link
-                  href={`/explorer?compas=1&prompt=${encodeURIComponent(
-                    `Organise une sortie autour de ${activity.name} (${activity.locationLabel || `${activity.lat.toFixed(3)}, ${activity.lon.toFixed(3)}`})`
-                  )}`}
-                  className="lkdv-disc-btn-primary"
-                  style={{ flex: 1, textDecoration: 'none' }}
-                  onClick={onClose}
-                >
-                  <Compass size={14} /> Préparer au Compas
-                </Link>
-              </div>
             </>
           )}
 
           {activity && tab === 'wiki' && (
             <form className="lkdv-disc-card" onSubmit={(e) => void handleSubmitRevision(e)}>
               <p style={{ margin: 0, fontSize: 12.5, color: '#3b5249', lineHeight: 1.45 }}>
-                <strong>Mode Wikipédia × Reddit :</strong> chaque champ est modifiable par la communauté.
-                Sur un champ vide ou nouveau, la mise à jour est immédiate ; sur une fiche vérifiée, elle passe au vote communautaire (+2 net = appliquée automatiquement).
+                <strong>Édition collaborative :</strong> proposez une mise à jour sur n’importe quel champ.
+                Sur une fiche vérifiée, elle s’applique automatiquement dès +2 votes communauté.
               </p>
 
               <div>
@@ -825,7 +919,7 @@ export function DiscoveryActivityDrawer({
                 className="lkdv-disc-btn-primary"
                 disabled={submittingEdit || !editValue.trim()}
               >
-                <Edit3 size={14} />
+                <Edit3 size={14} aria-hidden="true" />
                 {submittingEdit ? 'Enregistrement…' : 'Soumettre cette modification Wiki'}
               </button>
             </form>
