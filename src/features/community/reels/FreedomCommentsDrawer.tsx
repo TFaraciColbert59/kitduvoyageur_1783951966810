@@ -541,59 +541,73 @@ export const FreedomCommentsDrawer: React.FC<FreedomCommentsDrawerProps> = ({
           )}
         </div>
 
-        {/* Replying Banner */}
-        {replyingTo && (
-          <div className="flex items-center justify-between border-t border-black/5 bg-[#E8F0E6]/85 px-4 py-1.5 text-xs text-[#172B24]">
-            <div className="flex items-center gap-1.5 truncate">
-              <CornerDownRight size={13} className="text-[#17402C] shrink-0" />
-              <span>
-                En réponse à <strong className="text-[#17402C]">@{replyingTo.authorName}</strong>
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setReplyingTo(null)}
-              className="text-xs font-semibold text-[#7A241C] hover:underline"
-            >
-              Annuler
-            </button>
-          </div>
-        )}
-
-        {/* Pending Attachment Preview Banner */}
-        {pendingAttachment && (
-          <div className="flex items-center justify-between border-t border-black/5 bg-[#E8F0E6] px-4 py-2 text-xs font-semibold text-[#17402C]">
-            <div className="flex items-center gap-2 truncate">
-              {pendingAttachment.type === 'kit' && (
-                <span>Kit : {pendingAttachment.kit?.kit_name || 'Matériel'}</span>
-              )}
-              {pendingAttachment.type === 'gpx' && (
-                <span>Tracé GPX : {pendingAttachment.gpx?.name || 'Tracé'}</span>
-              )}
-              {pendingAttachment.type === 'product' && (
-                <span>Équipement : {pendingAttachment.product?.name}</span>
-              )}
-              {pendingAttachment.type === 'trail' && (
-                <span>Randonnée : {pendingAttachment.trail?.name}</span>
-              )}
-              {pendingAttachment.type === 'photo' && (
-                <span>Photo prête à l’envoi</span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setPendingAttachment(null)}
-              className="rounded-full p-1 text-[#7A241C] hover:bg-black/5"
-              aria-label="Supprimer la pièce jointe"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        )}
-
-        {/* Bottom Composer */}
+        {/* Bottom Composer (+ pilules Liquid Glass flottantes au-dessus) */}
         <div className="freedom-comments-composer">
+          {(replyingTo || pendingAttachment) && (
+            <div className="freedom-composer-pills">
+              {replyingTo && (
+                <div className="freedom-composer-pill" role="status" aria-live="polite">
+                  <span className="freedom-composer-pill-copy">
+                    <CornerDownRight size={13} className="shrink-0 text-[#17402C]" aria-hidden="true" />
+                    <span>
+                      En réponse à <strong>@{replyingTo.authorName}</strong>
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setReplyingTo(null)}
+                    className="freedom-composer-pill-dismiss"
+                    aria-label="Annuler la réponse"
+                    title="Annuler"
+                  >
+                    <X size={13} strokeWidth={2.4} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              {pendingAttachment && (
+                <div className="freedom-composer-pill" role="status" aria-live="polite">
+                  <span className="freedom-composer-pill-copy">
+                    {pendingAttachment.type === 'kit' && (
+                      <span>
+                        Kit : <strong>{pendingAttachment.kit?.kit_name || 'Matériel'}</strong>
+                      </span>
+                    )}
+                    {pendingAttachment.type === 'gpx' && (
+                      <span>
+                        Tracé GPX : <strong>{pendingAttachment.gpx?.name || 'Tracé'}</strong>
+                      </span>
+                    )}
+                    {pendingAttachment.type === 'product' && (
+                      <span>
+                        Équipement : <strong>{pendingAttachment.product?.name}</strong>
+                      </span>
+                    )}
+                    {pendingAttachment.type === 'trail' && (
+                      <span>
+                        Randonnée : <strong>{pendingAttachment.trail?.name}</strong>
+                      </span>
+                    )}
+                    {pendingAttachment.type === 'photo' && (
+                      <span>
+                        <strong>Photo prête à l’envoi</strong>
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPendingAttachment(null)}
+                    className="freedom-composer-pill-dismiss"
+                    aria-label="Supprimer la pièce jointe"
+                    title="Retirer"
+                  >
+                    <X size={13} strokeWidth={2.4} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <input
             ref={fileInputRef}
             type="file"

@@ -599,6 +599,61 @@
 .freedom-comments-panel .freedom-composer-form {
   pointer-events: auto;
 }
+.freedom-composer-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+  pointer-events: auto;
+}
+.freedom-composer-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px 6px 13px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 250, 247, 0.76) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  border: 0.5px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 0 0 0.5px rgba(23, 43, 36, 0.1),
+    0 6px 18px rgba(23, 43, 36, 0.12);
+  font-size: 12px;
+  line-height: 1.25;
+  color: #172B24;
+}
+.freedom-composer-pill-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.freedom-composer-pill-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.freedom-composer-pill-copy strong {
+  color: #17402C;
+  font-weight: 700;
+}
+.freedom-composer-pill-dismiss {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(23, 64, 44, 0.08);
+  color: #172B24;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
 
 /* Tiroir des pièces jointes ouvert depuis un post : il couvre la carte du post
    et en épouse les bords, au lieu d'occuper tout l'écran. */
