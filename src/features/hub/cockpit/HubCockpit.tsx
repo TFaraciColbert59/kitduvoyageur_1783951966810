@@ -255,9 +255,11 @@ export function HubCockpit({
     return () => cancelAnimationFrame(frame);
   }, [view]);
 
-  // Masquer la tabbar flottante quand un drawer est ouvert
-  useOverlayEntry(view !== null || socialAction !== null, {
+  // Masquer la tabbar flottante quand le pont social est ouvert
+  // (lorsque `view !== null`, CommunitySheetShell gère déjà son entrée overlayStack).
+  useOverlayEntry(socialAction !== null, {
     hidesTabbar: true,
+    onDismiss: () => setSocialAction(null),
   });
 
   const go = useCallback(

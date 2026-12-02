@@ -7,6 +7,7 @@ import { getSharedAnnouncer } from '@/features/accessibility';
 import { overlayStack } from '@/lib/ui/overlayStack';
 import { OverlaySheet } from '@/components/compte/overlay/OverlaySheet';
 import { CommunitySheetShell } from '@/features/community/v2/shared/CommunitySheetShell';
+import { DiscoveryActivitiesHubDrawer } from '@/features/discovery-activities/components/DiscoveryActivitiesHubDrawer';
 import { AccessibleDrawer } from '../AccessibleDrawer';
 
 afterEach(() => {
@@ -279,5 +280,69 @@ describe('AccessibleDrawer — dialogue, piège de focus et restauration', () =>
     await waitFor(() => {
       expect(document.body.classList.contains('lkdv-dialog-open')).toBe(false);
     });
+  });
+
+  it('montage simultané parent + enfant (DiscoveryActivitiesHubDrawer → DiscoveryActivityDrawer) : Échap ferme l’enfant sans être avalé par le parent', async () => {
+    const onCloseHub = vi.fn();
+    const originalFetch = global.fetch;
+    global.fetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        items: [],
+        activity: {
+          id: 'act-1',
+          title: 'Cascade du Hérisson',
+          type: 'cascade',
+          lat: 46.61,
+          lon: 5.87,
+          location_label: 'Jura',
+          description: 'Site naturel remarquable',
+          score: 12,
+          user_vote: 0,
+          photos: [],
+          revisions: [],
+          tips: [],
+        },
+      }),
+    })) as unknown as typeof fetch;
+
+    try {
+      render(
+        <DiscoveryActivitiesHubDrawer
+          open
+          onClose={onCloseHub}
+          initialActivityId="act-1"
+          initialActivity={{
+            id: 'act-1',
+            title: 'Cascade du Hérisson',
+            activityType: 'baignade',
+            lat: 46.61,
+            lon: 5.87,
+            locationLabel: 'Jura',
+            summary: 'Site naturel remarquable',
+            score: 12,
+            upvotes: 12,
+            downvotes: 0,
+            verificationStatus: 'verified',
+            difficulty: 'easy',
+            recommendedGearIds: [],
+            tags: [],
+            bestSeasons: [],
+            createdAt: '2026-01-01T00:00:00.000Z',
+          } as never}
+        />,
+      );
+
+      expect(document.body.classList.contains('lkdv-dialog-open')).toBe(true);
+      expect(overlayStack.getSnapshot().count).toBe(1);
+
+      // Échap ferme l'activité enfant (et appelle onCloseHub car ouvert directement sur une activité)
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await waitFor(() => {
+        expect(onCloseHub).toHaveBeenCalledTimes(1);
+      });
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 });

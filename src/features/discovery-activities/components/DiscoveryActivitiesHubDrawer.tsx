@@ -109,10 +109,9 @@ export function DiscoveryActivitiesHubDrawer({
     }
   }, [open, initialActivityId]);
 
-  useOverlayEntry(open, {
+  useOverlayEntry(open && !activeId && !createOpen, {
     hidesTabbar: true,
     onDismiss: () => {
-      if (activeId || createOpen) return;
       if (filtersOpen) {
         setFiltersOpen(false);
       } else {
