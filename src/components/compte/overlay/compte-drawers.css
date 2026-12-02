@@ -1152,6 +1152,100 @@ html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs button[aria-
   text-shadow: 0 1px 8px rgba(16, 32, 25, 0.45) !important;
 }
 
+/* Tiroir Vues de la story : feuille flottante Apple Liquid Glass, languette sans bouton × */
+.lkdv-compte-v8 #story .st-viewers-scrim {
+  background: rgba(16, 32, 25, 0.28) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.lkdv-compte-v8 #story .st-viewers-sheet {
+  left: 10px !important;
+  right: 10px !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  max-height: 68% !important;
+  padding: 6px 12px 14px !important;
+  border-radius: 28px !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(244, 249, 244, 0.62) 52%,
+    rgba(255, 255, 255, 0.7) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.05) !important;
+  backdrop-filter: blur(28px) saturate(185%) brightness(1.05) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.84) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.45),
+    0 0 0 0.5px rgba(23, 43, 36, 0.14),
+    0 18px 44px rgba(16, 32, 25, 0.24) !important;
+}
+
+.lkdv-compte-v8 #story .st-viewers-grab {
+  width: 100% !important;
+  height: 20px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+  flex: none !important;
+}
+
+.lkdv-compte-v8 #story .st-viewers-grab span {
+  display: block !important;
+  width: 38px !important;
+  height: 4.5px !important;
+  border-radius: 9999px !important;
+  background: rgba(23, 43, 36, 0.24) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+.lkdv-compte-v8 #story .st-viewers-meta {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2px 0 8px !important;
+}
+
+.lkdv-compte-v8 #story .st-viewers-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 28px !important;
+  padding: 0 12px !important;
+  border-radius: 9999px !important;
+  background: var(--lg-bar-bg) !important;
+  box-shadow: var(--lg-bar-shadow) !important;
+  color: #17402C !important;
+  font: 650 12px/1 var(--sf) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.lkdv-compte-v8 #story .st-viewers-list {
+  padding: 4px 0 2px !important;
+  gap: 6px !important;
+}
+
+.lkdv-compte-v8 #story .st-viewer-row {
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.58) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 0 0 0.5px rgba(23, 43, 36, 0.08) !important;
+}
+
+.lkdv-compte-v8 #story .st-viewer-empty {
+  margin: 0 !important;
+  padding: 20px 12px 14px !important;
+  text-align: center !important;
+  font: 500 12.5px/1.4 var(--sf) !important;
+  color: #56665D !important;
+}
+
 
 
 
