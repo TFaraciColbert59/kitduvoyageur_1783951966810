@@ -255,9 +255,9 @@ export function HubCockpit({
     return () => cancelAnimationFrame(frame);
   }, [view]);
 
-  // Masquer la tabbar flottante quand le pont social est ouvert
-  // (lorsque `view !== null`, CommunitySheetShell gère déjà son entrée overlayStack).
-  useOverlayEntry(socialAction !== null, {
+  // Masquer la tabbar flottante uniquement pour le panneau de partage (`PostSharePanel`),
+  // car `view !== null` et les actions sociales 'post'/'story' passent déjà par `CommunitySheetShell`.
+  useOverlayEntry(socialAction?.kind === 'share', {
     hidesTabbar: true,
     onDismiss: () => setSocialAction(null),
   });
