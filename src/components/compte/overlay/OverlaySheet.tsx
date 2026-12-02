@@ -122,7 +122,7 @@ export function OverlaySheet({
       className="lkdv-compte-overlay"
       data-nested={nested ? 'true' : 'false'}
       style={{
-        zIndex: nested ? 1320 : 1200,
+        zIndex: nested ? 1380 : 1300,
         ...(bounds
           ? { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height }
           : {}),

@@ -1730,7 +1730,6 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
             <div className="lkdv-cbs-actions">
               <span className="lkdv-cbs-dot" />
               <span className="lkdv-cbs-dot" />
-              <span className="lkdv-cbs-dot" />
             </div>
           </div>
           <div className="lkdv-cbs-card">

@@ -132,7 +132,7 @@ export function CompteDrawer({ initialTab = 0 }: { initialTab?: number }) {
 }
 
 export const COMPTE_CSS = `
-.lkdv-compte-root{display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:0!important;width:100%!important;}
+.lkdv-compte-root{display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:0!important;height:100%!important;width:100%!important;}
 .lkdv-compte-pane{display:flex!important;flex-direction:column!important;gap:10px!important;padding:4px 0 20px!important;}
 .lkdv-compte-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;height:34px!important;padding:0 13px!important;border:0!important;border-radius:999px!important;font:600 12px var(--sf)!important;cursor:pointer!important;text-decoration:none!important;white-space:nowrap!important;transition:transform .18s ease,opacity .18s ease!important;}
 .lkdv-compte-btn:active{transform:scale(.97)!important;}

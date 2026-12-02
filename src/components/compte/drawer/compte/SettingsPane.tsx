@@ -50,6 +50,7 @@ import { ActionPill } from '@/components/ui/ActionPill';
 import { OffersSubscriptionDrawer } from '@/components/compte/offers/OffersSubscriptionDrawer';
 import { useLocale } from '@/lib/i18n/context';
 import { showDynamicIsland } from '@/lib/dynamic-island';
+import { PROFILE_VISIBILITY_EVENT } from '@/features/compte/data/accountVisibility';
 import {
   getDiscoveryProgress,
   resetDiscovery,
@@ -140,6 +141,18 @@ export function SettingsPane() {
     staleTime: 20_000,
   });
 
+  const announce = (text: string, isError = false) => {
+    setMessage(text);
+    try {
+      showDynamicIsland({
+        title: text,
+        subtitle: isError ? 'Vérifie ta connexion et réessaie.' : undefined,
+      });
+    } catch {
+      /* noop */
+    }
+  };
+
   const patchSportProfile = async (sportPatch: SportProfilePreferencesPatch) => {
     setBusy(true);
     setMessage(null);
@@ -149,10 +162,10 @@ export function SettingsPane() {
         body: JSON.stringify(sportPatch),
       });
       queryClient.setQueryData(['compte', 'sport-profile', query.data?.id ?? 'self'], updated);
-      setMessage('Profil sportif enregistré');
+      announce('Profil sportif enregistré');
       window.setTimeout(() => setMessage(null), 2200);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Modification impossible');
+      announce(error instanceof Error ? error.message : 'Modification impossible', true);
     } finally {
       setBusy(false);
     }
@@ -171,10 +184,17 @@ export function SettingsPane() {
         body: JSON.stringify(body),
       });
       queryClient.setQueryData(['compte', 'profile'], updated);
-      setMessage(success);
+      if (body.visibility !== undefined && typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent(PROFILE_VISIBILITY_EVENT, {
+            detail: { value: updated.visibility, persisted: true },
+          })
+        );
+      }
+      announce(success);
       window.setTimeout(() => setMessage(null), 2200);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Modification impossible');
+      announce(error instanceof Error ? error.message : 'Modification impossible', true);
     } finally {
       setBusy(false);
     }
@@ -192,7 +212,7 @@ export function SettingsPane() {
     const saved = writeSportUnitsPreferences(next);
     setSportUnits(saved);
     if (announceText) {
-      setMessage(announceText);
+      announce(announceText);
     }
   };
 
@@ -206,7 +226,7 @@ export function SettingsPane() {
       firstDayOfWeek: next === 'imperial' ? 'sunday' : 'monday',
     });
     setSportUnits(saved);
-    setMessage(next === 'imperial' ? 'Unités impériales activées.' : 'Unités métriques activées.');
+    announce(next === 'imperial' ? 'Unités impériales activées.' : 'Unités métriques activées.');
   };
 
   const sendPasswordReset = async () => {
@@ -218,9 +238,9 @@ export function SettingsPane() {
         redirectTo: `${window.location.origin}/connexion`,
       });
       if (error) throw error;
-      setMessage('Email de réinitialisation envoyé.');
+      announce('Email de réinitialisation envoyé.');
     } catch {
-      setMessage('Impossible d’envoyer l’email pour le moment.');
+      announce('Impossible d’envoyer l’email pour le moment.', true);
     } finally {
       setSecurityBusy(false);
     }
@@ -238,10 +258,10 @@ export function SettingsPane() {
       const supabase = createClient();
       const { error } = await supabase.auth.signOut({ scope: 'others' });
       if (error) throw error;
-      setMessage('Les autres appareils ont été déconnectés.');
+      announce('Les autres appareils ont été déconnectés.');
       setConfirmSignOut(false);
     } catch {
-      setMessage('Impossible de déconnecter les autres appareils.');
+      announce('Impossible de déconnecter les autres appareils.', true);
     } finally {
       setSecurityBusy(false);
     }
@@ -308,27 +328,32 @@ export function SettingsPane() {
             disabled={busy}
             onClick={() => {
               const nextVal = !profile.shareClubLocation;
+              void patch(
+                { shareClubLocation: nextVal },
+                nextVal ? 'Localisation club activée' : 'Localisation club désactivée',
+              );
               if (nextVal && typeof navigator !== 'undefined' && navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                   (pos) => {
-                    void patch(
-                      {
+                    void fetchJson<ProfileSettings>('/api/compte/compte/profile', {
+                      method: 'PATCH',
+                      body: JSON.stringify({
                         shareClubLocation: true,
                         lastLat: pos.coords.latitude,
                         lastLng: pos.coords.longitude,
-                      },
-                      'Localisation club activée',
-                    );
+                      }),
+                    })
+                      .then((updated) => {
+                        queryClient.setQueryData(['compte', 'profile'], updated);
+                      })
+                      .catch(() => {
+                        /* position déjà activée */
+                      });
                   },
                   () => {
-                    void patch({ shareClubLocation: true }, 'Localisation club activée');
+                    /* position GPS refusée ou indisponible, partage reste actif */
                   },
                   { timeout: 3500 },
-                );
-              } else {
-                void patch(
-                  { shareClubLocation: nextVal },
-                  nextVal ? 'Localisation club activée' : 'Localisation club désactivée',
                 );
               }
             }}

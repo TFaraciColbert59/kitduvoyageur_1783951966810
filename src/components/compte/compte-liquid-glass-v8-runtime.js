@@ -1303,7 +1303,6 @@ const renderTopImpl = function ({ me = true, club = null, preserveFocus = false,
       ${handleDisplay}</button>
     <div class="ig-top-r">
       <button class="lg gbtn ig-top-btn" data-a="openCreate" aria-label="Créer un carnet, voyage, kit ou club">${ic(IC.plus, "s")}</button>
-      <button class="lg gbtn ig-top-btn" data-a="popv" aria-label="Affichage : mode extérieur et intensité du verre" aria-expanded="${S.popv}">${ic(IC.sun, "s")}</button>
       <button class="lg gbtn ig-top-btn" data-a="openAccountDrawer" aria-label="Commandes, notifications, paramètres, profil et partage">${ic(IC.sliders, "s")}</button>
     </div></div>
   <button class="cs mini" data-a="mapbig" aria-label="Réduire la carte et revenir au profil">${miniIdentity}<span>${D.sigText}</span></button>
@@ -5168,13 +5167,15 @@ var EXA = {
   },
   editProfile: () => { openSheet('edit_profile_full', 0, 'large'); haptic(8); },
   openCreate: () => {
-    if (typeof window !== 'undefined' && typeof window.__lkdvOpenCreate === 'function') {
-      window.__lkdvOpenCreate();
-      haptic(8);
+    closeVisMenu(true);
+    haptic(8);
+    if (typeof window !== 'undefined' && typeof window.__lkdvOnAction === 'function') {
+      notifyHostAction('navtab', '/communaute?create=1');
       return;
     }
-    openSheet('create_menu', 0, 'large');
-    haptic(8);
+    if (typeof window !== 'undefined') {
+      window.location.assign('/communaute?create=1');
+    }
   },
   openSaved: () => {
     if (typeof window !== 'undefined' && typeof window.__lkdvOpenSaved === 'function') {

@@ -516,6 +516,12 @@ function parseDefaultOutingVisibility(raw: unknown): ProfileSettings['defaultOut
     : 'private';
 }
 
+function asObjectRecord(raw: unknown): Record<string, unknown> {
+  return raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : {};
+}
+
 export async function loadProfileSettings(
   supabase: SupabaseClient,
   userId: string,
@@ -524,10 +530,20 @@ export async function loadProfileSettings(
   let result = await supabase
     .from('user_profiles')
     .select(
-      'id,email,full_name,handle,bio,location,avatar_url,cover_url,links,profile_visibility,default_outing_visibility,notification_prefs,sport_profile_prefs,two_fa_enabled'
+      'id,email,full_name,handle,bio,location,avatar_url,cover_url,links,profile_visibility,share_club_location,default_outing_visibility,notification_prefs,sport_profile_prefs,two_fa_enabled'
     )
     .eq('id', userId)
     .maybeSingle();
+
+  if (result.error?.code === '42703') {
+    result = await supabase
+      .from('user_profiles')
+      .select(
+        'id,email,full_name,handle,bio,location,avatar_url,cover_url,links,profile_visibility,share_club_location,notification_prefs,two_fa_enabled'
+      )
+      .eq('id', userId)
+      .maybeSingle();
+  }
 
   if (result.error?.code === '42703') {
     result = await supabase
@@ -540,6 +556,7 @@ export async function loadProfileSettings(
   }
 
   const row = (result.data ?? {}) as Record<string, unknown>;
+  const rawNotif = asObjectRecord(row.notification_prefs);
   return {
     id: userId,
     email: text(row.email) || email,
@@ -551,10 +568,17 @@ export async function loadProfileSettings(
     coverUrl: text(row.cover_url) || null,
     links: parseLinks(row.links),
     visibility: text(row.profile_visibility) === 'prive' ? 'prive' : 'public',
-    defaultOutingVisibility: parseDefaultOutingVisibility(row.default_outing_visibility),
-    shareClubLocation: row.share_club_location === true,
+    defaultOutingVisibility: parseDefaultOutingVisibility(
+      row.default_outing_visibility ?? rawNotif.__defaultOutingVisibility
+    ),
+    shareClubLocation:
+      typeof row.share_club_location === 'boolean'
+        ? row.share_club_location
+        : rawNotif.__shareClubLocation === true,
     notificationPrefs: parsePrefs(row.notification_prefs),
-    sportProfilePrefs: normalizeSportProfilePreferences(row.sport_profile_prefs),
+    sportProfilePrefs: normalizeSportProfilePreferences(
+      row.sport_profile_prefs ?? rawNotif.__sportProfilePrefs
+    ),
     twoFaEnabled: row.two_fa_enabled === true,
   };
 }
@@ -626,33 +650,79 @@ export async function updateProfileSettings(
     update.last_lng = patch.lastLng;
     update.last_location_at = new Date().toISOString();
   }
-  if (patch.notificationPrefs !== undefined) {
-    const current = parsePrefs((await supabase
+  let cachedRawNotif: Record<string, unknown> | null = null;
+  const loadRawNotif = async (): Promise<Record<string, unknown>> => {
+    if (cachedRawNotif !== null) return cachedRawNotif;
+    const { data } = await supabase
       .from('user_profiles')
       .select('notification_prefs')
       .eq('id', userId)
-      .maybeSingle()).data?.notification_prefs);
-    update.notification_prefs = { ...current, ...patch.notificationPrefs };
+      .maybeSingle();
+    cachedRawNotif = asObjectRecord(data?.notification_prefs);
+    return cachedRawNotif;
+  };
+
+  if (patch.notificationPrefs !== undefined) {
+    const rawNotif = await loadRawNotif();
+    const current = parsePrefs(rawNotif);
+    const metaKeys: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(rawNotif)) {
+      if (k.startsWith('__')) metaKeys[k] = v;
+    }
+    update.notification_prefs = { ...metaKeys, ...current, ...patch.notificationPrefs };
   }
   if (patch.sportProfilePrefs !== undefined) {
-    const { data: currentRow } = await supabase
+    const res = await supabase
       .from('user_profiles')
       .select('sport_profile_prefs')
       .eq('id', userId)
       .maybeSingle();
+    const existingSportPrefs =
+      res.error?.code === '42703'
+        ? (await loadRawNotif()).__sportProfilePrefs
+        : res.data?.sport_profile_prefs;
     update.sport_profile_prefs = mergeSportProfilePreferences(
-      currentRow?.sport_profile_prefs,
+      existingSportPrefs,
       patch.sportProfilePrefs
     );
   }
 
   let { error } = await supabase.from('user_profiles').update(update).eq('id', userId);
-  if (error?.code === '42703' && 'default_outing_visibility' in update) {
-    delete update.default_outing_visibility;
-    if (Object.keys(update).length > 1) {
+  if (
+    error?.code === '42703' &&
+    ('default_outing_visibility' in update ||
+      'sport_profile_prefs' in update ||
+      'share_club_location' in update)
+  ) {
+    const rawNotif = await loadRawNotif();
+    const baseNotif =
+      update.notification_prefs && typeof update.notification_prefs === 'object'
+        ? { ...(update.notification_prefs as Record<string, unknown>) }
+        : { ...rawNotif };
+    if ('default_outing_visibility' in update) {
+      baseNotif.__defaultOutingVisibility = update.default_outing_visibility;
+      delete update.default_outing_visibility;
+    }
+    if ('sport_profile_prefs' in update) {
+      baseNotif.__sportProfilePrefs = update.sport_profile_prefs;
+      delete update.sport_profile_prefs;
+    }
+    if ('share_club_location' in update) {
+      // Retry first keeping share_club_location (only drop if still 42703)
+      update.notification_prefs = baseNotif;
       ({ error } = await supabase.from('user_profiles').update(update).eq('id', userId));
+      if (error?.code === '42703') {
+        baseNotif.__shareClubLocation = update.share_club_location;
+        delete update.share_club_location;
+        delete update.last_lat;
+        delete update.last_lng;
+        delete update.last_location_at;
+        update.notification_prefs = baseNotif;
+        ({ error } = await supabase.from('user_profiles').update(update).eq('id', userId));
+      }
     } else {
-      error = null;
+      update.notification_prefs = baseNotif;
+      ({ error } = await supabase.from('user_profiles').update(update).eq('id', userId));
     }
   }
   if (error) {

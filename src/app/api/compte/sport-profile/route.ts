@@ -197,17 +197,36 @@ export async function GET(request: Request) {
   }
 
   const isOwner = Boolean(user?.id && user.id === targetUserId);
-  const { data: profileRow } = isOwner
-    ? await supabase
+  let profileRow: Record<string, unknown> | null = null;
+  if (isOwner) {
+    let res = await supabase
+      .from('user_profiles')
+      .select('id,profile_visibility,sport_profile_prefs,notification_prefs')
+      .eq('id', targetUserId)
+      .maybeSingle();
+    if (res.error?.code === '42703') {
+      res = await supabase
         .from('user_profiles')
-        .select('id,profile_visibility,sport_profile_prefs')
-        .eq('id', targetUserId)
-        .maybeSingle()
-    : await supabase
-        .from('public_profiles')
-        .select('id,profile_visibility,sport_profile_prefs')
+        .select('id,profile_visibility,notification_prefs')
         .eq('id', targetUserId)
         .maybeSingle();
+    }
+    profileRow = (res.data as Record<string, unknown> | null) ?? null;
+  } else {
+    let res = await supabase
+      .from('public_profiles')
+      .select('id,profile_visibility,sport_profile_prefs')
+      .eq('id', targetUserId)
+      .maybeSingle();
+    if (res.error?.code === '42703') {
+      res = await supabase
+        .from('public_profiles')
+        .select('id,profile_visibility')
+        .eq('id', targetUserId)
+        .maybeSingle();
+    }
+    profileRow = (res.data as Record<string, unknown> | null) ?? null;
+  }
 
   if (!profileRow) {
     return ok({
@@ -244,12 +263,20 @@ export async function GET(request: Request) {
     };
   }
 
+  const rawNotif =
+    profileRow.notification_prefs &&
+    typeof profileRow.notification_prefs === 'object' &&
+    !Array.isArray(profileRow.notification_prefs)
+      ? (profileRow.notification_prefs as Record<string, unknown>)
+      : {};
+  const resolvedPrefs = profileRow.sport_profile_prefs ?? rawNotif.__sportProfilePrefs ?? null;
+
   const { aggregates, records } = await computeAggregatesAndRecords(supabase, targetUserId, isOwner);
   const summary = buildSportProfileSummary({
     ownerId: targetUserId,
     viewer,
-    profileVisibility: (profileRow as { profile_visibility?: unknown }).profile_visibility,
-    preferences: (profileRow as { sport_profile_prefs?: unknown }).sport_profile_prefs,
+    profileVisibility: profileRow.profile_visibility,
+    preferences: resolvedPrefs,
     aggregates,
     records,
   });
@@ -264,20 +291,58 @@ export async function PATCH(request: Request) {
   const parsed = PatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return fail('bad_request', 'Préférences sportives invalides.');
 
-  const { data: currentRow } = await auth.supabase
+  let currentRes = await auth.supabase
     .from('user_profiles')
-    .select('profile_visibility,sport_profile_prefs')
+    .select('profile_visibility,sport_profile_prefs,notification_prefs')
     .eq('id', auth.user.id)
     .maybeSingle();
 
-  const merged = mergeSportProfilePreferences(currentRow?.sport_profile_prefs, parsed.data);
-  const { error } = await auth.supabase
-    .from('user_profiles')
-    .update({
-      sport_profile_prefs: merged,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', auth.user.id);
+  let hasSportColumn = true;
+  if (currentRes.error?.code === '42703') {
+    hasSportColumn = false;
+    currentRes = await auth.supabase
+      .from('user_profiles')
+      .select('profile_visibility,notification_prefs')
+      .eq('id', auth.user.id)
+      .maybeSingle();
+  }
+
+  const currentRow = (currentRes.data as Record<string, unknown> | null) ?? {};
+  const rawNotif =
+    currentRow.notification_prefs &&
+    typeof currentRow.notification_prefs === 'object' &&
+    !Array.isArray(currentRow.notification_prefs)
+      ? (currentRow.notification_prefs as Record<string, unknown>)
+      : {};
+
+  const merged = mergeSportProfilePreferences(
+    currentRow.sport_profile_prefs ?? rawNotif.__sportProfilePrefs,
+    parsed.data
+  );
+  const now = new Date().toISOString();
+
+  let error: { code?: string } | null = null;
+  if (hasSportColumn) {
+    const res = await auth.supabase
+      .from('user_profiles')
+      .update({
+        sport_profile_prefs: merged,
+        updated_at: now,
+      })
+      .eq('id', auth.user.id);
+    error = res.error;
+  }
+
+  if (!hasSportColumn || error?.code === '42703') {
+    const res = await auth.supabase
+      .from('user_profiles')
+      .update({
+        notification_prefs: { ...rawNotif, __sportProfilePrefs: merged },
+        updated_at: now,
+      })
+      .eq('id', auth.user.id);
+    error = res.error;
+  }
 
   if (error) {
     return fail('server', 'Impossible d’enregistrer le profil sportif.');
@@ -287,7 +352,7 @@ export async function PATCH(request: Request) {
   const summary = buildSportProfileSummary({
     ownerId: auth.user.id,
     viewer: { viewerId: auth.user.id },
-    profileVisibility: currentRow?.profile_visibility,
+    profileVisibility: currentRow.profile_visibility,
     preferences: merged,
     aggregates,
     records,
