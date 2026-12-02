@@ -2343,15 +2343,19 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                 >
                   <button
                     type="button"
-                    className="mbtn mbtn-solid text-[#FBFAF6]"
+                    className="mbtn"
                     style={{
                       width: '100%',
                       height: 40,
                       borderRadius: 999,
-                      background: 'linear-gradient(180deg, #275d3f, #17402c)',
-                      color: '#FBFAF6',
-                      font: '600 13px var(--sf)',
-                      border: 0,
+                      background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.46))',
+                      WebkitBackdropFilter: 'blur(24px) saturate(185%)',
+                      backdropFilter: 'blur(24px) saturate(185%)',
+                      border: '0.5px solid rgba(255, 255, 255, 0.88)',
+                      boxShadow:
+                        'inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 0 0 0.5px rgba(23, 64, 44, 0.14), 0 4px 14px rgba(23, 43, 36, 0.1)',
+                      color: '#17402C',
+                      font: '650 13px var(--sf)',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',

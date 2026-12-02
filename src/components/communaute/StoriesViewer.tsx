@@ -894,7 +894,7 @@ export default function StoriesViewer({
                 placeholder="Envoyer un message…"
                 inputLabel={`Répondre à ${user.name}`}
                 ariaLabel="Envoyer la réponse"
-                sendIcon="arrow-right"
+                sendIcon="send"
                 busy={replySending}
                 maxLength={500}
                 onFocus={() => setReplyFocused(true)}
