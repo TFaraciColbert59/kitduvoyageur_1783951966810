@@ -2459,7 +2459,7 @@ body:has([role="dialog"][aria-label^="Story de"]) .lkdv-feed-shell .tb {
 .lkdv-feed-post .lkdv-post-panel-body,
 .lkdv-feed-post .lkdv-share-list,
 .lkdv-post-panel--freedom .lkdv-comments-list {
-  padding-top: 64px !important;
+  padding-top: 8px !important;
   padding-bottom: 68px !important;
 }
 
@@ -2619,7 +2619,7 @@ html body .lkdv-feed-post .lkdv-post-panel--freedom {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 64px 12px 74px !important;
+  padding: 8px 12px 74px !important;
 }
 
 .lkdv-post-panel--freedom .freedom-drawer-content.is-empty {
