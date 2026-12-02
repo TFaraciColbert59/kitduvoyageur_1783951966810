@@ -691,27 +691,34 @@ function MessageThread({
                             <TraceMap
                               geojson={trailGeojson}
                               height={160}
+                              interactive={false}
                             />
                             <div
                               style={{
                                 position: 'absolute',
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                padding: '8px 10px',
-                                background: 'linear-gradient(180deg, transparent, rgba(23, 43, 36, 0.92))',
-                                color: '#fff',
+                                bottom: 8,
+                                left: 8,
+                                right: 8,
+                                padding: '6px 10px',
+                                borderRadius: 999,
+                                background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(246, 250, 247, 0.78))',
+                                backdropFilter: 'blur(18px) saturate(180%)',
+                                WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+                                border: '0.5px solid rgba(255, 255, 255, 0.92)',
+                                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 14px rgba(23, 43, 36, 0.14)',
+                                color: '#172B24',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
+                                gap: 8,
                                 pointerEvents: 'none',
                                 zIndex: 10,
                               }}
                             >
-                              <b style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '75%' }}>
+                              <b style={{ fontSize: 11.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
                                 {message.message_type === 'trail' ? message.content : (message.metadata?.file_name as string) || 'Tracé GPX'}
                               </b>
-                              <span style={{ fontSize: 10, fontWeight: 600, background: 'rgba(255,255,255,0.25)', padding: '2px 8px', borderRadius: 999 }}>Voir</span>
+                              <span style={{ fontSize: 10, fontWeight: 700, background: 'rgba(23, 64, 44, 0.1)', color: '#17402C', padding: '2px 8px', borderRadius: 999, flex: 'none' }}>Voir</span>
                             </div>
                           </div>
                         );

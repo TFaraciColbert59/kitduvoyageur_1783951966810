@@ -16,11 +16,14 @@ import type {
 } from '../types/messaging.types';
 import { messagingService } from '../services/messagingService';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
-import { TraceMap, type TraceLineString } from './TraceMap';
+import { TraceMap, type TraceGeometry, type TraceLineString } from './TraceMap';
 import { GPXEngine } from '@/features/hiking/gpx/GPXEngine';
 import {
-  REAL_CATALOG_TRAILS,
+  fetchCatalogTrails,
+  fetchTrailRealGeometry,
   fetchUserSavedTrails,
+  flattenTraceToLineString,
+  toGpxXml,
   type SharedTrailItem,
 } from '../data/realTrailsData';
 
@@ -142,21 +145,23 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
   const [preview, setPreview] = useState<
     | { type: 'kit'; item: KitItem }
     | { type: 'product'; item: InventoryItem }
-    | { type: 'trail'; item: SharedTrailItem; geojson: TraceLineString }
-    | { type: 'gpx'; file: File; geojson: TraceLineString | null }
+    | { type: 'trail'; item: SharedTrailItem; geojson: TraceGeometry | null; loadingGeo?: boolean }
+    | { type: 'gpx'; file: File; geojson: TraceGeometry | null; title?: string; distance_km?: number | null; elevation_gain_m?: number | null; loadingGeo?: boolean }
     | { type: 'photo'; file: File; url: string }
     | null
   >(null);
 
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [savedTrails, setSavedTrails] = useState<SharedTrailItem[]>([]);
-  const [catalogTrails, setCatalogTrails] = useState<SharedTrailItem[]>(REAL_CATALOG_TRAILS);
+  const [catalogTrails, setCatalogTrails] = useState<SharedTrailItem[]>([]);
   const [kits, setKits] = useState<KitItem[]>([]);
   const [loadingInv, setLoadingInv] = useState(false);
   const [loadingTrails, setLoadingTrails] = useState(false);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [loadingKits, setLoadingKits] = useState(false);
   const gpxInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const previewSeqRef = useRef(0);
 
   useEffect(() => {
     if (isOpen) {
@@ -194,30 +199,117 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
     }
   };
 
+  const loadTrailsAndCatalog = (autoSwitchToCatalogIfEmpty: boolean) => {
+    setLoadingTrails(true);
+    const savedPromise = fetchUserSavedTrails(currentUserId).catch(() => [] as SharedTrailItem[]);
+    const catalogPromise =
+      catalogTrails.length > 0
+        ? Promise.resolve(catalogTrails)
+        : (setLoadingCatalog(true), fetchCatalogTrails().catch(() => [] as SharedTrailItem[]));
+
+    void Promise.all([savedPromise, catalogPromise]).then(([saved, catalog]) => {
+      setSavedTrails(saved);
+      setCatalogTrails(catalog);
+      if (autoSwitchToCatalogIfEmpty && saved.length === 0 && catalog.length > 0) {
+        setTrailTab('catalog');
+      }
+      setLoadingTrails(false);
+      setLoadingCatalog(false);
+    });
+  };
+
   const openGpx = () => {
     haptic('light');
     setView('gpx');
     setSearchQuery('');
-    if (savedTrails.length === 0) {
-      setLoadingTrails(true);
-      fetchUserSavedTrails(currentUserId)
-        .then(setSavedTrails)
-        .catch(() => setSavedTrails([]))
-        .finally(() => setLoadingTrails(false));
-    }
+    loadTrailsAndCatalog(false);
   };
 
   const openTrails = () => {
     haptic('light');
     setView('trail');
     setSearchQuery('');
-    if (savedTrails.length === 0) {
-      setLoadingTrails(true);
-      fetchUserSavedTrails(currentUserId)
-        .then(setSavedTrails)
-        .catch(() => setSavedTrails([]))
-        .finally(() => setLoadingTrails(false));
+    loadTrailsAndCatalog(true);
+  };
+
+  // Recherche serveur en direct sur le catalogue PostGIS /api/hikes
+  useEffect(() => {
+    if (view !== 'trail' || trailTab !== 'catalog') return;
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      setLoadingCatalog(true);
+      void fetchCatalogTrails(trimmed)
+        .then((rows) => {
+          if (active) setCatalogTrails(rows);
+        })
+        .finally(() => {
+          if (active) setLoadingCatalog(false);
+        });
+    }, 260);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [view, trailTab, searchQuery]);
+
+  const openTrailPreview = (trail: SharedTrailItem, asGpx = false) => {
+    haptic('light');
+    const seq = ++previewSeqRef.current;
+    const initialGeo = trail.geojson;
+    if (asGpx) {
+      setPreview({
+        type: 'gpx',
+        file: new File([toGpxXml(trail.name, initialGeo)], `${trail.name}.gpx`, {
+          type: 'application/gpx+xml',
+        }),
+        geojson: initialGeo,
+        title: `${trail.name}.gpx`,
+        distance_km: trail.distance_km,
+        elevation_gain_m: trail.elevation_gain_m,
+        loadingGeo: !initialGeo,
+      });
+    } else {
+      setPreview({
+        type: 'trail',
+        item: trail,
+        geojson: initialGeo,
+        loadingGeo: !initialGeo,
+      });
     }
+
+    void fetchTrailRealGeometry(trail).then((hydrated) => {
+      if (previewSeqRef.current !== seq) return;
+      const geo = hydrated.geojson;
+      const nextDist = hydrated.distance_km ?? trail.distance_km;
+      const nextElev = hydrated.elevation_gain_m ?? trail.elevation_gain_m;
+      if (asGpx) {
+        setPreview({
+          type: 'gpx',
+          file: new File([toGpxXml(trail.name, geo)], `${trail.name}.gpx`, {
+            type: 'application/gpx+xml',
+          }),
+          geojson: geo,
+          title: `${trail.name}.gpx`,
+          distance_km: nextDist,
+          elevation_gain_m: nextElev,
+          loadingGeo: false,
+        });
+      } else {
+        setPreview({
+          type: 'trail',
+          item: {
+            ...trail,
+            distance_km: nextDist,
+            elevation_gain_m: nextElev,
+            geojson: geo,
+          },
+          geojson: geo,
+          loadingGeo: false,
+        });
+      }
+    });
   };
 
   const handleGpxPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -284,6 +376,7 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
         product_slug: preview.item.product_slug,
       });
     } else if (preview.type === 'trail') {
+      const flat = flattenTraceToLineString(preview.geojson);
       onSendTrail({
         kind: 'trail',
         id: preview.item.id,
@@ -291,11 +384,11 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
         distance_km: preview.item.distance_km,
         elevation_gain_m: preview.item.elevation_gain_m,
         region: preview.item.region,
-        geojson: preview.geojson,
-        coordinates: preview.geojson.coordinates,
+        geojson: flat ?? undefined,
+        coordinates: flat?.coordinates,
       });
     } else if (preview.type === 'gpx') {
-      onSendGpx(preview.file, preview.geojson);
+      onSendGpx(preview.file, flattenTraceToLineString(preview.geojson));
     }
     setPreview(null);
     onClose();
@@ -374,18 +467,143 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
           )}
 
           {(preview.type === 'trail' || preview.type === 'gpx') && (
-            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: 24, background: '#101713' }}>
-              <TraceMap geojson={preview.geojson} height="100%" />
-              <div style={{ position: 'absolute', top: 12, left: 54, right: 54, zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'none', gap: 8 }}>
-                <div style={{ background: 'rgba(23, 43, 36, 0.85)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', padding: '6px 14px', borderRadius: 999, color: '#ffffff', fontSize: 13, fontWeight: 600, boxShadow: '0 2px 10px rgba(0,0,0,0.2)', maxWidth: '70%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {preview.type === 'gpx' ? preview.file.name : preview.item.name}
+            <div
+              data-no-drag="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                overflow: 'hidden',
+                borderRadius: 24,
+                background: '#EEF3EC',
+              }}
+            >
+              {preview.geojson ? (
+                <TraceMap
+                  geojson={preview.geojson}
+                  height="100%"
+                  padding={{ top: 64, right: 28, bottom: 64, left: 28 }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#56665D',
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  {preview.loadingGeo ? 'Chargement du tracé GPS…' : 'Tracé GPS indisponible pour cet itinéraire'}
                 </div>
-                {preview.type === 'trail' && preview.item.distance_km != null && (
-                  <div style={{ background: 'rgba(255, 255, 255, 0.9)', padding: '4px 10px', borderRadius: 999, color: '#17402C', fontSize: 11.5, fontWeight: 700, flexShrink: 0 }}>
-                    {preview.item.distance_km} km
-                  </div>
-                )}
+              )}
+
+              {/* Pilule titre Explorer en Apple Liquid Glass clair */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 10,
+                  left: 52,
+                  right: 12,
+                  zIndex: 10,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-start',
+                  pointerEvents: 'none',
+                  gap: 6,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    maxWidth: '100%',
+                    padding: '6px 12px',
+                    borderRadius: 999,
+                    background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(246, 250, 247, 0.74))',
+                    backdropFilter: 'blur(20px) saturate(185%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(185%)',
+                    border: '0.5px solid rgba(255, 255, 255, 0.92)',
+                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 16px rgba(23, 43, 36, 0.14)',
+                    color: '#172B24',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      background: '#17402C',
+                      flex: 'none',
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      letterSpacing: '-0.01em',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {preview.type === 'gpx' ? preview.title || preview.file.name : preview.item.name}
+                  </span>
+                </div>
               </div>
+
+              {/* Pilule métriques Explorer en bas à gauche (distance + D+) */}
+              {(() => {
+                const dist = preview.type === 'trail' ? preview.item.distance_km : preview.distance_km;
+                const elev = preview.type === 'trail' ? preview.item.elevation_gain_m : preview.elevation_gain_m;
+                const region = preview.type === 'trail' ? preview.item.region : null;
+                if (dist == null && elev == null && !region) return null;
+                return (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: 12,
+                      bottom: 14,
+                      right: 68,
+                      zIndex: 10,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      flexWrap: 'wrap',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '6px 12px',
+                        borderRadius: 999,
+                        background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(246, 250, 247, 0.76))',
+                        backdropFilter: 'blur(20px) saturate(185%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(185%)',
+                        border: '0.5px solid rgba(255, 255, 255, 0.92)',
+                        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 16px rgba(23, 43, 36, 0.14)',
+                        color: '#17402C',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {dist != null ? <span>{String(dist).replace('.', ',')} km</span> : null}
+                      {dist != null && elev != null ? <span style={{ opacity: 0.4 }}>·</span> : null}
+                      {elev != null ? <span>+{elev} m D+</span> : null}
+                      {dist == null && elev == null && region ? (
+                        <span style={{ fontWeight: 600, color: '#56665D' }}>{region}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -888,7 +1106,7 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
           )}
 
           {view === 'trail' && (
-            loadingTrails ? (
+            loadingTrails || (trailTab === 'catalog' && loadingCatalog) ? (
               <div className="msk-list" aria-hidden="true">
                 {[0, 1, 2].map((i) => (
                   <div className="msk-row" key={i}>
@@ -904,16 +1122,31 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
               <div className="li nt">
                 <div>
                   <div className="ttl">{searchQuery ? 'Aucun itinéraire trouvé' : 'Aucun tracé enregistré'}</div>
-                  <div className="s2">{searchQuery ? 'Essayez une autre recherche.' : 'Vos randonnées enregistrées apparaîtront ici.'}</div>
+                  <div className="s2">
+                    {searchQuery
+                      ? 'Essayez un autre mot-clé.'
+                      : trailTab === 'saved'
+                        ? 'Enregistrez un parcours dans Explorer ou explorez le catalogue.'
+                        : 'Aucun sentier disponible pour cette recherche.'}
+                  </div>
                 </div>
-                <button type="button" className="mbtn" onClick={backToMenu}>
-                  Retour
+                <button
+                  type="button"
+                  className="mbtn"
+                  onClick={() => (trailTab === 'saved' ? setTrailTab('catalog') : backToMenu())}
+                >
+                  {trailTab === 'saved' ? 'Catalogue' : 'Retour'}
                 </button>
               </div>
             ) : (
               <div style={SCROLL}>
                 {filteredTrails.map((t) => (
-                  <div className="li" key={t.id}>
+                  <div
+                    className="li"
+                    key={t.id}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => openTrailPreview(t, false)}
+                  >
                     <span className="avi" aria-hidden="true">
                       <svg
                         width="17"
@@ -933,7 +1166,11 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                         <span>{t.name}</span>
                       </div>
                       <div className="s2">
-                        {[t.distance_km != null ? `${t.distance_km} km` : null, t.region]
+                        {[
+                          t.distance_km != null ? `${String(t.distance_km).replace('.', ',')} km` : null,
+                          t.elevation_gain_m != null ? `+${t.elevation_gain_m} m` : null,
+                          t.region,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
@@ -942,13 +1179,9 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                       type="button"
                       className="mbtn-arrow"
                       aria-label={`Prévisualiser la randonnée ${t.name}`}
-                      onClick={() => {
-                        haptic('light');
-                        setPreview({
-                          type: 'trail',
-                          item: t,
-                          geojson: t.geojson,
-                        });
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openTrailPreview(t, false);
                       }}
                     >
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -963,7 +1196,11 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
 
           {view === 'gpx' && (
             <div style={SCROLL}>
-              <div className="li nt" style={{ marginBottom: 12 }}>
+              <div
+                className="li nt"
+                style={{ marginBottom: 8, cursor: 'pointer' }}
+                onClick={() => gpxInputRef.current?.click()}
+              >
                 <div>
                   <div className="ttl">Importer un fichier GPX</div>
                   <div className="s2">Depuis vos fichiers locaux ou iCloud Drive</div>
@@ -972,7 +1209,10 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                   type="button"
                   className="mbtn-arrow"
                   aria-label="Choisir un fichier GPX"
-                  onClick={() => gpxInputRef.current?.click()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    gpxInputRef.current?.click();
+                  }}
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12 5v14M5 12h14" />
@@ -980,8 +1220,13 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                 </button>
               </div>
 
-              {savedTrails.map((t) => (
-                <div className="li" key={`gpx-${t.id}`}>
+              {(savedTrails.length > 0 ? savedTrails : catalogTrails).map((t) => (
+                <div
+                  className="li"
+                  key={`gpx-${t.id}`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => openTrailPreview(t, true)}
+                >
                   <span className="avi" aria-hidden="true">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m3 18 6-10 4 6 2-3 4 7H3Z" />
@@ -991,19 +1236,22 @@ export const ComposerMenuSheet: React.FC<ComposerMenuSheetProps> = ({
                     <div className="ttl">
                       <span>{t.name}.gpx</span>
                     </div>
-                    <div className="s2">{t.region || 'Tracé GPX vérifié'}</div>
+                    <div className="s2">
+                      {[
+                        t.distance_km != null ? `${String(t.distance_km).replace('.', ',')} km` : null,
+                        t.region || 'Tracé GPX vérifié',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
                   </div>
                   <button
                     type="button"
                     className="mbtn-arrow"
                     aria-label={`Prévisualiser ${t.name}`}
-                    onClick={() => {
-                      haptic('light');
-                      setPreview({
-                        type: 'gpx',
-                        file: new File([JSON.stringify(t.geojson)], `${t.name}.gpx`, { type: 'application/gpx+xml' }),
-                        geojson: t.geojson,
-                      });
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openTrailPreview(t, true);
                     }}
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
