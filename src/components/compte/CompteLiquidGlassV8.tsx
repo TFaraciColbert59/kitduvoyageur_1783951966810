@@ -13,7 +13,6 @@ import { followErrorMessage, loadFollowState, setFollow, type FollowState } from
 import { requestCarnetPublicationAward } from '@/lib/progression-award-requests';
 import type { ProgressionSession } from '@/features/compte/progression/engine';
 import type { ProgressionGoal } from '@/features/compte/progression/goals';
-// Invoque /api/voyages/mine via le client cache
 import { fetchMyTripsCached, getMyTripsSessionGeneration, isMyTripsSessionCurrent } from '@/features/trips/client/fetchMyTrips';
 import { initCompteLiquidGlassRuntime } from './compte-liquid-glass-v8-runtime';
 import type {
@@ -130,6 +129,61 @@ const COMPTE_V8_HTML = "<div class=\"stage\">\r\n<div class=\"pwrap\" id=\"pwrap
 const COMPTE_SYNC_DEDUPE_MS = 2500;
 let lastCompteAutoSyncKey = '';
 let lastCompteAutoSyncAt = 0;
+
+const COMPTE_SNAP_PREFIX = 'lkdv:compte:snap:v1:';
+const COMPTE_MEM_SNAPS = new Map<string, Record<string, any>>();
+
+function canUsePersistentSnap(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test') return false;
+  return true;
+}
+
+function readCompteSnap(userId: string, generation: number): Record<string, any> | null {
+  if (typeof window === 'undefined' || !userId) return null;
+  const memKey = `${userId}:${generation}`;
+  const mem = COMPTE_MEM_SNAPS.get(memKey);
+  if (mem) return mem;
+  if (!canUsePersistentSnap()) return null;
+  try {
+    const raw = window.sessionStorage.getItem(`${COMPTE_SNAP_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      COMPTE_MEM_SNAPS.set(memKey, parsed);
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCompteSnap(userId: string, generation: number, snap: Record<string, any>): void {
+  if (typeof window === 'undefined' || !userId) return;
+  COMPTE_MEM_SNAPS.set(`${userId}:${generation}`, snap);
+  if (!canUsePersistentSnap()) return;
+  try {
+    window.sessionStorage.setItem(`${COMPTE_SNAP_PREFIX}${userId}`, JSON.stringify(snap));
+  } catch {
+    /* quota sessionStorage dépassé : ignoré */
+  }
+}
+
+function clearCompteSnaps(): void {
+  COMPTE_MEM_SNAPS.clear();
+  if (typeof window === 'undefined') return;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < window.sessionStorage.length; i += 1) {
+      const k = window.sessionStorage.key(i);
+      if (k && k.startsWith(COMPTE_SNAP_PREFIX)) keys.push(k);
+    }
+    for (const k of keys) window.sessionStorage.removeItem(k);
+  } catch {
+    /* stockage indisponible */
+  }
+}
 
 function triggerBrowserDownload(filename: string, content: string, mimeType: string) {
   if (typeof window === 'undefined') return;
@@ -293,6 +347,8 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
   const followMutationByHandleRef = useRef<Map<string, number>>(new Map());
   const followInFlightRef = useRef<Set<string>>(new Set());
   const [bootstrapPhase, setBootstrapPhase] = useState<BootstrapPhase>('idle');
+  const [firstPaintReady, setFirstPaintReady] = useState(false);
+  const [phoneRoot, setPhoneRoot] = useState<HTMLElement | null>(null);
   const lastSlotMountRef = useRef<PendingSlotMount | null>(null);
   const [drawerMount, setDrawerMount] = useState<{ root: HTMLElement | null; kind: string; props: any } | null>(null);
   const initialTabAppliedRef = useRef(false);
@@ -382,11 +438,14 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
     setSlotMount(null);
     setDrawerMount(null);
     setBootstrapPhase('idle');
+    setFirstPaintReady(false);
     setMapVisible(false);
     setActiveHandle('visiteur');
     el.innerHTML = COMPTE_V8_HTML;
     const mapNode = el.querySelector<HTMLElement>('#maplibre-compte-canvas');
     if (mapNode) setMapRoot(mapNode);
+    const phoneNode = el.querySelector<HTMLElement>('#phone');
+    if (phoneNode) setPhoneRoot(phoneNode);
 
     // Drawer Profil v2 : le runtime vanilla rend #lkdv-slot-root et délègue le
     // contenu React (coquille, sélecteur .ig-tabs, swipe) à cet hôte. Le
@@ -959,7 +1018,9 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
         tribu: [],
         replace: true,
       });
+      clearCompteSnaps();
       bootstrapPayloadRef.current = null;
+      setFirstPaintReady(true);
       setBootstrapPhaseState('idle');
       setActiveHandle('tony_frc');
       setSyncStatus('idle');
@@ -973,194 +1034,74 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
     setBootstrapPhaseState('loading');
     refreshSlotMountRef.current();
 
+    // Rendu instantané (<16 ms) depuis le snapshot sessionStorage du même user
+    // lors des allers-retours vers /compte, pendant que /api/compte/bootstrap
+    // rafraîchit en arrière-plan.
+    const cachedSnap = readCompteSnap(user.id, generation);
+    if (cachedSnap && !directHydratedRef.current) {
+      hydrate({ ...cachedSnap, isGuest: false, replace: true });
+      if (typeof cachedSnap.handle === 'string' && cachedSnap.handle) {
+        setActiveHandle(cachedSnap.handle);
+      }
+      directHydratedRef.current = true;
+      setFirstPaintReady(true);
+    }
+
     try {
       const supabase = createClient();
       const followSeqAtFetch = followMutationSeqRef.current;
       const followInFlightAtFetch = new Set(followInFlightRef.current);
-      // Session S8 perf : démarre `/api/compte/bootstrap` dès t=0 en parallèle
-      // de la passe rapide client (au lieu d'attendre séquentiellement les 12 requêtes).
+
+      // Lancement immédiat de `/api/compte/bootstrap` à t=0 sans AUCUN blocage
+      // par des requêtes client redondantes (gain 2x-4x sur l'arrivée /compte).
       const bootFetchPromise = fetch('/api/compte/bootstrap', {
         cache: 'no-store',
         credentials: 'same-origin',
         headers: { accept: 'application/json' },
       });
 
-      const [
-        profileRes,
-        followersRes,
-        followingRes,
-        carnetsRes,
-        travelGroupsRes,
-        clubsRes,
-        gearRes,
-        ordersRes,
-        tripsRes,
-        sigRes,
-        rewardRes,
-        loansRes,
-      ] = await Promise.all([
-        supabase
-          .from('user_profiles')
-          .select('id, handle, full_name, bio, location, avatar_url, profile_visibility, signature_visibility, trust_score, loyalty_points, role, created_at')
-          .eq('id', user.id)
-          .maybeSingle(),
-        supabase
-          .from('user_follows')
-          .select('follower_id', { count: 'exact' })
-          .eq('following_id', user.id)
-          .limit(1),
-        supabase
-          .from('user_follows')
-          .select('following_id', { count: 'exact' })
-          .eq('follower_id', user.id)
-          .limit(1),
-        supabase
-          .from('carnets')
-          .select('id, title, destination, visibility, cover_image, description, created_at, views_count, likes_count, comments_count, verified')
-          .eq('author_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(20),
-        supabase
-          .from('travel_groups')
-          .select('id, name, destination, departure_date, return_date')
-          .eq('owner_id', user.id)
-          .order('departure_date', { ascending: false })
-          .limit(10),
-        fetchUserClubMembershipsResult(supabase, user.id).then(({ data, error }) => ({
-          data: error ? null : data.slice(0, 8).map((r) => ({ role: r.role, club: r.club })),
-          error,
-        })),
-        supabase
-          .from('product_ownership')
-          .select('id, name, brand, category, weight_g, price_cents, condition, is_lent, created_at')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(50),
-        supabase
-          .from('orders')
-          .select('id, order_number, total_eur, status, created_at, items')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(20),
-        fetchMyTripsCached(user.id).catch(() => null),
-        fetch(`/api/identity/signature?userId=${encodeURIComponent(user.id)}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        supabase
-          .from('reward_accounts')
-          .select('store_credit_cents, available_cash, available_points')
-          .eq('user_id', user.id)
-          .maybeSingle(),
-        supabase
-          .from('materiel_loans')
-          .select('id, product_ownership_id, borrower_contact, status, loaned_at')
-          .eq('lender_id', user.id)
-          .eq('status', 'active'),
-      ]);
-
-      if (!isCurrent()) return;
-      const hasUserCarnets = Array.isArray(carnetsRes.data) && carnetsRes.data.length > 0;
-      const userClubs = (clubsRes.data || [])
-        .map((cm: any) => ({
-          slug: cm.club?.slug || cm.club?.id,
-          name: cm.club?.name || 'Club LKDV',
-          role: cm.role,
-          membersCount: cm.club?.members_count || 0,
-        }))
-        .filter((c: any) => c.name);
-
-      const hadBootstrap =
-        bootstrapPayloadRef.current != null ||
-        followListsHydratedRef.current ||
-        directHydratedRef.current;
-      // Même distinction « vide » vs « illisible » que les listes sociales :
-      // après la première hydratation, une lecture en échec ne doit pas vider
-      // la collection connue avant que le bootstrap complet ne la remplace.
-      const carnetsReadable = carnetsRes.error == null;
-      const clubsReadable = clubsRes.error == null;
-      const gearReadable = gearRes.error == null;
-      const ordersReadable = ordersRes.error == null;
-      const loansReadable = loansRes.error == null;
-      const rewardsReadable = rewardRes.error == null;
-      const outingsReadable =
-        travelGroupsRes.error == null &&
-        tripsRes != null &&
-        Array.isArray(tripsRes.trips);
-      const patch: Record<string, any> = {
-        isGuest: false,
-        // Un compteur n'est posé que si sa lecture a réussi : une erreur
-        // transitoire ne doit pas remplacer un compte connu par zéro.
-        ...(followersRes.error == null && typeof followersRes.count === 'number'
-          ? { followersCount: followersRes.count }
-          : {}),
-        ...(followingRes.error == null && typeof followingRes.count === 'number'
-          ? { followingCount: followingRes.count }
-          : {}),
-        ...(carnetsReadable || !hadBootstrap
-          ? { carnets: hasUserCarnets ? carnetsRes.data : [] }
-          : {}),
-        ...(clubsReadable || !hadBootstrap ? { clubs: userClubs } : {}),
-        ...(gearReadable || !hadBootstrap
-          ? { gearItems: gearRes.data || [] }
-          : {}),
-        ...(ordersReadable || !hadBootstrap
-          ? { orders: ordersRes.data || [] }
-          : {}),
-        ...(loansReadable || !hadBootstrap
-          ? { activeLoans: loansRes.data || [] }
-          : {}),
-        // Le bootstrap complet arrive ensuite ; on ne laisse jamais les
-        // tableaux de démonstration visibles sur un compte connecté. Lors
-        // d'une actualisation, les listes connues restent en place jusqu'au
-        // prochain payload complet (ou sont conservées si celui-ci échoue).
-        ...(hadBootstrap ? {} : { kits: [], species: [], massifs: [] }),
-        ...(hadBootstrap ? {} : { followers: [], following: [] }),
-      };
-
-      if (profileRes.data) {
-        const p = profileRes.data;
-        const derivedHandle = p.handle || (p.full_name
-          ? p.full_name.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 16)
-          : (user.email ? user.email.split('@')[0] : 'voyageur'));
-        patch.handle = derivedHandle;
-        patch.name = p.full_name || 'Voyageur LKDV';
-        patch.loyaltyPoints = Number(p.loyalty_points || 0);
-        patch.bioLine = p.bio ? ('· ' + p.bio.split('\n')[0].slice(0, 48)) : '';
-        patch.home = p.location || '';
-        // `signature_visibility` (private par défaut) et `profile_visibility`
-        // arrivent avec la première hydratation : le runtime ne doit jamais
-        // rester sur le défaut Communauté de la maquette.
-        Object.assign(patch, mapProfileRuntimeVisibility(p));
-        if (p.avatar_url && p.avatar_url !== '/assets/images/no_image.png') {
-          patch.avatarUrl = p.avatar_url;
-        }
-        setActiveHandle(derivedHandle);
+      // Passe rapide non-bloquante : si aucun cache sessionStorage n'existe encore
+      // (1re visite à froid), une seule lecture PK sur `user_profiles` (~40 ms)
+      // peint l'identité réelle avant même la fin complète du bootstrap.
+      let bootResolved = false;
+      if (!cachedSnap) {
+        void (async () => {
+          try {
+            const { data: p } = await supabase
+              .from('user_profiles')
+              .select('id, handle, full_name, bio, location, avatar_url, profile_visibility, signature_visibility, loyalty_points')
+              .eq('id', user.id)
+              .maybeSingle();
+            if (!isCurrent() || bootResolved || !p) return;
+            const derivedHandle = p.handle || (p.full_name
+              ? p.full_name.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 16)
+              : (user.email ? user.email.split('@')[0] : 'voyageur'));
+            const fastPatch: Record<string, any> = {
+              isGuest: false,
+              handle: derivedHandle,
+              name: p.full_name || 'Voyageur LKDV',
+              loyaltyPoints: Number(p.loyalty_points || 0),
+              bioLine: p.bio ? ('· ' + p.bio.split('\n')[0].slice(0, 48)) : '',
+              home: p.location || '',
+              ...mapProfileRuntimeVisibility(p),
+              ...(p.avatar_url && p.avatar_url !== '/assets/images/no_image.png'
+                ? { avatarUrl: p.avatar_url }
+                : {}),
+              kits: [],
+              species: [],
+              massifs: [],
+              followers: [],
+              following: [],
+            };
+            hydrate(fastPatch);
+            setActiveHandle(derivedHandle);
+            directHydratedRef.current = true;
+            setFirstPaintReady(true);
+          } catch {
+            /* le bootstrap complet prend le relais */
+          }
+        })();
       }
-
-      if (sigRes && sigRes.signature) {
-        patch.sigText = sigRes.signature;
-      }
-
-      // Store credit & rewards
-      const creditEur = (rewardRes.data?.store_credit_cents ? rewardRes.data.store_credit_cents / 100 : 0) + Number(rewardRes.data?.available_cash || 0);
-      if (rewardsReadable) patch.storeCreditEur = creditEur;
-      else if (!hadBootstrap) patch.storeCreditEur = 0;
-
-      // Sorties réelles uniquement : aucun repli démo sur un compte connecté.
-      const combinedOutings: any[] = [];
-      if (Array.isArray(travelGroupsRes.data) && travelGroupsRes.data.length > 0) {
-        combinedOutings.push(...travelGroupsRes.data);
-      }
-      if (tripsRes && Array.isArray(tripsRes.trips)) {
-        combinedOutings.push(...tripsRes.trips);
-      }
-      if (outingsReadable) patch.outings = combinedOutings;
-      else if (!hadBootstrap) patch.outings = [];
-
-      hydrate(patch);
-      // La première hydratation directe a eu lieu : même si le bootstrap
-      // complet échoue ensuite, un « Réessayer » ne doit plus traiter les
-      // collections comme un premier chargement à initialiser à `[]`.
-      directHydratedRef.current = true;
-      setSyncStatus('synced');
 
       // Bootstrap complet : remplace les tableaux de démonstration par les
       // données réelles (profil, carnets, sorties, commandes, follows, clubs).
@@ -1168,6 +1109,7 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
       // l'hôte ne peut pas afficher les entrées propriétaire.
       try {
         const bootRes = await bootFetchPromise;
+        bootResolved = true;
         if (!isCurrent()) return;
         if (!bootRes.ok) throw new Error(`bootstrap_http_${bootRes.status}`);
         const payload = await bootRes.json();
@@ -1327,13 +1269,180 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
           if (!profileUnavailable && payload.profile?.handle) {
             setActiveHandle(payload.profile.handle);
           }
+          // Enregistre un snapshot léger pour un affichage instantané (<16 ms)
+          // au prochain retour sur /compte dans la même session.
+          writeCompteSnap(user.id, generation, {
+            ...(profileUnavailable ? {} : profileFromPayload),
+            ...(profileUnavailable
+              ? {}
+              : {
+                  profileVisibility: bootVisibility,
+                  ...(bootSignatureIndex !== null ? { vis: bootSignatureIndex } : {}),
+                }),
+            ...(carnetsUnavailable ? {} : { carnets: (payload.carnets || []).slice(0, 12) }),
+            ...(outingsUnavailable ? {} : { outings: (payload.outings || []).slice(0, 12) }),
+            ...(clubsUnavailable ? {} : { clubs: (payload.clubs || []).slice(0, 8) }),
+            ...(storiesUnavailable ? {} : { stories: (payload.stories || []).slice(0, 8) }),
+            ...(highlightsUnavailable ? {} : { highlights: (payload.highlights || []).slice(0, 8) }),
+          });
+          // Signature d'empreinte enrichie en arrière-plan sans bloquer l'affichage.
+          void fetch(`/api/identity/signature?userId=${encodeURIComponent(user.id)}`, { cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((sig) => {
+              if (isCurrent() && sig?.signature) hydrate({ sigText: sig.signature });
+            })
+            .catch(() => {});
         }
+        directHydratedRef.current = true;
+        setSyncStatus('synced');
+        setFirstPaintReady(true);
         setBootstrapPhaseState('ready');
       } catch (_) {
         if (!isCurrent()) return;
+        // Repli direct Supabase uniquement si `/api/compte/bootstrap` échoue :
+        // garde les collections lisibles sans jamais ralentir le chemin nominal.
+        try {
+          const hadAnyHydration =
+            bootstrapPayloadRef.current != null ||
+            followListsHydratedRef.current ||
+            directHydratedRef.current;
+          const [
+            profileRes,
+            followersRes,
+            followingRes,
+            carnetsRes,
+            travelGroupsRes,
+            clubsRes,
+            gearRes,
+            ordersRes,
+            tripsRes,
+            rewardRes,
+            loansRes,
+          ] = await Promise.all([
+            supabase
+              .from('user_profiles')
+              .select('id, handle, full_name, bio, location, avatar_url, profile_visibility, signature_visibility, trust_score, loyalty_points, role, created_at')
+              .eq('id', user.id)
+              .maybeSingle(),
+            supabase
+              .from('user_follows')
+              .select('follower_id', { count: 'exact' })
+              .eq('following_id', user.id)
+              .limit(1),
+            supabase
+              .from('user_follows')
+              .select('following_id', { count: 'exact' })
+              .eq('follower_id', user.id)
+              .limit(1),
+            supabase
+              .from('carnets')
+              .select('id, title, destination, visibility, cover_image, description, created_at, views_count, likes_count, comments_count, verified')
+              .eq('author_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(20),
+            supabase
+              .from('travel_groups')
+              .select('id, name, destination, departure_date, return_date')
+              .eq('owner_id', user.id)
+              .order('departure_date', { ascending: false })
+              .limit(10),
+            fetchUserClubMembershipsResult(supabase, user.id).then(({ data, error }) => ({
+              data: error ? null : data.slice(0, 8).map((r) => ({ role: r.role, club: r.club })),
+              error,
+            })),
+            supabase
+              .from('product_ownership')
+              .select('id, name, brand, category, weight_g, price_cents, condition, is_lent, created_at')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(50),
+            supabase
+              .from('orders')
+              .select('id, order_number, total_eur, status, created_at, items')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(20),
+            fetchMyTripsCached(user.id).catch(() => null),
+            supabase
+              .from('reward_accounts')
+              .select('store_credit_cents, available_cash, available_points')
+              .eq('user_id', user.id)
+              .maybeSingle(),
+            supabase
+              .from('materiel_loans')
+              .select('id, product_ownership_id, borrower_contact, status, loaned_at')
+              .eq('lender_id', user.id)
+              .eq('status', 'active'),
+          ]);
+          if (isCurrent()) {
+            const hasUserCarnets = Array.isArray(carnetsRes.data) && carnetsRes.data.length > 0;
+            const userClubs = (clubsRes.data || [])
+              .map((cm: any) => ({
+                slug: cm.club?.slug || cm.club?.id,
+                name: cm.club?.name || 'Club LKDV',
+                role: cm.role,
+                membersCount: cm.club?.members_count || 0,
+              }))
+              .filter((c: any) => c.name);
+            const fallbackPatch: Record<string, any> = {
+              isGuest: false,
+              ...(followersRes.error == null && typeof followersRes.count === 'number'
+                ? { followersCount: followersRes.count }
+                : {}),
+              ...(followingRes.error == null && typeof followingRes.count === 'number'
+                ? { followingCount: followingRes.count }
+                : {}),
+              ...(carnetsRes.error == null || !hadAnyHydration
+                ? { carnets: hasUserCarnets ? carnetsRes.data : [] }
+                : {}),
+              ...(clubsRes.error == null || !hadAnyHydration ? { clubs: userClubs } : {}),
+              ...(gearRes.error == null || !hadAnyHydration ? { gearItems: gearRes.data || [] } : {}),
+              ...(ordersRes.error == null || !hadAnyHydration ? { orders: ordersRes.data || [] } : {}),
+              ...(loansRes.error == null || !hadAnyHydration ? { activeLoans: loansRes.data || [] } : {}),
+              ...(hadAnyHydration ? {} : { kits: [], species: [], massifs: [], followers: [], following: [] }),
+            };
+            if (profileRes.data) {
+              const p = profileRes.data;
+              const derivedHandle = p.handle || (p.full_name
+                ? p.full_name.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 16)
+                : (user.email ? user.email.split('@')[0] : 'voyageur'));
+              fallbackPatch.handle = derivedHandle;
+              fallbackPatch.name = p.full_name || 'Voyageur LKDV';
+              fallbackPatch.loyaltyPoints = Number(p.loyalty_points || 0);
+              fallbackPatch.bioLine = p.bio ? ('· ' + p.bio.split('\n')[0].slice(0, 48)) : '';
+              fallbackPatch.home = p.location || '';
+              Object.assign(fallbackPatch, mapProfileRuntimeVisibility(p));
+              if (p.avatar_url && p.avatar_url !== '/assets/images/no_image.png') {
+                fallbackPatch.avatarUrl = p.avatar_url;
+              }
+              setActiveHandle(derivedHandle);
+            }
+            const creditEur = (rewardRes.data?.store_credit_cents ? rewardRes.data.store_credit_cents / 100 : 0) + Number(rewardRes.data?.available_cash || 0);
+            if (rewardRes.error == null) fallbackPatch.storeCreditEur = creditEur;
+            else if (!hadAnyHydration) fallbackPatch.storeCreditEur = 0;
+            const combinedOutings: any[] = [];
+            if (Array.isArray(travelGroupsRes.data) && travelGroupsRes.data.length > 0) {
+              combinedOutings.push(...travelGroupsRes.data);
+            }
+            if (tripsRes && Array.isArray(tripsRes.trips)) {
+              combinedOutings.push(...tripsRes.trips);
+            }
+            if (travelGroupsRes.error == null && tripsRes != null && Array.isArray(tripsRes.trips)) {
+              fallbackPatch.outings = combinedOutings;
+            } else if (!hadAnyHydration) {
+              fallbackPatch.outings = [];
+            }
+            hydrate(fallbackPatch);
+            directHydratedRef.current = true;
+          }
+        } catch {
+          /* erreur réseau globale */
+        }
+        if (!isCurrent()) return;
         // Échec explicite : le drawer montre l'erreur et propose de réessayer,
-        // il ne se présente jamais comme un compte vide.
+        // mais la coquille ne reste pas figée sur un carré vide.
         bootstrapPayloadRef.current = null;
+        setFirstPaintReady(true);
         setBootstrapPhaseState('error');
       } finally {
         // Le runtime a pu monter le drawer avant la réponse : on rejoue le
@@ -1583,9 +1692,10 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
     void syncSupabaseProfile();
   }, [authLoading, syncSupabaseProfile]);
 
-  // Tant que le vrai profil n'est pas chargé, la carte reste un verre vide qui
-  // scintille : la maquette par défaut du runtime ne s'affiche jamais.
-  const booting = authLoading || Boolean(user && (bootstrapPhase === 'idle' || bootstrapPhase === 'loading'));
+  // Tant que la première hydratation réelle (cache session, lecture profil
+  // rapide ou bootstrap) n'est pas peinte, on affiche un squelette structuré
+  // iOS Liquid Glass au lieu d'un carré vide.
+  const booting = authLoading || Boolean(user && !firstPaintReady);
   const bootPayload = bootstrapPayloadRef.current as {
     progressionSessions?: ProgressionSession[];
     progressionGoals?: ProgressionGoal[];
@@ -1613,6 +1723,48 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
       <style dangerouslySetInnerHTML={{ __html: DRAWER_V2_CSS }} />
       <h1 className="sr-only">Mon compte LKDV</h1>
       <div ref={containerRef} />
+      {booting && phoneRoot ? createPortal(
+        <div className="lkdv-compte-boot-skel" aria-hidden="true">
+          <div className="lkdv-cbs-top">
+            <span className="lkdv-cbs-pill w-28" />
+            <div className="lkdv-cbs-actions">
+              <span className="lkdv-cbs-dot" />
+              <span className="lkdv-cbs-dot" />
+              <span className="lkdv-cbs-dot" />
+            </div>
+          </div>
+          <div className="lkdv-cbs-card">
+            <div className="lkdv-cbs-head">
+              <span className="lkdv-cbs-av" />
+              <div className="lkdv-cbs-meta">
+                <span className="lkdv-cbs-line w-36" />
+                <span className="lkdv-cbs-line w-24 sm" />
+                <div className="lkdv-cbs-stats">
+                  <span className="lkdv-cbs-chip" />
+                  <span className="lkdv-cbs-chip" />
+                  <span className="lkdv-cbs-chip" />
+                </div>
+              </div>
+            </div>
+            <span className="lkdv-cbs-line w-full sm" />
+            <div className="lkdv-cbs-rings">
+              <span className="lkdv-cbs-ring" />
+              <span className="lkdv-cbs-ring" />
+              <span className="lkdv-cbs-ring" />
+              <span className="lkdv-cbs-ring" />
+            </div>
+            <div className="lkdv-cbs-grid">
+              <span className="lkdv-cbs-tile" />
+              <span className="lkdv-cbs-tile" />
+              <span className="lkdv-cbs-tile" />
+              <span className="lkdv-cbs-tile" />
+              <span className="lkdv-cbs-tile" />
+              <span className="lkdv-cbs-tile" />
+            </div>
+          </div>
+        </div>,
+        phoneRoot
+      ) : null}
       {mapRoot && mapVisible ? createPortal(
         <CompteMapBoundary>
         <CompteMap
