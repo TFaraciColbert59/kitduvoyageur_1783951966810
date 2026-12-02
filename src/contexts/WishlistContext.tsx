@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
+import { triggerNativeHaptic } from '@/lib/native/haptics';
 
 interface WishlistItem {
   id: string;
@@ -58,6 +59,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
   const toggle = useCallback(
     (item: WishlistItem) => {
+      void triggerNativeHaptic('selection');
       setItems((prev) => {
         const exists = prev.some((i) => i.id === item.id);
         const next = exists ? prev.filter((i) => i.id !== item.id) : [...prev, item];

@@ -342,6 +342,12 @@ export const bank: DesignBank = {
       out: 'var(--ease-out)',
       emphasis: 'var(--ease-emphasis)',
     },
+    springs: {
+      sheet: { type: 'spring', stiffness: 380, damping: 34, mass: 0.85 },
+      tabbar: { type: 'spring', stiffness: 460, damping: 34, mass: 0.8 },
+      tactile: { type: 'spring', stiffness: 420, damping: 28, mass: 0.75 },
+      gentle: { type: 'spring', stiffness: 280, damping: 30, mass: 0.9 },
+    },
     pressScale: 0.97,
   },
   ghosts: {

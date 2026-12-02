@@ -24,12 +24,14 @@ import React, {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 import {
   announceToScreenReader,
   formatDrawerStateAnnouncement,
   useDrawerFocusRestoration,
 } from '@/features/accessibility';
 import { useOverlayEntry } from '@/hooks/useOverlayEntry';
+import { SheetPresence } from '@/components/ui/drawer/SheetPresence';
 import { AccessibilityStyles } from './AccessibilityStyles';
 
 export type AccessibleDrawerSide = 'bottom' | 'left' | 'right';
@@ -145,71 +147,78 @@ export function AccessibleDrawer({
     announceToScreenReader(formatDrawerStateAnnouncement(title, true));
   }, [announceOnOpen, open, title]);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') return null;
 
   const closeText = closeLabel ?? `Fermer ${title}`;
   const describedByIds = [description ? descriptionId : null, describedBy ?? null]
     .filter(Boolean)
     .join(' ');
 
-  return createPortal(
-    <div className="lkdv-a11y-root">
-      <AccessibilityStyles />
-      <div
-        className="lkdv-a11y-scrim"
-        data-side={side}
-        data-testid={`${testId}-scrim`}
-        onClick={(event) => {
-          if (!closeOnScrimClick) return;
-          if (event.target === event.currentTarget) requestClose();
-        }}
-      >
-        <section
-          ref={(node) => {
-            panelRef.current = node;
-          }}
-          className={['lkdv-a11y-sheet', className].filter(Boolean).join(' ')}
-          data-side={side}
-          data-testid={testId}
-          data-state="open"
-          role="dialog"
-          aria-modal={modal ? 'true' : undefined}
-          aria-labelledby={labelledBy ?? titleId}
-          aria-describedby={describedByIds || undefined}
-          tabIndex={-1}
-          style={style}
-        >
-          <header className="lkdv-a11y-sheet-head">
-            <div className="lkdv-a11y-sheet-heading">
-              <h2 id={titleId} className="lkdv-a11y-sheet-title">
-                {title}
-              </h2>
-              {description ? (
-                <p id={descriptionId} className="lkdv-a11y-sheet-desc">
-                  {description}
-                </p>
-              ) : null}
-            </div>
-            {showCloseButton ? (
-              <button
-                ref={closeRef}
-                type="button"
-                className="lkdv-a11y-close"
-                aria-label={closeText}
-                onClick={requestClose}
+  return (
+    <SheetPresence open={open}>
+      {(sheetState) =>
+        createPortal(
+          <div className="lkdv-a11y-root">
+            <AccessibilityStyles />
+            <div
+              className="lkdv-a11y-scrim"
+              data-side={side}
+              data-state={sheetState}
+              data-testid={`${testId}-scrim`}
+              onClick={(event) => {
+                if (!closeOnScrimClick) return;
+                if (event.target === event.currentTarget) requestClose();
+              }}
+            >
+              <section
+                ref={(node) => {
+                  panelRef.current = node;
+                }}
+                className={['lkdv-a11y-sheet', className].filter(Boolean).join(' ')}
+                data-side={side}
+                data-testid={testId}
+                data-state={sheetState}
+                role="dialog"
+                aria-modal={modal ? 'true' : undefined}
+                aria-labelledby={labelledBy ?? titleId}
+                aria-describedby={describedByIds || undefined}
+                tabIndex={-1}
+                style={style}
               >
-                <span aria-hidden="true">×</span>
-              </button>
-            ) : null}
-          </header>
-          <div className={['lkdv-a11y-sheet-body', bodyClassName].filter(Boolean).join(' ')}>
-            {children}
-          </div>
-          {footer ? <footer className="lkdv-a11y-sheet-footer">{footer}</footer> : null}
-        </section>
-      </div>
-    </div>,
-    document.body,
+                <header className="lkdv-a11y-sheet-head">
+                  <div className="lkdv-a11y-sheet-heading">
+                    <h2 id={titleId} className="lkdv-a11y-sheet-title">
+                      {title}
+                    </h2>
+                    {description ? (
+                      <p id={descriptionId} className="lkdv-a11y-sheet-desc">
+                        {description}
+                      </p>
+                    ) : null}
+                  </div>
+                  {showCloseButton ? (
+                    <button
+                      ref={closeRef}
+                      type="button"
+                      className="lkdv-a11y-close"
+                      aria-label={closeText}
+                      onClick={requestClose}
+                    >
+                      <X size={18} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </header>
+                <div className={['lkdv-a11y-sheet-body', bodyClassName].filter(Boolean).join(' ')}>
+                  {children}
+                </div>
+                {footer ? <footer className="lkdv-a11y-sheet-footer">{footer}</footer> : null}
+              </section>
+            </div>
+          </div>,
+          document.body,
+        )
+      }
+    </SheetPresence>
   );
 }
 

@@ -2,19 +2,14 @@
 
 import React from 'react';
 import {
-  AnimatePresence,
   MotionConfig,
   motion,
   type Variants,
 } from 'framer-motion';
 import NumberFlow from '@number-flow/react';
+import { bank } from '@/design/bank';
 
-export const CLUB_SPRING = {
-  type: 'spring' as const,
-  stiffness: 380,
-  damping: 34,
-  mass: 0.85,
-};
+export const CLUB_SPRING = bank.motion.springs.sheet;
 
 export const CARNET_SPRING = CLUB_SPRING;
 
@@ -57,7 +52,7 @@ export function LensTransition({
       key={transitionKey}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      transition={bank.motion.springs.sheet}
       style={{ minHeight: '100%' }}
     >
       {children}
@@ -138,7 +133,7 @@ export function StaggerCard({
       <motion.button
         type="button"
         variants={CLUB_STAGGER_ITEM}
-        whileTap={{ scale: 0.978 }}
+        whileTap={{ scale: bank.motion.pressScale }}
         className={className}
         style={style}
         onClick={onClick}
@@ -152,7 +147,7 @@ export function StaggerCard({
   return (
     <motion.div
       variants={CLUB_STAGGER_ITEM}
-      whileTap={onClick ? { scale: 0.982 } : undefined}
+      whileTap={onClick ? { scale: bank.motion.pressScale } : undefined}
       className={className}
       style={style}
       onClick={onClick}
