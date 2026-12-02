@@ -15,6 +15,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SHOULD_CACHE_SCHEMA =
+  process.env.NODE_ENV !== 'test' && !process.env.VITEST;
+let sportProfileColumnSupported: boolean | null = null;
 
 const PatchSchema = z
   .object({
@@ -197,28 +200,41 @@ export async function GET(request: Request) {
   }
 
   const isOwner = Boolean(user?.id && user.id === targetUserId);
+  const trySportCol = !SHOULD_CACHE_SCHEMA || sportProfileColumnSupported !== false;
   let profileRow: Record<string, unknown> | null = null;
   if (isOwner) {
     let res = await supabase
       .from('user_profiles')
-      .select('id,profile_visibility,sport_profile_prefs,notification_prefs')
+      .select(
+        trySportCol
+          ? 'id,profile_visibility,sport_profile_prefs,notification_prefs'
+          : 'id,profile_visibility,notification_prefs'
+      )
       .eq('id', targetUserId)
       .maybeSingle();
-    if (res.error?.code === '42703') {
+    if (res.error?.code === '42703' && trySportCol) {
+      if (SHOULD_CACHE_SCHEMA) sportProfileColumnSupported = false;
       res = await supabase
         .from('user_profiles')
         .select('id,profile_visibility,notification_prefs')
         .eq('id', targetUserId)
         .maybeSingle();
+    } else if (!res.error && trySportCol && SHOULD_CACHE_SCHEMA) {
+      sportProfileColumnSupported = true;
     }
     profileRow = (res.data as Record<string, unknown> | null) ?? null;
   } else {
     let res = await supabase
       .from('public_profiles')
-      .select('id,profile_visibility,sport_profile_prefs')
+      .select(
+        trySportCol
+          ? 'id,profile_visibility,sport_profile_prefs'
+          : 'id,profile_visibility'
+      )
       .eq('id', targetUserId)
       .maybeSingle();
-    if (res.error?.code === '42703') {
+    if (res.error?.code === '42703' && trySportCol) {
+      if (SHOULD_CACHE_SCHEMA) sportProfileColumnSupported = false;
       res = await supabase
         .from('public_profiles')
         .select('id,profile_visibility')
@@ -291,20 +307,28 @@ export async function PATCH(request: Request) {
   const parsed = PatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return fail('bad_request', 'Préférences sportives invalides.');
 
+  const trySportCol = !SHOULD_CACHE_SCHEMA || sportProfileColumnSupported !== false;
   let currentRes = await auth.supabase
     .from('user_profiles')
-    .select('profile_visibility,sport_profile_prefs,notification_prefs')
+    .select(
+      trySportCol
+        ? 'profile_visibility,sport_profile_prefs,notification_prefs'
+        : 'profile_visibility,notification_prefs'
+    )
     .eq('id', auth.user.id)
     .maybeSingle();
 
-  let hasSportColumn = true;
-  if (currentRes.error?.code === '42703') {
+  let hasSportColumn = trySportCol;
+  if (currentRes.error?.code === '42703' && trySportCol) {
     hasSportColumn = false;
+    if (SHOULD_CACHE_SCHEMA) sportProfileColumnSupported = false;
     currentRes = await auth.supabase
       .from('user_profiles')
       .select('profile_visibility,notification_prefs')
       .eq('id', auth.user.id)
       .maybeSingle();
+  } else if (!currentRes.error && trySportCol && SHOULD_CACHE_SCHEMA) {
+    sportProfileColumnSupported = true;
   }
 
   const currentRow = (currentRes.data as Record<string, unknown> | null) ?? {};

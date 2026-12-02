@@ -1688,6 +1688,14 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
   }, [syncSupabaseProfile]);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.dataset.lkdvCompte = '1';
+    return () => {
+      delete document.body.dataset.lkdvCompte;
+    };
+  }, []);
+
+  useEffect(() => {
     if (authLoading) return;
     void syncSupabaseProfile();
   }, [authLoading, syncSupabaseProfile]);

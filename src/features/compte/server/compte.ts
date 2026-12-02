@@ -516,6 +516,18 @@ function parseDefaultOutingVisibility(raw: unknown): ProfileSettings['defaultOut
     : 'private';
 }
 
+const PROFILE_SELECT_FULL =
+  'id,email,full_name,handle,bio,location,avatar_url,cover_url,links,profile_visibility,share_club_location,default_outing_visibility,notification_prefs,sport_profile_prefs,two_fa_enabled';
+const PROFILE_SELECT_CLUB_LOC =
+  'id,email,full_name,handle,bio,location,avatar_url,cover_url,links,profile_visibility,share_club_location,notification_prefs,two_fa_enabled';
+const PROFILE_SELECT_BASE =
+  'id,email,full_name,handle,bio,location,avatar_url,cover_url,links,profile_visibility,notification_prefs,two_fa_enabled';
+
+type ProfileSchemaTier = 'full' | 'club_loc' | 'base';
+const SHOULD_CACHE_SCHEMA =
+  process.env.NODE_ENV !== 'test' && !process.env.VITEST;
+let cachedProfileSchemaTier: ProfileSchemaTier | null = null;
+
 function asObjectRecord(raw: unknown): Record<string, unknown> {
   return raw && typeof raw === 'object' && !Array.isArray(raw)
     ? (raw as Record<string, unknown>)
@@ -527,32 +539,43 @@ export async function loadProfileSettings(
   userId: string,
   email: string
 ): Promise<ProfileSettings> {
+  const startTier: ProfileSchemaTier =
+    (SHOULD_CACHE_SCHEMA && cachedProfileSchemaTier) || 'full';
+
+  const selectFor = (tier: ProfileSchemaTier) =>
+    tier === 'full'
+      ? PROFILE_SELECT_FULL
+      : tier === 'club_loc'
+        ? PROFILE_SELECT_CLUB_LOC
+        : PROFILE_SELECT_BASE;
+
+  let activeTier: ProfileSchemaTier = startTier;
   let result = await supabase
     .from('user_profiles')
-    .select(
-      'id,email,full_name,handle,bio,location,avatar_url,cover_url,links,profile_visibility,share_club_location,default_outing_visibility,notification_prefs,sport_profile_prefs,two_fa_enabled'
-    )
+    .select(selectFor(activeTier))
     .eq('id', userId)
     .maybeSingle();
 
-  if (result.error?.code === '42703') {
+  if (result.error?.code === '42703' && activeTier === 'full') {
+    activeTier = 'club_loc';
     result = await supabase
       .from('user_profiles')
-      .select(
-        'id,email,full_name,handle,bio,location,avatar_url,cover_url,links,profile_visibility,share_club_location,notification_prefs,two_fa_enabled'
-      )
+      .select(PROFILE_SELECT_CLUB_LOC)
       .eq('id', userId)
       .maybeSingle();
   }
 
-  if (result.error?.code === '42703') {
+  if (result.error?.code === '42703' && activeTier === 'club_loc') {
+    activeTier = 'base';
     result = await supabase
       .from('user_profiles')
-      .select(
-        'id,email,full_name,handle,bio,location,avatar_url,cover_url,links,profile_visibility,notification_prefs,two_fa_enabled'
-      )
+      .select(PROFILE_SELECT_BASE)
       .eq('id', userId)
       .maybeSingle();
+  }
+
+  if (!result.error && SHOULD_CACHE_SCHEMA) {
+    cachedProfileSchemaTier = activeTier;
   }
 
   const row = (result.data ?? {}) as Record<string, unknown>;
@@ -687,6 +710,37 @@ export async function updateProfileSettings(
     );
   }
 
+  const knownTier = SHOULD_CACHE_SCHEMA ? cachedProfileSchemaTier : null;
+  if (knownTier && knownTier !== 'full') {
+    const needsFallback =
+      'default_outing_visibility' in update ||
+      'sport_profile_prefs' in update ||
+      (knownTier === 'base' && 'share_club_location' in update);
+    if (needsFallback) {
+      const rawNotif = await loadRawNotif();
+      const baseNotif =
+        update.notification_prefs && typeof update.notification_prefs === 'object'
+          ? { ...(update.notification_prefs as Record<string, unknown>) }
+          : { ...rawNotif };
+      if ('default_outing_visibility' in update) {
+        baseNotif.__defaultOutingVisibility = update.default_outing_visibility;
+        delete update.default_outing_visibility;
+      }
+      if ('sport_profile_prefs' in update) {
+        baseNotif.__sportProfilePrefs = update.sport_profile_prefs;
+        delete update.sport_profile_prefs;
+      }
+      if (knownTier === 'base' && 'share_club_location' in update) {
+        baseNotif.__shareClubLocation = update.share_club_location;
+        delete update.share_club_location;
+        delete update.last_lat;
+        delete update.last_lng;
+        delete update.last_location_at;
+      }
+      update.notification_prefs = baseNotif;
+    }
+  }
+
   let { error } = await supabase.from('user_profiles').update(update).eq('id', userId);
   if (
     error?.code === '42703' &&
@@ -708,10 +762,11 @@ export async function updateProfileSettings(
       delete update.sport_profile_prefs;
     }
     if ('share_club_location' in update) {
-      // Retry first keeping share_club_location (only drop if still 42703)
       update.notification_prefs = baseNotif;
       ({ error } = await supabase.from('user_profiles').update(update).eq('id', userId));
-      if (error?.code === '42703') {
+      if (!error && SHOULD_CACHE_SCHEMA) {
+        cachedProfileSchemaTier = 'club_loc';
+      } else if (error?.code === '42703') {
         baseNotif.__shareClubLocation = update.share_club_location;
         delete update.share_club_location;
         delete update.last_lat;
@@ -719,10 +774,12 @@ export async function updateProfileSettings(
         delete update.last_location_at;
         update.notification_prefs = baseNotif;
         ({ error } = await supabase.from('user_profiles').update(update).eq('id', userId));
+        if (!error && SHOULD_CACHE_SCHEMA) cachedProfileSchemaTier = 'base';
       }
     } else {
       update.notification_prefs = baseNotif;
       ({ error } = await supabase.from('user_profiles').update(update).eq('id', userId));
+      if (!error && SHOULD_CACHE_SCHEMA) cachedProfileSchemaTier = 'club_loc';
     }
   }
   if (error) {
