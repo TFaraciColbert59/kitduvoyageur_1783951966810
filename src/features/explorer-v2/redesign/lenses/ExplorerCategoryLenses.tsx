@@ -1385,7 +1385,19 @@ export function ExplorerRouteDetailView({
 
   return (
     <StackSlideView stackKey={`route-${route.id}`}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 11, paddingBottom: 14 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: '1 1 auto',
+          minHeight: 0,
+          overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          overscrollBehavior: 'contain',
+          gap: 11,
+          paddingBottom: 24,
+        }}
+      >
         {/* Header: clear French type, route name, locality & color-coded difficulty */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 }}>
           <button

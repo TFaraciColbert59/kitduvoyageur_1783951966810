@@ -7,6 +7,7 @@ import {
   Binoculars,
   Camera,
   Check,
+  ChevronLeft,
   Compass,
   ExternalLink,
   Feather,
@@ -963,7 +964,6 @@ export function ExplorerPokedexLens({
     const safeWikiUrl = sanitizeHttpsUrl(selectedSpecies.wikipediaUrl);
     const canonicalKingdom = toCanonicalKingdom(selectedSpecies.kingdom);
     const metrics = computeSpeciesMetrics(selectedSpecies);
-    const dexNumber = formatDexNumber(selectedIndex);
     const displayName = formatSpeciesCommonName(selectedSpecies.commonName);
     const detailCoords = resolveSpeciesCoords(selectedSpecies, observationsGeojson);
     const isSelectedObserved = isTaxonObserved(selectedSpecies.taxonId);
@@ -971,22 +971,42 @@ export function ExplorerPokedexLens({
     return (
       <>
         <StackSlideView stackKey={`pokedex-species-${selectedSpecies.taxonId}`}>
-          <div className="lkdv-carnet-pokedex-detail" style={{ paddingBottom: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <button
-                type="button"
-                aria-label="Fermer"
-                onClick={onClearSelection}
-                style={CLOSE_BTN_STYLE}
-              >
-                <X size={15} aria-hidden="true" />
-              </button>
-              <span className="lkdv-carnet-pokedex-num">{dexNumber}</span>
-            </div>
-
+          <div
+            className="lkdv-carnet-pokedex-detail"
+            style={{
+              flex: '1 1 auto',
+              minHeight: 0,
+              overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch',
+              overscrollBehavior: 'contain',
+              paddingBottom: 112,
+            }}
+          >
             <div className="lkdv-carnet-pokedex-hero" style={{ borderColor: rStyle.border }}>
               <div className="lkdv-carnet-pokedex-hero-top">
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    aria-label="Retour aux espèces"
+                    onClick={onClearSelection}
+                    style={{
+                      height: 30,
+                      padding: '0 10px 0 6px',
+                      borderRadius: 999,
+                      border: '0.5px solid rgba(23, 64, 44, 0.16)',
+                      background: 'rgba(23, 64, 44, 0.08)',
+                      color: '#17402c',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 2,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <ChevronLeft size={14} aria-hidden="true" />
+                    <span>Espèces</span>
+                  </button>
                   <span
                     className="lkdv-carnet-pokedex-rarity"
                     style={{ background: rStyle.bg, color: rStyle.color, marginTop: 0 }}
