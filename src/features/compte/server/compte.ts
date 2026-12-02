@@ -623,7 +623,7 @@ export interface ProfilePatch {
   sportProfilePrefs?: SportProfilePreferencesPatch;
 }
 
-const HANDLE_RE = /^[a-z0-9_]{3,24}$/i;
+const HANDLE_RE = /^[a-z0-9._-]{3,24}$/i;
 
 export async function updateProfileSettings(
   supabase: SupabaseClient,
@@ -650,12 +650,12 @@ export async function updateProfileSettings(
   if (patch.location !== undefined) update.location = patch.location.trim().slice(0, 80);
   if (patch.avatarUrl !== undefined) {
     const url = patch.avatarUrl?.trim() ?? '';
-    if (url && !/^https?:\/\//i.test(url)) throw new Error('invalid_url');
+    if (url && !/^(https?:\/\/|\/)/i.test(url)) throw new Error('invalid_url');
     update.avatar_url = url || null;
   }
   if (patch.coverUrl !== undefined) {
     const url = patch.coverUrl?.trim() ?? '';
-    if (url && !/^https?:\/\//i.test(url)) throw new Error('invalid_url');
+    if (url && !/^(https?:\/\/|\/)/i.test(url)) throw new Error('invalid_url');
     update.cover_url = url || null;
   }
   if (patch.links !== undefined) {

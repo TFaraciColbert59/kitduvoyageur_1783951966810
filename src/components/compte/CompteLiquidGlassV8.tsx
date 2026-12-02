@@ -1678,7 +1678,11 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
   useEffect(() => {
     const onGoalsChanged = () => { void syncSupabaseProfile(true); };
     window.addEventListener('lkdv:progression-goals-changed', onGoalsChanged);
-    return () => window.removeEventListener('lkdv:progression-goals-changed', onGoalsChanged);
+    window.addEventListener('lkdv:compte-profile-updated', onGoalsChanged);
+    return () => {
+      window.removeEventListener('lkdv:progression-goals-changed', onGoalsChanged);
+      window.removeEventListener('lkdv:compte-profile-updated', onGoalsChanged);
+    };
   }, [syncSupabaseProfile]);
 
   useEffect(() => {

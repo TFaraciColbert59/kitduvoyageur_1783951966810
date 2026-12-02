@@ -107,17 +107,33 @@ export function EditProfilePane() {
     setMessage(null);
     try {
       const extension = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-      const path = `profiles/${query.data.id}/${key === 'avatarUrl' ? 'avatar' : 'cover'}-${Date.now()}.${extension}`;
+      const stamp = `${key === 'avatarUrl' ? 'avatar' : 'cover'}-${Date.now()}.${extension}`;
+      const candidatePaths = [
+        `${query.data.id}/${stamp}`,
+        `community-posts/${query.data.id}/${stamp}`,
+        `profiles/${query.data.id}/${stamp}`,
+      ];
       const supabase = createClient();
-      const { error } = await supabase.storage.from('carnet-media').upload(path, file, {
-        cacheControl: '3600',
-        upsert: true,
-        contentType: file.type || 'image/jpeg',
-      });
-      if (error) throw error;
-      const { data: publicUrl } = supabase.storage.from('carnet-media').getPublicUrl(path);
+      let uploadedPath: string | null = null;
+      let lastError: unknown = null;
+      for (const path of candidatePaths) {
+        const { error } = await supabase.storage.from('carnet-media').upload(path, file, {
+          cacheControl: '3600',
+          upsert: true,
+          contentType: file.type || 'image/jpeg',
+        });
+        if (!error) {
+          uploadedPath = path;
+          break;
+        }
+        lastError = error;
+      }
+      if (!uploadedPath) {
+        throw lastError instanceof Error ? lastError : new Error('Envoi de la photo impossible');
+      }
+      const { data: publicUrl } = supabase.storage.from('carnet-media').getPublicUrl(uploadedPath);
       set(key, publicUrl.publicUrl);
-      setMessage({ text: 'Photo prête, enregistre ton profil.', tone: 'ok' });
+      setMessage({ text: 'Photo prête, appuie sur Enregistrer.', tone: 'ok' });
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : 'Envoi de la photo impossible', tone: 'error' });
     } finally {
@@ -134,24 +150,33 @@ export function EditProfilePane() {
     setBusy(true);
     setMessage(null);
     try {
+      const baseline = toForm(query.data);
+      const patchBody: Record<string, unknown> = {};
+      if (form.name !== baseline.name) patchBody.name = form.name;
+      if (form.handle !== baseline.handle) patchBody.handle = form.handle;
+      if (form.bio !== baseline.bio) patchBody.bio = form.bio;
+      if (form.location !== baseline.location) patchBody.location = form.location;
+      if (form.avatarUrl !== baseline.avatarUrl) patchBody.avatarUrl = form.avatarUrl || null;
+      if (form.coverUrl !== baseline.coverUrl) patchBody.coverUrl = form.coverUrl || null;
+      if (JSON.stringify(form.links) !== JSON.stringify(baseline.links)) {
+        patchBody.links = form.links
+          .filter((link) => link.url.trim())
+          .map((link) => ({ ...link, url: normalizeUrl(link.url) ?? link.url.trim() }));
+      }
+      if (form.visibility !== baseline.visibility) patchBody.visibility = form.visibility;
+
       const updated = await fetchJson<ProfileSettings>('/api/compte/compte/profile', {
         method: 'PATCH',
-        body: JSON.stringify({
-          name: form.name,
-          handle: form.handle,
-          bio: form.bio,
-          location: form.location,
-          avatarUrl: form.avatarUrl || null,
-          coverUrl: form.coverUrl || null,
-          links: form.links
-            .filter((link) => link.url.trim())
-            .map((link) => ({ ...link, url: normalizeUrl(link.url) ?? link.url.trim() })),
-          visibility: form.visibility,
-        }),
+        body: JSON.stringify(patchBody),
       });
       queryClient.setQueryData(['compte', 'profile'], updated);
       setForm(toForm(updated));
       setMessage({ text: 'Profil enregistré', tone: 'ok' });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('lkdv:compte-profile-updated', { detail: updated }));
+        const showIsland = (window as unknown as { __lkdvShowIsland?: (title: string, sub?: string) => void }).__lkdvShowIsland;
+        showIsland?.('Profil enregistré', `@${updated.handle}`);
+      }
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : 'Enregistrement impossible', tone: 'error' });
     } finally {
@@ -247,7 +272,7 @@ export function EditProfilePane() {
               <span aria-hidden="true">@</span>
               <input
                 value={form.handle}
-                onChange={(event) => set('handle', event.target.value.replace(/[^a-zA-Z0-9_]/g, ''))}
+                onChange={(event) => set('handle', event.target.value.replace(/[^a-zA-Z0-9._-]/g, ''))}
                 maxLength={24}
                 placeholder="ton_handle"
                 autoCapitalize="none"
@@ -383,7 +408,16 @@ function PhotoPill({ label, disabled, small = false, onFile }: { label: string; 
   return (
     <label className={`lkdv-apill lkdv-compte-photo-pill${small ? ' is-small' : ''}`} aria-label={label} title={label} data-disabled={disabled || undefined}>
       <Camera aria-hidden="true" />
-      <input type="file" accept="image/*" aria-label={label} disabled={disabled} onChange={(event) => onFile(event.target.files?.[0])} />
+      <input
+        type="file"
+        accept="image/*"
+        aria-label={label}
+        disabled={disabled}
+        onChange={(event) => {
+          onFile(event.target.files?.[0]);
+          event.target.value = '';
+        }}
+      />
     </label>
   );
 }

@@ -198,7 +198,18 @@
   border-radius: 20px !important;
   overflow: hidden !important;
 }
-#sheet .lkdv-compte-savebar { border-radius: 0 0 22px 22px !important; }
+#sheet .lkdv-compte-savebar,
+.lkdv-compte-edit .lkdv-compte-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  padding: 10px 4px calc(10px + env(safe-area-inset-bottom, 0px));
+  margin-top: 4px;
+  border-radius: 18px !important;
+  background: linear-gradient(180deg, rgba(246, 249, 245, 0.72), rgba(246, 249, 245, 0.94));
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+}
 
 /* Drawer partage : uniquement le volet partage est non scrollable, les autres conservent leur scroll */
 .lkdv-drawer-pane:has(.lkdv-compte-share) {

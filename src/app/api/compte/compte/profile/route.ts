@@ -89,7 +89,7 @@ export async function PATCH(request: Request) {
   } catch (error) {
     const code = error instanceof Error ? error.message : '';
     if (code === 'handle_taken') return fail('conflict', 'Ce handle est déjà pris.');
-    if (code === 'invalid_handle') return fail('conflict', 'Handle invalide (3 à 24 lettres, chiffres ou _).');
+    if (code === 'invalid_handle') return fail('conflict', 'Handle invalide (3 à 24 lettres, chiffres, ., - ou _).');
     if (code === 'invalid_bio') return fail('conflict', 'La bio est limitée à 160 caractères.');
     if (code === 'bio_link') return fail('conflict', 'La bio ne peut pas contenir de lien.');
     if (code === 'invalid_url') return fail('conflict', 'Le lien doit commencer par http:// ou https://.');
