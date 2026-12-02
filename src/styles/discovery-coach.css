@@ -14,13 +14,13 @@
   display: flex;
   justify-content: center;
   width: min(372px, calc(100vw - 20px));
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
+  bottom: calc(max(var(--nav-offset, 88px), env(safe-area-inset-bottom, 0px) + 88px) + 12px);
   top: auto;
 }
 
-/* iPhone avec Dynamic Island : ancré sous le header pour ne jamais masquer la barre du haut */
+/* iPhone avec Dynamic Island : au-dessus de la barre basse flottante */
 .lkdv-discover-island-host[data-geometry='iphone-island'] {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
+  bottom: calc(max(var(--nav-offset, 88px), env(safe-area-inset-bottom, 0px) + 88px) + 12px);
   top: auto;
 }
 

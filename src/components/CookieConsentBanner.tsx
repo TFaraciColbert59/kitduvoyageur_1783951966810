@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { getStoredConsent, storeConsent, CONSENT_VERSION } from '@/lib/cookieConsent';
@@ -8,8 +8,17 @@ import { isNative } from '@/lib/native/platform';
 
 export { useCookieConsent } from '@/lib/cookieConsent';
 
-// Pas d'avertissement "useLayoutEffect does nothing on the server".
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+function isCookieBannerHiddenRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (
+    pathname === '/explorer' ||
+    pathname.startsWith('/explorer/') ||
+    pathname === '/kit-studio' ||
+    pathname.startsWith('/kit-studio/') ||
+    pathname === '/connexion' ||
+    pathname.startsWith('/connexion/')
+  );
+}
 
 export default function CookieConsentBanner() {
   const pathname = usePathname();
@@ -17,64 +26,24 @@ export default function CookieConsentBanner() {
   const [showDetails, setShowDetails] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
-  const panelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     // Dans l'application mobile native (iOS / Android), sur la carte 3D et dans le Kit Studio
     // (écran plein cadre avec son propre tiroir bas), aucune bannière cookie : elle recouvrirait
-    // les seules commandes de l'écran. Le consentement se recueille sur les pages classiques.
-    if (isNative() || pathname === '/explorer' || pathname?.startsWith('/explorer')) return;
-    if (pathname === '/kit-studio' || pathname?.startsWith('/kit-studio/')) return;
-    if (pathname === '/connexion' || pathname?.startsWith('/connexion/')) return;
+    // les seules commandes de l'écran. Le consentement se recueille sur les pages classiques
+    // (et se réévalue immédiatement si l'utilisateur navigue depuis /explorer vers /hub).
+    if (isNative() || isCookieBannerHiddenRoute(pathname)) {
+      setVisible(false);
+      return;
+    }
 
     const stored = getStoredConsent();
     if (!stored || stored.version !== CONSENT_VERSION) {
-      // Affichage immediat. Le timer de 1000 ms d'avant laisset la page
-      // se stabiliser avec --cookie-banner-h:0px, puis levait la nav de
-      // ~190px et reflowait le contenu 1s plus tard, sous l'oeil de
-      // l'utilisateur (saut de layout sur les 60 routes).
       setVisible(true);
+    } else {
+      setVisible(false);
     }
-  }, []);
-
-  // La banniere est un overlay fixe : elle occupe la bande que
-  // --page-bottom-inset reserve a la bottom-nav. On publie sa hauteur
-  // reelle pour que TOUTES les pages liberent cette bande sans avoir a
-  // la connaitre individuellement (la sous-nav de fin de flux passait
-  // dessous et devenait incliquable).
-  // Layout effect : --cookie-banner-h doit etre publie DANS le meme commit
-  // que l'insertion du panneau. En useEffect le navigateur peignait d'abord
-  // la banniere par-dessus la bottom-nav, puis la nav se levait au paint
-  // suivant (2e saut). Ici la levee est appliquee avant le paint.
-  useIsomorphicLayoutEffect(() => {
-    if (!visible) return;
-    const root = document.documentElement;
-    const el = panelRef.current;
-    if (!el) return;
-    // Bande totale occupee : du bas du viewport jusqu'au sommet du panneau.
-    // Elle inclut la bottom-nav (le panneau est deja remonte de --nav-offset),
-    // donc c'est CETTE valeur qu'il faut lever / reserver, pas la seule
-    // hauteur du panneau.
-    const publish = () => {
-      const h = Math.max(0, Math.round(window.innerHeight - el.getBoundingClientRect().top));
-      root.style.setProperty('--cookie-banner-h', h + 'px');
-    };
-    publish();
-    const ro = new ResizeObserver(publish);
-    ro.observe(el);
-    // ResizeObserver ne voit que les changements de LARGEUR du panneau
-    // (sa hauteur est dictee par son contenu). Or la valeur publiee depend
-    // aussi de window.innerHeight : repli de la barre d'URL mobile et
-    // clavier virtuel la font varier sans toucher la largeur.
-    window.addEventListener('resize', publish);
-    window.visualViewport?.addEventListener('resize', publish);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', publish);
-      window.visualViewport?.removeEventListener('resize', publish);
-      root.style.removeProperty('--cookie-banner-h');
-    };
-  }, [visible]);
+  }, [pathname]);
 
   const acceptAll = () => {
     storeConsent({ necessary: true, analytics: true, marketing: true });
@@ -91,28 +60,21 @@ export default function CookieConsentBanner() {
     setVisible(false);
   };
 
-  if (
-    !visible ||
-    pathname === '/explorer' ||
-    pathname?.startsWith('/explorer') ||
-    pathname === '/connexion' ||
-    pathname?.startsWith('/connexion/')
-  ) {
+  if (!visible || isCookieBannerHiddenRoute(pathname)) {
     return null;
   }
 
   return (
-    // Non-modal: pas de blocage du reste de l'écran
+    // Non-modal: toast flottant au-dessus de la bottom-nav, sans reflow de document (--cookie-banner-h reste 0px)
     <div
       role="region"
       aria-label="Gestion des cookies"
       aria-describedby="cookie-banner-desc"
-      className="fixed bottom-0 left-0 right-0 z-[var(--z-command)] pointer-events-none px-3"
+      className="fixed bottom-0 left-0 right-0 z-[var(--z-toast,650)] pointer-events-none px-3"
       style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}
     >
       <div
-        ref={panelRef}
-        className="pointer-events-auto max-w-[min(38rem,calc(100vw-24px))] mx-auto bg-[rgba(240,245,238,0.92)] backdrop-blur-[var(--glass-blur)] saturate-[var(--glass-saturation)] border border-[rgba(23,64,44,0.15)] text-[#172B24] rounded-2xl shadow-2xl overflow-hidden transition-all duration-300 mb-[calc(var(--nav-offset)+var(--space-2))] sm:mb-[calc(20px+env(safe-area-inset-bottom))]"
+        className="pointer-events-auto max-w-[min(38rem,calc(100vw-24px))] mx-auto bg-[rgba(240,245,238,0.94)] backdrop-blur-[var(--glass-blur)] saturate-[var(--glass-saturation)] border border-[rgba(23,64,44,0.15)] text-[#172B24] rounded-2xl shadow-2xl overflow-hidden transition-transform duration-300 mb-[calc(var(--nav-offset)+var(--space-2))] sm:mb-[calc(20px+env(safe-area-inset-bottom))]"
       >
         {!showDetails ? (
           <div className="px-4 py-3 sm:p-5">

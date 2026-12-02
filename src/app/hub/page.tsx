@@ -87,7 +87,14 @@ async function HubCockpitStream({
     <HubCockpit
       key={cockpit.key}
       data={cockpit}
-      adventureControl={<AdventureSwitcher key="hub-adventure-switcher" variant="dock" hideTrigger />}
+      adventureControl={
+        <AdventureSwitcher
+          key="hub-adventure-switcher"
+          variant="dock"
+          hideTrigger
+          activeTitle={cockpit.trip ? cockpit.title : undefined}
+        />
+      }
     />
   );
 }

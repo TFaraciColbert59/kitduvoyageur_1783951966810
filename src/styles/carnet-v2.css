@@ -231,6 +231,16 @@ body.lkdv-dialog-open .lkdv-floating-tabbar {
   transform: scale(0.94);
 }
 
+.lkdv-gbtn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lkdv-gbtn:focus-visible {
+  outline: 2px solid var(--lkv-secondary, #226148);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
 .lkdv-gbtn[aria-expanded='true'],
 .lkdv-gbtn[aria-pressed='true'] {
   background: rgba(150, 186, 142, 0.35);
@@ -912,21 +922,22 @@ body.lkdv-dialog-open .lkdv-floating-tabbar {
   z-index: 1;
 }
 
-/* Grab handle — zone tactile 44 px, barre visuelle inchangée 38×5 px */
+/* Grab handle — collé au bord supérieur (y=7px) pour dégager les contrôles et l'attribution */
 .lkdv-mgrab {
   position: absolute;
   left: 50%;
   top: 0;
   width: 84px;
-  height: 44px;
+  height: 32px;
   margin-left: -42px;
   z-index: 4;
   border: 0;
   background: none;
   touch-action: none;
   display: grid;
-  place-items: center;
-  padding: 0;
+  justify-items: center;
+  align-items: start;
+  padding: 7px 0 0;
   cursor: pointer;
 }
 

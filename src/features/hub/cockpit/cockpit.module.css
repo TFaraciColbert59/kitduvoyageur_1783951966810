@@ -646,8 +646,10 @@
 
 .mapStatus {
   position: absolute;
-  inset-inline: 8px;
-  bottom: 8px;
+  top: 8px;
+  left: 8px;
+  right: 48px;
+  bottom: auto;
   z-index: 2;
   display: flex;
   align-items: center;

@@ -21,7 +21,7 @@ export function StudioUnavailable() {
   }, []);
 
   if (cached === undefined) {
-    return <main aria-busy="true" style={{ minHeight: '100dvh', background: 'var(--lkv-stone-50)' }} />;
+    return <section aria-label="Kit Studio" aria-busy="true" style={{ minHeight: '100dvh', background: 'var(--lkv-stone-50)' }} />;
   }
 
   if (cached) {
@@ -29,7 +29,8 @@ export function StudioUnavailable() {
   }
 
   return (
-    <main
+    <section
+      aria-label="Kit Studio"
       style={{
         minHeight: '100dvh',
         display: 'grid',
@@ -70,6 +71,6 @@ export function StudioUnavailable() {
           Réessayer
         </button>
       </div>
-    </main>
+    </section>
   );
 }

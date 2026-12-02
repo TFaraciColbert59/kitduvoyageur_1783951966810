@@ -477,7 +477,7 @@ body:has(.xp-root[data-theme]) .lkv-app-background {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 2px 0 calc(88px + var(--sheet-y, 0px));
+  padding: 2px 0 calc(96px + env(safe-area-inset-bottom, 0px) + max(0px, var(--sheet-y, 0px)));
   animation: xpIn 0.16s ease both;
 }
 .xp-sheet-scroll .xp-chiprow {

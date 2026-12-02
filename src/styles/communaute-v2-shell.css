@@ -282,7 +282,7 @@ body:has(.lkdv-cv2-layer) .lkdv-floating-tabbar {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   overscroll-behavior: contain;
-  padding: 8px 16px 28px;
+  padding: 8px 16px calc(84px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
   scrollbar-width: none;
 }
