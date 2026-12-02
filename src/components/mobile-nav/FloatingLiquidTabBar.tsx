@@ -34,11 +34,11 @@ const BAR_SPRING = {
 };
 
 /**
- * Barre flottante Apple Liquid Glass (iOS 26/27) repliable en bouton hamburger bas-gauche.
+ * Barre flottante Apple Liquid Glass (iOS 26/27).
  *
- * - Sur `/messagerie` : se replie automatiquement en un bouton hamburger Liquid Glass en bas à gauche
- *   pour libérer toute la hauteur de conversation et laisser la barre de message respirer.
- * - Sur toutes les pages : bouton de repli/dépli fluide animé par Framer Motion (`layoutId` + ressort).
+ * - Sur `/explorer` uniquement : repliable/dépliable en bouton hamburger Liquid Glass en bas à gauche
+ *   pour dégager 100 % de la carte 3D (`layoutId` + ressort Framer Motion).
+ * - Sur tout le reste de l'application : barre flottante classique fixe à 5 onglets (sans bouton de repli).
  * - Double-clic sur Communauté -> Freedom Reels ; appui long sur Hub -> sélecteur d'aventures.
  */
 export function FloatingLiquidTabBar() {
@@ -50,25 +50,29 @@ export function FloatingLiquidTabBar() {
     0,
     DESTINATIONS.findIndex((d) => d.id === activeId)
   );
-  const isMessagesPage = pathname === '/messagerie' || Boolean(pathname?.startsWith('/messagerie/'));
+  const isExplorerPage = pathname === '/explorer' || Boolean(pathname?.startsWith('/explorer/'));
 
   const [hiddenByEvent, setHiddenByEvent] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [collapsed, setCollapsed] = useState<boolean>(() => isMessagesPage);
+  const [collapsed, setCollapsed] = useState<boolean>(false);
   const navRef = useRef<HTMLElement | null>(null);
   const lastCommunityClickRef = useRef<number>(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressFiredRef = useRef<boolean>(false);
 
-  // Sur /messagerie : repli automatique à l'arrivée ; sur les autres pages : dépliée par défaut
+  // Hors /explorer : toujours dépliée (barre classique 5 onglets)
   useEffect(() => {
-    setCollapsed(isMessagesPage);
-  }, [isMessagesPage]);
+    if (!isExplorerPage) {
+      setCollapsed(false);
+    }
+  }, [isExplorerPage]);
 
-  // Synchronise l'attribut global pour permettre à Messagerie de coller le composer au niveau du hamburger
+  const effectiveCollapsed = isExplorerPage && collapsed;
+
+  // Synchronise l'attribut global uniquement lorsque la barre est repliée sur Explorer
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    if (collapsed) {
+    if (effectiveCollapsed) {
       document.documentElement.dataset.tabbarCollapsed = 'true';
     } else {
       document.documentElement.dataset.tabbarCollapsed = 'false';
@@ -76,20 +80,7 @@ export function FloatingLiquidTabBar() {
     return () => {
       delete document.documentElement.dataset.tabbarCollapsed;
     };
-  }, [collapsed]);
-
-  // Sur /messagerie : toucher en dehors de la barre dépliée la replie doucement en hamburger
-  useEffect(() => {
-    if (!isMessagesPage || collapsed) return;
-    const handleOutsidePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (navRef.current && target && !navRef.current.contains(target)) {
-        setCollapsed(true);
-      }
-    };
-    document.addEventListener('pointerdown', handleOutsidePointerDown, true);
-    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown, true);
-  }, [isMessagesPage, collapsed]);
+  }, [effectiveCollapsed]);
 
   useEffect(() => {
     const handler = (event: Event) => {
@@ -246,10 +237,6 @@ export function FloatingLiquidTabBar() {
         return;
       }
     }
-
-    if (destId === 'messages' && isMessagesPage) {
-      setCollapsed(true);
-    }
   };
 
   if (
@@ -263,16 +250,131 @@ export function FloatingLiquidTabBar() {
     return null;
   }
 
+  const renderTabTrack = (animateSlots: boolean) => (
+    <div className="lkdv-floating-tabbar-track">
+      <span
+        className="lkdv-floating-lens"
+        aria-hidden="true"
+        style={{ transform: `translateX(${activeIndex * 100}%)` }}
+      />
+      {DESTINATIONS.map((destination, idx) => {
+        const active = activeId === destination.id;
+        const link = (
+          <Link
+            href={destination.href}
+            prefetch={false}
+            aria-label={
+              destination.id === 'community'
+                ? `${destination.ariaLabel} (double-clic pour Freedom)`
+                : destination.id === 'adventures'
+                  ? `${destination.ariaLabel} (maintien pour changer d'aventure)`
+                  : destination.ariaLabel
+            }
+            aria-current={active ? 'page' : undefined}
+            data-discover={`tab-${destination.id}`}
+            className={`lkdv-floating-tab${active ? ' is-active' : ''}`}
+            onPointerEnter={() => {
+              if (!active) {
+                try {
+                  router.prefetch(destination.href);
+                } catch {}
+              }
+            }}
+            onPointerDown={() => {
+              if (!active) {
+                try {
+                  router.prefetch(destination.href);
+                } catch {}
+              }
+              handlePointerDown(destination.id);
+            }}
+            onPointerUp={clearLongPress}
+            onPointerLeave={clearLongPress}
+            onContextMenu={(e) => {
+              if (destination.id === 'adventures') {
+                e.preventDefault();
+                triggerHubSwitcher();
+              }
+            }}
+            onClick={(e) => handleTabClick(destination.id, e)}
+          >
+            <span className="lkdv-floating-tab-icon" aria-hidden="true">
+              <Icon
+                name={TAB_ICON[destination.id]}
+                size={ICON_SIZE}
+                strokeWidth={active ? 2.25 : 1.75}
+              />
+            </span>
+          </Link>
+        );
+
+        if (!animateSlots) {
+          return (
+            <div key={destination.id} className="lkdv-floating-tab-slot">
+              {link}
+            </div>
+          );
+        }
+
+        return (
+          <motion.div
+            key={destination.id}
+            className="lkdv-floating-tab-slot"
+            initial={reducedMotion ? false : { opacity: 0, x: -8, scale: 0.86 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            transition={
+              reducedMotion
+                ? { duration: 0.05 }
+                : {
+                    type: 'spring',
+                    stiffness: 460,
+                    damping: 30,
+                    delay: idx * 0.025,
+                  }
+            }
+          >
+            {link}
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+
+  // Sur tout le reste de l'app (hors /explorer) : barre flottante classique 5 onglets, non repliable.
+  if (!isExplorerPage) {
+    return (
+      <>
+        <BottomNavReservation hasUpperExtension={false} hasDayPlateau={false} />
+        <nav
+          ref={navRef}
+          className="lkdv-floating-tabbar"
+          aria-label="Navigation principale"
+        >
+          <div
+            className="lkdv-floating-tabbar-surface"
+            data-dragging={dragging ? 'true' : undefined}
+            onPointerDown={() => setDragging(true)}
+            onPointerUp={() => setDragging(false)}
+            onPointerCancel={() => setDragging(false)}
+            onPointerLeave={() => setDragging(false)}
+          >
+            {renderTabTrack(false)}
+          </div>
+        </nav>
+      </>
+    );
+  }
+
   return (
     <>
       <BottomNavReservation hasUpperExtension={false} hasDayPlateau={false} />
       <nav
         ref={navRef}
-        className={`lkdv-floating-tabbar${collapsed ? ' is-collapsed' : ''}`}
+        className={`lkdv-floating-tabbar${effectiveCollapsed ? ' is-collapsed' : ''}`}
         aria-label="Navigation principale"
       >
         <AnimatePresence mode="wait" initial={false}>
-          {collapsed ? (
+          {effectiveCollapsed ? (
             <motion.button
               key="tabbar-hamburger"
               type="button"
@@ -357,81 +459,7 @@ export function FloatingLiquidTabBar() {
                 <X size={16} strokeWidth={2.4} aria-hidden="true" />
               </motion.button>
 
-              <div className="lkdv-floating-tabbar-track">
-                <span
-                  className="lkdv-floating-lens"
-                  aria-hidden="true"
-                  style={{ transform: `translateX(${activeIndex * 100}%)` }}
-                />
-                {DESTINATIONS.map((destination, idx) => {
-                  const active = activeId === destination.id;
-                  return (
-                    <motion.div
-                      key={destination.id}
-                      className="lkdv-floating-tab-slot"
-                      initial={reducedMotion ? false : { opacity: 0, x: -8, scale: 0.86 }}
-                      animate={{ opacity: 1, x: 0, scale: 1 }}
-                      transition={
-                        reducedMotion
-                          ? { duration: 0.05 }
-                          : {
-                              type: 'spring',
-                              stiffness: 460,
-                              damping: 30,
-                              delay: idx * 0.025,
-                            }
-                      }
-                    >
-                      <Link
-                        href={destination.href}
-                        prefetch={false}
-                        aria-label={
-                          destination.id === 'community'
-                            ? `${destination.ariaLabel} (double-clic pour Freedom)`
-                            : destination.id === 'adventures'
-                              ? `${destination.ariaLabel} (maintien pour changer d'aventure)`
-                              : destination.ariaLabel
-                        }
-                        aria-current={active ? 'page' : undefined}
-                        data-discover={`tab-${destination.id}`}
-                        className={`lkdv-floating-tab${active ? ' is-active' : ''}`}
-                        onPointerEnter={() => {
-                          if (!active) {
-                            try {
-                              router.prefetch(destination.href);
-                            } catch {}
-                          }
-                        }}
-                        onPointerDown={() => {
-                          if (!active) {
-                            try {
-                              router.prefetch(destination.href);
-                            } catch {}
-                          }
-                          handlePointerDown(destination.id);
-                        }}
-                        onPointerUp={clearLongPress}
-                        onPointerLeave={clearLongPress}
-                        onContextMenu={(e) => {
-                          if (destination.id === 'adventures') {
-                            e.preventDefault();
-                            triggerHubSwitcher();
-                          }
-                        }}
-                        onClick={(e) => handleTabClick(destination.id, e)}
-                      >
-                        <span className="lkdv-floating-tab-icon" aria-hidden="true">
-                          <Icon
-                            name={TAB_ICON[destination.id]}
-                            size={ICON_SIZE}
-                            strokeWidth={active ? 2.25 : 1.75}
-                          />
-                        </span>
-                      </Link>
-                    </motion.div>
-                  );
-                })}
-              </div>
+              {renderTabTrack(true)}
             </motion.div>
           )}
         </AnimatePresence>
