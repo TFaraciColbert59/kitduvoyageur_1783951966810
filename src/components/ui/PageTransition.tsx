@@ -14,8 +14,8 @@ const TAB_ROOTS = new Set(DESTINATIONS.map((destination) => destination.href));
  * globals.css (classe .lkv-page-fade).
  *
  * Les cinq onglets de la barre du bas changent sans aucun fondu, comme sur
- * Instagram : la page apparaît telle quelle (le glisser horizontal entre
- * onglets est porté par TabSwipeNavigator).
+ * Instagram : la page apparaît telle quelle (bascule optimiste 0 ms portée
+ * par FloatingLiquidTabBar).
  */
 export default function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

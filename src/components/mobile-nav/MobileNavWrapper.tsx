@@ -4,14 +4,10 @@ import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 
+import NavigationBar from '@/components/mobile-nav/NavigationBar';
 import OfflineBanner from '@/components/mobile-nav/OfflineBanner';
 import { HUB_DEPART_HREF } from '@/features/hub/registry/hubSectionRegistry';
 import { useSearchContext } from '@/contexts/SearchContext';
-
-const NavigationBar = dynamic(() => import('@/components/mobile-nav/NavigationBar'), {
-  ssr: false,
-  loading: () => null,
-});
 
 const SearchOverlay = dynamic(() => import('@/components/search/SearchOverlay'), {
   ssr: false,

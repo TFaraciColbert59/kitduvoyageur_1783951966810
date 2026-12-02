@@ -50,13 +50,19 @@ function NativeSecondaryPlateau({ pathname, showDay }: { pathname: string | null
 
 type NativePhase = 'checking' | 'active' | 'fallback';
 
+// Mémorise l'état résolu du plugin natif au niveau module pour éviter le re-check
+// et tout flash de fallback lors des remontages entre routes.
+let cachedNativePluginPhase: NativePhase | null = null;
+
 export default function NavigationBar() {
   const pathname = usePathname();
   const router = useRouter();
   const iosNative = NATIVE_TABBAR_ENABLED && Capacitor.isNativePlatform() && (Capacitor.getPlatform() === 'ios' || Capacitor.getPlatform() === 'android');
   const eligible = iosNative && shouldShowNativeGlass(pathname);
   const selectedId = eligible ? getNativeGlassDestination(pathname) : null;
-  const [phase, setPhase] = useState<NativePhase>('checking');
+  const [phase, setPhase] = useState<NativePhase>(() =>
+    iosNative && cachedNativePluginPhase ? cachedNativePluginPhase : 'checking',
+  );
   const [hiddenByEvent, setHiddenByEvent] = useState(false);
   const days = useDayFocusStore((state) => state.days);
   const focusable = useDayFocusStore((state) => state.focusable);
@@ -167,10 +173,16 @@ export default function NavigationBar() {
     revisionRef.current = revision;
     let cancelled = false;
     const timer = nativeVisible ? window.setTimeout(() => {
-      if (!cancelled && revision === revisionRef.current && revision === nativeTabBarRevision && phase === 'checking') {
-        setPhase('fallback');
+      if (!cancelled && revision === revisionRef.current && revision === nativeTabBarRevision) {
+        setPhase((prev) => {
+          if (prev === 'checking') {
+            cachedNativePluginPhase = 'fallback';
+            return 'fallback';
+          }
+          return prev;
+        });
       }
-    }, 750) : undefined;
+    }, 220) : undefined;
 
     nativeTabBar.setVisible({ visible: nativeVisible, selectedId, revision })
       .then(({ active, height }) => {
@@ -180,17 +192,20 @@ export default function NavigationBar() {
           if (typeof height === 'number' && Number.isFinite(height) && height > 0) {
             document.documentElement.style.setProperty('--lkv-native-bar-height', height + 'px');
           }
+          cachedNativePluginPhase = 'active';
           setPhase('active');
         } else if (!nativeVisible) {
           // On Compas the legacy web navigation renders, never native glass.
           setPhase('checking');
         } else {
+          cachedNativePluginPhase = 'fallback';
           setPhase('fallback');
         }
       })
       .catch(() => {
         if (cancelled || revision !== revisionRef.current || revision !== nativeTabBarRevision) return;
         if (timer !== undefined) window.clearTimeout(timer);
+        cachedNativePluginPhase = 'fallback';
         setPhase('fallback');
       });
 
@@ -246,7 +261,7 @@ export default function NavigationBar() {
 
   if (hiddenByEvent) return null;
   // Avoid flashing the web bar for 1-2 frames at startup.
-  // If the plugin is absent/unresponsive, restore it in <= 750ms.
+  // If the plugin is absent/unresponsive, restore it in <= 220ms.
   if (nativeVisible && phase !== 'fallback') {
     return phase === 'active' && hasPlateau
       ? <NativeSecondaryPlateau pathname={pathname} showDay={showDay} />

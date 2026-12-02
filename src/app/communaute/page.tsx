@@ -89,6 +89,55 @@ function CommunauteFeedContent() {
     if (sectionsOpen) setSectionsMounted(true);
   }, [sectionsOpen]);
 
+  // Sauvegarde/restauration sessionStorage de scrollY sur /communaute + retour haut sur re-tap onglet.
+  useEffect(() => {
+    const SCROLL_KEY = 'lkdv:scroll:/communaute';
+    try {
+      const saved = sessionStorage.getItem(SCROLL_KEY);
+      if (saved) {
+        const y = Number(saved);
+        if (Number.isFinite(y) && y > 0) {
+          requestAnimationFrame(() => window.scrollTo(0, y));
+        }
+      }
+    } catch {}
+
+    let rafId: number | null = null;
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        try {
+          sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY)));
+        } catch {}
+      });
+    };
+
+    const onTabReselect = (event: Event) => {
+      const detail = (event as CustomEvent<{ id?: string; href?: string }>).detail;
+      if (!detail || detail.id === 'community' || detail.href === '/communaute') {
+        try {
+          sessionStorage.setItem(SCROLL_KEY, '0');
+        } catch {}
+        const reduced =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('lkdv:tab-reselect', onTabReselect);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('lkdv:tab-reselect', onTabReselect);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      try {
+        sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY)));
+      } catch {}
+    };
+  }, []);
+
   // Préchargement au repos : la première ouverture n'attend pas le réseau.
   useEffect(() => {
     const prefetch = () => {
