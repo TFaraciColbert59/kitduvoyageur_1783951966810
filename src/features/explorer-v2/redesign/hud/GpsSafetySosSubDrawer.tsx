@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ExplorerNestedSubDrawer } from '../primitives/ExplorerNestedSubDrawer';
 import type { HudContrastVariant } from '../primitives/ExplorerNonModalSheet';
+import { CortexSurfaceRibbon } from '@/brains/proposals/CortexSurfaceRibbon';
 
 export interface NearestRefugeInfo {
   name: string;
@@ -126,6 +127,29 @@ export function GpsSafetySosSubDrawer({
       glovesMode={glovesMode}
     >
       <div className="flex flex-col gap-3">
+        <CortexSurfaceRibbon
+          trigger="live_gps"
+          surface="explorer"
+          targetEntityType="session"
+          hydrateFromDb={false}
+          showNominalBadge
+          nominalLabel="Cortex SOS actif · veille offline"
+          context={
+            geo
+              ? {
+                  liveSafety: {
+                    lat: geo.lat,
+                    lon: geo.lng,
+                    altitudeM: altitudeM ?? 0,
+                    batteryPct: 100,
+                    speedKmh: 0,
+                    highSpeedDurationSec: 0,
+                    sportFamily: 'foot',
+                  },
+                }
+              : undefined
+          }
+        />
         {/* Fiche Urgence SOS */}
         <section
           data-testid="xp20-sos-card"

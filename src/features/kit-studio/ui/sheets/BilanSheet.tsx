@@ -17,6 +17,7 @@ import type { IconName } from '../icons';
 import { S } from '../strings';
 import { BalanceChart } from './BalanceChart';
 import { glyphOf } from './ItemSheet';
+import { CortexSurfaceRibbon } from '@/brains/proposals/CortexSurfaceRibbon';
 import './bilan.css';
 
 const NB = ' ';
@@ -207,6 +208,21 @@ export function BilanSheet({ state, page, onPage, onAction, onBack }: BilanSheet
             .join(' · ')}
         </p>
       )}
+      <CortexSurfaceRibbon
+        trigger="gear_check"
+        surface="kit_studio"
+        targetEntityType="kit"
+        basePackKg={Number((t.onBack / 1000).toFixed(1))}
+        className="my-2.5"
+        context={{
+          progression: {
+            currentLevel: Math.max(1, Math.round(readiness(state) / 10)),
+            recentOutingCount30d: 2,
+            missingVitalGearCount: bl.length,
+            clubLoanAvailable: true,
+          },
+        }}
+      />
       <div className="ks-bl-acts">
         <button type="button" className="ks-bl-btn" onClick={() => onAction({ type: 'deck', deck: 'fill' })}>
           {S.bilan.fill}

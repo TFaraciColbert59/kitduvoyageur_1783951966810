@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { buildExplorerTwinV1, evaluateCortex, routeIntentFrugal, sharedCapsuleStore } from '@/brains';
+import type { BrainAiTransport } from '@/brains/gateway/brainAiGateway';
 import {
   getAuthenticatedCortexUserId,
   loadOrBuildExplorerTwinDb,
   persistProactiveProposalsDb,
 } from '@/brains/server/cortexSupabaseStore';
+import { askAI } from '@/lib/ai/askAI';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -71,10 +73,30 @@ export async function POST(req: NextRequest) {
           source: 'fallback' as const,
         };
 
+    const zdrTransport: BrainAiTransport | undefined = authUserId
+      ? async (aiReq) => {
+          const res = await askAI({
+            feature: 'cortex-fuzzy-intent',
+            tier: 'fast',
+            system: aiReq.system,
+            prompt: aiReq.prompt,
+            maxTokens: aiReq.maxTokens,
+            userId: authUserId,
+            json: aiReq.json,
+            signal: AbortSignal.timeout(5_000),
+          });
+          if (res.degraded || res.provider === 'fallback' || !res.text) {
+            throw new Error('zdr_unavailable');
+          }
+          return res.text;
+        }
+      : undefined;
+
     const intent = data.rawIntentText
       ? await routeIntentFrugal({
           rawText: data.rawIntentText,
           capsuleStore: sharedCapsuleStore,
+          aiTransport: zdrTransport,
         })
       : null;
 
@@ -89,7 +111,9 @@ export async function POST(req: NextRequest) {
     });
 
     if (authUserId && result.proposals.length > 0) {
-      void persistProactiveProposalsDb(authUserId, result.proposals);
+      after(async () => {
+        await persistProactiveProposalsDb(authUserId, result.proposals);
+      });
     }
 
     return NextResponse.json({

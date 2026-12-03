@@ -37,6 +37,7 @@ import type {
 import { formatIconicTaxonFr } from '../../poiTaxonomy';
 import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasInspirationBridge';
 import { useLoadingTimeout } from '../useLoadingTimeout';
+import { CortexSurfaceRibbon } from '@/brains/proposals/CortexSurfaceRibbon';
 
 export const POKEDEX_CATEGORY_LENSES: SlotLens[] = [
   { id: 'all', label: 'Tout', icon: <Leaf size={15} aria-hidden="true" /> },
@@ -1271,6 +1272,25 @@ export function ExplorerPokedexLens({
 
   return (
     <div style={{ paddingBottom: 64 }}>
+      <CortexSurfaceRibbon
+        trigger="feed_rank"
+        surface="explorer"
+        targetEntityType="session"
+        className="mb-3"
+        context={{
+          discoveryCandidates: filteredSpecies.slice(0, 6).map((sp) => ({
+            id: String(sp.taxonId),
+            label: formatSpeciesCommonName(sp.commonName),
+            kind: 'species',
+            distanceKm: 1.5,
+            noveltyScore: sp.threatened ? 0.96 : 0.72,
+            popularityScore: 0.35,
+            isProtectedSpecies: Boolean(sp.threatened),
+            lat: center[1],
+            lon: center[0],
+          })),
+        }}
+      />
       <StaggerList className="lkdv-carnet-pokedex-grid">
         {filteredSpecies.map((sp, idx) => (
           <ExplorerPokedexHoloCard

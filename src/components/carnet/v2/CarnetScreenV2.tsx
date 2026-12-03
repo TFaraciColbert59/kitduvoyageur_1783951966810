@@ -14,6 +14,7 @@ import type {
 } from '@/features/carnet/detail/types';
 import { CarnetTopBarV2 } from './CarnetTopBarV2';
 import { buildCompasInspirationUrl } from '@/features/compas/v6/engine/compasInspirationBridge';
+import { CortexSurfaceRibbon } from '@/brains/proposals/CortexSurfaceRibbon';
 import { CarnetCardV2 } from './CarnetCardV2';
 import { CarnetDrawerV2, type CarnetSlotId } from './CarnetDrawerV2';
 import { CarnetIsland, type CarnetIslandToast } from './CarnetIsland';
@@ -1005,6 +1006,34 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
             location: detail.destination,
             durationDays: detail.days.length > 0 ? detail.days.length : null,
           })}
+        />
+
+        <CortexSurfaceRibbon
+          trigger="story_draft"
+          surface="carnet"
+          targetEntityType="carnet"
+          targetEntityId={detail.id}
+          className="mx-auto w-full max-w-[680px] px-3 pt-2"
+          context={{
+            outingStory: {
+              title: detail.title,
+              region: detail.destination ?? 'Massif',
+              distanceKm: detail.summary.distanceKm ?? 12,
+              elevationGainM: detail.summary.elevationM ?? 450,
+              photosCount: detail.photoMoments.length,
+              speciesObservedCount: 0,
+            },
+            trustCheck: detail.traceMasked
+              ? {
+                  proposedPublicSpot: {
+                    kind: 'bivouac',
+                    lat: 45.1885,
+                    lon: 5.7245,
+                    insideUserPrivacyZone: true,
+                  },
+                }
+              : undefined,
+          }}
         />
 
         <CarnetCardV2
