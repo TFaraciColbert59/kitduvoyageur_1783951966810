@@ -37,13 +37,12 @@ interface ImageBaseProps {
 }
 
 /** Hôtes distants déclarés dans `image-hosts.config.mjs` éligibles à l'optimisation
- * Next/Vercel (`/_next/image` → AVIF/WebP + srcset adaptatif). Les autres hôtes
+ * d'images (`/_next/image` → AVIF/WebP + srcset adaptatif). Les autres hôtes
  * externes basculent en `unoptimized` pour ne jamais lever `Invalid src prop`. */
 const OPTIMIZABLE_HOSTS = new Set([
     'images.unsplash.com',
     'images.pexels.com',
     'images.pixabay.com',
-    'img.rocket.new',
     'api.dicebear.com',
     'i.pravatar.cc',
     'commons.wikimedia.org',

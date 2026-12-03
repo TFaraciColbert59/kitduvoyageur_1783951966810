@@ -8,10 +8,11 @@ export const dynamic = 'force-dynamic';
 const EVENT_RE = /^[a-z][a-z0-9_]{2,40}$/;
 /**
  * Version réellement servie, pour comparer le RUM avant/après un déploiement.
- * Le client ne peut pas la falsifier : elle vient de l'environnement Vercel.
+ * Le client ne peut pas la falsifier : elle vient de l'environnement Cloudflare Workers.
  */
 const APP_VERSION =
-  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ||
+  process.env.WORKERS_CI_COMMIT_SHA?.slice(0, 7) ||
+  process.env.CF_PAGES_COMMIT_SHA?.slice(0, 7) ||
   process.env.NEXT_PUBLIC_APP_VERSION ||
   'dev';
 

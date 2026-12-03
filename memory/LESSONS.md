@@ -20,6 +20,7 @@
 ## Base de Données Supabase & Sécurité
 - **[DB-01]** Avant tout `DROP TABLE`, toujours croiser `src/`, `pg_proc.prosrc`, `pg_views`/`pg_matviews`, `scripts/` et `SELECT count(*)` en direct. Toujours utiliser `DROP TABLE IF EXISTS ... RESTRICT` (jamais `CASCADE`). *(Preuve terrain : sur 38 candidates, 6 avaient des lignes et `route_points` avait une dépendance → 31 supprimées proprement, 0 régression.)*
 - **[DB-02]** Ne jamais supprimer un bucket Storage via SQL direct (`DELETE FROM storage.buckets` bloqué par `storage.protect_delete()`) — passer par l'API `supabase.storage.deleteBucket()`.
+- **[DB-03]** Le projet Supabase de prod (`lekitduvoyageur2` / `icxyvwzfjbflcbqukpfz`) appartient encore à l'organisation Marketplace `vercel_icfg_xBKC3nj5zuGmwmSSqbZ07kDq` : ne JAMAIS supprimer l'intégration Supabase côté dashboard Vercel ni clôturer le compte Vercel avant transfert vers une organisation Supabase directe (déconnecter uniquement l'App GitHub Vercel).
 - **[RGPD-01]** Toute donnée biométrique/santé (FC, VMA, fatigue, RPE) relève de l'Art. 9 RGPD → partage IA strictement opt-in (`buildAiActivityInsightPayload`).
 
 ## Tests & Fixtures Protégées

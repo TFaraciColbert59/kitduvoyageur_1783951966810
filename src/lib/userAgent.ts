@@ -7,10 +7,10 @@
  * `lekitduvoyageur.fr` ou `kitduvoyageur.fr`, qui ne sont pas nos domaines, et
  * `koosmoweb.fr` a cessé d'exister le 13 octobre (plus de résolution DNS).
  *
- * Contact = `APP_CONTACT_URL` quand il est posé (le domaine de production définitif,
- * à décider), sinon l'adresse de production que Vercel garde au projet, qui répond.
+ * Contact = `APP_CONTACT_URL` quand il est posé, sinon le domaine canonique
+ * de production du site (`https://lekitduvoyageur.com`).
  */
-const DEFAULT_CONTACT_URL = 'https://kitduvoyageur-1783951966810-ruddy.vercel.app';
+const DEFAULT_CONTACT_URL = 'https://lekitduvoyageur.com';
 
 function contactUrl(raw: string | undefined): string {
   if (!raw) return DEFAULT_CONTACT_URL;

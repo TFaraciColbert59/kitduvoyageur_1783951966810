@@ -125,6 +125,10 @@ function proxyHop(value: string | null): string | null {
 }
 
 export function clientIpFromHeaders(headers: Headers): string {
+  if (headers.get('cf-ray')) {
+    const cfIp = proxyHop(headers.get('cf-connecting-ip'));
+    if (cfIp) return cfIp;
+  }
   if (process.env.VERCEL) {
     const platform = proxyHop(headers.get('x-vercel-forwarded-for'));
     if (platform) return platform;

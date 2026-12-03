@@ -32,7 +32,7 @@ export async function setActiveTripAction(data: ActiveTripData): Promise<{ succe
     const cookieStore = await cookies();
     cookieStore.set(ACTIVE_TRIP_COOKIE, serialized, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production' && process.env.VERCEL === '1',
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 30, // 30 jours

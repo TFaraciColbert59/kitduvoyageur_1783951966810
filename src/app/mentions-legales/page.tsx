@@ -26,7 +26,7 @@ function MobileMLContent() {
         <p className={p}><strong>Le Kit du Voyageur</strong> (SAS) — Capital : 10 000€ — Siège : 1 Rue de la Paix, 75001 Paris — SIRET : 123 456 789 00010 — RCS Paris B 123 456 789 — Email : <a href="mailto:contact@lekitduvoyageur.fr" className={link}>contact@lekitduvoyageur.fr</a></p>
       </section>
       <section className={s}><h2 className={h2}>2. Directeur de la publication</h2><p className={p}>Le représentant légal de la société Le Kit du Voyageur.</p></section>
-      <section className={s}><h2 className={h2}>3. Hébergement</h2><p className={p}><strong>Vercel Inc.</strong> — 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis. Base de données : <strong>Supabase, Inc.</strong> — Région : Europe (Paris).</p></section>
+      <section className={s}><h2 className={h2}>3. Hébergement</h2><p className={p}><strong>Cloudflare, Inc.</strong> — 101 Townsend St, San Francisco, CA 94107, États-Unis. Base de données : <strong>Supabase, Inc.</strong> — Région : Europe (Paris).</p></section>
       <section className={s}><h2 className={h2}>4. Propriété intellectuelle</h2><p className={p}>Les éléments du site sont la propriété exclusive de Le Kit du Voyageur. Toute reproduction non autorisée est interdite.</p></section>
       <section className={s}><h2 className={h2}>5. Responsabilité</h2><p className={p}>Le Kit du Voyageur décline toute responsabilité pour les dommages résultant de l&apos;utilisation du site.</p></section>
       <section className={s}><h2 className={h2}>6. Données personnelles</h2><p className={p}>Voir notre <Link href="/politique-confidentialite" className={link}>Politique de confidentialité</Link>. DPO : <a href="mailto:dpo@lekitduvoyageur.fr" className={link}>dpo@lekitduvoyageur.fr</a></p></section>
@@ -89,7 +89,7 @@ export default function MentionsLegalesPage() {
               </section>
               <section><h2 className="text-base font-semibold text-foreground mb-4 pb-2 border-b border-border">2. Directeur de la publication</h2><p>Le directeur de la publication est le représentant légal de la société Le Kit du Voyageur.</p></section>
               <section><h2 className="text-base font-semibold text-foreground mb-4 pb-2 border-b border-border">3. Hébergement</h2>
-                <p className="mb-3"><strong>Vercel Inc.</strong> — 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis</p>
+                <p className="mb-3"><strong>Cloudflare, Inc.</strong> — 101 Townsend St, San Francisco, CA 94107, États-Unis</p>
                 <p>Base de données : <strong>Supabase, Inc.</strong> — Région : Europe (Paris)</p>
               </section>
               <section><h2 className="text-base font-semibold text-foreground mb-4 pb-2 border-b border-border">4. Propriété intellectuelle</h2><p>Les éléments du site sont la propriété exclusive de Le Kit du Voyageur. Toute reproduction non autorisée est interdite.</p></section>

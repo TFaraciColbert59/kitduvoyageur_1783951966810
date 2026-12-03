@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { appUserAgent, SITE_CONTACT_HOST, SITE_CONTACT_URL } from '../../src/lib/userAgent';
 
-const PROD = 'https://kitduvoyageur-1783951966810-ruddy.vercel.app';
+const PROD = 'https://lekitduvoyageur.com';
 
 describe('User-Agent du site (plan 1.8)', () => {
   afterEach(() => {
@@ -13,7 +13,7 @@ describe('User-Agent du site (plan 1.8)', () => {
     expect(appUserAgent()).toBe(`kitduvoyageur/1.0 (+${PROD})`);
     expect(appUserAgent('Compas, meteo')).toBe(`kitduvoyageur/1.0 (Compas, meteo; +${PROD})`);
     expect(SITE_CONTACT_URL).toBe(PROD);
-    expect(SITE_CONTACT_HOST).toBe('kitduvoyageur-1783951966810-ruddy.vercel.app');
+    expect(SITE_CONTACT_HOST).toBe('lekitduvoyageur.com');
   });
 
   it('jamais koosmoweb.fr : le domaine n’existe plus depuis le 13 octobre', () => {

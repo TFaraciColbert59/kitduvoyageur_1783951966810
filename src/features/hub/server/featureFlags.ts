@@ -21,17 +21,18 @@ export const DEFAULT_FLAGS: FeatureFlags = {
 };
 
 /**
- * En environnement local / CI E2E uniquement (jamais sur Vercel production),
+ * En environnement local / CI E2E uniquement (jamais en production Cloudflare),
  * permet au cookie `lkv_ff_hub_camp_v1=1|0` de basculer `hub_camp_v1` afin de
  * vérifier en tests E2E les deux chemins (`flag off` vs `flag on`, critère I-05).
  */
 async function readLocalHubCampOverride(): Promise<boolean | undefined> {
-  if (process.env.VERCEL_ENV === 'production') {
+  const deployBranch = process.env.WORKERS_CI_BRANCH ?? process.env.CF_PAGES_BRANCH;
+  if (process.env.LKDV_ENV === 'production' || deployBranch === 'main' || process.env.VERCEL_ENV === 'production') {
     return undefined;
   }
   // Essai sur appareil via un serveur local (`LKDV_LOCAL_HUB_CAMP=1 next start`) : la
   // WebView native n'a pas de moyen de poser le cookie ci-dessous. Opt-in explicite,
-  // inopérant tant que la variable n'est pas définie et jamais honoré en production Vercel.
+  // inopérant tant que la variable n'est pas définie et jamais honoré en production.
   if (process.env.LKDV_LOCAL_HUB_CAMP === '1') return true;
   if (process.env.LKDV_LOCAL_HUB_CAMP === '0') return false;
 
@@ -65,9 +66,11 @@ async function readLocalHubCampOverride(): Promise<boolean | undefined> {
  */
 export async function currentFeatureFlags(): Promise<FeatureFlags> {
   const localCampOverride = await readLocalHubCampOverride();
-  // QA sur les déploiements de preview Vercel : le camp doit être visible
-  // sans activer le flag global en production (la base n'a pas encore la ligne).
-  const previewCamp = process.env.VERCEL_ENV === 'preview';
+  const deployBranch = process.env.WORKERS_CI_BRANCH ?? process.env.CF_PAGES_BRANCH;
+  const previewCamp =
+    process.env.LKDV_ENV === 'preview' ||
+    process.env.VERCEL_ENV === 'preview' ||
+    Boolean(deployBranch && deployBranch !== 'main');
 
   try {
     const supabase = await createClient();

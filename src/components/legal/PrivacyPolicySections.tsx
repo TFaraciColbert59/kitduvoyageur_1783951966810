@@ -28,7 +28,7 @@ interface Processor {
 /** Prestataires et services qui reçoivent des données, et lesquelles. */
 const PROCESSORS: Processor[] = [
   { name: 'Supabase', role: 'base de données et comptes', where: 'Union européenne (Paris)' },
-  { name: 'Vercel', role: 'hébergement du site (fonctions à Paris)', where: 'États-Unis (société)' },
+  { name: 'Cloudflare', role: 'hébergement du site et réseau périphérique (Workers en Europe)', where: 'États-Unis (société)' },
   {
     name: 'NVIDIA',
     role: 'IA : le texte de votre demande et les faits du voyage (lieux, dates, groupe), jamais votre nom, votre e-mail ni le domicile de votre profil',

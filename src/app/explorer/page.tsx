@@ -84,8 +84,8 @@ export default async function ExplorerPage({ searchParams }: ExplorerPageProps) 
       : countryFallback
         ? countryFallback.center
         : (() => {
-            const lat = Number.parseFloat(h.get('x-vercel-ip-latitude') ?? '');
-            const lng = Number.parseFloat(h.get('x-vercel-ip-longitude') ?? '');
+            const lat = Number.parseFloat(h.get('cf-iplatitude') ?? '');
+            const lng = Number.parseFloat(h.get('cf-iplongitude') ?? '');
             return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
               ? ([lng, lat] as [number, number])
               : null;

@@ -18,7 +18,7 @@ export default function MarketplacePrivacyNotice() {
       </p>
       <p>
         Ce parcours manuel ne collecte ni données bancaires ni document d’identité et ne réalise pas
-        de vérification KYC. Supabase héberge les enregistrements ; Vercel héberge cette version de
+        de vérification KYC. Supabase héberge les enregistrements ; Cloudflare héberge cette version de
         l’application. L’accès aux objets et accords est contrôlé au niveau de la base et des API.
       </p>
       <p>

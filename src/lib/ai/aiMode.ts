@@ -10,10 +10,15 @@ export function aiEnabled(env: Record<string, string | undefined> = process.env)
 }
 
 /**
- * En production (Vercel), un compteur d'usage IA illisible ou absent coupe l'IA (fail-closed,
- * plan 2.5) : mieux vaut le Compas par règles qu'un appel sans plafond vérifiable. Ailleurs
- * (développement, aperçu sans clé de service, tests), le compteur manquant ne bloque rien.
+ * En production (Cloudflare Workers), un compteur d'usage IA illisible ou absent coupe l'IA
+ * (fail-closed, plan 2.5) : mieux vaut le Compas par règles qu'un appel sans plafond vérifiable.
+ * Ailleurs (développement, aperçu sans clé de service, tests), le compteur manquant ne bloque rien.
  */
 export function aiCountersMustBeReadable(env: Record<string, string | undefined> = process.env): boolean {
-  return env.VERCEL_ENV === 'production';
+  const explicit = env.LKDV_ENV ?? env.VERCEL_ENV;
+  if (explicit === 'preview' || explicit === 'development') return false;
+  if (explicit === 'production') return true;
+  const branch = env.WORKERS_CI_BRANCH ?? env.CF_PAGES_BRANCH;
+  if (branch) return branch === 'main';
+  return env.NODE_ENV === 'production';
 }

@@ -93,6 +93,19 @@ describe('sur Vercel : l’en-tête posé par la plateforme', () => {
     vi.stubEnv('VERCEL', '1');
     expect(clientIpFromHeaders(headers({ 'x-forwarded-for': '203.0.113.7' }))).toBe('203.0.113.7');
   });
+
+  it('sur Cloudflare (cf-ray présent), cf-connecting-ip prime ; sans cf-ray, il est ignoré', () => {
+    expect(
+      clientIpFromHeaders(
+        headers({ 'cf-ray': '8e1234567890cdg-CDG', 'cf-connecting-ip': '198.51.100.12', 'x-forwarded-for': '203.0.113.7' })
+      )
+    ).toBe('198.51.100.12');
+    expect(
+      clientIpFromHeaders(
+        headers({ 'cf-connecting-ip': '198.51.100.12', 'x-forwarded-for': '203.0.113.7' })
+      )
+    ).toBe('203.0.113.7');
+  });
 });
 
 /**

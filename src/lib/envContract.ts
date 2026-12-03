@@ -113,14 +113,18 @@ export function auditEnvContract(
     }
   }
 
-  const vercelEnv = env.VERCEL_ENV;
-  const environment = vercelEnv === 'production'
-    ? 'production'
-    : vercelEnv === 'preview'
-      ? 'preview'
-      : targetHost === '127.0.0.1' || targetHost === 'localhost'
-        ? 'local'
-        : 'unknown';
+  const deployBranch = env.WORKERS_CI_BRANCH ?? env.CF_PAGES_BRANCH;
+  const rawEnv = env.LKDV_ENV ?? env.VERCEL_ENV;
+  const environment =
+    rawEnv === 'production' || deployBranch === 'main'
+      ? 'production'
+      : rawEnv === 'preview' || (deployBranch && deployBranch !== 'main')
+        ? 'preview'
+        : targetHost === '127.0.0.1' || targetHost === 'localhost'
+          ? 'local'
+          : env.NODE_ENV === 'production'
+            ? 'production'
+            : 'unknown';
 
   return { environment, isValid, targetHost, features };
 }
