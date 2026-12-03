@@ -238,8 +238,8 @@ export function GearKitSubDrawer({
           </div>
         </div>
 
-        {/* Seuils d'usure EPI normatifs si l'activité engage des EPI */}
-        {profile.gearAndEpi.defaultWearThresholds.length > 0 ? (
+        {/* Règle d'usure dédiée & Seuils EPI normatifs */}
+        {briefing.specialtyContext?.wearRuleFr || profile.gearAndEpi.defaultWearThresholds.length > 0 ? (
           <div
             style={{
               padding: '11px 13px',
@@ -253,8 +253,13 @@ export function GearKitSubDrawer({
           >
             <div className="inline-flex items-center gap-1.5 text-[12.5px] font-bold">
               <ShieldCheck size={15} aria-hidden="true" />
-              <span>Contrôle d’usure EPI & matériel</span>
+              <span>Entretien &amp; usure · {profile.identity.shortLabelFr}</span>
             </div>
+            {briefing.specialtyContext?.wearRuleFr ? (
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#172B24' }}>
+                {briefing.specialtyContext.wearRuleFr}
+              </span>
+            ) : null}
             {profile.gearAndEpi.defaultWearThresholds.map((th) => (
               <span key={th.componentKey} style={{ fontSize: 11.5, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 Révision conseillée à {th.warnAt} {th.unit} · limite {th.criticalAt} {th.unit}

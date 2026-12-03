@@ -2,21 +2,34 @@
 
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowLeft,
   Backpack,
+  BatteryCharging,
+  Bike,
   Bluetooth,
   Check,
   ChevronRight,
   CloudSun,
   Compass,
+  Dog,
+  Droplets,
+  Eye,
+  Flame,
+  Gauge,
   Loader2,
+  Mountain,
   Play,
   Radio,
   RefreshCw,
   Route,
   ShieldAlert,
   ShieldCheck,
+  Snowflake,
+  Timer,
   Watch,
+  Wind,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import { buildExplorerTwinV1, evaluateCortex } from '@/brains';
@@ -28,6 +41,7 @@ import {
   computeSurfEnergyAndStars,
   resolvePolymorphicActivitySlots,
   type ActivityEnvironmentSnapshot,
+  type PreFlightTileIconKey,
 } from '@/lib/activity-intelligence';
 import { resolveActivityProfile } from '../specs/resolveActivityProfile';
 import type { Sport } from '../state/types';
@@ -95,6 +109,58 @@ function formatKm(km: number): string {
   if (!Number.isFinite(km) || km < 0) return '0 km';
   if (km < 1) return `${Math.round(km * 1000)} m`;
   return `${km.toFixed(1).replace('.', ',')} km`;
+}
+
+const TILE_TONE_STYLES = {
+  green: { bg: '#EAF3E9', color: '#17402C' },
+  amber: { bg: '#FBF1DC', color: '#8F671E' },
+  red: { bg: '#F5DDD9', color: '#85261E' },
+  sky: { bg: '#DDE7EE', color: '#2C4C5E' },
+} as const;
+
+function renderTileIcon(icon: PreFlightTileIconKey) {
+  switch (icon) {
+    case 'snowflake':
+      return <Snowflake size={15} aria-hidden="true" />;
+    case 'mountain':
+      return <Mountain size={15} aria-hidden="true" />;
+    case 'wind':
+      return <Wind size={15} aria-hidden="true" />;
+    case 'compass':
+      return <Compass size={15} aria-hidden="true" />;
+    case 'gauge':
+      return <Gauge size={15} aria-hidden="true" />;
+    case 'flame':
+      return <Flame size={15} aria-hidden="true" />;
+    case 'droplets':
+      return <Droplets size={15} aria-hidden="true" />;
+    case 'activity':
+      return <Activity size={15} aria-hidden="true" />;
+    case 'timer':
+      return <Timer size={15} aria-hidden="true" />;
+    case 'dog':
+      return <Dog size={15} aria-hidden="true" />;
+    case 'bike':
+      return <Bike size={15} aria-hidden="true" />;
+    case 'battery':
+      return <BatteryCharging size={15} aria-hidden="true" />;
+    case 'wrench':
+      return <Wrench size={15} aria-hidden="true" />;
+    case 'shield':
+      return <ShieldCheck size={15} aria-hidden="true" />;
+    case 'radio':
+      return <Radio size={15} aria-hidden="true" />;
+    case 'watch':
+      return <Watch size={15} aria-hidden="true" />;
+    case 'backpack':
+      return <Backpack size={15} aria-hidden="true" />;
+    case 'eye':
+      return <Eye size={15} aria-hidden="true" />;
+    case 'zap':
+      return <Zap size={15} aria-hidden="true" />;
+    default:
+      return <CloudSun size={15} aria-hidden="true" />;
+  }
 }
 
 /**
@@ -515,7 +581,7 @@ export function ExplorerPreFlightSheet({
             onOpenDetail={() => openSub('conditions')}
           />
 
-          {/* 2. Grille 2×2 de 4 Tuiles Visuelles Interactives -> chacune ouvre son Sous-Drawer */}
+          {/* 2. Grille 2×2 de 4 Tuiles Visuelles Interactives sur-mesure par sport */}
           <div
             style={{
               display: 'grid',
@@ -523,156 +589,188 @@ export function ExplorerPreFlightSheet({
               gap: 10,
             }}
           >
-            {/* Tuile A : Météo, Caméras & Outils terrain */}
-            <button
-              type="button"
-              onClick={() => openSub('conditions')}
-              data-testid="xp20-tile-conditions"
-              className="xp20-tile-interactive xp20-card-press"
-              style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-            >
-              <div className="flex w-full items-center justify-between">
-                <span
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 9,
-                    background: '#DDE7EE',
-                    color: '#2C4C5E',
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
-                >
-                  <CloudSun size={15} aria-hidden="true" />
-                </span>
-                <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
-              </div>
-              <div className="mt-2 min-w-0">
-                <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
-                  {weatherSummary || briefing.spotConditionBadge.numericBadge || 'Conditions live'}
-                </strong>
-                <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
-                  {sunsetHm ? `Nuit ${sunsetHm}` : 'Caméras & terrain'}
-                </span>
-              </div>
-            </button>
+            {briefing.preflightTiles ? (
+              briefing.preflightTiles.map((tile) => {
+                const tone = TILE_TONE_STYLES[tile.tone ?? 'green'];
+                const testId =
+                  tile.id === 'safety'
+                    ? 'xp20-preflight-expert-trigger'
+                    : `xp20-tile-${tile.id}`;
+                const dynamicTitle =
+                  tile.id === 'devices' && connectedSensors.length > 0
+                    ? `${connectedSensors.length} capteur${connectedSensors.length > 1 ? 's' : ''} actif${connectedSensors.length > 1 ? 's' : ''}`
+                    : tile.id === 'gear' && kitLabel
+                      ? kitLabel
+                      : tile.titleFr;
+                const dynamicSub =
+                  tile.id === 'gear' && packWeightKg !== null && Number.isFinite(packWeightKg)
+                    ? `${packWeightKg.toFixed(1).replace('.', ',')} kg · ${tile.subtitleFr}`
+                    : tile.id === 'safety' && offlineReady
+                      ? `Offline OK · ${tile.subtitleFr}`
+                      : tile.subtitleFr;
 
-            {/* Tuile B : Appareils, Montre & Capteurs BLE GATT */}
-            <button
-              type="button"
-              onClick={() => openSub('devices')}
-              data-testid="xp20-tile-devices"
-              className="xp20-tile-interactive xp20-card-press"
-              style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-            >
-              <div className="flex w-full items-center justify-between">
-                <span
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 9,
-                    background: gpsReady || isWatchNoPhone || isUndergroundNoGps ? '#EAF3E9' : '#FBF1DC',
-                    color: gpsReady || isWatchNoPhone || isUndergroundNoGps ? '#3D6038' : '#8F671E',
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
+                return (
+                  <button
+                    key={tile.id}
+                    type="button"
+                    onClick={() => openSub(tile.id)}
+                    data-testid={testId}
+                    className="xp20-tile-interactive xp20-card-press"
+                    style={{
+                      minHeight: 72,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <div className="flex w-full items-center justify-between">
+                      <span
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 9,
+                          background: tone.bg,
+                          color: tone.color,
+                          display: 'grid',
+                          placeItems: 'center',
+                        }}
+                      >
+                        {renderTileIcon(tile.icon)}
+                      </span>
+                      <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                    </div>
+                    <div className="mt-2 min-w-0">
+                      <strong
+                        className="block truncate text-[13px] font-bold"
+                        style={{ color: tile.tone === 'red' ? '#85261E' : '#172B24', fontVariantNumeric: 'tabular-nums' }}
+                      >
+                        {dynamicTitle}
+                      </strong>
+                      <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
+                        {dynamicSub}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            ) : (
+              <>
+                {/* Fallback pour les autres familles non encore migrées */}
+                <button
+                  type="button"
+                  onClick={() => openSub('conditions')}
+                  data-testid="xp20-tile-conditions"
+                  className="xp20-tile-interactive xp20-card-press"
+                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                 >
-                  {connectedSensors.length > 0 ? (
-                    <Bluetooth size={15} aria-hidden="true" />
-                  ) : isWatchNoPhone || recordingSource === 'watch' ? (
-                    <Watch size={15} aria-hidden="true" />
-                  ) : (
-                    <Radio size={15} aria-hidden="true" />
-                  )}
-                </span>
-                <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
-              </div>
-              <div className="mt-2 min-w-0">
-                <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
-                  {devicesSummaryLabel}
-                </strong>
-                <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
-                  Montre & Bluetooth LE
-                </span>
-              </div>
-            </button>
+                  <div className="flex w-full items-center justify-between">
+                    <span style={{ width: 30, height: 30, borderRadius: 9, background: '#DDE7EE', color: '#2C4C5E', display: 'grid', placeItems: 'center' }}>
+                      <CloudSun size={15} aria-hidden="true" />
+                    </span>
+                    <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                  </div>
+                  <div className="mt-2 min-w-0">
+                    <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
+                      {weatherSummary || briefing.spotConditionBadge.numericBadge || 'Conditions live'}
+                    </strong>
+                    <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
+                      {sunsetHm ? `Nuit ${sunsetHm}` : 'Caméras & terrain'}
+                    </span>
+                  </div>
+                </button>
 
-            {/* Tuile C : Sac, Quiver & Équipement Canonique */}
-            <button
-              type="button"
-              onClick={() => openSub('gear')}
-              data-testid="xp20-tile-gear"
-              className="xp20-tile-interactive xp20-card-press"
-              style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-            >
-              <div className="flex w-full items-center justify-between">
-                <span
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 9,
-                    background: 'rgba(23, 64, 44, 0.1)',
-                    color: '#17402C',
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
+                <button
+                  type="button"
+                  onClick={() => openSub('devices')}
+                  data-testid="xp20-tile-devices"
+                  className="xp20-tile-interactive xp20-card-press"
+                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                 >
-                  <Backpack size={15} aria-hidden="true" />
-                </span>
-                <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
-              </div>
-              <div className="mt-2 min-w-0">
-                <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
-                  {gearSummaryLabel}
-                </strong>
-                <span
-                  className="block truncate text-[11px] font-medium"
-                  style={{ color: '#56665D', fontVariantNumeric: 'tabular-nums' }}
-                >
-                  {packWeightKg !== null && Number.isFinite(packWeightKg)
-                    ? `${packWeightKg.toFixed(1).replace('.', ',')} kg`
-                    : 'Checklist & usure'}
-                </span>
-              </div>
-            </button>
+                  <div className="flex w-full items-center justify-between">
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 9,
+                        background: gpsReady || isWatchNoPhone || isUndergroundNoGps ? '#EAF3E9' : '#FBF1DC',
+                        color: gpsReady || isWatchNoPhone || isUndergroundNoGps ? '#3D6038' : '#8F671E',
+                        display: 'grid',
+                        placeItems: 'center',
+                      }}
+                    >
+                      {connectedSensors.length > 0 ? (
+                        <Bluetooth size={15} aria-hidden="true" />
+                      ) : isWatchNoPhone || recordingSource === 'watch' ? (
+                        <Watch size={15} aria-hidden="true" />
+                      ) : (
+                        <Radio size={15} aria-hidden="true" />
+                      )}
+                    </span>
+                    <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                  </div>
+                  <div className="mt-2 min-w-0">
+                    <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
+                      {devicesSummaryLabel}
+                    </strong>
+                    <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
+                      Montre &amp; Bluetooth LE
+                    </span>
+                  </div>
+                </button>
 
-            {/* Tuile D : Sécurité, Balise Live, Offline & Réglages Experts */}
-            <button
-              type="button"
-              onClick={() => openSub('safety')}
-              data-testid="xp20-preflight-expert-trigger"
-              className="xp20-tile-interactive xp20-card-press"
-              style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-            >
-              <div className="flex w-full items-center justify-between">
-                <span
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 9,
-                    background: safetyTone.bg,
-                    color: safetyTone.color,
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
+                <button
+                  type="button"
+                  onClick={() => openSub('gear')}
+                  data-testid="xp20-tile-gear"
+                  className="xp20-tile-interactive xp20-card-press"
+                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                 >
-                  {safetyStatus === 'optimal_green' ? (
-                    <ShieldCheck size={15} aria-hidden="true" />
-                  ) : (
-                    <ShieldAlert size={15} aria-hidden="true" />
-                  )}
-                </span>
-                <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
-              </div>
-              <div className="mt-2 min-w-0">
-                <strong className="block truncate text-[13px] font-bold" style={{ color: safetyTone.color }}>
-                  {safetyTone.label}
-                </strong>
-                <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
-                  {offlineReady ? 'Offline OK' : 'Balise, Offline & EPZ'}
-                </span>
-              </div>
-            </button>
+                  <div className="flex w-full items-center justify-between">
+                    <span style={{ width: 30, height: 30, borderRadius: 9, background: 'rgba(23, 64, 44, 0.1)', color: '#17402C', display: 'grid', placeItems: 'center' }}>
+                      <Backpack size={15} aria-hidden="true" />
+                    </span>
+                    <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                  </div>
+                  <div className="mt-2 min-w-0">
+                    <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
+                      {gearSummaryLabel}
+                    </strong>
+                    <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D', fontVariantNumeric: 'tabular-nums' }}>
+                      {packWeightKg !== null && Number.isFinite(packWeightKg)
+                        ? `${packWeightKg.toFixed(1).replace('.', ',')} kg`
+                        : 'Checklist & usure'}
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openSub('safety')}
+                  data-testid="xp20-preflight-expert-trigger"
+                  className="xp20-tile-interactive xp20-card-press"
+                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <span style={{ width: 30, height: 30, borderRadius: 9, background: safetyTone.bg, color: safetyTone.color, display: 'grid', placeItems: 'center' }}>
+                      {safetyStatus === 'optimal_green' ? (
+                        <ShieldCheck size={15} aria-hidden="true" />
+                      ) : (
+                        <ShieldAlert size={15} aria-hidden="true" />
+                      )}
+                    </span>
+                    <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                  </div>
+                  <div className="mt-2 min-w-0">
+                    <strong className="block truncate text-[13px] font-bold" style={{ color: safetyTone.color }}>
+                      {safetyTone.label}
+                    </strong>
+                    <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
+                      {offlineReady ? 'Offline OK' : 'Balise, Offline & EPZ'}
+                    </span>
+                  </div>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -708,6 +806,7 @@ export function ExplorerPreFlightSheet({
               open
               onOpenChange={(open) => !open && setActiveSubDrawer(null)}
               profile={activeProfile}
+              briefing={briefing}
               gpsReady={gpsReady}
               locationPermission={locationPermission}
               onRequestLocation={onRequestLocation}

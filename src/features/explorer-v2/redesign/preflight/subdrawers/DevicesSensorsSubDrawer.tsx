@@ -21,6 +21,7 @@ import {
   type QualifiedTelemetrySnapshot,
 } from '@/features/sensors';
 import { WatchLiveSyncEngine } from '@/features/watches';
+import type { PolymorphicActivityBriefing } from '@/lib/activity-intelligence';
 import type { ActivityProfileSpec } from '../../../specs/activityProfileSpec.types';
 import { ExplorerNestedSubDrawer } from '../../primitives/ExplorerNestedSubDrawer';
 
@@ -28,6 +29,7 @@ export interface DevicesSensorsSubDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   profile: ActivityProfileSpec;
+  briefing?: PolymorphicActivityBriefing;
   gpsReady: boolean;
   locationPermission?: string;
   onRequestLocation?: () => void;
@@ -51,6 +53,7 @@ export function DevicesSensorsSubDrawer({
   open,
   onOpenChange,
   profile,
+  briefing,
   gpsReady,
   locationPermission = 'prompt',
   onRequestLocation,
@@ -198,7 +201,24 @@ export function DevicesSensorsSubDrawer({
       title="Appareils, Montre & Capteurs"
       subtitle="Connexions matérielles réelles · GPS, Bluetooth GATT & LiveSync"
     >
-      <div className="flex flex-col gap-4 pb-2">
+      <div data-testid="xp20-subdrawer-devices" className="flex flex-col gap-4 pb-2">
+        {/* Conseil matériel & capture spécifique à la discipline */}
+        {briefing?.specialtyContext?.deviceAdviceFr ? (
+          <div
+            style={{
+              padding: '11px 13px',
+              borderRadius: 14,
+              background: '#EAF3E9',
+              color: '#17402C',
+              fontSize: 12.5,
+              fontWeight: 600,
+              lineHeight: 1.4,
+            }}
+          >
+            {briefing.specialtyContext.deviceAdviceFr}
+          </div>
+        ) : null}
+
         {/* 1. Source principale : Téléphone vs Montre */}
         <div className="flex flex-col gap-2">
           <strong style={{ fontSize: 13.5, fontWeight: 700, color: '#172B24' }}>

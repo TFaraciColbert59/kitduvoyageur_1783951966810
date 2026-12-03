@@ -14,6 +14,58 @@ import {
   evaluateRockDryingReadiness,
   type SafetySignalStatus,
 } from './formulas';
+import { resolvePilotThreeFamiliesBriefing } from './pilotThreeFamilies';
+
+export type VisualInstrumentKind =
+  | 'snow_bera_rose'
+  | 'snow_isotherm_glide'
+  | 'running_wbgt_pace'
+  | 'running_track_oval'
+  | 'running_canine_heat'
+  | 'cycling_aero_tire'
+  | 'surf_swell_wave'
+  | 'van_spirit_bubble'
+  | 'generic_radial';
+
+export type PreFlightTileIconKey =
+  | 'snowflake'
+  | 'mountain'
+  | 'wind'
+  | 'compass'
+  | 'gauge'
+  | 'flame'
+  | 'droplets'
+  | 'activity'
+  | 'timer'
+  | 'dog'
+  | 'bike'
+  | 'battery'
+  | 'wrench'
+  | 'shield'
+  | 'radio'
+  | 'watch'
+  | 'backpack'
+  | 'cloud'
+  | 'eye'
+  | 'zap';
+
+export interface PreFlightCustomTileSpec {
+  id: 'conditions' | 'devices' | 'gear' | 'safety';
+  titleFr: string;
+  subtitleFr: string;
+  badgeFr?: string;
+  icon: PreFlightTileIconKey;
+  tone?: 'green' | 'amber' | 'red' | 'sky';
+}
+
+export interface ActivitySpecialTelemetryHint {
+  familyCockpitTitleFr: string;
+  familyCockpitMetrics: readonly { label: string; value: string; unit?: string }[];
+  deviceAdviceFr: string;
+  safetyChecklistFr: readonly string[];
+  wearRuleFr: string;
+  emergencyNumber: { label: string; tel: string };
+}
 
 export type CaptureArchetype =
   | 'LIVE_PHONE_HUD'
@@ -58,6 +110,15 @@ export interface PolymorphicActivityBriefing {
   captureArchetypeLabelFr: string;
   captureArchetypeHintFr: string;
   forbiddenMetrics: readonly string[];
+  instrumentKind?: VisualInstrumentKind;
+  instrumentData?: Record<string, unknown>;
+  preflightTiles?: readonly [
+    PreFlightCustomTileSpec,
+    PreFlightCustomTileSpec,
+    PreFlightCustomTileSpec,
+    PreFlightCustomTileSpec,
+  ];
+  specialtyContext?: ActivitySpecialTelemetryHint;
   spotConditionBadge: {
     labelFr: string;
     status: SafetySignalStatus;
@@ -71,7 +132,15 @@ export interface PolymorphicActivityBriefing {
     metrics: readonly { label: string; value: string }[];
     publicWebcamLabelFr?: string;
     publicWebcamUrl?: string | null;
-    specialMode?: 'van_leveler_4w' | 'astro_scotopic_red' | 'track_lane_400m' | 'nitrox_mod';
+    specialMode?:
+      | 'van_leveler_4w'
+      | 'astro_scotopic_red'
+      | 'track_lane_400m'
+      | 'nitrox_mod'
+      | 'snow_bera_munter'
+      | 'snow_wax_temp'
+      | 'running_pace_wbgt'
+      | 'cycling_pressure_aero';
   };
   gearOfTheDayPill: {
     taxonomyItemId: string;
@@ -241,6 +310,12 @@ export function resolvePolymorphicActivitySlots(
   const spec = resolveActivityProfile(slugOrAlias);
   const slug = spec.identity.slugId;
   const capture = resolveCaptureArchetype(slug);
+
+  // ── 0. FAMILLES PILOTES HAUTE PRÉCISION (Neige · Course & Trail · Vélo & Mobilité = 25 activités) ──
+  const pilotBriefing = resolvePilotThreeFamiliesBriefing({ slug, spec, env, capture });
+  if (pilotBriefing) {
+    return pilotBriefing;
+  }
 
   const tempC = env.tempC ?? 15;
   const rh = env.humidityPct ?? 58;

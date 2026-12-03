@@ -826,6 +826,67 @@ export function ExplorerSummarySheet({
                   </div>
                 </section>
 
+                {/* Carte Bilan Métier Signature (spécifique à la discipline) */}
+                {polymorphicSummary.specialtyContext ? (
+                  <section
+                    data-testid="xp20-summary-specialty-card"
+                    className="xp20-sum-card"
+                    aria-label={polymorphicSummary.shareTrophyCard.badgeTitleFr}
+                    style={{
+                      background: '#FFFFFF',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#17402C' }}>
+                        {polymorphicSummary.shareTrophyCard.badgeTitleFr}
+                      </strong>
+                      <span
+                        style={{
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          background: '#EAF3E9',
+                          color: '#3D6038',
+                          fontSize: 11,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {polymorphicSummary.shareTrophyCard.primaryStatLabelFr}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      {polymorphicSummary.specialtyContext.familyCockpitMetrics.map((m) => (
+                        <div
+                          key={m.label}
+                          className="rounded-xl px-2.5 py-2 text-center"
+                          style={{ background: '#F0F5EE' }}
+                        >
+                          <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: '#56665D' }}>
+                            {m.label}
+                          </span>
+                          <strong
+                            style={{
+                              fontSize: 13,
+                              fontWeight: 800,
+                              color: '#172B24',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {m.value}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: '#56665D' }}>
+                      Suivi matériel : {polymorphicSummary.specialtyContext.wearRuleFr}
+                    </span>
+                  </section>
+                ) : null}
+
                 {/* Journal Card (Title + Effort RPE 1..10 + Notes) */}
                 <section className="xp20-sum-card" aria-label="Détails de la sortie">
                   <div className="xp20-sum-field">

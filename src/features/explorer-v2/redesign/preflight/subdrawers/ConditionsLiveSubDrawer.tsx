@@ -4,9 +4,13 @@ import React, { useState } from 'react';
 import { Camera, Check, Compass, Eye, Star, Sunset, Waves } from 'lucide-react';
 import {
   computeAstroNpfAndDarkSky,
+  computeCyclingAeroAndTirePressure,
+  computeRunningThermalAndPaceReadiness,
   computeScubaNitroxAndNoFly,
+  computeSnowpackAndWinterReadiness,
   computeTrackLaneDistanceM,
   computeVanFourWheelLeveling,
+  evaluateAvalancheAndRadiativeRefreeze,
   type PolymorphicActivityBriefing,
 } from '@/lib/activity-intelligence';
 import { ExplorerNestedSubDrawer } from '../../primitives/ExplorerNestedSubDrawer';
@@ -47,9 +51,69 @@ export function ConditionsLiveSubDrawer({
   const [nitroxPct, setNitroxPct] = useState(32);
   const [imuHint, setImuHint] = useState<string | null>(null);
 
+  // États interactifs des calculateurs des 3 familles pilotes (Neige, Course/Trail, Vélo)
+  const [simBera, setSimBera] = useState<1 | 2 | 3 | 4 | 5>(() => {
+    const raw = briefing.instrumentData?.beraLevel;
+    return typeof raw === 'number' && raw >= 1 && raw <= 5 ? (raw as 1 | 2 | 3 | 4 | 5) : 2;
+  });
+  const [simSlopeDeg, setSimSlopeDeg] = useState<number>(() => {
+    const raw = briefing.instrumentData?.plannedSlopeDeg;
+    return typeof raw === 'number' ? raw : 32;
+  });
+  const [simSnowTempC, setSimSnowTempC] = useState<number>(-4);
+  const [simCloudsPct, setSimCloudsPct] = useState<number>(35);
+  const [simTargetPaceSec, setSimTargetPaceSec] = useState<number>(300);
+  const [simRunTempC, setSimRunTempC] = useState<number>(17);
+  const [simSystemWeightKg, setSimSystemWeightKg] = useState<number>(82);
+  const [simTireWidthMm, setSimTireWidthMm] = useState<number>(() =>
+    briefing.slugId === 'road_cycling'
+      ? 28
+      : briefing.slugId === 'gravel_cycling'
+        ? 42
+        : briefing.slugId === 'mtb_xc_trail'
+          ? 58
+          : briefing.slugId === 'mtb_enduro_dh'
+            ? 62
+            : 38,
+  );
+  const [simWetRoad, setSimWetRoad] = useState<boolean>(false);
+
   const vanLevel = computeVanFourWheelLeveling({ pitchDeg: vanPitchDeg, rollDeg: vanRollDeg });
   const astroCalc = computeAstroNpfAndDarkSky({ focalLengthMm: focalMm, apertureF });
   const scubaCalc = computeScubaNitroxAndNoFly({ fo2Fraction: nitroxPct / 100 });
+  const munterCalc = evaluateAvalancheAndRadiativeRefreeze({
+    beraLevel: simBera,
+    plannedMaxSlopeDeg: simSlopeDeg,
+    nightTempC: Math.min(simSnowTempC - 3, -2),
+    nightCloudCoverPct: simCloudsPct,
+  });
+  const waxCalc = computeSnowpackAndWinterReadiness({
+    tempC: simSnowTempC,
+    windKmh: 16,
+    cloudCoverPct: simCloudsPct,
+    beraLevel: simBera,
+  });
+  const runCalc = computeRunningThermalAndPaceReadiness({
+    tempC: simRunTempC,
+    humidityPct: 62,
+    targetPaceSecPerKm: simTargetPaceSec,
+    discipline: briefing.slugId === 'running' ? 'road' : briefing.slugId === 'ultra_trail' ? 'ultra' : 'trail',
+  });
+  const cyclingCalc = computeCyclingAeroAndTirePressure({
+    discipline:
+      briefing.slugId === 'gravel_cycling'
+        ? 'gravel'
+        : briefing.slugId === 'mtb_xc_trail'
+          ? 'mtb_xc'
+          : briefing.slugId === 'mtb_enduro_dh'
+            ? 'mtb_enduro'
+            : briefing.slugId === 'bikepacking_touring'
+              ? 'bikepacking'
+              : 'road',
+    systemWeightKg: simSystemWeightKg,
+    tireWidthMm: simTireWidthMm,
+    precipLast24hMm: simWetRoad ? 8 : 0,
+  });
 
   const hasStars = typeof briefing.spotConditionBadge.solidStars === 'number';
   const solidStars = briefing.spotConditionBadge.solidStars ?? 0;
@@ -82,7 +146,7 @@ export function ConditionsLiveSubDrawer({
       subtitle={briefing.liveEyePreview.subtitleFr}
       contrast={scotopicRed ? 'night-red' : 'standard'}
     >
-      <div className="flex flex-col gap-4 pb-2">
+      <div data-testid="xp20-subdrawer-conditions" className="flex flex-col gap-4 pb-2">
         {/* Étoiles Surf + éphéméride */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2">
@@ -480,6 +544,343 @@ export function ConditionsLiveSubDrawer({
               onChange={(e) => setNitroxPct(Number(e.target.value))}
               style={{ accentColor: '#17402C', width: '100%' }}
             />
+          </div>
+        ) : null}
+
+        {/* Outil interactif 5 : Simulateur Nivologie 3×3 & Munter (Neige Backcountry) */}
+        {briefing.liveEyePreview.specialMode === 'snow_bera_munter' ? (
+          <div
+            data-testid="xp20-snow-bera-widget"
+            style={{
+              padding: '12px 13px',
+              borderRadius: 16,
+              background: '#FFFFFF',
+              boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.12)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                Simulateur BERA × Pente Munter
+              </strong>
+              <span
+                style={{
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  background:
+                    munterCalc.status === 'veto_red'
+                      ? '#F5DDD9'
+                      : munterCalc.status === 'caution_amber'
+                        ? '#FBF1DC'
+                        : '#EAF3E9',
+                  color:
+                    munterCalc.status === 'veto_red'
+                      ? '#85261E'
+                      : munterCalc.status === 'caution_amber'
+                        ? '#8F671E'
+                        : '#3D6038',
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                }}
+              >
+                Plafond &lt;{munterCalc.maxRecommendedSlopeDeg}°
+              </span>
+            </div>
+
+            <div className="grid grid-cols-5 gap-1.5">
+              {([1, 2, 3, 4, 5] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setSimBera(lvl)}
+                  style={{
+                    height: 36,
+                    borderRadius: 10,
+                    border: 0,
+                    background: simBera === lvl ? (lvl >= 4 ? '#85261E' : lvl === 3 ? '#8F671E' : '#17402C') : '#F0F5EE',
+                    color: simBera === lvl ? '#FFFFFF' : '#172B24',
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  B{lvl}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-munter-slope" style={{ fontSize: 12.5, fontWeight: 700, color: '#172B24' }}>
+                Pente visée : {simSlopeDeg}°
+              </label>
+              <input
+                id="xp20-munter-slope"
+                type="range"
+                min={18}
+                max={45}
+                step={1}
+                value={simSlopeDeg}
+                onChange={(e) => setSimSlopeDeg(Number(e.target.value))}
+                style={{ accentColor: '#17402C', width: 150 }}
+              />
+            </div>
+
+            <span
+              style={{
+                fontSize: 12,
+                fontWeight: 700,
+                color:
+                  munterCalc.status === 'veto_red'
+                    ? '#85261E'
+                    : munterCalc.status === 'caution_amber'
+                      ? '#8F671E'
+                      : '#3D6038',
+              }}
+            >
+              {munterCalc.headlineFr}
+            </span>
+          </div>
+        ) : null}
+
+        {/* Outil interactif 6 : Sélecteur Fartage Neige & Écran Masque (Alpin / Fond / Snowboard) */}
+        {briefing.liveEyePreview.specialMode === 'snow_wax_temp' ? (
+          <div
+            data-testid="xp20-snow-wax-widget"
+            style={{
+              padding: '12px 13px',
+              borderRadius: 16,
+              background: '#FFFFFF',
+              boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.12)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                Calculateur Fartage &amp; Masque
+              </strong>
+              <span
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: 999,
+                  background: waxCalc.waxColorHex,
+                  color: '#FFFFFF',
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                }}
+              >
+                {waxCalc.waxNameFr}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-wax-temp" style={{ fontSize: 12.5, fontWeight: 600, color: '#172B24' }}>
+                Température air ({simSnowTempC} °C)
+              </label>
+              <input
+                id="xp20-wax-temp"
+                type="range"
+                min={-18}
+                max={5}
+                step={1}
+                value={simSnowTempC}
+                onChange={(e) => setSimSnowTempC(Number(e.target.value))}
+                style={{ accentColor: '#17402C', width: 145 }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-wax-clouds" style={{ fontSize: 12.5, fontWeight: 600, color: '#172B24' }}>
+                Nébulosité ({simCloudsPct} %)
+              </label>
+              <input
+                id="xp20-wax-clouds"
+                type="range"
+                min={0}
+                max={100}
+                step={10}
+                value={simCloudsPct}
+                onChange={(e) => setSimCloudsPct(Number(e.target.value))}
+                style={{ accentColor: '#2C4C5E', width: 145 }}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2" style={{ background: '#F0F5EE' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#172B24' }}>
+                {waxCalc.goggleCategoryFr}
+              </span>
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: '#2C4C5E', fontVariantNumeric: 'tabular-nums' }}>
+                Iso 0° : {waxCalc.isotherm0m} m
+              </span>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Outil interactif 7 : Ajusteur Allure WBGT & Hydratation (Course / Trail / Ultra) */}
+        {briefing.liveEyePreview.specialMode === 'running_pace_wbgt' ? (
+          <div
+            data-testid="xp20-running-wbgt-widget"
+            style={{
+              padding: '12px 13px',
+              borderRadius: 16,
+              background: '#FFFFFF',
+              boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.12)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                Allure ajustée WBGT &amp; Hydratation
+              </strong>
+              <strong style={{ fontSize: 14, fontWeight: 900, color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
+                {Math.floor(runCalc.adjustedPaceSecPerKm / 60)}:
+                {String(runCalc.adjustedPaceSecPerKm % 60).padStart(2, '0')}/km
+              </strong>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-run-pace" style={{ fontSize: 12.5, fontWeight: 600, color: '#172B24' }}>
+                Allure cible ({Math.floor(simTargetPaceSec / 60)}:
+                {String(simTargetPaceSec % 60).padStart(2, '0')})
+              </label>
+              <input
+                id="xp20-run-pace"
+                type="range"
+                min={210}
+                max={420}
+                step={5}
+                value={simTargetPaceSec}
+                onChange={(e) => setSimTargetPaceSec(Number(e.target.value))}
+                style={{ accentColor: '#17402C', width: 145 }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-run-temp" style={{ fontSize: 12.5, fontWeight: 600, color: '#172B24' }}>
+                Température course ({simRunTempC} °C)
+              </label>
+              <input
+                id="xp20-run-temp"
+                type="range"
+                min={0}
+                max={34}
+                step={1}
+                value={simRunTempC}
+                onChange={(e) => setSimRunTempC(Number(e.target.value))}
+                style={{ accentColor: '#17402C', width: 145 }}
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 text-center">
+              <div style={{ padding: '7px 4px', borderRadius: 10, background: '#EAF3E9' }}>
+                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: '#56665D' }}>Dérive</span>
+                <strong style={{ fontSize: 12.5, fontWeight: 800, color: '#172B24' }}>+{runCalc.pacePenaltyPct}%</strong>
+              </div>
+              <div style={{ padding: '7px 4px', borderRadius: 10, background: '#DDE7EE' }}>
+                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: '#2C4C5E' }}>Eau</span>
+                <strong style={{ fontSize: 12.5, fontWeight: 800, color: '#172B24' }}>{runCalc.hydrationMlPerHour} mL/h</strong>
+              </div>
+              <div style={{ padding: '7px 4px', borderRadius: 10, background: '#FBF1DC' }}>
+                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: '#8F671E' }}>Glucides</span>
+                <strong style={{ fontSize: 12.5, fontWeight: 800, color: '#172B24' }}>{runCalc.carbsGPerHour} g/h</strong>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Outil interactif 8 : Calculateur Pression Pneus SILCA/Hookless (Vélo / Gravel / VTT) */}
+        {briefing.liveEyePreview.specialMode === 'cycling_pressure_aero' ? (
+          <div
+            data-testid="xp20-cycling-pressure-widget"
+            style={{
+              padding: '12px 13px',
+              borderRadius: 16,
+              background: '#FFFFFF',
+              boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.12)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                Calculateur Pression Pneus &amp; Hookless
+              </strong>
+              <button
+                type="button"
+                onClick={() => setSimWetRoad((v) => !v)}
+                style={{
+                  height: 28,
+                  padding: '0 10px',
+                  borderRadius: 999,
+                  border: 0,
+                  background: simWetRoad ? '#2C4C5E' : '#F0F5EE',
+                  color: simWetRoad ? '#FFFFFF' : '#172B24',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {simWetRoad ? 'Sol mouillé (−0.25 b)' : 'Sol sec'}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-cyc-weight" style={{ fontSize: 12.5, fontWeight: 600, color: '#172B24' }}>
+                Poids système ({simSystemWeightKg} kg)
+              </label>
+              <input
+                id="xp20-cyc-weight"
+                type="range"
+                min={55}
+                max={125}
+                step={2}
+                value={simSystemWeightKg}
+                onChange={(e) => setSimSystemWeightKg(Number(e.target.value))}
+                style={{ accentColor: '#17402C', width: 145 }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-cyc-width" style={{ fontSize: 12.5, fontWeight: 600, color: '#172B24' }}>
+                Section pneu ({simTireWidthMm} mm)
+              </label>
+              <input
+                id="xp20-cyc-width"
+                type="range"
+                min={25}
+                max={65}
+                step={1}
+                value={simTireWidthMm}
+                onChange={(e) => setSimTireWidthMm(Number(e.target.value))}
+                style={{ accentColor: '#17402C', width: 145 }}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div style={{ padding: '8px 6px', borderRadius: 12, background: '#EAF3E9' }}>
+                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 700, color: '#56665D' }}>Roue Avant</span>
+                <strong style={{ fontSize: 15, fontWeight: 900, color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
+                  {cyclingCalc.frontBar.toFixed(2)} bar · {cyclingCalc.frontPsi} PSI
+                </strong>
+              </div>
+              <div style={{ padding: '8px 6px', borderRadius: 12, background: '#EAF3E9' }}>
+                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 700, color: '#56665D' }}>Roue Arrière</span>
+                <strong style={{ fontSize: 15, fontWeight: 900, color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
+                  {cyclingCalc.rearBar.toFixed(2)} bar · {cyclingCalc.rearPsi} PSI
+                </strong>
+              </div>
+            </div>
+            {cyclingCalc.hooklessCapped ? (
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: '#8F671E' }}>
+                Plafonné à 5,0 bar (72,5 PSI) pour sécurité jantes Hookless.
+              </span>
+            ) : null}
           </div>
         ) : null}
 

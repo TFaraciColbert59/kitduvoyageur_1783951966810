@@ -82,6 +82,11 @@ export function SafetyExpertSubDrawer({
     : null;
 
   const isMaritime = profile.environment.emergencyProtocol === 'maritime_cross_196';
+  const emergencyMeta = briefing.specialtyContext?.emergencyNumber ?? {
+    label: isMaritime ? 'CROSS Mer 196' : 'Urgences 112',
+    tel: isMaritime ? 'tel://196' : 'tel://112',
+  };
+  const [checkedSafetyItems, setCheckedSafetyItems] = useState<number[]>([]);
   const lockAutoPause = profile.algorithms.autoPause.lockDisabledBySafety;
 
   return (
@@ -91,7 +96,7 @@ export function SafetyExpertSubDrawer({
       title="Sécurité, Balise & Réglages"
       subtitle={briefing.safetyRedFlagBanner.titleFr}
     >
-      <div className="flex flex-col gap-4 pb-2">
+      <div data-testid="xp20-subdrawer-safety" className="flex flex-col gap-4 pb-2">
         {/* 1. Règle vitale du sport & Secours directs 112 / 196 / SMS 114 */}
         <div
           style={{
@@ -128,7 +133,7 @@ export function SafetyExpertSubDrawer({
 
           <div className="flex flex-wrap gap-2 pt-1">
             <a
-              href={isMaritime ? 'tel://196' : 'tel://112'}
+              href={emergencyMeta.tel}
               style={{
                 height: 36,
                 padding: '0 13px',
@@ -144,7 +149,7 @@ export function SafetyExpertSubDrawer({
               }}
             >
               <PhoneCall size={13} aria-hidden="true" />
-              <span>{isMaritime ? 'CROSS Mer 196' : 'Urgences 112'}</span>
+              <span>{emergencyMeta.label}</span>
             </a>
             {sosCard ? (
               <a
@@ -168,6 +173,62 @@ export function SafetyExpertSubDrawer({
             ) : null}
           </div>
         </div>
+
+        {/* Check-list sécurité interactive propre à la discipline */}
+        {briefing.specialtyContext?.safetyChecklistFr?.length ? (
+          <div className="flex flex-col gap-2">
+            <strong style={{ fontSize: 13.5, fontWeight: 700, color: '#172B24' }}>
+              Contrôle avant départ · {profile.identity.shortLabelFr}
+            </strong>
+            {briefing.specialtyContext.safetyChecklistFr.map((rule, idx) => {
+              const ok = checkedSafetyItems.includes(idx);
+              return (
+                <button
+                  key={rule}
+                  type="button"
+                  onClick={() =>
+                    setCheckedSafetyItems((prev) =>
+                      prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx],
+                    )
+                  }
+                  className="xp20-tactile"
+                  style={{
+                    minHeight: 44,
+                    padding: '9px 12px',
+                    borderRadius: 13,
+                    border: 0,
+                    background: ok ? '#EAF3E9' : '#FFFFFF',
+                    boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span style={{ fontSize: 12.5, fontWeight: 600, color: '#172B24', lineHeight: 1.35 }}>
+                    {rule}
+                  </span>
+                  <span
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: 999,
+                      background: ok ? '#17402C' : '#F0F5EE',
+                      color: ok ? '#FFFFFF' : 'transparent',
+                      display: 'grid',
+                      placeItems: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Check size={13} aria-hidden="true" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
 
         {/* 2. Balise Suivi en Direct & Cartes Offline */}
         <div className="flex flex-col gap-2.5">

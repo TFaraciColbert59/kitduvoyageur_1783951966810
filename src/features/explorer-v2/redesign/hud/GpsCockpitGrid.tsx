@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
+import { resolvePolymorphicActivitySlots } from '@/lib/activity-intelligence';
 import type { ActivityProfileSpec } from '../../specs/activityProfileSpec.types';
 import { formatPrimarySpeedMetric } from '../../specs/resolveActivityProfile';
 import { TelemetryNumber, TelemetryNumberGroup } from '../primitives/TelemetryNumber';
@@ -63,6 +64,11 @@ export function GpsCockpitGrid({
       ? customFieldOrder
       : profile.ui.cockpitGridFields
   ).slice(0, 6);
+
+  const briefing = useMemo(
+    () => resolvePolymorphicActivitySlots(profile.identity.slugId),
+    [profile.identity.slugId],
+  );
 
   const primarySpeed = formatPrimarySpeedMetric(profile, {
     distanceM: telemetry.distanceM,
@@ -167,34 +173,79 @@ export function GpsCockpitGrid({
 
   return (
     <TelemetryNumberGroup>
-      <div
-        data-testid="xp20-cockpit-grid"
-        data-base-ui-swipe-ignore="x"
-        className="grid grid-cols-2 gap-2"
-      >
-        {fields.map((fieldId) => (
+      <div className="flex flex-col gap-2">
+        {briefing.specialtyContext ? (
           <div
-            key={fieldId}
-            className="flex flex-col justify-between rounded-2xl px-3 py-2.5"
+            data-testid="xp20-cockpit-specialty-strip"
+            className="rounded-2xl px-3 py-2"
             style={{
-              background: 'var(--lkv-surface-elevated, #ffffff)',
-              border: '0.5px solid var(--xp-hud-border)',
+              background: '#EAF3E9',
+              boxShadow: 'inset 0 0 0 0.5px rgba(23, 64, 44, 0.14)',
             }}
           >
-            <span
-              className="text-[11px] font-bold uppercase tracking-wide"
-              style={{ color: 'var(--xp-hud-ink-muted)' }}
-            >
-              {COCKPIT_FIELD_LABELS[fieldId] ?? fieldId}
-            </span>
-            <strong
-              className="mt-1 text-[20px] font-black leading-tight tracking-tight"
-              style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--xp-hud-ink)' }}
-            >
-              {renderFieldValue(fieldId)}
-            </strong>
+            <div className="flex items-center justify-between gap-2">
+              <strong style={{ fontSize: 12, fontWeight: 800, color: '#17402C' }}>
+                {briefing.specialtyContext.familyCockpitTitleFr}
+              </strong>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#3D6038' }}>
+                {profile.identity.shortLabelFr}
+              </span>
+            </div>
+            <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+              {briefing.specialtyContext.familyCockpitMetrics.map((m) => (
+                <div
+                  key={m.label}
+                  className="rounded-xl px-2 py-1 text-center"
+                  style={{ background: 'rgba(255, 255, 255, 0.84)' }}
+                >
+                  <span style={{ display: 'block', fontSize: 10, fontWeight: 600, color: '#56665D' }}>
+                    {m.label}
+                  </span>
+                  <strong
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 800,
+                      color: '#172B24',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {m.value}
+                  </strong>
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
+        ) : null}
+
+        <div
+          data-testid="xp20-cockpit-grid"
+          data-base-ui-swipe-ignore="x"
+          className="grid grid-cols-2 gap-2"
+        >
+          {fields.map((fieldId) => (
+            <div
+              key={fieldId}
+              className="flex flex-col justify-between rounded-2xl px-3 py-2.5"
+              style={{
+                background: 'var(--lkv-surface-elevated, #ffffff)',
+                border: '0.5px solid var(--xp-hud-border)',
+              }}
+            >
+              <span
+                className="text-[11.5px] font-semibold"
+                style={{ color: 'var(--xp-hud-ink-muted)' }}
+              >
+                {COCKPIT_FIELD_LABELS[fieldId] ?? fieldId}
+              </span>
+              <strong
+                className="mt-1 text-[20px] font-black leading-tight tracking-tight"
+                style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--xp-hud-ink)' }}
+              >
+                {renderFieldValue(fieldId)}
+              </strong>
+            </div>
+          ))}
+        </div>
       </div>
     </TelemetryNumberGroup>
   );

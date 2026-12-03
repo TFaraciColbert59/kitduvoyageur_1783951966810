@@ -111,7 +111,40 @@ export function renderSportIcon(
   }
 }
 
+const PILOT_SPORT_SIGNATURES: Record<string, string> = {
+  // Neige & Grand Froid (8)
+  ski_touring: 'BERA · VAM m/h',
+  splitboard: 'BERA · 0 piège plat',
+  alpine_ski: 'Runs · Fart & Iso 0°',
+  snowboard: 'Runs · Poudre & Fart',
+  nordic_ski: 'Fartage · Glisse /km',
+  snowshoeing: 'BERA <30° · Faune',
+  snowkite_speedriding: 'Vent nds · Aile m²',
+  polar_pulka_mushing: 'Wind Chill · Pulka',
+  // Course, Trail & Athlétisme (7)
+  running: 'WBGT · min/km · RP',
+  trail_running: 'GAP · Grip & mL/h',
+  ultra_trail: 'Nuit · Glucides g/h',
+  skyrunning_kv: 'Crête · VAM m/h',
+  course_orientation: 'Boussole · Picots',
+  track_athletics: 'Couloir 400 m · LAP',
+  cani_trail_run: 'Binôme IFSS <22°C',
+  // Vélo, Gravel, VTT & Mobilité (10)
+  road_cycling: 'Aéro W · 28 mm · Cols',
+  gravel_cycling: 'Tubeless · Pistes G1–G3',
+  mtb_xc_trail: 'Single S1–S3 · bar',
+  mtb_enduro_dh: 'Spéciales DH · S3–S5',
+  bikepacking_touring: 'Étapes · Eau 24/24',
+  bike_commute: 'Urbain · CO₂ évité',
+  ebike_road_trek: 'VAE · Autonomie °C',
+  emtb: 'VTTAE · D+ & Batt.',
+  wheelchair_handbike: 'Lisse · Sans chicane',
+  skate_roller_longboard: 'Enrobé sec · Uréthane',
+};
+
 export function getProfileSubtitleFr(profile: ActivityProfileSpec): string {
+  const sig = PILOT_SPORT_SIGNATURES[profile.identity.slugId];
+  if (sig) return sig;
   if (profile.privacyAndCompliance.rgpdArt9SensitiveHealth) {
     return 'Confidentiel · Santé';
   }
