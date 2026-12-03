@@ -1,0 +1,215 @@
+{
+  "schemaVersion": "1.0.0",
+  "indexFile": "docs/05-modules-produit/ACTIVITY_INTELLIGENCE_BIBLE.md",
+  "maxIndexLines": 249,
+  "openDataCatalogFile": "docs/05-modules-produit/activities/00-open-data-zero-euro-catalog.md",
+  "minCharsPerActivity": 1800,
+  "captureArchetypes": [
+    "LIVE_PHONE_HUD",
+    "POCKET_VOICE_LOCKSCREEN",
+    "WATCH_FIRST_NO_PHONE",
+    "STATIONARY_SPOT_LOGGER",
+    "UNDERGROUND_NO_GPS",
+    "ITINERANT_BASECAMP"
+  ],
+  "polymorphicSlots": [
+    "SpotConditionBadge",
+    "LiveEyePreview",
+    "GearOfTheDayPill",
+    "SessionPrimaryKpis",
+    "SafetyRedFlagBanner",
+    "CommunitySpotPulse",
+    "ShareTrophyCard"
+  ],
+  "mandatoryNoPhoneInWaterSlugs": [
+    "surf_shortboard_longboard",
+    "bodyboard_bodysurf",
+    "swim_pool",
+    "swim_open_water",
+    "ice_cold_swimming",
+    "scuba_diving",
+    "freediving_snorkeling_spear"
+  ],
+  "mandatoryUndergroundNoGpsSlugs": [
+    "speleologie"
+  ],
+  "legacyProfileMappings": {
+    "surf_bodyboard": "surf_shortboard_longboard",
+    "kite_wind_wing": "kitesurf",
+    "diving_freediving": "scuba_diving"
+  },
+  "squads": [
+    {
+      "id": "01",
+      "title": "Course, Trail & Athlétisme",
+      "file": "docs/05-modules-produit/activities/01-running-trail.md",
+      "slugs": [
+        "running",
+        "track_athletics",
+        "trail_running",
+        "ultra_trail",
+        "skyrunning_kv",
+        "treadmill_running",
+        "cani_trail_run",
+        "course_orientation"
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Rando, Trek, Pèlerinage & Marche",
+      "file": "docs/05-modules-produit/activities/02-hiking-trek-pilgrimage.md",
+      "slugs": [
+        "hiking",
+        "trekking_bivouac",
+        "fastpacking",
+        "pilgrimage",
+        "walking",
+        "nordic_walking",
+        "cani_rando",
+        "family_stroller_hike"
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Vélo, Gravel, VTT & Glisse Urbaine",
+      "file": "docs/05-modules-produit/activities/03-cycling-gravel-mtb-urban-glide.md",
+      "slugs": [
+        "road_cycling",
+        "gravel_cycling",
+        "bikepacking_touring",
+        "mtb_xc_trail",
+        "mtb_enduro_dh",
+        "ebike_road_trek",
+        "emtb",
+        "bike_commute",
+        "skate_roller_longboard",
+        "indoor_cycling"
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Surf, Vagues, Vent & Foil Océanique",
+      "file": "docs/05-modules-produit/activities/04-ocean-surf-wind-foil.md",
+      "slugs": [
+        "surf_shortboard_longboard",
+        "bodyboard_bodysurf",
+        "surf_foil_downwind",
+        "kitesurf",
+        "wingfoil",
+        "windsurf",
+        "land_sand_yachting"
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Eau Calme, Eau Vive, Voile & Monde Sous-Marin",
+      "file": "docs/05-modules-produit/activities/05-water-paddle-sail-underwater.md",
+      "slugs": [
+        "kayak_sea_lake",
+        "kayak_whitewater",
+        "packraft",
+        "canoe_bivouac",
+        "stand_up_paddle",
+        "rowing_outdoor",
+        "indoor_rowing",
+        "sailing",
+        "swim_pool",
+        "swim_open_water",
+        "ice_cold_swimming",
+        "scuba_diving",
+        "freediving_snorkeling_spear"
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Montagne, Alpinisme, Escalade, Canyon & Sous-Terre",
+      "file": "docs/05-modules-produit/activities/06-mountain-alpinism-climbing-canyon-cave.md",
+      "slugs": [
+        "mountaineering",
+        "ice_climbing",
+        "rock_climbing_outdoor",
+        "bouldering",
+        "indoor_climbing",
+        "via_ferrata",
+        "canyoning",
+        "speleologie"
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Neige, Ski, Backcountry & Polaire",
+      "file": "docs/05-modules-produit/activities/07-snow-ski-backcountry-polar.md",
+      "slugs": [
+        "ski_touring",
+        "splitboard",
+        "alpine_ski",
+        "snowboard",
+        "nordic_ski",
+        "snowshoeing",
+        "snowkite_speedriding",
+        "polar_pulka_mushing"
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Air, Vol Libre & Vent",
+      "file": "docs/05-modules-produit/activities/08-air-freeflight-drone.md",
+      "slugs": [
+        "paragliding_hike_fly",
+        "hang_gliding_sailplane",
+        "skydiving_wingsuit",
+        "fpv_drone_outdoor"
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Cheval, Vanlife, Overlanding & Route Mythique",
+      "file": "docs/05-modules-produit/activities/09-equestrian-vanlife-overland-moto.md",
+      "slugs": [
+        "equestrian_trail",
+        "vanlife_camper",
+        "overlanding_4x4",
+        "moto_trail_adv",
+        "roadtrip_scenic"
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Nature, Ciel Étoilé, Faune, Pêche & Cueillette",
+      "file": "docs/05-modules-produit/activities/10-nature-sky-wildlife-foraging-fishing.md",
+      "slugs": [
+        "astrophotography_stargazing",
+        "landscape_golden_photo",
+        "wildlife_birdwatching",
+        "foraging_mycology",
+        "angling_fishing",
+        "bushcraft_survival",
+        "wild_swimming_hot_springs"
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Force, Prépa Physique, Multisport & Import",
+      "file": "docs/05-modules-produit/activities/11-strength-multisport-indoor.md",
+      "slugs": [
+        "multisport_enchainement",
+        "strength_weights",
+        "hiit_cardio",
+        "yoga_pilates",
+        "manual_generic_import"
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Accessibilité Universelle, Handisport & Rééducation",
+      "file": "docs/05-modules-produit/activities/12-accessibility-handisport-rehab.md",
+      "slugs": [
+        "wheelchair_handbike",
+        "visually_impaired_guiding",
+        "rehab_physio_mobility",
+        "rehab_physio_walk",
+        "senior_gentle_longevity"
+      ]
+    }
+  ]
+}
