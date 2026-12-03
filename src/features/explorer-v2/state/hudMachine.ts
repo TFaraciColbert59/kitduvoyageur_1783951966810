@@ -94,8 +94,10 @@ export function canTransitionMode(from: ExplorerMode, to: ExplorerMode): boolean
 export function computeGpsActiveLayerVisibility(
   currentLayers?: Record<string, boolean>,
 ): Record<string, boolean> {
+  const prev = currentLayers ?? {};
+  // Préserve les calques métier vitaux du sport actif tout en déchargeant les calques sociaux/biodiversité lourds (60 FPS GPU)
   return {
-    ...(currentLayers ?? {}),
+    ...prev,
     ...ALL_UNIFIED_LAYERS_FALSE,
     routes: true,
     walkRoutes: true,
@@ -104,5 +106,15 @@ export function computeGpsActiveLayerVisibility(
     dangers: true,
     rescue: true,
     distanceMarkers: true,
+    avalancheSlope: Boolean(prev.avalancheSlope),
+    wmtSlopes: Boolean(prev.wmtSlopes),
+    wmtHiking: Boolean(prev.wmtHiking),
+    wmtCycling: Boolean(prev.wmtCycling),
+    wmtMtb: Boolean(prev.wmtMtb),
+    surfaceLayer: Boolean(prev.surfaceLayer),
+    bikePois: Boolean(prev.bikePois),
+    snow: Boolean(prev.snow),
+    hillshade: Boolean(prev.hillshade),
+    openseamap: Boolean(prev.openseamap),
   };
 }

@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { Check } from 'lucide-react';
 import { resolvePolymorphicActivitySlots } from '@/lib/activity-intelligence';
 import type { ActivityProfileSpec } from '../../specs/activityProfileSpec.types';
 import { formatPrimarySpeedMetric } from '../../specs/resolveActivityProfile';
+import { resolveActivityMapProfile } from '../activityMapSync';
 import { TelemetryNumber, TelemetryNumberGroup } from '../primitives/TelemetryNumber';
+import '@/styles/explorer-activity-lkdv.css';
 
 export interface LiveTelemetrySnapshot {
   distanceM: number;
@@ -25,6 +28,8 @@ export interface GpsCockpitGridProps {
   telemetry: LiveTelemetrySnapshot;
   units?: 'metric' | 'imperial';
   customFieldOrder?: readonly string[] | null;
+  layerVisibility?: Record<string, boolean>;
+  onToggleLayer?: (layerId: string) => void;
 }
 
 export const COCKPIT_FIELD_LABELS: Record<string, string> = {
@@ -58,6 +63,8 @@ export function GpsCockpitGrid({
   telemetry,
   units = 'metric',
   customFieldOrder = null,
+  layerVisibility,
+  onToggleLayer,
 }: GpsCockpitGridProps) {
   const fields = (
     customFieldOrder && customFieldOrder.length > 0
@@ -67,6 +74,10 @@ export function GpsCockpitGrid({
 
   const briefing = useMemo(
     () => resolvePolymorphicActivitySlots(profile.identity.slugId),
+    [profile.identity.slugId],
+  );
+  const mapSyncProfile = useMemo(
+    () => resolveActivityMapProfile(profile.identity.slugId),
     [profile.identity.slugId],
   );
 
@@ -223,29 +234,46 @@ export function GpsCockpitGrid({
           className="grid grid-cols-2 gap-2"
         >
           {fields.map((fieldId) => (
-            <div
-              key={fieldId}
-              className="flex flex-col justify-between rounded-2xl px-3 py-2.5"
-              style={{
-                background: 'var(--lkv-surface-elevated, #ffffff)',
-                border: '0.5px solid var(--xp-hud-border)',
-              }}
-            >
-              <span
-                className="text-[11.5px] font-semibold"
-                style={{ color: 'var(--xp-hud-ink-muted)' }}
-              >
-                {COCKPIT_FIELD_LABELS[fieldId] ?? fieldId}
-              </span>
+            <div key={fieldId} className="lkdv-act-kpi" style={{ padding: '10px 12px' }}>
+              <small>{COCKPIT_FIELD_LABELS[fieldId] ?? fieldId}</small>
               <strong
                 className="mt-1 text-[20px] font-black leading-tight tracking-tight"
-                style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--xp-hud-ink)' }}
+                style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--label, #172B24)' }}
               >
                 {renderFieldValue(fieldId)}
               </strong>
             </div>
           ))}
         </div>
+
+        {/* Filtres carte 3D contextuels accessibles en 1 tap pendant le suivi live */}
+        {onToggleLayer && layerVisibility ? (
+          <div className="lkdv-act-chip-row pt-0.5" data-testid="xp20-live-map-filters">
+            {mapSyncProfile.quickFilterChips.slice(0, 4).map((chip) => {
+              const active = layerVisibility[chip.layerKey] === true;
+              const toneCls =
+                chip.accentTone === 'danger'
+                  ? 'is-danger'
+                  : chip.accentTone === 'sky'
+                    ? 'is-sky'
+                    : chip.accentTone === 'amber'
+                      ? 'is-amber'
+                      : '';
+              return (
+                <button
+                  key={chip.layerKey}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onToggleLayer(chip.layerKey)}
+                  className={`lkdv-act-chip ${toneCls}`}
+                >
+                  {active ? <Check size={12} aria-hidden="true" /> : null}
+                  <span>{chip.labelFr}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
     </TelemetryNumberGroup>
   );

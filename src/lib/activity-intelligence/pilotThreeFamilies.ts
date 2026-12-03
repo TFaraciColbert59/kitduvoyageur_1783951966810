@@ -75,6 +75,13 @@ export function resolvePilotThreeFamiliesBriefing(
   const rain72 = env.precipLast72hMm ?? rain24;
   const clouds = env.cloudCoverPct ?? 30;
   const aqi = env.aqiEu ?? 22;
+  const realElevationM = env.elevationM;
+  const realFreezingM = env.freezingLevelM;
+  const realSnowDepthCm = env.snowDepthCm;
+  const realVisibilityM = env.visibilityM;
+  const realSoilMoisture = env.soilMoistureM3;
+  const realWindDirDeg = env.windDirectionDeg;
+  const realPressureHpa = env.surfacePressureHpa;
 
   // =========================================================================
   // FAMILLE 1 : NEIGE & GRAND FROID (`snow_winter` — 8 disciplines)
@@ -89,14 +96,28 @@ export function resolvePilotThreeFamiliesBriefing(
       nightCloudCoverPct: clouds,
     });
     const maxSafeSlope = avy.maxRecommendedSlopeDeg;
-    const refreezeQuality = avy.refreezeQualityFr;
-    const winter = computeSnowpackAndWinterReadiness({
+    const refreezeQuality = avy.refreezeQualityFr.split('(')[0].trim();
+    const winterRaw = computeSnowpackAndWinterReadiness({
       tempC,
       windKmh,
       cloudCoverPct: clouds,
-      baseAltitudeM: slug === 'nordic_ski' ? 1250 : slug === 'polar_pulka_mushing' ? 600 : 1850,
+      baseAltitudeM:
+        realElevationM ??
+        (slug === 'nordic_ski' ? 1250 : slug === 'polar_pulka_mushing' ? 600 : 1850),
       beraLevel: bera,
     });
+    const winter = {
+      ...winterRaw,
+      isotherm0m: typeof realFreezingM === 'number' ? realFreezingM : winterRaw.isotherm0m,
+      goggleCategoryFr:
+        typeof realVisibilityM === 'number' && realVisibilityM < 1800
+          ? `Écran Cat. 1 Jour blanc (visi ${Math.round(realVisibilityM)} m)`
+          : winterRaw.goggleCategoryFr,
+    };
+    const snowDepthNote =
+      typeof realSnowDepthCm === 'number' && realSnowDepthCm > 0
+        ? ` · Neige ${realSnowDepthCm} cm`
+        : '';
 
     const isBackcountry =
       slug === 'ski_touring' ||
@@ -169,13 +190,19 @@ export function resolvePilotThreeFamiliesBriefing(
         },
         liveEyePreview: {
           titleFr: 'Nivologie 3×3 & Munter',
-          subtitleFr: winter.springCornWindowFr,
+          subtitleFr: `${winter.springCornWindowFr}${snowDepthNote}${realElevationM !== undefined ? ` · Alt. ${realElevationM} m` : ''}`,
           specialMode: 'snow_bera_munter',
           metrics: [
             { label: 'Indice BERA', value: `${bera} / 5` },
             { label: 'Plafond Munter', value: `< ${maxSafeSlope}°` },
             { label: 'Isotherme 0 °C', value: `${winter.isotherm0m} m` },
-            { label: 'Regel nocturne', value: refreezeQuality },
+            {
+              label: typeof realSnowDepthCm === 'number' ? 'Neige au sol' : 'Regel nocturne',
+              value:
+                typeof realSnowDepthCm === 'number'
+                  ? `${realSnowDepthCm} cm`
+                  : refreezeQuality,
+            },
           ],
         },
         gearOfTheDayPill: resolveGear(
@@ -1493,7 +1520,12 @@ export function resolvePilotThreeFamiliesBriefing(
           { label: 'WBGT / Rosée', value: `${thermal.wbgtC}° / ${thermal.dewPointC}°C` },
           { label: 'Allure ajustée', value: formatPaceMmSs(thermal.adjustedPaceSecPerKm) },
           { label: 'Hydratation', value: `${thermal.hydrationMlPerHour} mL/h` },
-          { label: 'Grip terrain', value: thermal.gripLabelFr },
+          {
+            label: realPressureHpa ? 'Baro / Air' : 'Grip terrain',
+            value: realPressureHpa
+              ? `${realPressureHpa} hPa · AQI ${aqi}`
+              : thermal.gripLabelFr,
+          },
         ],
       },
       gearOfTheDayPill: resolveGear(cfg.gearId, cfg.gearDetail),
@@ -1556,14 +1588,25 @@ export function resolvePilotThreeFamiliesBriefing(
     wheelchair_handbike: 30,
     skate_roller_longboard: 40,
   };
-  const windAngleDeg = defaultWindAngleBySlug[slug] ?? 45;
+  // Direction cardinale réelle (0..359°) pour le compas 360° et angle relatif au cap (0..180°)
+  const compassWindDeg =
+    typeof realWindDirDeg === 'number'
+      ? ((realWindDirDeg % 360) + 360) % 360
+      : (defaultWindAngleBySlug[slug] ?? 45);
+  const windAngleDeg =
+    typeof realWindDirDeg === 'number'
+      ? Math.abs(((compassWindDeg + 180) % 360) - 180)
+      : (defaultWindAngleBySlug[slug] ?? 45);
   const cyc = computeCyclingAeroAndTirePressure({
     discipline: cycDisc,
     windKmh,
     windGustKmh: gustKmh,
     windAngleDeg,
     tempC,
-    precipLast24hMm: rain24,
+    precipLast24hMm:
+      typeof realSoilMoisture === 'number' && realSoilMoisture > 0.38
+        ? Math.max(rain24, 14)
+        : rain24,
   });
 
   const fBar = cyc.frontBar.toFixed(1);
@@ -2136,7 +2179,7 @@ export function resolvePilotThreeFamiliesBriefing(
       tireRearBar: cyc.rearBar,
       tireFrontPsi: cyc.frontPsi,
       tireRearPsi: cyc.rearPsi,
-      windAngleDeg,
+      windAngleDeg: compassWindDeg,
       windKmh: Math.round(windKmh),
       aeroPenaltyWatts: cyc.aeroPenaltyWatts,
       surfaceSplitFr: cycCfg.surfaceSplit,

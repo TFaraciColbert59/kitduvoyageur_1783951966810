@@ -13,6 +13,7 @@ import type { ActivityProfileSpec, SportFamilyId } from '../specs/activityProfil
 import type { Sport, SportMetricKey, SportSelection } from '../state/types';
 import { getProfileSubtitleFr, renderSportIcon } from './primitives/IosGlassControls';
 import '@/styles/explorer-hud-extremes.css';
+import '@/styles/explorer-activity-lkdv.css';
 
 export interface ExplorerSportLaunchSheetProps {
   gpsReady?: boolean;
@@ -117,17 +118,9 @@ export function ExplorerSportLaunchSheet({
 
   return (
     <StackSlideView stackKey="sport-launch">
-      <div
-        className="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
-        data-testid="xp20-sport-launch-sheet"
-      >
-        {/* En-tête épuré (Zéro × redondant — l'encoche haute du drawer contrôle déjà la fermeture) */}
-        <div
-          className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 pb-2.5 pt-1"
-          style={{
-            background: '#FAF9F5',
-          }}
-        >
+      <div className="lkdv-act-shell" data-testid="xp20-sport-launch-sheet">
+        {/* En-tête unifié LKDV (Zéro × redondant — encoche haute du drawer) */}
+        <div className="lkdv-act-header" style={{ justifyContent: 'space-between' }}>
           <div className="min-w-0 flex-1">
             <h2
               className="truncate text-[17px] font-bold leading-tight tracking-tight"
@@ -292,9 +285,9 @@ export function ExplorerSportLaunchSheet({
             ) : null}
           </div>
 
-          {/* Barre de familles Icône + Mot court */}
+          {/* Barre de familles Icône + Mot court (padding généreux anti-clipping d'ombre) */}
           <div
-            className="flex gap-1.5 overflow-x-auto pb-0.5"
+            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-3 pt-1"
             style={{ scrollbarWidth: 'none', flexShrink: 0 }}
             role="tablist"
             aria-label="Familles d'activités"

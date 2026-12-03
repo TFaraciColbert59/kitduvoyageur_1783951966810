@@ -130,8 +130,8 @@ const PILOT_SPORT_SIGNATURES: Record<string, string> = {
   track_athletics: 'Couloir 400 m · LAP',
   cani_trail_run: 'Binôme IFSS <22°C',
   // Vélo, Gravel, VTT & Mobilité (10)
-  road_cycling: 'Aéro W · 28 mm · Cols',
-  gravel_cycling: 'Tubeless · Pistes G1–G3',
+  road_cycling: 'Aéro W · 28 mm',
+  gravel_cycling: 'Tubeless · G1–G3',
   mtb_xc_trail: 'Single S1–S3 · bar',
   mtb_enduro_dh: 'Spéciales DH · S3–S5',
   bikepacking_touring: 'Étapes · Eau 24/24',

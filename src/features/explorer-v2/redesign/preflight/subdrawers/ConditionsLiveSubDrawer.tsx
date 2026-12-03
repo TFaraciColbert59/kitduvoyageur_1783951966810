@@ -11,15 +11,21 @@ import {
   computeTrackLaneDistanceM,
   computeVanFourWheelLeveling,
   evaluateAvalancheAndRadiativeRefreeze,
+  type HourlyTerrainForecastPoint,
   type PolymorphicActivityBriefing,
 } from '@/lib/activity-intelligence';
 import { ExplorerNestedSubDrawer } from '../../primitives/ExplorerNestedSubDrawer';
+import { HourlyForecastStrip } from '../../primitives/HourlyForecastStrip';
 
 export interface ConditionsLiveSubDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   briefing: PolymorphicActivityBriefing;
   sunsetHm?: string | null;
+  hourly6h?: readonly HourlyTerrainForecastPoint[];
+  elevationM?: number;
+  dataSourceLabel?: string;
+  isSnow?: boolean;
   vanPitchDeg: number;
   vanRollDeg: number;
   onChangeVanAngles: (pitchDeg: number, rollDeg: number) => void;
@@ -37,6 +43,10 @@ export function ConditionsLiveSubDrawer({
   onOpenChange,
   briefing,
   sunsetHm = null,
+  hourly6h,
+  elevationM,
+  dataSourceLabel,
+  isSnow = false,
   vanPitchDeg,
   vanRollDeg,
   onChangeVanAngles,
@@ -203,36 +213,25 @@ export function ConditionsLiveSubDrawer({
           ) : null}
         </div>
 
-        {/* Grille 2×2 des mesures temps réel (élévation unique) */}
+        {/* Grille 2×2 des mesures temps réel (parité LKDV .lkdv-act-kpi) */}
         <div className="grid grid-cols-2 gap-2.5">
           {briefing.liveEyePreview.metrics.map((m) => (
-            <div
-              key={m.label}
-              style={{
-                padding: '11px 12px',
-                borderRadius: 14,
-                background: '#FFFFFF',
-                boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.1), 0 4px 12px rgba(16, 32, 25, 0.035)',
-              }}
-            >
-              <span style={{ display: 'block', fontSize: 11.5, fontWeight: 500, color: '#56665D' }}>
-                {m.label}
-              </span>
-              <strong
-                style={{
-                  display: 'block',
-                  marginTop: 2,
-                  fontSize: 16,
-                  fontWeight: 800,
-                  color: '#172B24',
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {m.value}
-              </strong>
+            <div key={m.label} className="lkdv-act-kpi" style={{ padding: '11px 12px' }}>
+              <small>{m.label}</small>
+              <b style={{ fontSize: 15.5, marginTop: 2 }}>{m.value}</b>
             </div>
           ))}
         </div>
+
+        {/* Courbe horaire 6h Open-Meteo */}
+        {hourly6h && hourly6h.length > 0 ? (
+          <HourlyForecastStrip
+            points={hourly6h}
+            isSnow={isSnow}
+            sourceLabel={dataSourceLabel}
+            elevationM={elevationM}
+          />
+        ) : null}
 
         {/* Accès direct Webcams publiques OSM (0 €) */}
         {briefing.liveEyePreview.publicWebcamLabelFr ? (

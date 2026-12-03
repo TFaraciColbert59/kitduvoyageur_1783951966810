@@ -133,6 +133,8 @@ export interface ExplorerGpsDrawerProps {
   beaconShareUrl?: string | null;
   onToggleBeacon?: () => void;
   onDropWaypoint?: (wp: { kind: QuickWaypointKind; label: string }) => void;
+  layerVisibility?: Record<string, boolean>;
+  onToggleLayer?: (layerId: string) => void;
   onCapturePhoto?: (file: File) => void;
   onOpenReport?: () => void;
 }
@@ -265,6 +267,8 @@ export function ExplorerGpsDrawer({
   beaconShareUrl = null,
   onToggleBeacon,
   onDropWaypoint,
+  layerVisibility,
+  onToggleLayer,
   onCapturePhoto,
   onOpenReport,
 }: ExplorerGpsDrawerProps) {
@@ -1859,6 +1863,8 @@ export function ExplorerGpsDrawer({
                     profile={activeProfile}
                     units={units}
                     customFieldOrder={effectiveFields}
+                    layerVisibility={layerVisibility}
+                    onToggleLayer={onToggleLayer}
                     telemetry={{
                       distanceM: activity.distanceM || 0,
                       movingS: displayedSeconds,

@@ -4,6 +4,7 @@ import React from 'react';
 import { Drawer } from '@base-ui/react/drawer';
 import type { HudContrastVariant } from './ExplorerNonModalSheet';
 import '@/styles/explorer-hud-extremes.css';
+import '@/styles/explorer-activity-lkdv.css';
 
 export interface ExplorerNestedSubDrawerProps {
   open: boolean;
@@ -19,7 +20,8 @@ export interface ExplorerNestedSubDrawerProps {
 }
 
 /**
- * Sous-tiroir Expert imbriqué (`@base-ui/react/drawer`) — finition Apple Liquid Glass.
+ * Sous-tiroir Expert imbriqué (`@base-ui/react/drawer`) — Parité stricte LKDV Drawer V2
+ * (/carnets/[id] & /clubs/[id] : enveloppe crème-blanc lumineuse, grabber 38×5px, zéro × redondant).
  */
 export function ExplorerNestedSubDrawer({
   open,
@@ -28,7 +30,7 @@ export function ExplorerNestedSubDrawer({
   subtitle,
   contrast = 'standard',
   glovesMode = false,
-  maxHeight = '86dvh',
+  maxHeight = '88dvh',
   minHeight,
   stickySubHeader,
   children,
@@ -39,7 +41,8 @@ export function ExplorerNestedSubDrawer({
         <Drawer.Backdrop
           className="xp20-nested-backdrop fixed inset-0 z-[var(--z-modal)]"
           style={{
-            background: 'rgba(13, 27, 21, 0.42)',
+            background: 'rgba(13, 27, 21, 0.48)',
+            backdropFilter: 'blur(4px)',
           }}
         />
         <Drawer.Viewport className="fixed inset-0 z-[var(--z-modal)] flex items-end justify-center">
@@ -47,59 +50,65 @@ export function ExplorerNestedSubDrawer({
             aria-label={title}
             data-hud-contrast={contrast}
             data-gloves-mode={glovesMode ? 'true' : undefined}
-            className="xp20-hud-surface xp20-hud-sheet-panel xp20-nested-popup flex w-full max-w-[540px] flex-col overflow-hidden outline-none"
+            className="xp20-exp-scope lkdv-act-subdrawer-popup xp20-nested-popup flex w-full max-w-[430px] flex-col overflow-hidden outline-none"
             style={{
               maxHeight,
               minHeight,
-              background:
-                contrast === 'standard'
-                  ? 'linear-gradient(180deg, rgba(252, 251, 248, 0.97) 0%, rgba(246, 245, 240, 0.96) 100%)'
-                  : undefined,
-              boxShadow:
-                contrast === 'night-red'
-                  ? '0 -12px 40px rgba(0, 0, 0, 0.85)'
-                  : 'inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 -12px 44px rgba(16, 32, 25, 0.22)',
-              paddingBottom: 'max(18px, env(safe-area-inset-bottom, 0px))', // lkdv-safe-area-ok
+              paddingBottom: 'max(18px, var(--safe-bottom, 0px))',
             }}
           >
             <Drawer.Close
               aria-label="Fermer le sous-tiroir"
-              className="xp20-hud-grabber-hit flex w-full shrink-0 justify-center pt-1 pb-0.5"
+              className="flex min-h-[36px] w-full shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent"
             >
-              <div className="xp20-hud-grabber" aria-hidden="true" />
+              <span
+                aria-hidden="true"
+                style={{
+                  display: 'block',
+                  width: 38,
+                  height: 5,
+                  borderRadius: 999,
+                  background: 'rgba(23, 43, 36, 0.24)',
+                  boxShadow: '0 1px 0 rgba(255, 255, 255, 0.85)',
+                }}
+              />
             </Drawer.Close>
+
             <div
               className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-1"
-              style={{ borderBottom: '0.5px solid var(--xp-hud-border, rgba(23, 64, 44, 0.08))' }}
+              style={{ borderBottom: '0.5px solid rgba(23, 64, 44, 0.1)' }}
             >
               <div className="min-w-0 flex-1">
                 <Drawer.Title
-                  className="truncate text-[17px] font-extrabold tracking-tight"
-                  style={{ color: 'var(--xp-hud-ink)' }}
+                  className="truncate text-[16.5px] font-extrabold tracking-tight"
+                  style={{ color: contrast === 'night-red' ? '#FFD7D2' : '#172B24' }}
                 >
                   {title}
                 </Drawer.Title>
                 {subtitle ? (
                   <Drawer.Description
                     className="mt-0.5 truncate text-[12px] font-medium"
-                    style={{ color: 'var(--xp-hud-ink-muted)' }}
+                    style={{ color: contrast === 'night-red' ? 'rgba(255,215,210,0.75)' : '#56665D' }}
                   >
                     {subtitle}
                   </Drawer.Description>
                 ) : null}
               </div>
             </div>
+
             {stickySubHeader ? (
               <div
-                className="shrink-0"
-                style={{ borderBottom: '0.5px solid var(--xp-hud-border, rgba(23, 64, 44, 0.08))' }}
+                className="shrink-0 px-3 py-2"
+                style={{ borderBottom: '0.5px solid rgba(23, 64, 44, 0.08)' }}
               >
                 {stickySubHeader}
               </div>
             ) : null}
+
             <Drawer.Content
               data-base-ui-swipe-ignore="x"
-              className="xp20-nested-body min-h-0 flex-auto overflow-y-auto px-4 py-3.5"
+              className="xp20-nested-body min-h-0 flex-auto overflow-y-auto px-4 pt-3.5"
+              style={{ paddingBottom: 'max(28px, var(--safe-bottom, 0px))' }}
             >
               {children}
             </Drawer.Content>

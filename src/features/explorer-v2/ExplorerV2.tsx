@@ -71,6 +71,10 @@ const ExplorerSearchSheet = dynamic(
   { ssr: false },
 );
 import { evaluateProximityOpportunities } from './redesign/proximityResupplyEngine';
+import {
+  buildActivityLayerVisibility,
+  resolveActivityMapProfile,
+} from './redesign/activityMapSync';
 import type {
   ExplorerSummaryPoint,
   ExplorerSummaryWaypoint,
@@ -1614,11 +1618,47 @@ function ExplorerV2Inner({
   const canFetchExplorerData = hasInteracted || detent !== 'peek';
   const lv = useMemo(() => state.layerVisibility ?? EMPTY_VISIBILITY, [state.layerVisibility]);
 
+  // Snapshot carte avant sélection d'une activité (restauré si fermeture sans lancer)
+  const preActivityMapSnapshotRef = useRef<{
+    layerVisibility: Record<string, boolean>;
+    mapBaseStyle: 'relief' | 'satellite' | 'plan' | 'national' | 'cycle';
+  } | null>(null);
+
+  const applyActivityMapSync = useCallback(
+    (slugOrSport: string | null | undefined) => {
+      const storeNow = useExplorerStore.getState();
+      if (!preActivityMapSnapshotRef.current) {
+        preActivityMapSnapshotRef.current = {
+          layerVisibility: { ...(storeNow.layerVisibility ?? {}) },
+          mapBaseStyle: storeNow.mapBaseStyle ?? 'relief',
+        };
+      }
+      const nextLayers = buildActivityLayerVisibility(slugOrSport);
+      const mapProfile = resolveActivityMapProfile(slugOrSport);
+      useExplorerStore.setState({
+        activePreset: 'custom',
+        layerVisibility: nextLayers,
+      });
+      state.setMapBaseStyle(mapProfile.recommendedBaseStyle);
+    },
+    [state],
+  );
+
+  const restorePreActivityMapSync = useCallback(() => {
+    const snap = preActivityMapSnapshotRef.current;
+    if (!snap) return;
+    useExplorerStore.setState({
+      layerVisibility: { ...snap.layerVisibility },
+    });
+    state.setMapBaseStyle(snap.mapBaseStyle);
+    preActivityMapSnapshotRef.current = null;
+  }, [state]);
+
   const effectiveLayerVisibility = useMemo(
     () =>
       suppressExplorerMapPois
         ? EMPTY_VISIBILITY
-        : isGpsLive
+        : isGpsLive || overlayMode === 'preflight'
           ? lv
           : selectExplorerMapContext({
               detent,
@@ -1628,7 +1668,7 @@ function ExplorerV2Inner({
               hasInteracted,
               hazardKindFilter,
             }),
-    [suppressExplorerMapPois, isGpsLive, lv, detent, category, activeLensId, hasInteracted, hazardKindFilter],
+    [suppressExplorerMapPois, isGpsLive, overlayMode, lv, detent, category, activeLensId, hasInteracted, hazardKindFilter],
   );
 
   // Static globe countries GeoJSON (served from /data/explorer-v2/countries.geojson — 0 BFF API calls)
@@ -6695,10 +6735,14 @@ function ExplorerV2Inner({
           onSelectSport={(sport, selection) => {
             setPreFlightSport(sport);
             setPreFlightSelection(selection);
+            applyActivityMapSync(selection?.catalogSlug ?? sport);
             setOverlayMode('preflight');
             setDetentState('mid');
           }}
-          onClose={() => setOverlayMode('none')}
+          onClose={() => {
+            restorePreActivityMapSync();
+            setOverlayMode('none');
+          }}
         />
       );
     }
@@ -6723,6 +6767,20 @@ function ExplorerV2Inner({
       });
       const activeRouteStatus =
         state.trailRoute?.status ?? (selectedRoute?.geojson ? 'ready' : 'idle');
+      const mapContext = {
+        locationLabel,
+        waterCount: pois.filter((p) => p.kind === 'water').length,
+        refugesCount: pois.filter((p) => p.kind === 'refuge' || p.kind === 'bivouac').length,
+        summitsCount: pois.filter((p) => p.kind === 'summit' || p.kind === 'viewpoint').length,
+        bikePoisCount: pois.filter((p) => p.kind === 'access').length,
+        dangersCount: pois.filter((p) => p.kind === 'danger').length,
+        nearbyRoutes: unifiedOutdoorRoutes.slice(0, 4).map((r) => ({
+          id: String(r.id),
+          name: r.name || 'Itinéraire local',
+          distanceKm: r.distance_km ?? null,
+          elevGainM: r.elev_gain_m ?? null,
+        })),
+      };
 
       return (
         <ExplorerPreFlightSheet
@@ -6732,6 +6790,22 @@ function ExplorerV2Inner({
           onChangeSport={(nextSport) => {
             setPreFlightSport(nextSport);
             setPreFlightSelection(undefined);
+            applyActivityMapSync(nextSport);
+          }}
+          layerVisibility={effectiveLayerVisibility}
+          mapBaseStyle={state.mapBaseStyle ?? 'relief'}
+          onToggleLayer={(layerId) => state.toggleLayer(layerId)}
+          onChangeMapBaseStyle={(nextStyle) => state.setMapBaseStyle(nextStyle)}
+          onResetActivityMap={() =>
+            applyActivityMapSync(preFlightSelection?.catalogSlug ?? preFlightSport)
+          }
+          onRevealMap={() => setDetentState('peek')}
+          mapContext={mapContext}
+          onSelectNearbyRoute={(routeId) => {
+            const match = unifiedOutdoorRoutes.find((r) => String(r.id) === routeId);
+            if (match) {
+              setSelectedRoute(match as never);
+            }
           }}
           routeName={state.trailRoute?.name ?? selectedRoute?.name ?? null}
           routeDistanceKm={selectedRoute?.distance_km ?? null}
@@ -6790,7 +6864,10 @@ function ExplorerV2Inner({
             proceed();
           }}
           onBack={() => setOverlayMode(selectedRoute ? 'route-detail' : 'sport')}
-          onClose={() => setOverlayMode('none')}
+          onClose={() => {
+            restorePreActivityMapSync();
+            setOverlayMode('none');
+          }}
         />
       );
     }
@@ -7630,12 +7707,16 @@ function ExplorerV2Inner({
                   }
                 : null
             }
-            onOpenSportLaunch={() => {
-              haptic('sheet-open');
-              setHasInteracted(true);
-              setOverlayMode('sport');
-              setDetentState('mid');
-            }}
+            onOpenSportLaunch={
+              overlayMode === 'sport' || overlayMode === 'preflight' || overlayMode === 'summary'
+                ? undefined
+                : () => {
+                    haptic('sheet-open');
+                    setHasInteracted(true);
+                    setOverlayMode('sport');
+                    setDetentState('mid');
+                  }
+            }
             onOpenMapFilters={() => {
               haptic('sheet-open');
               setHasInteracted(true);
@@ -7857,6 +7938,8 @@ function ExplorerV2Inner({
             mode={explorerMode}
             units={unitsForCountry}
             contrast={state.hudContrast ?? 'standard'}
+            layerVisibility={effectiveLayerVisibility}
+            onToggleLayer={(layerId) => state.toggleLayer(layerId)}
             autoPauseEnabled={state.autoPauseEnabled !== false}
             gpsAccuracyM={gpsMeta.accuracyM}
             isDeadReckoning={gpsMeta.deadReckoning}

@@ -75,13 +75,32 @@ export type CaptureArchetype =
   | 'UNDERGROUND_NO_GPS'
   | 'ITINERANT_BASECAMP';
 
+export interface HourlyTerrainForecastPoint {
+  hourLabel: string;
+  tempC: number;
+  windKmh: number;
+  gustKmh: number;
+  precipProbPct: number;
+  freezingLevelM?: number;
+  snowfallCm?: number;
+}
+
 export interface ActivityEnvironmentSnapshot {
+  elevationM?: number;
   tempC?: number;
+  apparentTempC?: number;
   humidityPct?: number;
   windKmh?: number;
   windGustKmh?: number;
+  windDirectionDeg?: number;
   windRelativeToShoreDeg?: number;
   isOffshoreWind?: boolean;
+  surfacePressureHpa?: number;
+  visibilityM?: number;
+  freezingLevelM?: number;
+  snowDepthCm?: number;
+  snowfall24hCm?: number;
+  soilMoistureM3?: number;
   precipLast24hMm?: number;
   precipLast72hMm?: number;
   rain6to11DaysAgoMm?: number;
@@ -89,6 +108,12 @@ export interface ActivityEnvironmentSnapshot {
   dewPointC?: number;
   uvIndex?: number;
   aqiEu?: number;
+  pm25UgM3?: number;
+  ozoneUgM3?: number;
+  sunriseHm?: string;
+  sunsetHm?: string;
+  hourly6h?: readonly HourlyTerrainForecastPoint[];
+  dataSourceLabel?: string;
   swellHeightM?: number;
   swellPeriodS?: number;
   waterTempC?: number;

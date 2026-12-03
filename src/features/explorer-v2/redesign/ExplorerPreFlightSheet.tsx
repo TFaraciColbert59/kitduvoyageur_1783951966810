@@ -17,7 +17,10 @@ import {
   Eye,
   Flame,
   Gauge,
+  Layers,
   Loader2,
+  Map as MapIcon,
+  MapPin,
   Mountain,
   Play,
   Radio,
@@ -26,6 +29,8 @@ import {
   ShieldAlert,
   ShieldCheck,
   Snowflake,
+  Sunrise,
+  Sunset,
   Timer,
   Watch,
   Wind,
@@ -35,6 +40,7 @@ import {
 import { buildExplorerTwinV1, evaluateCortex } from '@/brains';
 import { CortexProposalPill } from '@/brains/proposals/CortexProposalPill';
 import { StackSlideView } from '@/components/carnet/v2/CarnetDrawerMotion';
+import { SubCapsuleTabs } from '@/components/ui/CapsuleTabs';
 import type { BleSensorDevice } from '@/features/sensors';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import {
@@ -44,11 +50,14 @@ import {
   type PreFlightTileIconKey,
 } from '@/lib/activity-intelligence';
 import { resolveActivityProfile } from '../specs/resolveActivityProfile';
-import type { Sport } from '../state/types';
+import type { MapBaseStyle, Sport } from '../state/types';
+import { resolveActivityMapProfile } from './activityMapSync';
 import { ActivityVisualDial } from './primitives/ActivityVisualDial';
+import { HourlyForecastStrip } from './primitives/HourlyForecastStrip';
 import { renderSportIcon } from './primitives/IosGlassControls';
 import type { AvailableKitSummary } from './preflight/subdrawers/GearKitSubDrawer';
 import type { PreFlightExpertSettings } from './preflight/subdrawers/SafetyExpertSubDrawer';
+import '@/styles/explorer-activity-lkdv.css';
 
 const LazyConditionsLiveSubDrawer = lazy(() =>
   import('./preflight/subdrawers/ConditionsLiveSubDrawer').then((m) => ({
@@ -75,6 +84,22 @@ const LazySafetyExpertSubDrawer = lazy(() =>
 );
 
 export type ActivePreFlightSubDrawer = 'conditions' | 'devices' | 'gear' | 'safety' | null;
+type PreFlightLens = 'overview' | 'map' | 'forecast';
+
+export interface ExplorerPreFlightMapContext {
+  locationLabel?: string | null;
+  waterCount?: number;
+  refugesCount?: number;
+  summitsCount?: number;
+  bikePoisCount?: number;
+  dangersCount?: number;
+  nearbyRoutes?: readonly {
+    id: string;
+    name: string;
+    distanceKm?: number | null;
+    elevGainM?: number | null;
+  }[];
+}
 
 export interface ExplorerPreFlightSheetProps {
   sport: Sport;
@@ -92,7 +117,6 @@ export interface ExplorerPreFlightSheetProps {
   availableKits?: readonly AvailableKitSummary[];
   selectedKitId?: string | null;
   onSelectKit?: (kitId: string | null) => void;
-  onOpenKitPicker?: () => void;
   gpsReady: boolean;
   locationPermission?: string;
   onRequestLocation?: () => void;
@@ -100,7 +124,16 @@ export interface ExplorerPreFlightSheetProps {
   sunsetHm?: string | null;
   offlineReady?: boolean;
   onDownloadOffline?: () => void;
-  onLaunch: (opts: { express?: boolean }) => void;
+  /** Couplage direct avec la carte 3D interactive juste derrière le tiroir */
+  layerVisibility?: Record<string, boolean>;
+  mapBaseStyle?: MapBaseStyle;
+  onToggleLayer?: (layerId: string) => void;
+  onChangeMapBaseStyle?: (style: MapBaseStyle) => void;
+  onResetActivityMap?: () => void;
+  onRevealMap?: () => void;
+  mapContext?: ExplorerPreFlightMapContext;
+  onSelectNearbyRoute?: (routeId: string) => void;
+  onLaunch: (opts: { express: boolean }) => void;
   onBack: () => void;
   onClose: () => void;
 }
@@ -109,6 +142,12 @@ function formatKm(km: number): string {
   if (!Number.isFinite(km) || km < 0) return '0 km';
   if (km < 1) return `${Math.round(km * 1000)} m`;
   return `${km.toFixed(1).replace('.', ',')} km`;
+}
+
+function formatCompassDir(deg?: number): string {
+  if (typeof deg !== 'number' || !Number.isFinite(deg)) return '—';
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  return `${dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8]} (${Math.round(deg)}°)`;
 }
 
 const TILE_TONE_STYLES = {
@@ -164,11 +203,12 @@ function renderTileIcon(icon: PreFlightTileIconKey) {
 }
 
 /**
- * Cockpit Pré-Départ « Instrument Spatial Liquid Glass » :
- * - 1 sélection = 100 % focus dessus (zéro renvoi vers d'autres activités, zéro × redondant).
- * - Visuel > Écriture : Cadran géométrique SVG 60 FPS + 4 tuiles interactives ouvrant 4 vrais sous-drawers
- *   (Conditions/Webcams/Outils, Capteurs BLE GATT & Montres, Sac & Taxonomie, Sécurité & Balise Live).
- * - Automatisation maximale : suggestions proactives 1-tap `LKDV Cortex` (13 agents).
+ * Cockpit Pré-Départ unifié Design System LKDV (/carnets/[id] & /clubs/[id]) :
+ * - Parité visuelle stricte : SubCapsuleTabs canonique, cartes verre g2 (.lkdv-act-card),
+ *   mini KPIs tabulaires (.lkdv-act-kpi), footer verre dépoli (.lkdv-act-footer).
+ * - Couplage vivant avec la carte 3D dessous : filtres calques contextuels au sport,
+ *   fond de carte, inventaire POI visible et sélection directe d'une trace de la zone.
+ * - Données terrain réelles Open-Meteo 0 € (altitude, isotherme 0°C, vent °, pression baro, 6h).
  */
 export function ExplorerPreFlightSheet({
   sport,
@@ -192,27 +232,42 @@ export function ExplorerPreFlightSheet({
   sunsetHm = null,
   offlineReady = false,
   onDownloadOffline,
+  layerVisibility = {},
+  mapBaseStyle = 'relief',
+  onToggleLayer,
+  onChangeMapBaseStyle,
+  onResetActivityMap,
+  onRevealMap,
+  mapContext,
+  onSelectNearbyRoute,
   onLaunch,
   onBack,
 }: ExplorerPreFlightSheetProps) {
   const { haptic } = useHapticFeedback();
-  const activeProfile = useMemo(
-    () => resolveActivityProfile(catalogSlug || sport),
-    [catalogSlug, sport],
-  );
-
+  const [activeLens, setActiveLens] = useState<PreFlightLens>('overview');
   const [activeSubDrawer, setActiveSubDrawer] = useState<ActivePreFlightSubDrawer>(null);
   const [liveSnapshot, setLiveSnapshot] = useState<ActivityEnvironmentSnapshot>({});
+  const [loadingLive, setLoadingLive] = useState(false);
   const [vanPitchDeg, setVanPitchDeg] = useState<number>(-1.8);
   const [vanRollDeg, setVanRollDeg] = useState<number>(1.2);
   const [trackLane, setTrackLane] = useState<number>(1);
   const [selectedPulseTags, setSelectedPulseTags] = useState<string[]>([]);
   const [connectedSensors, setConnectedSensors] = useState<BleSensorDevice[]>([]);
 
+  const activeProfile = useMemo(
+    () => resolveActivityProfile(catalogSlug ?? sport),
+    [catalogSlug, sport],
+  );
+  const mapSyncProfile = useMemo(
+    () => resolveActivityMapProfile(activeProfile.identity.slugId),
+    [activeProfile.identity.slugId],
+  );
+
   const baseBriefing = useMemo(
     () => resolvePolymorphicActivitySlots(activeProfile.identity.slugId),
     [activeProfile.identity.slugId],
   );
+
   const isWatchNoPhone = baseBriefing.captureArchetype === 'WATCH_FIRST_NO_PHONE';
   const isUndergroundNoGps = baseBriefing.captureArchetype === 'UNDERGROUND_NO_GPS';
 
@@ -234,15 +289,20 @@ export function ExplorerPreFlightSheet({
     selectedBleSensors: [],
   }));
 
-  // Hydratation automatique Open-Data 0 € en arrière-plan (Open-Meteo + Marine + Crues + Webcams OSM)
+  const centerLngKey =
+    centerCoords && Number.isFinite(centerCoords[0]) ? centerCoords[0].toFixed(3) : null;
+  const centerLatKey =
+    centerCoords && Number.isFinite(centerCoords[1]) ? centerCoords[1].toFixed(3) : null;
+
+  // Hydratation automatique Open-Data 0 € (dépendances primitives stables : zéro ERR_ABORTED)
   useEffect(() => {
-    if (!centerCoords || !Number.isFinite(centerCoords[0]) || !Number.isFinite(centerCoords[1])) {
+    if (!centerLatKey || !centerLngKey) {
       setLiveSnapshot({});
       return;
     }
     const ctrl = new AbortController();
-    const [lng, lat] = centerCoords;
-    const url = `/api/explorer/v2/activity-conditions?slug=${encodeURIComponent(activeProfile.identity.slugId)}&lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}`;
+    const url = `/api/explorer/v2/activity-conditions?slug=${encodeURIComponent(activeProfile.identity.slugId)}&lat=${centerLatKey}&lng=${centerLngKey}`;
+    setLoadingLive(true);
 
     fetch(url, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
@@ -251,10 +311,13 @@ export function ExplorerPreFlightSheet({
       })
       .catch(() => {
         /* Fallback déterministe hors-ligne instantané */
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoadingLive(false);
       });
 
     return () => ctrl.abort();
-  }, [activeProfile.identity.slugId, centerCoords]);
+  }, [activeProfile.identity.slugId, centerLatKey, centerLngKey]);
 
   const mergedEnv = useMemo<ActivityEnvironmentSnapshot>(
     () => ({
@@ -273,6 +336,7 @@ export function ExplorerPreFlightSheet({
 
   const swellEnergyKj = useMemo(() => {
     if (typeof briefing.spotConditionBadge.solidStars !== 'number') return undefined;
+    if (activeProfile.identity.familyId !== 'nautical_wind_glide') return undefined;
     return computeSurfEnergyAndStars({
       swellHeightM: mergedEnv.swellHeightM ?? 1.4,
       swellPeriodS: mergedEnv.swellPeriodS ?? 12,
@@ -280,7 +344,7 @@ export function ExplorerPreFlightSheet({
       windRelativeToShoreDeg: mergedEnv.windRelativeToShoreDeg ?? 155,
       waterTempC: mergedEnv.waterTempC ?? 16,
     }).energyKj;
-  }, [briefing.spotConditionBadge.solidStars, mergedEnv]);
+  }, [activeProfile.identity.familyId, briefing.spotConditionBadge.solidStars, mergedEnv]);
 
   // Intelligence proactive automatique (LKDV Cortex — 13 Agents)
   const cortexEvaluation = useMemo(() => {
@@ -308,7 +372,7 @@ export function ExplorerPreFlightSheet({
         activityEnv: mergedEnv,
         weather: {
           valleyTempC: mergedEnv.tempC ?? 15,
-          targetElevationM: routeElevGainM ? 600 + routeElevGainM : 650,
+          targetElevationM: mergedEnv.elevationM ?? (routeElevGainM ? 600 + routeElevGainM : 650),
           windKmh: mergedEnv.windKmh ?? 12,
           cloudCoverPct: mergedEnv.cloudCoverPct ?? 25,
         },
@@ -351,42 +415,38 @@ export function ExplorerPreFlightSheet({
             ? 'GPS refusé'
             : 'Configurer GPS';
 
-  const gearSummaryLabel =
-    kitLabel || briefing.gearOfTheDayPill.labelFr;
+  const gearSummaryLabel = kitLabel || briefing.gearOfTheDayPill.labelFr;
+  const activeLayersCount = mapSyncProfile.quickFilterChips.filter(
+    (c) => layerVisibility[c.layerKey] === true,
+  ).length;
+  const resolvedSunset = mergedEnv.sunsetHm ?? sunsetHm;
+
+  const lensItems = useMemo(
+    () => [
+      { id: 'overview', label: 'Aperçu', icon: <Compass size={13} aria-hidden="true" /> },
+      {
+        id: 'map',
+        label: activeLayersCount > 0 ? `Carte (${activeLayersCount})` : 'Carte',
+        icon: <Layers size={13} aria-hidden="true" />,
+      },
+      { id: 'forecast', label: 'Météo 6 h', icon: <CloudSun size={13} aria-hidden="true" /> },
+    ],
+    [activeLayersCount],
+  );
 
   return (
     <StackSlideView stackKey={`pre-flight-${activeProfile.identity.slugId}`}>
-      <div
-        data-testid="xp20-preflight-sheet"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
-          minHeight: 0,
-        }}
-      >
-        {/* En-tête focalisé sur l'unique activité sélectionnée (zéro ×, zéro barre d'autres sports) */}
-        <div
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 6,
-            padding: '4px 16px 10px',
-            background: '#FAF9F5',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 11,
-          }}
-        >
+      <div data-testid="xp20-preflight-sheet" className="lkdv-act-shell">
+        {/* En-tête unifié LKDV focalisé sur l'unique sport sélectionné */}
+        <div className="lkdv-act-header">
           <button
             type="button"
-            className="xp20-close-pill xp20-tactile"
+            className="lkdv-act-icon-btn xp20-tactile"
             onClick={() => {
               haptic('selection');
               onBack();
             }}
             aria-label="Retour au choix du sport"
-            style={{ minWidth: 40, minHeight: 40, flexShrink: 0 }}
           >
             <ArrowLeft size={16} aria-hidden="true" />
           </button>
@@ -394,24 +454,24 @@ export function ExplorerPreFlightSheet({
           <span
             aria-hidden="true"
             style={{
-              width: 38,
-              height: 38,
-              borderRadius: 12,
-              background: `${activeProfile.identity.accentHex}18`,
+              width: 36,
+              height: 36,
+              borderRadius: 11,
+              background: `${activeProfile.identity.accentHex}16`,
               color: activeProfile.identity.accentHex,
               display: 'grid',
               placeItems: 'center',
               flexShrink: 0,
             }}
           >
-            {renderSportIcon(activeProfile.identity.familyId, activeProfile.identity.slugId, 18)}
+            {renderSportIcon(activeProfile.identity.familyId, activeProfile.identity.slugId, 17)}
           </span>
 
           <div style={{ minWidth: 0, flex: '1 1 auto' }}>
             <h2
               style={{
                 margin: 0,
-                fontSize: 16.5,
+                fontSize: 16,
                 fontWeight: 800,
                 color: '#172B24',
                 lineHeight: 1.15,
@@ -427,38 +487,56 @@ export function ExplorerPreFlightSheet({
                 display: 'block',
                 marginTop: 2,
                 fontSize: 11.5,
-                fontWeight: 500,
+                fontWeight: 600,
                 color: '#56665D',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
+                fontVariantNumeric: 'tabular-nums',
               }}
             >
+              {mapContext?.locationLabel ? `${mapContext.locationLabel} · ` : ''}
+              {mergedEnv.elevationM !== undefined ? `${mergedEnv.elevationM} m · ` : ''}
               {briefing.captureArchetypeLabelFr}
             </span>
           </div>
+
+          {onRevealMap ? (
+            <button
+              type="button"
+              onClick={() => {
+                haptic('selection');
+                onRevealMap();
+              }}
+              aria-label="Voir la carte 3D en grand"
+              title="Abaisser le tiroir pour manipuler la carte"
+              className="lkdv-act-icon-btn xp20-tactile"
+            >
+              <MapIcon size={15} aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
 
-        {/* Corps visuel léger, 100 % interactif au tap */}
-        <div
-          style={{
-            flex: '1 1 auto',
-            minHeight: 0,
-            overflowY: 'auto',
-            padding: '4px 16px 16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          }}
-        >
-          {/* Bandeau d'itinéraire UNIQUEMENT si une trace réelle est engagée */}
+        {/* Sélecteur de volets canonique LKDV (SubCapsuleTabs identique à /carnets/[id]) */}
+        <div className="px-3.5 pt-2">
+          <SubCapsuleTabs
+            items={lensItems}
+            value={activeLens}
+            onChange={(val) => {
+              haptic('selection');
+              setActiveLens(val as PreFlightLens);
+            }}
+            ariaLabel="Navigation fiche activité"
+          />
+        </div>
+
+        {/* Corps scrollable unifié */}
+        <div className="lkdv-act-body">
+          {/* Trace engagée si présente */}
           {hasRoute ? (
             <div
+              className="lkdv-act-card"
               style={{
-                borderRadius: 16,
-                padding: '10px 12px',
-                background: 'rgba(255, 255, 255, 0.9)',
-                boxShadow: 'inset 0 1px 0 #FFFFFF, 0 6px 18px rgba(16, 32, 25, 0.05)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -467,10 +545,9 @@ export function ExplorerPreFlightSheet({
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
-                  aria-hidden="true"
                   style={{
-                    width: 32,
-                    height: 32,
+                    width: 34,
+                    height: 34,
                     borderRadius: 10,
                     background: '#EAF3E9',
                     color: '#17402C',
@@ -479,14 +556,17 @@ export function ExplorerPreFlightSheet({
                     flexShrink: 0,
                   }}
                 >
-                  <Route size={15} />
+                  <Route size={16} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <strong className="block truncate text-[13.5px] font-bold" style={{ color: '#172B24' }}>
+                  <strong
+                    className="block truncate text-[13.5px] font-bold"
+                    style={{ color: '#172B24' }}
+                  >
                     {routeName || 'Itinéraire engagé'}
                   </strong>
                   <div
-                    className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold"
+                    className="mt-0.5 flex flex-wrap items-center gap-2 text-[11.5px] font-semibold"
                     style={{ color: '#56665D', fontVariantNumeric: 'tabular-nums' }}
                   >
                     {routeDistanceKm !== null && Number.isFinite(routeDistanceKm) ? (
@@ -514,41 +594,20 @@ export function ExplorerPreFlightSheet({
                     type="button"
                     onClick={onRetryRoute}
                     aria-label="Réessayer le chargement du tracé"
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: 999,
-                      border: 0,
-                      background: '#FBF1DC',
-                      color: '#8F671E',
-                      display: 'grid',
-                      placeItems: 'center',
-                      cursor: 'pointer',
-                    }}
+                    className="lkdv-act-icon-btn"
+                    style={{ width: 32, height: 32, background: '#FBF1DC', color: '#8F671E' }}
                   >
-                    <RefreshCw size={14} />
+                    <RefreshCw size={13} />
                   </button>
                 ) : null}
                 {onClearRoute ? (
                   <button
                     type="button"
                     onClick={onClearRoute}
-                    style={{
-                      height: 32,
-                      padding: '0 10px',
-                      borderRadius: 999,
-                      border: 0,
-                      background: '#F0F5EE',
-                      color: '#17402C',
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      cursor: 'pointer',
-                    }}
+                    className="lkdv-act-chip"
+                    style={{ minHeight: 30, padding: '0 10px', fontSize: 11.5 }}
                   >
-                    <Compass size={12} aria-hidden="true" />
+                    <Compass size={11} aria-hidden="true" />
                     Libre
                   </button>
                 ) : null}
@@ -556,232 +615,576 @@ export function ExplorerPreFlightSheet({
             </div>
           ) : null}
 
-          {/* Suggestion proactive automatique LKDV Cortex (1-tap) */}
-          {cortexEvaluation.proposals.length > 0 ? (
-            <CortexProposalPill
-              proposals={cortexEvaluation.proposals}
-              onApply={(proposal) => {
-                haptic('success');
-                if (proposal.priority === 'safety') {
-                  setExpertSettings((prev) => ({ ...prev, beaconEnabled: true }));
-                }
-              }}
-            />
-          ) : null}
+          {activeLens === 'overview' ? (
+            <>
+              {/* Suggestion proactive 1-tap LKDV Cortex */}
+              {cortexEvaluation.proposals.length > 0 ? (
+                <CortexProposalPill
+                  proposals={cortexEvaluation.proposals}
+                  onApply={(proposal) => {
+                    haptic('success');
+                    if (proposal.priority === 'safety') {
+                      setExpertSettings((prev) => ({ ...prev, beaconEnabled: true }));
+                    }
+                  }}
+                />
+              ) : null}
 
-          {/* 1. Cadran Visuel Métier SVG 60 FPS -> ouvre ConditionsLiveSubDrawer */}
-          <ActivityVisualDial
-            briefing={briefing}
-            shortLabelFr={activeProfile.identity.shortLabelFr}
-            vanPitchDeg={vanPitchDeg}
-            vanRollDeg={vanRollDeg}
-            tempC={mergedEnv.tempC ?? 15}
-            windKmh={mergedEnv.windKmh ?? 12}
-            swellEnergyKj={swellEnergyKj}
-            onOpenDetail={() => openSub('conditions')}
-          />
+              {/* 1. Cadran Visuel Métier SVG 60 FPS */}
+              <ActivityVisualDial
+                briefing={briefing}
+                shortLabelFr={activeProfile.identity.shortLabelFr}
+                vanPitchDeg={vanPitchDeg}
+                vanRollDeg={vanRollDeg}
+                tempC={mergedEnv.tempC ?? 15}
+                windKmh={mergedEnv.windKmh ?? 12}
+                swellEnergyKj={swellEnergyKj}
+                onOpenDetail={() => openSub('conditions')}
+              />
 
-          {/* 2. Grille 2×2 de 4 Tuiles Visuelles Interactives sur-mesure par sport */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              gap: 10,
-            }}
-          >
-            {briefing.preflightTiles ? (
-              briefing.preflightTiles.map((tile) => {
-                const tone = TILE_TONE_STYLES[tile.tone ?? 'green'];
-                const testId =
-                  tile.id === 'safety'
-                    ? 'xp20-preflight-expert-trigger'
-                    : `xp20-tile-${tile.id}`;
-                const dynamicTitle =
-                  tile.id === 'devices' && connectedSensors.length > 0
-                    ? `${connectedSensors.length} capteur${connectedSensors.length > 1 ? 's' : ''} actif${connectedSensors.length > 1 ? 's' : ''}`
-                    : tile.id === 'gear' && kitLabel
-                      ? kitLabel
-                      : tile.titleFr;
-                const dynamicSub =
-                  tile.id === 'gear' && packWeightKg !== null && Number.isFinite(packWeightKg)
-                    ? `${packWeightKg.toFixed(1).replace('.', ',')} kg · ${tile.subtitleFr}`
-                    : tile.id === 'safety' && offlineReady
-                      ? `Offline OK · ${tile.subtitleFr}`
-                      : tile.subtitleFr;
-
-                return (
+              {/* 2. Bandeau rapide Filtres Carte 3D active dessous (cibles 44px wrap LKDV) */}
+              {onToggleLayer ? (
+                <div
+                  data-testid="xp20-inline-map-filters"
+                  className="lkdv-act-chip-row"
+                >
+                  {mapSyncProfile.quickFilterChips.slice(0, 3).map((chip) => {
+                    const active = layerVisibility[chip.layerKey] === true;
+                    const toneCls =
+                      chip.accentTone === 'danger'
+                        ? 'is-danger'
+                        : chip.accentTone === 'sky'
+                          ? 'is-sky'
+                          : chip.accentTone === 'amber'
+                            ? 'is-amber'
+                            : '';
+                    return (
+                      <button
+                        key={chip.layerKey}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          haptic('selection');
+                          onToggleLayer(chip.layerKey);
+                        }}
+                        className={`lkdv-act-chip ${toneCls}`}
+                      >
+                        {active ? <Check size={12} aria-hidden="true" /> : null}
+                        <span>{chip.labelFr}</span>
+                      </button>
+                    );
+                  })}
                   <button
-                    key={tile.id}
                     type="button"
-                    onClick={() => openSub(tile.id)}
-                    data-testid={testId}
-                    className="xp20-tile-interactive xp20-card-press"
-                    style={{
-                      minHeight: 72,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                    }}
+                    onClick={() => setActiveLens('map')}
+                    className="lkdv-act-chip"
                   >
-                    <div className="flex w-full items-center justify-between">
-                      <span
+                    <Layers size={12} aria-hidden="true" />
+                    <span>Carte</span>
+                  </button>
+                </div>
+              ) : null}
+
+              {/* 3. Grille 2×2 de 4 Tuiles Interactives sur-mesure par sport */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: 9,
+                }}
+              >
+                {briefing.preflightTiles ? (
+                  briefing.preflightTiles.map((tile) => {
+                    const tone = TILE_TONE_STYLES[tile.tone ?? 'green'];
+                    const testId =
+                      tile.id === 'safety'
+                        ? 'xp20-preflight-expert-trigger'
+                        : `xp20-tile-${tile.id}`;
+                    const dynamicTitle =
+                      tile.id === 'devices' && connectedSensors.length > 0
+                        ? `${connectedSensors.length} capteur${connectedSensors.length > 1 ? 's' : ''} actif${connectedSensors.length > 1 ? 's' : ''}`
+                        : tile.id === 'gear' && kitLabel
+                          ? kitLabel
+                          : tile.titleFr;
+                    const dynamicSub =
+                      tile.id === 'gear' && packWeightKg !== null && Number.isFinite(packWeightKg)
+                        ? `${packWeightKg.toFixed(1).replace('.', ',')} kg · ${tile.subtitleFr}`
+                        : tile.id === 'safety' && offlineReady
+                          ? `Offline OK · ${tile.subtitleFr}`
+                          : tile.subtitleFr;
+
+                    return (
+                      <button
+                        key={tile.id}
+                        type="button"
+                        onClick={() => openSub(tile.id)}
+                        data-testid={testId}
+                        className="lkdv-act-tile xp20-card-press"
                         style={{
-                          width: 30,
-                          height: 30,
-                          borderRadius: 9,
-                          background: tone.bg,
-                          color: tone.color,
-                          display: 'grid',
-                          placeItems: 'center',
+                          minHeight: 72,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
                         }}
                       >
-                        {renderTileIcon(tile.icon)}
-                      </span>
-                      <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
-                    </div>
-                    <div className="mt-2 min-w-0">
-                      <strong
-                        className="block truncate text-[13px] font-bold"
-                        style={{ color: tile.tone === 'red' ? '#85261E' : '#172B24', fontVariantNumeric: 'tabular-nums' }}
-                      >
-                        {dynamicTitle}
-                      </strong>
-                      <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
-                        {dynamicSub}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })
-            ) : (
-              <>
-                {/* Fallback pour les autres familles non encore migrées */}
-                <button
-                  type="button"
-                  onClick={() => openSub('conditions')}
-                  data-testid="xp20-tile-conditions"
-                  className="xp20-tile-interactive xp20-card-press"
-                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-                >
-                  <div className="flex w-full items-center justify-between">
-                    <span style={{ width: 30, height: 30, borderRadius: 9, background: '#DDE7EE', color: '#2C4C5E', display: 'grid', placeItems: 'center' }}>
-                      <CloudSun size={15} aria-hidden="true" />
-                    </span>
-                    <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
-                  </div>
-                  <div className="mt-2 min-w-0">
-                    <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
-                      {weatherSummary || briefing.spotConditionBadge.numericBadge || 'Conditions live'}
-                    </strong>
-                    <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
-                      {sunsetHm ? `Nuit ${sunsetHm}` : 'Caméras & terrain'}
-                    </span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => openSub('devices')}
-                  data-testid="xp20-tile-devices"
-                  className="xp20-tile-interactive xp20-card-press"
-                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-                >
-                  <div className="flex w-full items-center justify-between">
-                    <span
-                      style={{
-                        width: 30,
-                        height: 30,
-                        borderRadius: 9,
-                        background: gpsReady || isWatchNoPhone || isUndergroundNoGps ? '#EAF3E9' : '#FBF1DC',
-                        color: gpsReady || isWatchNoPhone || isUndergroundNoGps ? '#3D6038' : '#8F671E',
-                        display: 'grid',
-                        placeItems: 'center',
-                      }}
+                        <div className="flex w-full items-center justify-between">
+                          <span
+                            style={{
+                              width: 28,
+                              height: 28,
+                              borderRadius: 9,
+                              background: tone.bg,
+                              color: tone.color,
+                              display: 'grid',
+                              placeItems: 'center',
+                            }}
+                          >
+                            {renderTileIcon(tile.icon)}
+                          </span>
+                          <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                        </div>
+                        <div className="mt-2 min-w-0">
+                          <strong
+                            className="block truncate text-[13px] font-bold"
+                            style={{
+                              color: tile.tone === 'red' ? '#85261E' : '#172B24',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {dynamicTitle}
+                          </strong>
+                          <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
+                            {dynamicSub}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openSub('conditions')}
+                      data-testid="xp20-tile-conditions"
+                      className="lkdv-act-tile xp20-card-press"
+                      style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                     >
-                      {connectedSensors.length > 0 ? (
-                        <Bluetooth size={15} aria-hidden="true" />
-                      ) : isWatchNoPhone || recordingSource === 'watch' ? (
-                        <Watch size={15} aria-hidden="true" />
-                      ) : (
-                        <Radio size={15} aria-hidden="true" />
-                      )}
-                    </span>
-                    <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
-                  </div>
-                  <div className="mt-2 min-w-0">
-                    <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
-                      {devicesSummaryLabel}
-                    </strong>
-                    <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
-                      Montre &amp; Bluetooth LE
-                    </span>
-                  </div>
-                </button>
+                      <div className="flex w-full items-center justify-between">
+                        <span style={{ width: 28, height: 28, borderRadius: 9, background: '#DDE7EE', color: '#2C4C5E', display: 'grid', placeItems: 'center' }}>
+                          <CloudSun size={15} aria-hidden="true" />
+                        </span>
+                        <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                      </div>
+                      <div className="mt-2 min-w-0">
+                        <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
+                          {weatherSummary || briefing.spotConditionBadge.numericBadge || 'Conditions live'}
+                        </strong>
+                        <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
+                          {resolvedSunset ? `Nuit ${resolvedSunset}` : 'Caméras & terrain'}
+                        </span>
+                      </div>
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() => openSub('gear')}
-                  data-testid="xp20-tile-gear"
-                  className="xp20-tile-interactive xp20-card-press"
-                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-                >
-                  <div className="flex w-full items-center justify-between">
-                    <span style={{ width: 30, height: 30, borderRadius: 9, background: 'rgba(23, 64, 44, 0.1)', color: '#17402C', display: 'grid', placeItems: 'center' }}>
-                      <Backpack size={15} aria-hidden="true" />
-                    </span>
-                    <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
-                  </div>
-                  <div className="mt-2 min-w-0">
-                    <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
-                      {gearSummaryLabel}
-                    </strong>
-                    <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D', fontVariantNumeric: 'tabular-nums' }}>
-                      {packWeightKg !== null && Number.isFinite(packWeightKg)
-                        ? `${packWeightKg.toFixed(1).replace('.', ',')} kg`
-                        : 'Checklist & usure'}
-                    </span>
-                  </div>
-                </button>
+                    <button
+                      type="button"
+                      onClick={() => openSub('devices')}
+                      data-testid="xp20-tile-devices"
+                      className="lkdv-act-tile xp20-card-press"
+                      style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <span
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: 9,
+                            background: gpsReady || isWatchNoPhone || isUndergroundNoGps ? '#EAF3E9' : '#FBF1DC',
+                            color: gpsReady || isWatchNoPhone || isUndergroundNoGps ? '#3D6038' : '#8F671E',
+                            display: 'grid',
+                            placeItems: 'center',
+                          }}
+                        >
+                          {connectedSensors.length > 0 ? (
+                            <Bluetooth size={15} aria-hidden="true" />
+                          ) : isWatchNoPhone || recordingSource === 'watch' ? (
+                            <Watch size={15} aria-hidden="true" />
+                          ) : (
+                            <Radio size={15} aria-hidden="true" />
+                          )}
+                        </span>
+                        <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                      </div>
+                      <div className="mt-2 min-w-0">
+                        <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
+                          {devicesSummaryLabel}
+                        </strong>
+                        <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
+                          Montre &amp; Bluetooth LE
+                        </span>
+                      </div>
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() => openSub('safety')}
-                  data-testid="xp20-preflight-expert-trigger"
-                  className="xp20-tile-interactive xp20-card-press"
-                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-                >
-                  <div className="flex w-full items-center justify-between">
-                    <span style={{ width: 30, height: 30, borderRadius: 9, background: safetyTone.bg, color: safetyTone.color, display: 'grid', placeItems: 'center' }}>
-                      {safetyStatus === 'optimal_green' ? (
-                        <ShieldCheck size={15} aria-hidden="true" />
-                      ) : (
-                        <ShieldAlert size={15} aria-hidden="true" />
-                      )}
-                    </span>
-                    <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => openSub('gear')}
+                      data-testid="xp20-tile-gear"
+                      className="lkdv-act-tile xp20-card-press"
+                      style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <span style={{ width: 28, height: 28, borderRadius: 9, background: 'rgba(23, 64, 44, 0.1)', color: '#17402C', display: 'grid', placeItems: 'center' }}>
+                          <Backpack size={15} aria-hidden="true" />
+                        </span>
+                        <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                      </div>
+                      <div className="mt-2 min-w-0">
+                        <strong className="block truncate text-[13px] font-bold" style={{ color: '#172B24' }}>
+                          {gearSummaryLabel}
+                        </strong>
+                        <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D', fontVariantNumeric: 'tabular-nums' }}>
+                          {packWeightKg !== null && Number.isFinite(packWeightKg)
+                            ? `${packWeightKg.toFixed(1).replace('.', ',')} kg`
+                            : 'Checklist & usure'}
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openSub('safety')}
+                      data-testid="xp20-preflight-expert-trigger"
+                      className="lkdv-act-tile xp20-card-press"
+                      style={{ minHeight: 72, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <span style={{ width: 28, height: 28, borderRadius: 9, background: safetyTone.bg, color: safetyTone.color, display: 'grid', placeItems: 'center' }}>
+                          {safetyStatus === 'optimal_green' ? (
+                            <ShieldCheck size={15} aria-hidden="true" />
+                          ) : (
+                            <ShieldAlert size={15} aria-hidden="true" />
+                          )}
+                        </span>
+                        <ChevronRight size={14} color="#56665D" className="xp20-chevron-nudge" aria-hidden="true" />
+                      </div>
+                      <div className="mt-2 min-w-0">
+                        <strong className="block truncate text-[13px] font-bold" style={{ color: safetyTone.color }}>
+                          {safetyTone.label}
+                        </strong>
+                        <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
+                          {offlineReady ? 'Offline OK' : 'Balise, Offline & EPZ'}
+                        </span>
+                      </div>
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          ) : null}
+
+          {/* VOLET 2 : CARTE 3D INTERACTIVE, CALQUES CONTEXTUELS & POI RÉELS DE LA ZONE */}
+          {activeLens === 'map' ? (
+            <div data-testid="xp20-preflight-map-lens" className="flex flex-col gap-3">
+              {/* Fond de carte & Réinitialisation preset sport */}
+              <div className="lkdv-act-card flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                    Fond de carte · {activeProfile.identity.shortLabelFr}
+                  </strong>
+                  {onResetActivityMap ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptic('light');
+                        onResetActivityMap();
+                      }}
+                      className="lkdv-act-chip"
+                      style={{ minHeight: 28, padding: '0 9px', fontSize: 11 }}
+                    >
+                      Preset auto
+                    </button>
+                  ) : null}
+                </div>
+
+                {onChangeMapBaseStyle ? (
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {mapSyncProfile.availableBaseStyles.map((st) => {
+                      const active = mapBaseStyle === st.id;
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            haptic('selection');
+                            onChangeMapBaseStyle(st.id);
+                          }}
+                          className="lkdv-act-chip justify-center"
+                          style={{ minHeight: 34, padding: '0 6px', fontSize: 11.5 }}
+                        >
+                          {st.labelFr}
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div className="mt-2 min-w-0">
-                    <strong className="block truncate text-[13px] font-bold" style={{ color: safetyTone.color }}>
-                      {safetyTone.label}
+                ) : null}
+
+                <span style={{ fontSize: 11.5, fontWeight: 500, color: '#56665D', lineHeight: 1.35 }}>
+                  {mapSyncProfile.mapLegendFr}
+                </span>
+              </div>
+
+              {/* Calques métier cliquables en direct */}
+              <div className="lkdv-act-card flex flex-col gap-2">
+                <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                  Calques &amp; filtres actifs sur la carte
+                </strong>
+                <div className="grid grid-cols-2 gap-2">
+                  {mapSyncProfile.quickFilterChips.map((chip) => {
+                    const active = layerVisibility[chip.layerKey] === true;
+                    return (
+                      <button
+                        key={chip.layerKey}
+                        type="button"
+                        aria-pressed={active}
+                        disabled={!onToggleLayer}
+                        onClick={() => {
+                          haptic('selection');
+                          onToggleLayer?.(chip.layerKey);
+                        }}
+                        className="lkdv-act-tile flex items-center justify-between gap-2"
+                        style={{
+                          padding: '9px 11px',
+                          background: active ? '#EAF3E9' : 'rgba(255,255,255,0.86)',
+                          borderColor: active ? 'rgba(23, 64, 44, 0.34)' : undefined,
+                        }}
+                      >
+                        <div className="min-w-0">
+                          <strong className="block truncate text-[12.5px] font-bold" style={{ color: '#172B24' }}>
+                            {chip.labelFr}
+                          </strong>
+                          <span className="block truncate text-[10.5px] font-medium" style={{ color: '#56665D' }}>
+                            {chip.shortHintFr}
+                          </span>
+                        </div>
+                        <span
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: 999,
+                            background: active ? '#17402C' : '#F0F5EE',
+                            color: active ? '#FFFFFF' : 'transparent',
+                            display: 'grid',
+                            placeItems: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Check size={12} aria-hidden="true" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Inventaire réel des repères visibles sur la carte */}
+              {mapContext ? (
+                <div className="lkdv-act-card flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                      Repères chargés sur cette zone
                     </strong>
-                    <span className="block truncate text-[11px] font-medium" style={{ color: '#56665D' }}>
-                      {offlineReady ? 'Offline OK' : 'Balise, Offline & EPZ'}
-                    </span>
+                    {onRevealMap ? (
+                      <button
+                        type="button"
+                        onClick={onRevealMap}
+                        className="lkdv-act-chip"
+                        style={{ minHeight: 28, padding: '0 9px', fontSize: 11 }}
+                      >
+                        <MapPin size={11} aria-hidden="true" />
+                        Explorer la carte
+                      </button>
+                    ) : null}
                   </div>
-                </button>
-              </>
-            )}
-          </div>
+                  <div className="grid grid-cols-4 gap-1.5 text-center">
+                    <div className="lkdv-act-kpi items-center">
+                      <small>Eau</small>
+                      <b>{mapContext.waterCount ?? 0}</b>
+                    </div>
+                    <div className="lkdv-act-kpi items-center">
+                      <small>Refuges</small>
+                      <b>{mapContext.refugesCount ?? 0}</b>
+                    </div>
+                    <div className="lkdv-act-kpi items-center">
+                      <small>Sommets</small>
+                      <b>{mapContext.summitsCount ?? 0}</b>
+                    </div>
+                    <div className="lkdv-act-kpi items-center">
+                      <small>Alertes</small>
+                      <b>{mapContext.dangersCount ?? 0}</b>
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 11.5, fontWeight: 500, color: '#56665D' }}>
+                    {mapSyncProfile.interactiveTipFr}
+                  </span>
+
+                  {/* Traces proches sélectionnables en 1 tap */}
+                  {mapContext.nearbyRoutes && mapContext.nearbyRoutes.length > 0 && onSelectNearbyRoute ? (
+                    <div className="flex flex-col gap-1.5 pt-1">
+                      <span style={{ fontSize: 11.5, fontWeight: 700, color: '#17402C' }}>
+                        Traces sur la carte ({mapContext.nearbyRoutes.length})
+                      </span>
+                      {mapContext.nearbyRoutes.slice(0, 3).map((rt) => (
+                        <button
+                          key={rt.id}
+                          type="button"
+                          onClick={() => {
+                            haptic('light');
+                            onSelectNearbyRoute(rt.id);
+                            setActiveLens('overview');
+                          }}
+                          className="lkdv-act-tile flex items-center justify-between gap-2"
+                          style={{ padding: '8px 11px' }}
+                        >
+                          <div className="min-w-0">
+                            <strong className="block truncate text-[12.5px] font-bold" style={{ color: '#172B24' }}>
+                              {rt.name}
+                            </strong>
+                            <span style={{ fontSize: 11, fontWeight: 600, color: '#56665D', fontVariantNumeric: 'tabular-nums' }}>
+                              {rt.distanceKm ? `${formatKm(rt.distanceKm)}` : 'Trace locale'}
+                              {rt.elevGainM ? ` · +${Math.round(rt.elevGainM)} m` : ''}
+                            </span>
+                          </div>
+                          <ChevronRight size={14} color="#56665D" aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* VOLET 3 : DONNÉES TERRAIN PRÉCISES & PRÉVISION HORAIRE 6H */}
+          {activeLens === 'forecast' ? (
+            <div data-testid="xp20-preflight-forecast-lens" className="flex flex-col gap-3">
+              {mergedEnv.hourly6h && mergedEnv.hourly6h.length > 0 ? (
+                <HourlyForecastStrip
+                  points={mergedEnv.hourly6h}
+                  isSnow={activeProfile.identity.familyId === 'snow_winter'}
+                  sourceLabel={mergedEnv.dataSourceLabel}
+                  elevationM={mergedEnv.elevationM}
+                />
+              ) : (
+                <div className="lkdv-act-card flex items-center justify-between gap-2">
+                  <span style={{ fontSize: 12.5, fontWeight: 600, color: '#56665D' }}>
+                    {loadingLive
+                      ? 'Chargement des mesures Open-Meteo de la zone…'
+                      : 'Données hors-ligne déterministes actives pour cette zone.'}
+                  </span>
+                  {loadingLive ? <Loader2 size={14} className="animate-spin text-[#17402C]" /> : null}
+                </div>
+              )}
+
+              {/* Grille 6 KPIs terrain mesurés (style .lkdv-carnet-kpi-mini) */}
+              <div className="grid grid-cols-3 gap-2">
+                <div className="lkdv-act-kpi">
+                  <small>Altitude zone</small>
+                  <b>{mergedEnv.elevationM !== undefined ? `${mergedEnv.elevationM} m` : '—'}</b>
+                </div>
+                <div className="lkdv-act-kpi">
+                  <small>Temp. / Ress.</small>
+                  <b>
+                    {mergedEnv.tempC !== undefined ? `${mergedEnv.tempC.toFixed(1)}°` : '—'}
+                    {mergedEnv.apparentTempC !== undefined ? ` / ${Math.round(mergedEnv.apparentTempC)}°` : ''}
+                  </b>
+                </div>
+                <div className="lkdv-act-kpi">
+                  <small>Vent &amp; Cap</small>
+                  <b>
+                    {mergedEnv.windKmh !== undefined ? `${Math.round(mergedEnv.windKmh)} km/h` : '—'}
+                  </b>
+                </div>
+                <div className="lkdv-act-kpi">
+                  <small>Direction vent</small>
+                  <b>{formatCompassDir(mergedEnv.windDirectionDeg)}</b>
+                </div>
+                <div className="lkdv-act-kpi">
+                  <small>Pression baro</small>
+                  <b>
+                    {mergedEnv.surfacePressureHpa !== undefined
+                      ? `${mergedEnv.surfacePressureHpa} hPa`
+                      : '—'}
+                  </b>
+                </div>
+                <div className="lkdv-act-kpi">
+                  <small>
+                    {activeProfile.identity.familyId === 'snow_winter' ? 'Iso 0 °C / Neige' : 'Pluie 24h / 72h'}
+                  </small>
+                  <b>
+                    {activeProfile.identity.familyId === 'snow_winter'
+                      ? `${mergedEnv.freezingLevelM ?? '—'} m`
+                      : `${mergedEnv.precipLast24hMm ?? 0} / ${mergedEnv.precipLast72hMm ?? 0} mm`}
+                  </b>
+                </div>
+              </div>
+
+              {/* Éphéméride + Qualité Air + Sol / Neige */}
+              <div className="lkdv-act-card flex flex-wrap items-center justify-between gap-2 text-[12px] font-semibold">
+                {mergedEnv.sunriseHm || resolvedSunset ? (
+                  <span className="inline-flex items-center gap-2" style={{ color: '#172B24', fontVariantNumeric: 'tabular-nums' }}>
+                    {mergedEnv.sunriseHm ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Sunrise size={13} color="#8F671E" aria-hidden="true" />
+                        {mergedEnv.sunriseHm}
+                      </span>
+                    ) : null}
+                    {resolvedSunset ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Sunset size={13} color="#8F671E" aria-hidden="true" />
+                        {resolvedSunset}
+                      </span>
+                    ) : null}
+                  </span>
+                ) : null}
+                <span style={{ color: '#56665D', fontVariantNumeric: 'tabular-nums' }}>
+                  AQI {mergedEnv.aqiEu ?? '—'}
+                  {mergedEnv.pm25UgM3 !== undefined ? ` · PM2.5 ${mergedEnv.pm25UgM3}` : ''}
+                  {mergedEnv.soilMoistureM3 !== undefined ? ` · Sol ${Math.round(mergedEnv.soilMoistureM3 * 100)}%` : ''}
+                  {mergedEnv.snowDepthCm !== undefined && mergedEnv.snowDepthCm > 0 ? ` · Neige ${mergedEnv.snowDepthCm} cm` : ''}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openSub('conditions')}
+                className="lkdv-act-tile flex items-center justify-between"
+              >
+                <div>
+                  <strong className="block text-[13px] font-bold" style={{ color: '#17402C' }}>
+                    Ouvrir les calculateurs experts &amp; webcams
+                  </strong>
+                  <span style={{ fontSize: 11.5, color: '#56665D' }}>
+                    {briefing.liveEyePreview.titleFr}
+                  </span>
+                </div>
+                <ChevronRight size={15} color="#17402C" aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
         </div>
 
-        {/* Montage lazy des 4 Sous-Drawers Interactifs */}
+        {/* Montage lazy des 4 Sous-Drawers Interactifs (enveloppe unifiée LKDV) */}
         {activeSubDrawer === 'conditions' ? (
           <Suspense fallback={null}>
             <LazyConditionsLiveSubDrawer
               open
               onOpenChange={(open) => !open && setActiveSubDrawer(null)}
               briefing={briefing}
-              sunsetHm={sunsetHm}
+              sunsetHm={resolvedSunset}
+              hourly6h={mergedEnv.hourly6h}
+              elevationM={mergedEnv.elevationM}
+              dataSourceLabel={mergedEnv.dataSourceLabel}
+              isSnow={activeProfile.identity.familyId === 'snow_winter'}
               vanPitchDeg={vanPitchDeg}
               vanRollDeg={vanRollDeg}
               onChangeVanAngles={(p, r) => {
@@ -848,43 +1251,14 @@ export function ExplorerPreFlightSheet({
           </Suspense>
         ) : null}
 
-        {/* Barre d'action inférieure épinglée */}
-        <div
-          style={{
-            position: 'sticky',
-            bottom: 0,
-            zIndex: 8,
-            flex: 'none',
-            padding: '10px 16px calc(var(--safe-bottom, 0px) + 12px)',
-            background: '#FAF9F5',
-            boxShadow: '0 -8px 22px rgba(16, 32, 25, 0.06)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
+        {/* Barre d'action inférieure verre dépoli LKDV */}
+        <div className="lkdv-act-footer">
           <button
             type="button"
-            className="xp20-tactile"
+            className="lkdv-act-cta-primary xp20-tactile"
             onClick={() => {
               haptic('medium');
               onLaunch({ express: false });
-            }}
-            style={{
-              flex: '1 1 auto',
-              height: 48,
-              borderRadius: 999,
-              border: 0,
-              background: '#17402C',
-              color: '#FFFFFF',
-              fontSize: 14.5,
-              fontWeight: 800,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              cursor: 'pointer',
-              boxShadow: '0 10px 24px rgba(23, 64, 44, 0.24)',
             }}
           >
             <Play size={15} fill="currentColor" aria-hidden="true" />
@@ -899,29 +1273,13 @@ export function ExplorerPreFlightSheet({
 
           <button
             type="button"
-            className="xp20-tactile"
+            className="lkdv-act-cta-secondary xp20-tactile"
             onClick={() => {
               haptic('light');
               onLaunch({ express: true });
             }}
             aria-label="Lancement Express immédiat"
             title="Démarrer immédiatement sans compte à rebours"
-            style={{
-              flex: '0 0 auto',
-              height: 48,
-              padding: '0 15px',
-              borderRadius: 999,
-              border: 0,
-              background: '#FFFFFF',
-              boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.16), 0 4px 12px rgba(16, 32, 25, 0.04)',
-              color: '#17402C',
-              fontSize: 13,
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              cursor: 'pointer',
-            }}
           >
             <Zap size={14} aria-hidden="true" />
             <span>Express</span>

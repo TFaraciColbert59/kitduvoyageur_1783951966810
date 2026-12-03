@@ -859,24 +859,9 @@ export function ExplorerSummarySheet({
 
                     <div className="grid grid-cols-3 gap-2">
                       {polymorphicSummary.specialtyContext.familyCockpitMetrics.map((m) => (
-                        <div
-                          key={m.label}
-                          className="rounded-xl px-2.5 py-2 text-center"
-                          style={{ background: '#F0F5EE' }}
-                        >
-                          <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: '#56665D' }}>
-                            {m.label}
-                          </span>
-                          <strong
-                            style={{
-                              fontSize: 13,
-                              fontWeight: 800,
-                              color: '#172B24',
-                              fontVariantNumeric: 'tabular-nums',
-                            }}
-                          >
-                            {m.value}
-                          </strong>
+                        <div key={m.label} className="lkdv-act-kpi items-center text-center">
+                          <small>{m.label}</small>
+                          <b>{m.value}</b>
                         </div>
                       ))}
                     </div>

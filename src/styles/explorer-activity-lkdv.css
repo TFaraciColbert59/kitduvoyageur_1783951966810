@@ -1,0 +1,241 @@
+/* ==========================================================================
+   Explorer Activity Flow — Parité Design System LKDV (/carnets/[id] & /clubs/[id])
+   Tokens partagés : --label (#172b24), --label2 (#56665d), --tint (#17402c),
+   --drawer-card-bg (rgba(255,255,255,0.82)), --lkv-surface-paper (#fbfaf6).
+   ========================================================================== */
+
+.lkdv-act-shell {
+  --act-ink: var(--label, #172b24);
+  --act-muted: var(--label2, #56665d);
+  --act-forest: var(--tint, #17402c);
+  --act-sage: var(--accent, #226148);
+  --act-card-bg: var(--drawer-card-bg, rgba(255, 255, 255, 0.84));
+  --act-line: rgba(23, 64, 44, 0.11);
+  --act-soft-green: var(--club-soft-bg, #eaf3e9);
+  --act-soft-amber: var(--club-warn-bg, #fbf1dc);
+  --act-soft-danger: var(--club-danger-bg, #f5ddd9);
+  --act-soft-sky: var(--info-soft, #dde7ee);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--act-ink);
+}
+
+.lkdv-act-header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  padding: 2px 14px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(251, 250, 246, 0.86) 100%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-bottom: 0.5px solid rgba(23, 64, 44, 0.08);
+}
+
+.lkdv-act-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lkdv-act-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 8;
+  flex: none;
+  padding: 10px 14px calc(var(--safe-bottom, 0px) + 12px);
+  background: rgba(251, 250, 246, 0.92);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  backdrop-filter: blur(22px) saturate(1.2);
+  border-top: 0.5px solid rgba(23, 64, 44, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Carte verre g2 identique à CarnetDrawerV2 / ClubDrawerHost */
+.lkdv-act-card {
+  border-radius: 18px;
+  padding: 12px 13px;
+  background: var(--act-card-bg);
+  border: 0.5px solid var(--act-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 4px 14px rgba(16, 32, 25, 0.045);
+}
+
+.lkdv-act-tile {
+  border-radius: 16px;
+  padding: 11px 12px;
+  background: var(--act-card-bg);
+  border: 0.5px solid var(--act-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 3px 10px rgba(16, 32, 25, 0.04);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-spring, ease-out), border-color 150ms ease, background-color 150ms ease;
+}
+
+.lkdv-act-tile:active {
+  transform: scale(0.985);
+}
+
+.lkdv-act-tile:hover {
+  border-color: rgba(23, 64, 44, 0.24);
+  background: rgba(255, 255, 255, 0.96);
+}
+
+/* Mini KPI tabulaire identique à .lkdv-carnet-kpi-mini */
+.lkdv-act-kpi {
+  border-radius: 14px;
+  padding: 9px 10px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 0.5px solid var(--act-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lkdv-act-kpi small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--act-muted);
+  line-height: 1.2;
+}
+
+.lkdv-act-kpi b {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--act-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Pilules filtres carte & bascules (cibles tactiles >= 44px DESIGN_SYSTEM.md §5) */
+.lkdv-act-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lkdv-act-chip {
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(23, 64, 44, 0.16);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--act-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 140ms var(--ease-spring, ease-out), background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.lkdv-act-chip:active {
+  transform: scale(0.97);
+}
+
+.lkdv-act-chip[aria-pressed='true'],
+.lkdv-act-chip.is-active {
+  background: var(--act-forest);
+  border-color: var(--act-forest);
+  color: var(--lkv-on-primary, #ffffff);
+  box-shadow: 0 4px 12px rgba(23, 64, 44, 0.22);
+}
+
+.lkdv-act-chip.is-danger[aria-pressed='true'] {
+  background: var(--bad, #85261e);
+  border-color: var(--bad, #85261e);
+  color: var(--lkv-on-primary, #ffffff);
+}
+
+.lkdv-act-chip.is-sky[aria-pressed='true'] {
+  background: var(--info, #2c4c5e);
+  border-color: var(--info, #2c4c5e);
+  color: var(--lkv-on-primary, #ffffff);
+}
+
+.lkdv-act-chip.is-amber[aria-pressed='true'] {
+  background: var(--warn, #8f671e);
+  border-color: var(--warn, #8f671e);
+  color: var(--lkv-on-primary, #ffffff);
+}
+
+/* Boutons CTA LKDV */
+.lkdv-act-cta-primary {
+  flex: 1 1 auto;
+  min-height: 46px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--act-forest);
+  color: var(--lkv-on-primary, #ffffff);
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(23, 64, 44, 0.22);
+}
+
+.lkdv-act-cta-secondary {
+  flex: 0 0 auto;
+  min-height: 46px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(23, 64, 44, 0.16);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--act-forest);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.lkdv-act-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(23, 64, 44, 0.14);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--act-forest);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* Sous-Drawer 100 % opaque aligné strictement sur .lkdv-club-carnet-drawer + portée .xp20-exp-scope */
+.lkdv-act-subdrawer-popup {
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfaf6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 0.5px rgba(27, 67, 50, 0.14),
+    0 -14px 44px rgba(16, 32, 25, 0.24);
+  color: var(--label, #172b24);
+}
+
+.lkdv-act-subdrawer-popup[data-hud-contrast='night-red'] {
+  background: linear-gradient(180deg, rgba(22, 10, 10, 0.98) 0%, rgba(14, 6, 6, 0.98) 100%);
+  color: #ffd7d2;
+}
