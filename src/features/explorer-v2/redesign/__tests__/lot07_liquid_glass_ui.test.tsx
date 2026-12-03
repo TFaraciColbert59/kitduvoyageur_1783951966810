@@ -54,7 +54,7 @@ describe('Lot 07 — Liquid Glass UI & Progressive Disclosure Expert Sub-Drawers
     expect(onSelectSport).toHaveBeenCalledWith('trail', expect.objectContaining({ catalogSlug: 'trail_running' }));
   });
 
-  it('ExplorerPreFlightSheet expose des pilules >= 44px et le bouton Réglages experts', () => {
+  it('ExplorerPreFlightSheet reste 100% focalisé sur le sport choisi (zéro barre transversale) et expose le cadran SVG + les 4 tuiles interactives', () => {
     render(
       <ExplorerPreFlightSheet
         sport="trail"
@@ -66,10 +66,16 @@ describe('Lot 07 — Liquid Glass UI & Progressive Disclosure Expert Sub-Drawers
       />,
     );
 
-    const pills = screen.getAllByRole('radio');
-    expect(pills.length).toBeGreaterThanOrEqual(5);
-    expect((pills[0] as HTMLElement).style.minHeight).toBe('44px');
-    expect(screen.getByTestId('xp20-preflight-expert-trigger')).toBeTruthy();
+    // Concentration sur l'unique activité sélectionnée : aucune pilule radio d'autres sports
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    // Zéro carte "Sortie libre" contradictoire lorsqu'aucun itinéraire n'est engagé
+    expect(screen.queryByText(/Sortie libre/i)).toBeNull();
+
+    expect(screen.getByTestId('xp20-visual-condition-dial')).toBeTruthy();
+    expect(screen.getByTestId('xp20-tile-conditions').style.minHeight).toBe('72px');
+    expect(screen.getByTestId('xp20-tile-devices').style.minHeight).toBe('72px');
+    expect(screen.getByTestId('xp20-tile-gear').style.minHeight).toBe('72px');
+    expect(screen.getByTestId('xp20-preflight-expert-trigger').style.minHeight).toBe('72px');
   });
 
   it('GpsPeekCapsule applique les unités natives anti-km/h (min/km course, m/h alpinisme, km/h vélo) et Rain-Lock', () => {

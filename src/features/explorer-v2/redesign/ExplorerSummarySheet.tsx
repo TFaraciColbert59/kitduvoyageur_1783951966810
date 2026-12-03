@@ -1,9 +1,13 @@
 'use client';
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import type { User } from '@supabase/supabase-js';
 import { motion } from 'framer-motion';
 import { bank } from '@/design/bank';
+import { createClient } from '@/lib/supabase/client';
+import type { CreateKindV2 } from '@/features/community/v2/create/engine/createSchemasV2';
 import {
   Activity,
   AlertTriangle,
@@ -34,7 +38,6 @@ import {
   TrendingUp,
   Users,
   Video,
-  X,
 } from 'lucide-react';
 import { AnimatedNumber, StackSlideView } from '@/components/carnet/v2/CarnetDrawerMotion';
 import type { SummarySavedState } from '../activity/finishOutcome';
@@ -61,6 +64,11 @@ const LazySummaryPrivacyCropSubDrawer = lazy(() =>
   import('./summary/SummaryPrivacyCropSubDrawer').then((m) => ({
     default: m.SummaryPrivacyCropSubDrawer,
   })),
+);
+
+const LazyInPlaceCreateSheetV2 = dynamic(
+  () => import('@/features/community/v2/create/CreateSheetV2Live').then((m) => m.CreateSheetV2),
+  { ssr: false },
 );
 
 export interface ExplorerSummaryPoint {
@@ -348,6 +356,27 @@ export function ExplorerSummarySheet({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [inPlaceCreateKind, setInPlaceCreateKind] = useState<CreateKindV2 | null>(null);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    if (!inPlaceCreateKind) return;
+    let cancelled = false;
+    try {
+      const sb = createClient();
+      sb.auth
+        .getUser()
+        .then(({ data }) => {
+          if (!cancelled) setAuthUser(data?.user ?? null);
+        })
+        .catch(() => {});
+    } catch {
+      /* Environnement test sans clés Supabase */
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [inPlaceCreateKind]);
 
   const activeProfile = useMemo(
     () =>
@@ -464,16 +493,42 @@ export function ExplorerSummarySheet({
   const resolvedWaypointsCount = waypoints?.length ?? 0;
   const activeRpeMeta = RPE_LEVELS[Math.max(0, Math.min(9, rpe - 1))];
 
-  const carnetHref = summaryId
-    ? `/communaute?create=carnet&fromOuting=1&attachSessionId=${encodeURIComponent(summaryId)}`
-    : '/communaute?create=carnet&fromOuting=1';
-  const communityPostHref = summaryId
-    ? `/communaute?create=post&fromOuting=1&shareSession=${encodeURIComponent(summaryId)}`
-    : '/communaute?create=post&fromOuting=1';
-  const storyHref = '/communaute?create=story&fromOuting=1';
-  const sortieHref = '/communaute?create=sortie&fromOuting=1';
-  const kitCreateHref = '/communaute?create=kit&fromOuting=1';
-  const clubCreateHref = '/communaute?create=club&fromOuting=1';
+  const initialPrefillsByKind = useMemo<
+    Partial<Record<CreateKindV2, Record<string, unknown>>>
+  >(() => {
+    const basePrefill = {
+      title: title.trim() || defaultTitle,
+      caption: notes.trim() || `${resolvedSportLabel} · ${distanceMetric.value}${distanceMetric.suffix}`,
+      description: notes.trim(),
+      location: locationLabel?.trim() || 'Explorer',
+      sport: activeProfile.identity.slugId,
+      sportLabel: resolvedSportLabel,
+      distanceKm: Number((Math.max(0, summary.distanceM || 0) / 1000).toFixed(2)),
+      elevationGainM: elevGainM,
+      attachSessionId: summaryId ?? undefined,
+      fromOuting: true,
+    };
+    return {
+      carnet: basePrefill,
+      post: basePrefill,
+      story: basePrefill,
+      sortie: basePrefill,
+      kit: basePrefill,
+      club: basePrefill,
+    };
+  }, [
+    activeProfile.identity.slugId,
+    defaultTitle,
+    distanceMetric.suffix,
+    distanceMetric.value,
+    elevGainM,
+    locationLabel,
+    notes,
+    resolvedSportLabel,
+    summary.distanceM,
+    summaryId,
+    title,
+  ]);
 
   // Persist the complete harvested outing telemetry live into sessionStorage so ANY form
   // opened from this summary (Carnet, Post, Story, Sortie, Kit, Club) auto-fills seamlessly!
@@ -620,17 +675,9 @@ export function ExplorerSummarySheet({
   return (
     <StackSlideView stackKey={`summary-${summaryId ?? summary.startedAt}`}>
       <div className="xp20-sum-root" data-testid="xp20-summary-sheet">
-        {/* 1. Pinned Header */}
+        {/* 1. Pinned Header (Zéro × redondant : l'encoche haute et le pied Terminer gèrent la fermeture) */}
         <header className="xp20-sum-header">
           <div className="xp20-sum-header-left">
-            <button
-              type="button"
-              className="xp20-close-pill xp20-tactile"
-              onClick={onDone}
-              aria-label="Fermer le résumé"
-            >
-              <X size={15} aria-hidden="true" />
-            </button>
             <div className="xp20-sum-title-block">
               <strong>Sortie terminée</strong>
               <span>
@@ -915,16 +962,16 @@ export function ExplorerSummarySheet({
                   onClick={() => setActiveTab('connect')}
                 >
                   <div className="xp20-sum-bridge-icons" aria-hidden="true">
-                    <span style={{ background: '#FEF3C7', color: '#B45309' }}>
+                    <span style={{ background: '#FBF1DC', color: '#8F671E' }}>
                       <BookOpen size={13} />
                     </span>
-                    <span style={{ background: '#DCFCE7', color: '#15803D' }}>
+                    <span style={{ background: '#EAF3E9', color: '#3D6038' }}>
                       <Video size={13} />
                     </span>
-                    <span style={{ background: '#E0F2FE', color: '#0369A1' }}>
+                    <span style={{ background: '#DDE7EE', color: '#2C4C5E' }}>
                       <Send size={13} />
                     </span>
-                    <span style={{ background: '#F3E8FF', color: '#6D28D9' }}>
+                    <span style={{ background: '#D3EBD9', color: '#17402C' }}>
                       <Award size={13} />
                     </span>
                   </div>
@@ -947,54 +994,57 @@ export function ExplorerSummarySheet({
                 <div className="xp20-sum-group">
                   <span className="xp20-sum-group-label">Raconter &amp; Partager</span>
                   <div className="xp20-sum-list">
-                    {onAddToCarnet ? (
-                      <button type="button" className="xp20-sum-row" onClick={onAddToCarnet}>
-                        <span className="xp20-sum-row-ico" style={{ background: 'rgba(217, 119, 6, 0.14)', color: '#B45309' }}>
-                          <BookOpen size={16} aria-hidden="true" />
-                        </span>
-                        <div className="xp20-sum-row-copy">
-                          <strong>Créer un Carnet de voyage</strong>
-                          <span>Récit illustré avec vos photos et la trace GPS</span>
-                        </div>
-                        <ChevronRight size={15} className="xp20-sum-row-arrow" aria-hidden="true" />
-                      </button>
-                    ) : (
-                      <Link href={carnetHref} className="xp20-sum-row">
-                        <span className="xp20-sum-row-ico" style={{ background: 'rgba(217, 119, 6, 0.14)', color: '#B45309' }}>
-                          <BookOpen size={16} aria-hidden="true" />
-                        </span>
-                        <div className="xp20-sum-row-copy">
-                          <strong>Créer un Carnet de voyage</strong>
-                          <span>Récit illustré avec vos photos et la trace GPS</span>
-                        </div>
-                        <ChevronRight size={15} className="xp20-sum-row-arrow" aria-hidden="true" />
-                      </Link>
-                    )}
+                    <button
+                      type="button"
+                      className="xp20-sum-row"
+                      onClick={() => (onAddToCarnet ? onAddToCarnet() : setInPlaceCreateKind('carnet'))}
+                    >
+                      <span className="xp20-sum-row-ico" style={{ background: '#FBF1DC', color: '#8F671E' }}>
+                        <BookOpen size={16} aria-hidden="true" />
+                      </span>
+                      <div className="xp20-sum-row-copy">
+                        <strong>Créer un Carnet de voyage</strong>
+                        <span>S’ouvre sur place avec trace, photos et récit préremplis</span>
+                      </div>
+                      <ChevronRight size={15} className="xp20-sum-row-arrow" aria-hidden="true" />
+                    </button>
 
-                    <Link href={communityPostHref} className="xp20-sum-row">
-                      <span className="xp20-sum-row-ico" style={{ background: 'rgba(21, 128, 61, 0.14)', color: '#15803D' }}>
+                    <button
+                      type="button"
+                      className="xp20-sum-row"
+                      onClick={() => setInPlaceCreateKind('post')}
+                    >
+                      <span className="xp20-sum-row-ico" style={{ background: '#EAF3E9', color: '#3D6038' }}>
                         <Video size={16} aria-hidden="true" />
                       </span>
                       <div className="xp20-sum-row-copy">
                         <strong>Publier dans la Communauté</strong>
-                        <span>Billet prérempli avec stats, lieu et notes</span>
+                        <span>Tiroir sur place prérempli avec stats, lieu et notes</span>
                       </div>
                       <ChevronRight size={15} className="xp20-sum-row-arrow" aria-hidden="true" />
-                    </Link>
+                    </button>
 
-                    <Link href={storyHref} className="xp20-sum-row">
-                      <span className="xp20-sum-row-ico" style={{ background: 'rgba(234, 88, 12, 0.13)', color: '#C2410C' }}>
+                    <button
+                      type="button"
+                      className="xp20-sum-row"
+                      onClick={() => setInPlaceCreateKind('story')}
+                    >
+                      <span className="xp20-sum-row-ico" style={{ background: '#FBF1DC', color: '#8F671E' }}>
                         <Camera size={16} aria-hidden="true" />
                       </span>
                       <div className="xp20-sum-row-copy">
                         <strong>Partager en Story</strong>
-                        <span>Stickers lieu, distance, altitude &amp; météo</span>
+                        <span>Stickers lieu, distance, altitude et météo sur place</span>
                       </div>
                       <ChevronRight size={15} className="xp20-sum-row-arrow" aria-hidden="true" />
-                    </Link>
+                    </button>
 
-                    <Link href={sortieHref} className="xp20-sum-row">
-                      <span className="xp20-sum-row-ico" style={{ background: 'rgba(79, 70, 229, 0.13)', color: '#4338CA' }}>
+                    <button
+                      type="button"
+                      className="xp20-sum-row"
+                      onClick={() => setInPlaceCreateKind('sortie')}
+                    >
+                      <span className="xp20-sum-row-ico" style={{ background: '#D3EBD9', color: '#17402C' }}>
                         <Users size={16} aria-hidden="true" />
                       </span>
                       <div className="xp20-sum-row-copy">
@@ -1002,18 +1052,22 @@ export function ExplorerSummarySheet({
                         <span>Activité, tracé, niveau et sécurité préremplis</span>
                       </div>
                       <ChevronRight size={15} className="xp20-sum-row-arrow" aria-hidden="true" />
-                    </Link>
+                    </button>
 
-                    <Link href={clubCreateHref} className="xp20-sum-row">
-                      <span className="xp20-sum-row-ico" style={{ background: 'rgba(99, 102, 241, 0.13)', color: '#3730A3' }}>
+                    <button
+                      type="button"
+                      className="xp20-sum-row"
+                      onClick={() => setInPlaceCreateKind('club')}
+                    >
+                      <span className="xp20-sum-row-ico" style={{ background: '#DDE7EE', color: '#2C4C5E' }}>
                         <Users size={16} aria-hidden="true" />
                       </span>
                       <div className="xp20-sum-row-copy">
-                        <strong>Créer ou rejoindre un Club</strong>
-                        <span>Zone, sport et message d’accueil préremplis</span>
+                        <strong>Créer un Club autour de ce spot</strong>
+                        <span>Zone, sport et présentation préremplis</span>
                       </div>
                       <ChevronRight size={15} className="xp20-sum-row-arrow" aria-hidden="true" />
-                    </Link>
+                    </button>
                   </div>
                 </div>
 
@@ -1088,20 +1142,24 @@ export function ExplorerSummarySheet({
                 <div className="xp20-sum-group">
                   <span className="xp20-sum-group-label">Équipement, Nature &amp; Suivi</span>
                   <div className="xp20-sum-list">
-                    <Link href={kitCreateHref} className="xp20-sum-row">
-                      <span className="xp20-sum-row-ico" style={{ background: 'rgba(180, 83, 9, 0.13)', color: '#9A3412' }}>
+                    <button
+                      type="button"
+                      className="xp20-sum-row"
+                      onClick={() => setInPlaceCreateKind('kit')}
+                    >
+                      <span className="xp20-sum-row-ico" style={{ background: '#FBF1DC', color: '#8F671E' }}>
                         <Backpack size={16} aria-hidden="true" />
                       </span>
                       <div className="xp20-sum-row-copy">
                         <strong>Créer le Kit de cette sortie</strong>
-                        <span>Saison, nom et contexte déjà renseignés</span>
+                        <span>Tiroir sur place avec saison et contexte préremplis</span>
                       </div>
                       <ChevronRight size={15} className="xp20-sum-row-arrow" aria-hidden="true" />
-                    </Link>
+                    </button>
 
                     {onOpenPokedex ? (
                       <button type="button" className="xp20-sum-row" onClick={onOpenPokedex}>
-                        <span className="xp20-sum-row-ico" style={{ background: 'rgba(101, 163, 13, 0.15)', color: '#4D7C0F' }}>
+                        <span className="xp20-sum-row-ico" style={{ background: '#EAF3E9', color: '#3D6038' }}>
                           <Leaf size={16} aria-hidden="true" />
                         </span>
                         <div className="xp20-sum-row-copy">
@@ -1113,7 +1171,7 @@ export function ExplorerSummarySheet({
                     ) : null}
 
                     <Link href="/compte?tab=progression" className="xp20-sum-row">
-                      <span className="xp20-sum-row-ico" style={{ background: 'rgba(124, 58, 237, 0.13)', color: '#6D28D9' }}>
+                      <span className="xp20-sum-row-ico" style={{ background: '#D3EBD9', color: '#17402C' }}>
                         <Award size={16} aria-hidden="true" />
                       </span>
                       <div className="xp20-sum-row-copy">
@@ -1240,6 +1298,23 @@ export function ExplorerSummarySheet({
             onExportGpx={handleExportGpxClick}
           />
         </Suspense>
+      ) : null}
+
+      {inPlaceCreateKind ? (
+        <LazyInPlaceCreateSheetV2
+          open={Boolean(inPlaceCreateKind)}
+          initialKind={inPlaceCreateKind}
+          onClose={() => setInPlaceCreateKind(null)}
+          user={authUser}
+          onCreated={() => setInPlaceCreateKind(null)}
+          onRequireAuth={() => {
+            if (typeof window !== 'undefined') {
+              window.location.assign('/connexion?redirect=/explorer');
+            }
+          }}
+          initialPrefillsByKind={initialPrefillsByKind}
+          onCreateRequested={(nextKind) => setInPlaceCreateKind(nextKind)}
+        />
       ) : null}
     </StackSlideView>
   );

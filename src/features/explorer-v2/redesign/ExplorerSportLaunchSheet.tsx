@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Lock, Play, Search, X } from 'lucide-react';
+import { Compass, Lock, Play, Search, X } from 'lucide-react';
 import { StackSlideView } from '@/components/carnet/v2/CarnetDrawerMotion';
+import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import {
   listActivityProfiles,
   listSportFamilies,
@@ -26,10 +26,10 @@ export interface ExplorerSportLaunchSheetProps {
 const DEFAULT_PINNED_FAVORITES = [
   'hiking',
   'trail_running',
+  'surf_shortboard_longboard',
   'road_cycling',
-  'walking',
   'running',
-  'mtb_xc',
+  'vanlife_camper',
 ] as const;
 
 function toLegacySelection(profile: ActivityProfileSpec): SportSelection {
@@ -50,8 +50,9 @@ function toLegacySelection(profile: ActivityProfileSpec): SportSelection {
 }
 
 /**
- * Lanceur d'activité Liquid Glass : accès direct à la liste complète des 49 sports
- * (Hero 1-tap + recherche instantanée + filtres par famille + grille 2 colonnes).
+ * Lanceur d'activité Liquid Glass (88 activités · 12 familles) :
+ * Sobriété stricte Bible LKDV : zéro bouton `×` redondant (l'encoche centrale du sheet contrôle le tiroir),
+ * zéro eyebrow majuscule, Icônes > Libellés sur les familles, retour haptique instantané.
  */
 export function ExplorerSportLaunchSheet({
   gpsReady = false,
@@ -59,10 +60,10 @@ export function ExplorerSportLaunchSheet({
   lastUsedSlug = null,
   favoriteSlugs,
   onSelectSport,
-  onClose,
 }: ExplorerSportLaunchSheetProps) {
   const [selectedFamily, setSelectedFamily] = useState<SportFamilyId | 'all'>('all');
   const [search, setSearch] = useState('');
+  const { haptic } = useHapticFeedback();
 
   const heroProfile = useMemo(
     () => resolveActivityProfile(lastUsedSlug ?? 'hiking'),
@@ -102,7 +103,6 @@ export function ExplorerSportLaunchSheet({
 
     if (selectedFamily !== 'all' || q) return filtered;
 
-    // En vue « Toutes », remonter les favoris en tête de grille puis le reste du catalogue
     return [...filtered].sort((a, b) => {
       const rankA = pinnedOrder.get(a.identity.slugId) ?? 999;
       const rankB = pinnedOrder.get(b.identity.slugId) ?? 999;
@@ -111,6 +111,7 @@ export function ExplorerSportLaunchSheet({
   }, [allProfiles, selectedFamily, search, pinnedOrder]);
 
   const handlePick = (profile: ActivityProfileSpec) => {
+    haptic('light');
     onSelectSport(profile.identity.legacySport, toLegacySelection(profile));
   };
 
@@ -120,50 +121,31 @@ export function ExplorerSportLaunchSheet({
         className="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
         data-testid="xp20-sport-launch-sheet"
       >
-        {/* Header Liquid Glass */}
+        {/* En-tête épuré (Zéro × redondant — l'encoche haute du drawer contrôle déjà la fermeture) */}
         <div
-          className="sticky top-0 z-10 flex items-center gap-2.5 px-3.5 pb-2.5 pt-1.5"
+          className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 pb-2.5 pt-1"
           style={{
             background: '#FAF9F5',
-            borderBottom: '0.5px solid rgba(23, 64, 44, 0.08)',
           }}
         >
-          <button
-            type="button"
-            className="xp20-close-pill xp20-tactile"
-            onClick={onClose}
-            aria-label="Fermer le lanceur d'activité"
-            style={{ minWidth: 38, minHeight: 38 }}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-
           <div className="min-w-0 flex-1">
-            <strong
-              className="block text-[16px] font-extrabold leading-tight tracking-tight"
-              style={{ color: '#172B24' }}
+            <h2
+              className="truncate text-[17px] font-bold leading-tight tracking-tight"
+              style={{ color: '#172B24', margin: 0 }}
             >
-              Démarrer une activité
-            </strong>
-            <span
-              className="mt-0.5 block truncate text-[11.5px] font-medium"
-              style={{ color: '#56665D' }}
-            >
-              {activeRouteName
-                ? activeRouteName
-                : `${allProfiles.length} activités disponibles · 1 tap pour démarrer`}
-            </span>
+              {activeRouteName ? activeRouteName : 'Choisir une activité'}
+            </h2>
           </div>
 
           <span
-            aria-label={gpsReady ? 'GPS prêt' : 'GPS en recherche'}
+            aria-label={gpsReady ? 'Signal GPS prêt' : 'Recherche GPS'}
             style={{
               height: 28,
               padding: '0 10px',
               borderRadius: 999,
-              background: gpsReady ? 'rgba(46, 125, 79, 0.14)' : 'rgba(23, 64, 44, 0.07)',
-              color: gpsReady ? '#17402C' : '#56665D',
-              fontSize: 11,
+              background: gpsReady ? '#EAF3E9' : 'rgba(23, 64, 44, 0.07)',
+              color: gpsReady ? '#3D6038' : '#56665D',
+              fontSize: 11.5,
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
@@ -178,73 +160,62 @@ export function ExplorerSportLaunchSheet({
                 width: 7,
                 height: 7,
                 borderRadius: 999,
-                background: gpsReady ? '#2E7D4F' : '#B98A2E',
-                color: gpsReady ? '#2E7D4F' : '#B98A2E',
+                background: gpsReady ? '#3D6038' : '#8F671E',
+                color: gpsReady ? '#3D6038' : '#8F671E',
               }}
             />
             GPS
           </span>
         </div>
 
-        {/* Corps scrollable avec Hero + Recherche + Familles + Liste complète directe */}
+        {/* Corps fluide */}
         <div
-          className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 py-3"
+          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-6 pt-1"
           style={{
             paddingBottom: 'calc(var(--safe-bottom, 0px) + 28px)',
             WebkitOverflowScrolling: 'touch',
             overscrollBehavior: 'contain',
           }}
         >
-          {/* Carte Héro compacte 1-tap Dernier Sport */}
+          {/* Reprise 1-tap ultra-sobre (Zéro eyebrow majuscule) */}
           {!search.trim() ? (
-            <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.985 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.75 }}
+            <div
               style={{
-                borderRadius: 22,
+                borderRadius: 16,
                 padding: '11px 13px',
-                background:
-                  'linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(244, 248, 243, 0.92))',
-                border: '0.5px solid rgba(23, 64, 44, 0.13)',
+                background: 'rgba(255, 255, 255, 0.92)',
                 boxShadow:
-                  'inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 6px 18px rgba(16, 32, 25, 0.06)',
+                  'inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 8px 22px rgba(16, 32, 25, 0.06)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 10,
               }}
             >
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-3">
                 <span
                   aria-hidden="true"
                   style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 14,
-                    background: `${heroProfile.identity.accentHex}1A`,
+                    width: 42,
+                    height: 42,
+                    borderRadius: 13,
+                    background: `${heroProfile.identity.accentHex}18`,
                     color: heroProfile.identity.accentHex,
                     display: 'grid',
                     placeItems: 'center',
                     flexShrink: 0,
                   }}
                 >
-                  {renderSportIcon(heroProfile.identity.familyId, heroProfile.identity.slugId, 19)}
+                  {renderSportIcon(heroProfile.identity.familyId, heroProfile.identity.slugId, 20)}
                 </span>
                 <div className="min-w-0">
-                  <span
-                    className="block text-[10.5px] font-bold uppercase tracking-wider"
-                    style={{ color: '#56665D' }}
-                  >
-                    {lastUsedSlug ? 'Dernier sport' : 'Recommandé'}
-                  </span>
                   <strong
-                    className="block truncate text-[15px] font-extrabold tracking-tight"
+                    className="block truncate text-[15px] font-bold tracking-tight"
                     style={{ color: '#172B24' }}
                   >
                     {heroProfile.identity.labelFr}
                   </strong>
-                  <span className="block text-[11px] font-semibold" style={{ color: '#56665D' }}>
+                  <span className="block text-[12px] font-medium" style={{ color: '#56665D' }}>
                     {getProfileSubtitleFr(heroProfile)}
                   </span>
                 </div>
@@ -255,47 +226,46 @@ export function ExplorerSportLaunchSheet({
                 onClick={() => handlePick(heroProfile)}
                 style={{
                   height: 40,
-                  padding: '0 15px',
+                  padding: '0 16px',
                   borderRadius: 999,
                   border: 0,
-                  background: 'linear-gradient(180deg, #1f543a, #17402c)',
-                  color: '#FBFAF6',
+                  background: '#17402C',
+                  color: '#FFFFFF',
                   fontSize: 13,
-                  fontWeight: 800,
+                  fontWeight: 700,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
                   cursor: 'pointer',
                   flexShrink: 0,
-                  boxShadow: '0 6px 16px rgba(23, 64, 44, 0.24)',
+                  boxShadow: '0 6px 16px rgba(23, 64, 44, 0.22)',
                 }}
               >
                 <Play size={13} fill="currentColor" aria-hidden="true" />
                 <span>Lancer</span>
               </button>
-            </motion.div>
+            </div>
           ) : null}
 
-          {/* Barre de recherche instantanée directe */}
+          {/* Recherche instantanée */}
           <div
-            className="flex items-center gap-2 px-3"
+            className="flex items-center gap-2.5 px-3.5"
             style={{
-              minHeight: 42,
-              borderRadius: 15,
+              minHeight: 44,
+              borderRadius: 14,
               background: '#FFFFFF',
-              border: '0.5px solid rgba(23, 64, 44, 0.14)',
-              boxShadow: 'inset 0 1px 2px rgba(16, 32, 25, 0.04)',
+              boxShadow: 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.14), 0 2px 8px rgba(16, 32, 25, 0.03)',
               flexShrink: 0,
             }}
           >
-            <Search size={15} aria-hidden="true" style={{ color: '#56665D', flexShrink: 0 }} />
+            <Search size={16} aria-hidden="true" style={{ color: '#56665D', flexShrink: 0 }} />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher : surf, trail, vanlife, ski, compostelle, vélo…"
+              placeholder="Surf, trail, vanlife, ski, compostelle…"
               aria-label="Rechercher une activité"
-              className="w-full bg-transparent text-[13.5px] font-medium outline-none"
+              className="w-full bg-transparent text-[14px] font-medium outline-none"
               style={{ color: '#172B24' }}
             />
             {search ? (
@@ -322,7 +292,7 @@ export function ExplorerSportLaunchSheet({
             ) : null}
           </div>
 
-          {/* Capsules de familles horizontales tactiles */}
+          {/* Barre de familles Icône + Mot court */}
           <div
             className="flex gap-1.5 overflow-x-auto pb-0.5"
             style={{ scrollbarWidth: 'none', flexShrink: 0 }}
@@ -334,29 +304,33 @@ export function ExplorerSportLaunchSheet({
               role="tab"
               className="xp20-tactile"
               aria-selected={selectedFamily === 'all'}
-              onClick={() => setSelectedFamily('all')}
+              onClick={() => {
+                haptic('selection');
+                setSelectedFamily('all');
+              }}
               style={{
-                height: 34,
+                height: 36,
                 padding: '0 13px',
                 borderRadius: 999,
                 flexShrink: 0,
                 fontSize: 12,
                 fontWeight: 700,
                 cursor: 'pointer',
-                border:
-                  selectedFamily === 'all'
-                    ? '0.5px solid rgba(23, 64, 44, 0.35)'
-                    : '0.5px solid rgba(23, 64, 44, 0.12)',
-                background:
-                  selectedFamily === 'all'
-                    ? 'linear-gradient(180deg, #1f543a, #17402c)'
-                    : 'rgba(255, 255, 255, 0.92)',
-                color: selectedFamily === 'all' ? '#FBFAF6' : '#172B24',
+                border: 0,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                background: selectedFamily === 'all' ? '#17402C' : 'rgba(255, 255, 255, 0.88)',
+                color: selectedFamily === 'all' ? '#FFFFFF' : '#172B24',
                 boxShadow:
-                  selectedFamily === 'all' ? '0 4px 10px rgba(23, 64, 44, 0.2)' : 'none',
+                  selectedFamily === 'all'
+                    ? '0 4px 12px rgba(23, 64, 44, 0.2)'
+                    : 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.12)',
+                fontVariantNumeric: 'tabular-nums',
               }}
             >
-              Toutes ({allProfiles.length})
+              <Compass size={13} aria-hidden="true" />
+              <span>Toutes ({allProfiles.length})</span>
             </button>
             {families.map((fam) => {
               const active = selectedFamily === fam.id;
@@ -367,89 +341,87 @@ export function ExplorerSportLaunchSheet({
                   role="tab"
                   className="xp20-tactile"
                   aria-selected={active}
-                  onClick={() => setSelectedFamily(fam.id)}
+                  onClick={() => {
+                    haptic('selection');
+                    setSelectedFamily(fam.id);
+                  }}
                   style={{
-                    height: 34,
-                    padding: '0 13px',
+                    height: 36,
+                    padding: '0 12px',
                     borderRadius: 999,
                     flexShrink: 0,
                     fontSize: 12,
                     fontWeight: 700,
                     cursor: 'pointer',
-                    border: active
-                      ? '0.5px solid rgba(23, 64, 44, 0.35)'
-                      : '0.5px solid rgba(23, 64, 44, 0.12)',
-                    background: active
-                      ? 'linear-gradient(180deg, #1f543a, #17402c)'
-                      : 'rgba(255, 255, 255, 0.92)',
-                    color: active ? '#FBFAF6' : '#172B24',
-                    boxShadow: active ? '0 4px 10px rgba(23, 64, 44, 0.2)' : 'none',
+                    border: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5.5,
+                    background: active ? '#17402C' : 'rgba(255, 255, 255, 0.88)',
+                    color: active ? '#FFFFFF' : '#172B24',
+                    boxShadow: active
+                      ? '0 4px 12px rgba(23, 64, 44, 0.2)'
+                      : 'inset 0 0 0 0.5px rgba(23, 43, 36, 0.12)',
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {fam.shortLabelFr}
+                  {renderSportIcon(fam.id, undefined, 13)}
+                  <span>{fam.shortLabelFr}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Liste directe en grille 2 colonnes de TOUTES les activités possibles */}
+          {/* Grille 2 colonnes fluide, élévation unique par tuile */}
           {visibleProfiles.length === 0 ? (
             <div
-              className="rounded-2xl py-8 text-center text-[13px] font-semibold"
+              className="rounded-2xl py-8 text-center text-[13.5px] font-medium"
               style={{
                 background: 'rgba(255, 255, 255, 0.72)',
                 color: '#56665D',
-                border: '0.5px solid rgba(23, 64, 44, 0.1)',
               }}
             >
-              Aucune activité trouvée pour « {search} ».
+              Aucune activité pour « {search} » — essaye un synonyme (ex. kayak, bloc, bivouac).
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {visibleProfiles.map((profile) => {
                 const isArt9 = profile.privacyAndCompliance.rgpdArt9SensitiveHealth;
                 return (
                   <button
                     key={profile.identity.slugId}
                     type="button"
-                    className="xp20-card-press"
+                    className="xp20-tile-interactive"
                     onClick={() => handlePick(profile)}
                     style={{
                       minHeight: 60,
-                      padding: '9px 11px',
-                      borderRadius: 18,
-                      background: 'rgba(255, 255, 255, 0.92)',
-                      border: '0.5px solid rgba(23, 64, 44, 0.11)',
-                      boxShadow:
-                        'inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 12px rgba(16, 32, 25, 0.04)',
+                      padding: '10px 11px',
+                      borderRadius: 15,
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 9,
-                      cursor: 'pointer',
-                      textAlign: 'left',
+                      gap: 10,
                       minWidth: 0,
                     }}
                   >
                     <span
                       aria-hidden="true"
                       style={{
-                        width: 34,
-                        height: 34,
+                        width: 36,
+                        height: 36,
                         borderRadius: 11,
-                        background: `${profile.identity.accentHex}18`,
+                        background: `${profile.identity.accentHex}16`,
                         color: profile.identity.accentHex,
                         display: 'grid',
                         placeItems: 'center',
                         flexShrink: 0,
                       }}
                     >
-                      {renderSportIcon(profile.identity.familyId, profile.identity.slugId, 16)}
+                      {renderSportIcon(profile.identity.familyId, profile.identity.slugId, 17)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1">
                         <span
-                          className="truncate text-[13px] font-extrabold leading-tight"
+                          className="truncate text-[13.5px] font-bold leading-tight"
                           style={{ color: '#172B24' }}
                         >
                           {profile.identity.shortLabelFr}
@@ -463,7 +435,7 @@ export function ExplorerSportLaunchSheet({
                         ) : null}
                       </div>
                       <div
-                        className="mt-0.5 truncate text-[10.5px] font-semibold"
+                        className="mt-0.5 truncate text-[11px] font-medium"
                         style={{ color: '#56665D' }}
                       >
                         {getProfileSubtitleFr(profile)}

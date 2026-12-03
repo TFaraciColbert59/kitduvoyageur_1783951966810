@@ -6749,6 +6749,9 @@ function ExplorerV2Inner({
           }}
           kitLabel={activeKitLabel}
           packWeightKg={routingPackWeightKg ?? userCapabilities?.packWeightKg ?? null}
+          availableKits={userCapabilities?.availableKits ?? []}
+          selectedKitId={routingKitId}
+          onSelectKit={(nextId) => setRoutingKitId(nextId)}
           gpsReady={state.locationPermission === 'granted' && Boolean(me)}
           locationPermission={state.locationPermission}
           onRequestLocation={() =>

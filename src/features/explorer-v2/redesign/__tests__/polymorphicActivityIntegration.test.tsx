@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ExplorerSportLaunchSheet } from '../ExplorerSportLaunchSheet';
 import { ExplorerPreFlightSheet } from '../ExplorerPreFlightSheet';
 import { ExplorerSummarySheet } from '../ExplorerSummarySheet';
@@ -28,16 +28,30 @@ vi.mock('@/components/carnet/v2/CarnetDrawerMotion', () => ({
   ),
 }));
 
-describe('Intégration Polymorphe Liquid Glass des 88 Activités dans Explorer', () => {
+vi.mock('@/features/community/v2/create/CreateSheetV2Live', () => ({
+  CreateSheetV2: ({
+    open,
+    initialKind,
+  }: {
+    open: boolean;
+    initialKind?: string;
+  }) =>
+    open ? (
+      <div data-testid="xp20-inplace-create-sheet">CreateSheetV2:{initialKind ?? 'none'}</div>
+    ) : null,
+}));
+
+describe('Intégration Polymorphe Liquid Glass des 88 Activités dans Explorer (Drawer + 4 Sous-Drawers)', () => {
   afterEach(() => {
     cleanup();
   });
 
-  it('ExplorerSportLaunchSheet expose les 88 activités, 12 familles et trouve Surf, Vanlife & Compostelle', () => {
+  it('ExplorerSportLaunchSheet expose les 88 activités, 12 familles sans croix redondante et trouve Surf, Vanlife & Compostelle', () => {
     const onSelectSport = vi.fn();
     render(<ExplorerSportLaunchSheet onSelectSport={onSelectSport} onClose={vi.fn()} />);
 
     expect(screen.getByRole('tab', { name: /Toutes \(88\)/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Fermer le lanceur/i })).toBeNull();
 
     const input = screen.getByRole('searchbox', { name: /Rechercher une activité/i });
     fireEvent.change(input, { target: { value: 'compostelle' } });
@@ -51,26 +65,39 @@ describe('Intégration Polymorphe Liquid Glass des 88 Activités dans Explorer',
     );
   });
 
-  it('ExplorerPreFlightSheet adapte ses blocs pour Surf (Étoiles kJ + Zéro téléphone eau), Vanlife (Niveau 4-roues) et Spéléo (Sans GPS)', () => {
+  it('ExplorerPreFlightSheet adapte son cadran SVG et ouvre les 4 sous-drawers experts (Conditions, Appareils, Équipement, Sécurité)', async () => {
+    const onSelectKit = vi.fn();
     const { rerender } = render(
       <ExplorerPreFlightSheet
         sport="kayak"
         catalogSlug="surf_shortboard_longboard"
         onChangeSport={vi.fn()}
         gpsReady={false}
+        availableKits={[
+          { id: 'kit-quiver-1', name: 'Quiver Atlantique Automne', weightG: 3400, itemsCount: 5 },
+        ]}
+        selectedKitId="kit-quiver-1"
+        onSelectKit={onSelectKit}
         onLaunch={vi.fn()}
         onBack={vi.fn()}
         onClose={vi.fn()}
       />,
     );
 
-    const card = screen.getByTestId('xp20-polymorphic-briefing-card');
-    expect(card.textContent).toContain('kJ');
-    expect(card.textContent).toContain('Wax');
+    const dial = screen.getByTestId('xp20-visual-condition-dial');
+    expect(dial.textContent).toContain('kJ');
     expect(screen.getByText(/Montre \/ Au sec/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Ouvrir journal session/i })).toBeTruthy();
 
-    // Bascule vers Vanlife -> affiche le calculateur de cales 4-roues
+    // Ouverture du sous-drawer Équipement & Kits réels (Wax + Quiver)
+    fireEvent.click(screen.getByTestId('xp20-tile-gear'));
+    await waitFor(() => {
+      expect(screen.getByTestId('xp20-subdrawer-gear')).toBeTruthy();
+    });
+    expect(screen.getByText('Quiver Atlantique Automne')).toBeTruthy();
+    expect(screen.getByTestId('xp20-subdrawer-gear').textContent).toMatch(/Planche de surf/i);
+
+    // Bascule vers Vanlife -> cadran niveau à bulle + calculateur 4-roues dans ConditionsLiveSubDrawer
     rerender(
       <ExplorerPreFlightSheet
         sport="bivouac"
@@ -82,10 +109,15 @@ describe('Intégration Polymorphe Liquid Glass des 88 Activités dans Explorer',
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByTestId('xp20-van-leveler-widget').textContent).toContain('Cales requises');
+    fireEvent.click(screen.getByTestId('xp20-tile-conditions'));
+    await waitFor(() => {
+      expect(screen.getByTestId('xp20-van-leveler-widget')).toBeTruthy();
+    });
+    expect(screen.getByTestId('xp20-van-leveler-widget').textContent).toContain('cales 4-roues');
 
     // Bascule vers Spéléologie -> coupe le GPS et active la veille SSF
-    rerender(
+    cleanup();
+    render(
       <ExplorerPreFlightSheet
         sport="escalade"
         catalogSlug="speleologie"
@@ -100,7 +132,7 @@ describe('Intégration Polymorphe Liquid Glass des 88 Activités dans Explorer',
     expect(screen.getByRole('button', { name: /Démarrer veille sous-terre/i })).toBeTruthy();
   });
 
-  it('ExplorerSummarySheet remplace le D+ trompeur par la métrique métier sur Surf (nds + Vagues surfées)', () => {
+  it('ExplorerSummarySheet ouvre CreateSheetV2 sur place sans redirection et affiche les métriques métier Surf (nds + Vagues surfées)', async () => {
     render(
       <ExplorerSummarySheet
         summary={{
@@ -132,5 +164,12 @@ describe('Intégration Polymorphe Liquid Glass des 88 Activités dans Explorer',
     expect(sheetText).toContain('nds');
     expect(sheetText).toContain('Vagues surfées');
     expect(sheetText).not.toContain('Dénivelé D+');
+
+    // Bascule vers l'onglet d'interconnexion et ouverture sur place de CreateSheetV2
+    fireEvent.click(screen.getByText(/Connecter au reste de l’app/i));
+    fireEvent.click(screen.getByText(/Publier dans la Communauté/i));
+    await waitFor(() => {
+      expect(screen.getByTestId('xp20-inplace-create-sheet').textContent).toContain('post');
+    });
   });
 });
