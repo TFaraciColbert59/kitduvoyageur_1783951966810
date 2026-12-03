@@ -7,6 +7,7 @@ import {
 } from './v1Profiles.seed';
 import { V2_ACTIVITY_PROFILES } from './v2Profiles.seed';
 import { V3_ACTIVITY_PROFILES } from './v3Profiles.seed';
+import { V4_ACTIVITY_PROFILES } from './v4Profiles.seed';
 
 const registryBySlug = new Map<string, ActivityProfileSpec>();
 const aliasToSlug = new Map<string, string>();
@@ -29,6 +30,7 @@ function registerProfiles(profiles: readonly ActivityProfileSpec[]): void {
 registerProfiles(V1_ACTIVITY_PROFILES);
 registerProfiles(V2_ACTIVITY_PROFILES);
 registerProfiles(V3_ACTIVITY_PROFILES);
+registerProfiles(V4_ACTIVITY_PROFILES);
 
 /**
  * Permet aux lots V2/V3 d'enregistrer des profils spécialisés supplémentaires

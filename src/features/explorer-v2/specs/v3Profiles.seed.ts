@@ -84,15 +84,15 @@ export const V3_ACTIVITY_PROFILES: readonly ActivityProfileSpec[] = [
     environment: { defaultMapStyle: 'marine_nautical', weatherEndpoints: ['open_meteo_marine', 'shom_refmar'], emergencyProtocol: 'maritime_cross_196' },
   }),
 
-  // 2. Surf & Bodyboard
+  // 2. Surf Shortboard & Longboard (avec rétrocompatibilité surf_bodyboard)
   mergeV3(BASE_HIKE, {
     identity: {
-      slugId: 'surf_bodyboard',
+      slugId: 'surf_shortboard_longboard',
       legacySport: 'kayak',
       legacyVariantId: 'surf-bodyboard',
-      legacySlugAliases: ['surf-bodyboard', 'surf', 'bodyboard'],
+      legacySlugAliases: ['surf_bodyboard', 'surf-bodyboard', 'surf', 'shortboard', 'longboard'],
       familyId: 'nautical_wind_glide',
-      labelFr: 'Surf & Bodyboard',
+      labelFr: 'Surf (Shortboard, Fish & Longboard)',
       shortLabelFr: 'Surf',
       environment: 'water',
       mappings: { healthKitActivityType: 'surfingSports', stravaSportType: 'Surfing', garminFitSport: 38 },
@@ -103,16 +103,16 @@ export const V3_ACTIVITY_PROFILES: readonly ActivityProfileSpec[] = [
     environment: { defaultMapStyle: 'marine_nautical', weatherEndpoints: ['open_meteo_marine', 'shom_refmar'], emergencyProtocol: 'maritime_cross_196' },
   }),
 
-  // 3. Kitesurf / Windsurf / Wingfoil
+  // 3. Kitesurf (avec rétrocompatibilité kite_wind_wing)
   mergeV3(BASE_HIKE, {
     identity: {
-      slugId: 'kite_wind_wing',
+      slugId: 'kitesurf',
       legacySport: 'kayak',
       legacyVariantId: 'kitesurf-windsurf-wing',
-      legacySlugAliases: ['kitesurf-windsurf-wing', 'kitesurf', 'windsurf', 'wingfoil'],
+      legacySlugAliases: ['kite_wind_wing', 'kitesurf-windsurf-wing', 'kite', 'twintip'],
       familyId: 'nautical_wind_glide',
-      labelFr: 'Kitesurf, Windsurf & Wingfoil',
-      shortLabelFr: 'Kite / Wing',
+      labelFr: 'Kitesurf (Twintip, Surf & Big Air)',
+      shortLabelFr: 'Kitesurf',
       environment: 'water',
       mappings: { healthKitActivityType: 'surfingSports', stravaSportType: 'Kitesurf', garminFitSport: 44 },
     },
@@ -164,15 +164,15 @@ export const V3_ACTIVITY_PROFILES: readonly ActivityProfileSpec[] = [
     },
   }),
 
-  // 5. Plongée & Apnée (Garde-fou Hardware Apple Watch Ultra / Ordi Plongée — jamais téléphone nu)
+  // 5. Plongée Bouteille / Scuba (avec rétrocompatibilité diving_freediving)
   mergeV3(BASE_MANUAL, {
     identity: {
-      slugId: 'diving_freediving',
+      slugId: 'scuba_diving',
       legacySport: 'kayak',
       legacyVariantId: 'plongee-apnee',
-      legacySlugAliases: ['plongee-apnee', 'plongee', 'apnee', 'diving', 'freediving'],
+      legacySlugAliases: ['diving_freediving', 'plongee-apnee', 'plongee', 'diving', 'scuba'],
       familyId: 'swimming_aquatic',
-      labelFr: 'Plongée & Apnée (Import Montre / Ordi)',
+      labelFr: 'Plongée Bouteille (Import Montre / Ordi)',
       shortLabelFr: 'Plongée',
       environment: 'water',
       mappings: { healthKitActivityType: 'underwaterDiving', healthKitLocationType: 'outdoor', stravaSportType: 'Workout', garminFitSport: 53 },

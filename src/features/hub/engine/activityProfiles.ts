@@ -32,7 +32,23 @@ export function activitySectionLabel(
   activityType: ActivityType | null | undefined,
   sectionId: HubSectionId,
   fallback: string,
+  primaryActivitySlug?: string | null,
 ): string {
+  if (primaryActivitySlug && sectionId === 'gear') {
+    const slug = primaryActivitySlug.toLowerCase();
+    if (slug.includes('surf') || slug.includes('foil') || slug.includes('kite') || slug.includes('windsurf') || slug.includes('bodyboard')) {
+      return 'Quiver & néoprène';
+    }
+    if (slug.includes('cycling') || slug.includes('bikepacking') || slug.includes('mtb') || slug.includes('ebike')) {
+      return 'Vélo & sacoches';
+    }
+    if (slug.includes('climbing') || slug.includes('bouldering') || slug.includes('mountaineering') || slug.includes('via_ferrata') || slug.includes('canyoning') || slug.includes('speleo') || slug.includes('scuba')) {
+      return 'Matériel & EPI';
+    }
+    if (slug.includes('vanlife') || slug.includes('overlanding') || slug.includes('roadtrip')) {
+      return 'Autonomie & camp';
+    }
+  }
   if (!activityType) return fallback;
   return ACTIVITY_SECTION_LABELS[activityType]?.[sectionId] ?? fallback;
 }

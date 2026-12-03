@@ -78,6 +78,12 @@ describe('LKDV Canonical Gear, Apparel, Tools & Physical Needs Taxonomy', () => 
     expect(resolveCanonicalGearItem('Garmin inReach')?.id).toBe('balise_satellite_plb_inreach');
     expect(resolveCanonicalGearItem('Sawyer')?.id).toBe('filtre_eau_fibres_creuses');
     expect(resolveCanonicalGearItem('sac a viande')?.id).toBe('drap_de_sac_soie_thermique');
+    expect(resolveCanonicalGearItem('vaporfly')?.id).toBe('chaussures_route_carbone');
+    expect(resolveCanonicalGearItem('wingfoil')?.id).toBe('wing_gonflable_foil');
+    expect(resolveCanonicalGearItem('cales van')?.id).toBe('cales_mise_a_niveau_van');
+    expect(resolveCanonicalGearItem('panier champignons')?.id).toBe('panier_osier_champignons');
+    expect(resolveCanonicalGearItem('joelette')?.id).toBe('fauteuil_tout_terrain_joelette');
+    expect(LKDV_GEAR_TAXONOMY.version).toBe('1.1.0');
   });
 
   it('filters accurately by activity, climate, necessity and physical need', () => {

@@ -22,7 +22,17 @@ describe('Encyclopédie Mondiale des Activités LKDV (Opération Caméléon)', (
     expect(allCanonicalSlugs.size).toBe(88);
 
     const existingProfiles = listActivityProfiles();
-    expect(existingProfiles.length).toBeGreaterThanOrEqual(49);
+    expect(existingProfiles).toHaveLength(88);
+
+    const profileSlugSet = new Set(existingProfiles.map((p) => p.identity.slugId));
+    expect(profileSlugSet.size).toBe(88);
+
+    for (const canonicalSlug of allCanonicalSlugs) {
+      expect(
+        profileSlugSet.has(canonicalSlug),
+        `Canonical Bible slug '${canonicalSlug}' is missing from listActivityProfiles()`,
+      ).toBe(true);
+    }
 
     for (const profile of existingProfiles) {
       const slug = profile.identity.slugId;

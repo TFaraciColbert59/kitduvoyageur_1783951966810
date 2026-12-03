@@ -2,6 +2,7 @@ import { APPAREL_AND_FOOTWEAR_ITEMS } from './items/apparel';
 import { CARRY_SHELTER_SLEEP_ITEMS } from './items/carryShelterSleep';
 import { HEALTH_HYGIENE_TOOLS_SAFETY_ITEMS } from './items/healthHygieneToolsSafety';
 import { KITCHEN_HYDRATION_NUTRITION_ITEMS } from './items/kitchenHydrationNutrition';
+import { SPECIALIST_88_ACTIVITIES_ITEMS } from './items/specialist88Activities';
 import { TECH_TRAVEL_SPECIALTIES_ITEMS } from './items/techTravelSpecialties';
 import {
   GEAR_CATEGORIES,
@@ -27,6 +28,7 @@ export const GEAR_ITEMS: readonly GearItemType[] = [
   ...KITCHEN_HYDRATION_NUTRITION_ITEMS,
   ...HEALTH_HYGIENE_TOOLS_SAFETY_ITEMS,
   ...TECH_TRAVEL_SPECIALTIES_ITEMS,
+  ...SPECIALIST_88_ACTIVITIES_ITEMS,
 ] as const;
 
 export const GEAR_CATEGORY_BY_ID: ReadonlyMap<GearCategoryId, GearCategory> = new Map(

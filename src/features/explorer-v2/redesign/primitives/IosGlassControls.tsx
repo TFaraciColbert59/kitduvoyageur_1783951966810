@@ -4,6 +4,7 @@ import React from 'react';
 import {
   Activity,
   Bike,
+  Car,
   Compass,
   Dumbbell,
   Footprints,
@@ -12,6 +13,7 @@ import {
   MountainSnow,
   Sailboat,
   Snowflake,
+  Sparkles,
   Tent,
   Upload,
   Waves,
@@ -96,6 +98,10 @@ export function renderSportIcon(
       return <Waves size={size} aria-hidden="true" />;
     case 'nautical_wind_glide':
       return <Sailboat size={size} aria-hidden="true" />;
+    case 'overland_vanlife_equestrian':
+      return <Car size={size} aria-hidden="true" />;
+    case 'nature_science_photo':
+      return <Sparkles size={size} aria-hidden="true" />;
     case 'indoor_strength_cardio':
       return <Dumbbell size={size} aria-hidden="true" />;
     case 'rehab_wellness':

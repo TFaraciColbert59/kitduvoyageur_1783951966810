@@ -30,6 +30,7 @@ export function SportCatalogSubDrawer({
   const [selectedFamily, setSelectedFamily] = useState<SportFamilyId | 'all'>('all');
   const [search, setSearch] = useState('');
   const families = useMemo(() => listSportFamilies(), []);
+  const allCount = useMemo(() => listActivityProfiles().length, []);
   const profiles = useMemo(
     () =>
       listActivityProfiles(
@@ -43,7 +44,7 @@ export function SportCatalogSubDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title="Toutes les activités"
-      subtitle={`${profiles.length} activités · 10 familles · Import GPX & FIT`}
+      subtitle={`${profiles.length} activités · ${families.length} familles · Import GPX & FIT`}
     >
       <Command label="Rechercher une activité" shouldFilter>
         {/* Barre de recherche Liquid Glass */}
@@ -122,7 +123,7 @@ export function SportCatalogSubDrawer({
                 selectedFamily === 'all' ? '0 4px 12px rgba(23, 64, 44, 0.22)' : 'none',
             }}
           >
-            Toutes (49)
+            Toutes ({allCount})
           </button>
           {families.map((fam) => {
             const active = selectedFamily === fam.id;

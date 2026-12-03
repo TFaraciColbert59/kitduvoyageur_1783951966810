@@ -91,6 +91,7 @@ export function ExplorerSportLaunchSheet({
             p.identity.labelFr,
             p.identity.shortLabelFr,
             p.identity.slugId.replace(/_/g, ' '),
+            ...p.identity.legacySlugAliases,
             getProfileSubtitleFr(p),
           ]
             .join(' ')
@@ -292,7 +293,7 @@ export function ExplorerSportLaunchSheet({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher : trail, vélo, ski, natation, muscu…"
+              placeholder="Rechercher : surf, trail, vanlife, ski, compostelle, vélo…"
               aria-label="Rechercher une activité"
               className="w-full bg-transparent text-[13.5px] font-medium outline-none"
               style={{ color: '#172B24' }}

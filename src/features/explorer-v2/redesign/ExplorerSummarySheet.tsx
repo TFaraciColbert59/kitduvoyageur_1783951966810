@@ -41,6 +41,7 @@ import type { SummarySavedState } from '../activity/finishOutcome';
 import type { WeatherSnapshot } from '../adaptive/types';
 import type { GeoCollection } from '../data/hooks';
 import { formatPrimarySpeedMetric, resolveActivityProfile } from '../specs/resolveActivityProfile';
+import { resolvePolymorphicActivitySlots } from '@/lib/activity-intelligence';
 import type { SafetyCorridorState } from '../state/hudMachine';
 import type { ActivityState, Sport, StrengthLog } from '../state/types';
 import type { HudContrastVariant } from './primitives/ExplorerNonModalSheet';
@@ -349,9 +350,17 @@ export function ExplorerSummarySheet({
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const activeProfile = useMemo(
-    () => resolveActivityProfile(summary.selection?.variantId || summary.sport),
-    [summary.selection?.variantId, summary.sport],
+    () =>
+      resolveActivityProfile(
+        summary.selection?.catalogSlug || summary.selection?.variantId || summary.sport,
+      ),
+    [summary.selection?.catalogSlug, summary.selection?.variantId, summary.sport],
   );
+  const polymorphicSummary = useMemo(
+    () => resolvePolymorphicActivitySlots(activeProfile.identity.slugId),
+    [activeProfile.identity.slugId],
+  );
+  const hideElevGainInHero = activeProfile.algorithms.elevationGainAlgorithm === 'none';
 
   const distanceMetric = useMemo(() => {
     const m = Math.max(0, summary.distanceM || 0);
@@ -738,10 +747,19 @@ export function ExplorerSummarySheet({
                         <TrendingUp size={15} aria-hidden="true" />
                       </span>
                       <div className="xp20-sum-stat-copy">
-                        <strong>
-                          <AnimatedNumber value={elevGainM} prefix="+" suffix=" m" />
-                        </strong>
-                        <span>Dénivelé D+</span>
+                        {hideElevGainInHero ? (
+                          <>
+                            <strong>{activeProfile.identity.shortLabelFr}</strong>
+                            <span>{polymorphicSummary.shareTrophyCard.primaryStatLabelFr}</span>
+                          </>
+                        ) : (
+                          <>
+                            <strong>
+                              <AnimatedNumber value={elevGainM} prefix="+" suffix=" m" />
+                            </strong>
+                            <span>Dénivelé D+</span>
+                          </>
+                        )}
                       </div>
                     </div>
 

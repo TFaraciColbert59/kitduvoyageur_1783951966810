@@ -8,6 +8,8 @@ const SPORT_FAMILY_ENUM = z.enum([
   'snow_winter',
   'swimming_aquatic',
   'nautical_wind_glide',
+  'overland_vanlife_equestrian',
+  'nature_science_photo',
   'indoor_strength_cardio',
   'rehab_wellness',
   'multisport_transverse',
@@ -67,7 +69,7 @@ const COCKPIT_VIEW_ENUM = z.enum([
 export const ActivityProfileSpecSchema = z
   .object({
     specVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
-    rolloutWave: z.enum(['V1_SOCLE', 'V2_SPECIALIZED', 'V3_HARDWARE_PRO']),
+    rolloutWave: z.enum(['V1_SOCLE', 'V2_SPECIALIZED', 'V3_HARDWARE_PRO', 'V4_CHAMELEON_88']),
     identity: z.object({
       slugId: z.string().regex(/^[a-z0-9_]{3,40}$/),
       legacySport: z.enum([

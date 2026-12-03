@@ -35,7 +35,7 @@ import { GEAR_ITEMS } from './helpers';
 
 /** Variable globale immuable regroupant l'intégralité de la taxonomie canonique LKDV. */
 export const LKDV_GEAR_TAXONOMY = {
-  version: '1.0.0',
+  version: '1.1.0',
   shopCategories: SHOP_CATEGORIES,
   categories: GEAR_CATEGORIES,
   subcategories: GEAR_SUBCATEGORIES,

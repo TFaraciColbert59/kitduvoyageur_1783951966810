@@ -18,9 +18,27 @@ export type ActivityType = 'travel' | 'hiking';
 const HIKING_ACTIVITIES: ReadonlySet<string> = new Set([
   'hiking',
   'trekking',
+  'trekking_bivouac',
+  'fastpacking',
+  'pilgrimage',
+  'cani_rando',
+  'cani_trail_run',
+  'trail_running',
+  'ultra_trail',
+  'skyrunning_kv',
+  'nordic_walking',
   'bivouac',
   'bushcraft',
+  'bushcraft_survival',
   'mountaineering',
+  'ice_climbing',
+  'via_ferrata',
+  'canyoning',
+  'ski_touring',
+  'splitboard',
+  'snowshoeing',
+  'packraft',
+  'foraging_mycology',
 ]);
 
 /**

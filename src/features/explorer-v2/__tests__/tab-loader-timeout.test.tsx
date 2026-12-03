@@ -50,7 +50,7 @@ describe('Explorer V2 · 4s bounded tab loaders (Rando, Pokédex, Sécurité)', 
     expect(screen.queryByText('Synchronisation OSM…')).toBeNull();
     expect(screen.getByText('Synchronisation OpenStreetMap interrompue')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(screen.getByRole('button', { name: /Réessayer/i }));
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Synchronisation OSM…')).toBeTruthy();
   });
@@ -80,7 +80,7 @@ describe('Explorer V2 · 4s bounded tab loaders (Rando, Pokédex, Sécurité)', 
     expect(container.querySelector('[aria-busy="true"]')).toBeNull();
     expect(screen.getByText('Chargement Pokédex temporairement indisponible')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(screen.getByRole('button', { name: /Réessayer/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(container.querySelector('[aria-busy="true"]')).toBeTruthy();
   });

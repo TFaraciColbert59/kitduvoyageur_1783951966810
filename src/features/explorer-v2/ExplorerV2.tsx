@@ -6728,6 +6728,7 @@ function ExplorerV2Inner({
         <ExplorerPreFlightSheet
           sport={preFlightSport}
           catalogSlug={preFlightSelection?.catalogSlug ?? null}
+          centerCoords={[cLng, cLat]}
           onChangeSport={(nextSport) => {
             setPreFlightSport(nextSport);
             setPreFlightSelection(undefined);

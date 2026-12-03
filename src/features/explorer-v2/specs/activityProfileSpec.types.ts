@@ -8,6 +8,8 @@ export type SportFamilyId =
   | 'snow_winter'
   | 'swimming_aquatic'
   | 'nautical_wind_glide'
+  | 'overland_vanlife_equestrian'
+  | 'nature_science_photo'
   | 'indoor_strength_cardio'
   | 'rehab_wellness'
   | 'multisport_transverse';
@@ -20,7 +22,7 @@ export type AcquisitionPipelineId =
   | 'hybrid_sensor'
   | 'manual_import';
 
-export type RolloutWave = 'V1_SOCLE' | 'V2_SPECIALIZED' | 'V3_HARDWARE_PRO';
+export type RolloutWave = 'V1_SOCLE' | 'V2_SPECIALIZED' | 'V3_HARDWARE_PRO' | 'V4_CHAMELEON_88';
 
 export type PrimarySpeedUnit =
   | 'min_per_km'

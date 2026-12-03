@@ -30,7 +30,10 @@ import {
 } from 'lucide-react';
 import { StackSlideView } from '@/components/carnet/v2/CarnetDrawerMotion';
 import { resolveActivityProfile } from '../specs/resolveActivityProfile';
+import { resolvePolymorphicActivitySlots } from '@/lib/activity-intelligence';
 import type { Sport } from '../state/types';
+import { renderSportIcon } from './primitives/IosGlassControls';
+import { ActivityPolymorphicBriefingCard } from './preflight/ActivityPolymorphicBriefingCard';
 import type { PreFlightExpertSettings } from './preflight/PreFlightExpertSubDrawer';
 
 const LazyPreFlightExpertSubDrawer = lazy(() =>
@@ -42,6 +45,7 @@ const LazyPreFlightExpertSubDrawer = lazy(() =>
 export interface ExplorerPreFlightSheetProps {
   sport: Sport;
   catalogSlug?: string | null;
+  centerCoords?: [number, number] | null;
   onChangeSport: (sport: Sport) => void;
   routeName?: string | null;
   routeDistanceKm?: number | null;
@@ -97,6 +101,7 @@ function formatWeightKg(kg: number): string {
 export function ExplorerPreFlightSheet({
   sport,
   catalogSlug = null,
+  centerCoords = null,
   onChangeSport,
   routeName = null,
   routeDistanceKm = null,
@@ -124,6 +129,12 @@ export function ExplorerPreFlightSheet({
     () => resolveActivityProfile(catalogSlug || sport),
     [catalogSlug, sport],
   );
+  const polymorphicBriefing = useMemo(
+    () => resolvePolymorphicActivitySlots(activeProfile.identity.slugId),
+    [activeProfile.identity.slugId],
+  );
+  const isWatchNoPhone = polymorphicBriefing.captureArchetype === 'WATCH_FIRST_NO_PHONE';
+  const isUndergroundNoGps = polymorphicBriefing.captureArchetype === 'UNDERGROUND_NO_GPS';
   const [expertSettings, setExpertSettings] = useState<PreFlightExpertSettings>(() => ({
     beaconEnabled: false,
     epzRadiusM: activeProfile.privacyAndCompliance.epzRadiusDefaultM,
@@ -251,8 +262,44 @@ export function ExplorerPreFlightSheet({
               scrollbarWidth: 'none',
             }}
           >
+            {catalogSlug && !QUICK_SPORT_PILLS.some((p) => p.id === catalogSlug) ? (
+              <button
+                type="button"
+                role="radio"
+                className="xp20-tactile"
+                aria-checked={!pickedPillId}
+                onClick={() => setPickedPillId(null)}
+                style={{
+                  flex: 'none',
+                  minHeight: 44,
+                  padding: '0 13px',
+                  borderRadius: 999,
+                  border: !pickedPillId
+                    ? '0.5px solid rgba(23, 64, 44, 0.35)'
+                    : '0.5px solid rgba(23, 64, 44, 0.14)',
+                  background: !pickedPillId
+                    ? 'linear-gradient(180deg, #1f543a, #17402c)'
+                    : 'rgba(255, 255, 255, 0.84)',
+                  color: !pickedPillId ? '#FBFAF6' : '#172B24',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  boxShadow: !pickedPillId ? '0 4px 10px rgba(23, 64, 44, 0.2)' : 'none',
+                }}
+              >
+                {renderSportIcon(activeProfile.identity.familyId, activeProfile.identity.slugId, 13)}
+                <span>{activeProfile.identity.shortLabelFr}</span>
+              </button>
+            ) : null}
             {QUICK_SPORT_PILLS.map((pill) => {
-              const selected = pill.id === activePillId;
+              const selected =
+                catalogSlug && !QUICK_SPORT_PILLS.some((p) => p.id === catalogSlug) && !pickedPillId
+                  ? false
+                  : pill.id === activePillId;
               return (
                 <button
                   key={pill.id}
@@ -471,6 +518,12 @@ export function ExplorerPreFlightSheet({
             )}
           </div>
 
+          {/* Briefing Polymorphe Métier (88 activités · 7 slots · Moteurs 0 €) */}
+          <ActivityPolymorphicBriefingCard
+            slugId={activeProfile.identity.slugId}
+            centerCoords={centerCoords}
+          />
+
           {/* 2x2 Terrain Readiness Liquid Glass Grid */}
           <div
             style={{
@@ -499,7 +552,17 @@ export function ExplorerPreFlightSheet({
                 />
               </div>
 
-              {gpsReady ? (
+              {isUndergroundNoGps ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#17402C', fontSize: 12, fontWeight: 800 }}>
+                  <Check size={14} color="#2E7D4F" aria-hidden="true" />
+                  Coupé auto (cavité)
+                </div>
+              ) : isWatchNoPhone ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#17402C', fontSize: 12, fontWeight: 800 }}>
+                  <Check size={14} color="#2E7D4F" aria-hidden="true" />
+                  Montre / Au sec
+                </div>
+              ) : gpsReady ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#17402C', fontSize: 13, fontWeight: 800 }}>
                   <Check size={14} color="#2E7D4F" aria-hidden="true" />
                   Signal prêt
@@ -779,7 +842,13 @@ export function ExplorerPreFlightSheet({
             }}
           >
             <Play size={15} fill="currentColor" aria-hidden="true" />
-            <span>Lancer la sortie</span>
+            <span>
+              {isUndergroundNoGps
+                ? 'Démarrer veille sous-terre'
+                : isWatchNoPhone
+                  ? 'Ouvrir journal session'
+                  : 'Lancer la sortie'}
+            </span>
           </button>
 
           <button

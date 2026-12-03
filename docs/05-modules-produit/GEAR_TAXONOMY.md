@@ -1,6 +1,6 @@
 # Référentiel Universel Canonique — Vêtements, Équipements, Outils & Nécessités Physiques LKDV
 
-> **Source de vérité unique (Code)** : [`src/lib/materiel/taxonomy/index.ts`](../../src/lib/materiel/taxonomy/index.ts) (`LKDV_GEAR_TAXONOMY`, v1.0.0)  
+> **Source de vérité unique (Code)** : [`src/lib/materiel/taxonomy/index.ts`](../../src/lib/materiel/taxonomy/index.ts) (`LKDV_GEAR_TAXONOMY`, v1.1.0)  
 > **Règle absolue** : Tous les moteurs IA (Compas V6, générateurs de kits, copilotes), la Boutique, l'Admin Produits, le Kit Studio, le suivi d'usure et les checklists **DOIVENT piocher en priorité dans ce référentiel canonique** avant toute création libre.
 
 ---
@@ -10,7 +10,7 @@
 Avant cette unification, plusieurs listes parallèles coexistaient (`PRODUCT_CATEGORIES` dans Admin, `BLUEPRINTS` dans `adventure-prep`, mots-clés libres dans `fusionGearEngine` / `PreparationEngine`), générant des doublons, des trous sur les nécessités physiques (soins menstruels, vision, irrigation plaie, règles cabine avion) et des approximations de poids.
 
 La variable globale **`LKDV_GEAR_TAXONOMY`** apporte :
-- **Une limite et une précision strictes** : **20 catégories maîtres**, **64 sous-catégories**, **39 sous-sous-catégories**, **200 types d'objets canoniques** (`53` vitaux, `85` suivis en usure, `31` consommables).
+- **Une limite et une précision strictes** : **20 catégories maîtres**, **64 sous-catégories**, **39 sous-sous-catégories**, **228 types d'objets canoniques** (incluant `items/specialist88Activities.ts` pour les 88 activités).
 - **Priorité IA zéro hallucination** : `buildAiTaxonomyPromptCompact(filter)` injecte les IDs canoniques exacts avec leur poids typique (`veste_hardshell_3_couches(420g)`) directement dans les prompts système.
 - **Unification Boutique ↔ Kits ↔ Inventaire** : chaque objet porte son `shopCategory` rétrocompatible Supabase (`SHOP_CATEGORIES`), ses `aliases` FR/EN/terrain pour le matching flou (`resolveCanonicalGearItem`), sa fourchette de poids `[min, typique, max]` en grammes et ses règles bagage avion (`cabinAllowed`).
 - **Couverture totale des nécessités physiques** (`physicalNeed`) : hydratation, nutrition, thermorégulation, protection éléments, sommeil/récupération, hygiène/sanitaire LNT, soins médicaux, soins menstruels & intimes, vision/audition, mobilité pieds, sécurité/survie, orientation/communication, identité/légal.

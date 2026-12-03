@@ -7,6 +7,7 @@ import { listActivityProfiles, resolveActivityProfile } from '../resolveActivity
 import { V1_ACTIVITY_PROFILES } from '../v1Profiles.seed';
 import { V2_ACTIVITY_PROFILES } from '../v2Profiles.seed';
 import { V3_ACTIVITY_PROFILES } from '../v3Profiles.seed';
+import { V4_ACTIVITY_PROFILES } from '../v4Profiles.seed';
 import { StrengthLoggerHevyView } from '../../redesign/views/StrengthLoggerHevyView';
 import { PoolLapsSwolfView } from '../../redesign/views/PoolLapsSwolfView';
 import { SkiRunsLiftsView } from '../../redesign/views/SkiRunsLiftsView';
@@ -20,18 +21,27 @@ describe('Lots 10 & 11 — 49 Profils V1/V2/V3, Vues Spécialisées, RGPD Art. 9
     cleanup();
   });
 
-  it('enregistre exactement 49 profils canoniques (13 V1 + 29 V2 + 7 V3) tous valides Zod', () => {
+  it('enregistre exactement 88 profils canoniques (13 V1 + 29 V2 + 7 V3 + 39 V4) tous valides Zod', () => {
     expect(V1_ACTIVITY_PROFILES).toHaveLength(13);
     expect(V2_ACTIVITY_PROFILES).toHaveLength(29);
     expect(V3_ACTIVITY_PROFILES).toHaveLength(7);
+    expect(V4_ACTIVITY_PROFILES).toHaveLength(39);
 
     const all = listActivityProfiles();
-    expect(all).toHaveLength(49);
+    expect(all).toHaveLength(88);
 
     for (const spec of all) {
       const parsed = ActivityProfileSpecSchema.safeParse(spec);
+      if (!parsed.success) {
+        throw new Error(`Invalid spec ${spec.identity.slugId}: ${parsed.error.message}`);
+      }
       expect(parsed.success, `Invalid spec ${spec.identity.slugId}`).toBe(true);
     }
+
+    // Rétrocompatibilité stricte des 3 anciens slugs V3 éclatés
+    expect(resolveActivityProfile('surf_bodyboard').identity.slugId).toBe('surf_shortboard_longboard');
+    expect(resolveActivityProfile('kite_wind_wing').identity.slugId).toBe('kitesurf');
+    expect(resolveActivityProfile('diving_freediving').identity.slugId).toBe('scuba_diving');
 
     // Vérification RGPD Art. 9 strict sur les profils réhab
     const rehabMob = resolveActivityProfile('rehab_physio_mobility');

@@ -1,4 +1,8 @@
 import type { CortexBlackboard, LkdvBrainAgent } from '../../cortex/types';
+import {
+  evaluateSystem0ActivitySafetyVeto,
+  type ActivityEnvironmentSnapshot,
+} from '@/lib/activity-intelligence';
 
 export interface WeatherContextInput {
   valleyTempC: number;
@@ -64,7 +68,52 @@ export const weatherHazardsAgent: LkdvBrainAgent = {
   version: '1.0.0',
   triggers: ['trip_plan', 'trip_check', 'live_gps', 'gear_check', 'fuzzy_intent'],
   solve(bb: CortexBlackboard): void {
+    const activitySlug = typeof bb.context.activitySlug === 'string' ? bb.context.activitySlug : undefined;
+    const activityEnv = bb.context.activityEnv as ActivityEnvironmentSnapshot | undefined;
     const weather = bb.context.weather as WeatherContextInput | undefined;
+
+    if (activitySlug) {
+      const mergedEnv: ActivityEnvironmentSnapshot = {
+        tempC: activityEnv?.tempC ?? weather?.valleyTempC,
+        windKmh: activityEnv?.windKmh ?? weather?.windKmh,
+        cloudCoverPct: activityEnv?.cloudCoverPct ?? weather?.cloudCoverPct,
+        beraLevel:
+          activityEnv?.beraLevel ??
+          (weather?.beraAvalancheRisk && weather.beraAvalancheRisk >= 1 && weather.beraAvalancheRisk <= 5
+            ? (weather.beraAvalancheRisk as 1 | 2 | 3 | 4 | 5)
+            : undefined),
+        plannedMaxSlopeDeg: activityEnv?.plannedMaxSlopeDeg ?? weather?.slopeDegrees,
+        ...activityEnv,
+      };
+      const sys0 = evaluateSystem0ActivitySafetyVeto(activitySlug, mergedEnv);
+      bb.addFact({
+        key: 'activity.polymorphic_briefing',
+        agentId: this.id,
+        value: sys0.briefing,
+        confidence: 0.95,
+        provenance: 'estimated',
+      });
+      if (sys0.vetoed && sys0.reasonFr) {
+        bb.addVeto({
+          code: `activity_system0_${sys0.briefing.slugId}`,
+          agentId: this.id,
+          tier: 'safety',
+          reason: sys0.reasonFr,
+        });
+        bb.addAction({
+          id: `activity-reschedule-${sys0.briefing.slugId}`,
+          agentId: this.id,
+          resolvesVetoCode: `activity_system0_${sys0.briefing.slugId}`,
+          priority: 'safety',
+          headline: `Adapter ou reporter la séance (${sys0.briefing.spotConditionBadge.labelFr})`,
+          impactSummary: sys0.briefing.safetyRedFlagBanner.titleFr,
+          score: 0.99,
+          surface: bb.surface,
+          patch: { rescheduleSafeWindow: true, activitySlug: sys0.briefing.slugId },
+        });
+      }
+    }
+
     if (!weather || !Number.isFinite(weather.valleyTempC)) return;
 
     const assessment = evaluateMountainWeather(weather);
