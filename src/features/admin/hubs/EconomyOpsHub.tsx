@@ -86,7 +86,7 @@ export function EconomyOpsHub({
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok) {
         setSleepNotice(
-          `Sommeil OK (0 LLM) · ${data.dbReport?.purgedStaleProbationDb ?? 0} probation purgées · ${data.dbReport?.expiredProposalsMarked ?? 0} propositions expirées`
+          `Sommeil OK (0 LLM) · ${data.dbReport?.purgedStaleProbationDb ?? 0} probation purgées · ${data.dbReport?.expiredProposalsMarked ?? 0} propositions expirées · ${data.dbReport?.purgedExpiredGeoCellsDb ?? 0} géo-cellules nettoyées`
         );
         await loadLiveCortexHealth();
       } else {
@@ -496,8 +496,8 @@ export function EconomyOpsHub({
             >
               <AdminSplitNumber main={String(cortexHealth.totalAgents)} suffix="/13" size="md" />
               <p className="mt-2 text-[12px] text-[#8D8D9B]">
-                Jumeaux en base : <strong>{liveCortex?.twinsCount ?? 0}</strong> · MAE ETA :{' '}
-                <strong>{cortexHealth.etaMaePct} %</strong>
+                Jumeaux en base : <strong>{liveCortex?.twinsCount ?? 0}</strong> · ETA :{' '}
+                <strong>En calibration</strong>
               </p>
             </AdminBentoCard>
 
@@ -554,7 +554,7 @@ export function EconomyOpsHub({
             <AdminBentoCard
               className="col-span-12"
               title="Escouade complète des 13 Agents-Cerveaux"
-              subtitle="Verrou final Privacy & Anti-Triche (Agent 11) systématique sur chaque passe"
+              subtitle="Verrou Privacy & Anti-Triche (Agent 11) actif sur publication, GPS, modération et signaux"
             >
               <table className="adm-table">
                 <thead>

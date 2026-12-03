@@ -74,6 +74,8 @@ describe('Chantier 3 — Escouade Terrain, Corps, Sac & Sécurité (Agents 05 à
     expect(bb.hasVeto('regulations_bivouac_forbidden')).toBe(true);
     expect(bb.hasVeto('regulations_water_deficit')).toBe(true);
     expect(bb.hasVeto('body_acclimatation_breach')).toBe(true);
+    expect((bb.getFactValue<string[]>('regulations.iata_cabin_blocked') ?? []).length).toBeGreaterThan(0);
+    expect(bb.actions.some((a) => a.id === 'regulations-iata-hold-luggage')).toBe(true);
     expect(bb.getFactValue<number>('gear.taxonomy_count')).toBeGreaterThanOrEqual(190);
     expect(computeWeibullWearProbability(920, 750)).toBeGreaterThan(0.8);
 

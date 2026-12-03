@@ -84,7 +84,7 @@ export const gearKitLifecycleAgent: LkdvBrainAgent = {
     for (const item of gearCtx.trackedWearItems ?? []) {
       const wearProb = computeWeibullWearProbability(item.usedKm, item.scaleEtaKm, item.shapeBeta ?? 2.4);
       if (wearProb >= 0.85) {
-        const essentialMatches = queryGearItems({ necessity: 'essential' }).length;
+        const essentialMatches = queryGearItems({ necessities: ['vital', 'essentiel'] }).length;
         bb.addAction({
           id: `gear-wear-alert-${item.id}`,
           agentId: this.id,

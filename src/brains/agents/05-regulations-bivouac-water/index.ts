@@ -84,7 +84,10 @@ export const regulationsBivouacWaterAgent: LkdvBrainAgent = {
       const blockedCabin: string[] = [];
       for (const name of reg.packedGearNames) {
         const canonical = resolveCanonicalGearItem(name);
-        if (canonical && canonical.cabinAllowed === false) {
+        if (
+          canonical &&
+          (canonical.cabinAllowed === 'soute_uniquement' || canonical.cabinAllowed === 'reglemente')
+        ) {
           blockedCabin.push(canonical.label);
         }
       }

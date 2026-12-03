@@ -73,13 +73,31 @@ export async function loadOrBuildExplorerTwinDb(
       return { twin: cached.twin_payload as ExplorerTwinV1, source: 'db_cached' };
     }
 
-    const [sessionsRes, clubsRes, pokedexRes] = await Promise.all([
+    const [activityRes, hikeRes, gearRes, profileRes, clubsRes, pokedexRes] = await Promise.all([
       db
-        .from('hike_sessions')
-        .select('distance_km, elevation_gain_m, duration_minutes, source_origin')
+        .from('activity_sessions')
+        .select('distance_m, elev_gain_m, moving_s, source_origin')
         .eq('user_id', userId)
+        .gt('distance_m', 0)
         .order('created_at', { ascending: false })
         .limit(40),
+      db
+        .from('hike_sessions')
+        .select('distance_km, elevation_gain_m, duration_seconds')
+        .eq('user_id', userId)
+        .gt('distance_km', 0)
+        .order('created_at', { ascending: false })
+        .limit(40),
+      db
+        .from('product_ownership')
+        .select('weight_g, condition, maintenance_due_at')
+        .eq('user_id', userId)
+        .limit(80),
+      db
+        .from('user_profiles')
+        .select('level')
+        .eq('id', userId)
+        .maybeSingle(),
       db
         .from('club_members')
         .select('clubs(name)')
@@ -92,12 +110,61 @@ export async function loadOrBuildExplorerTwinDb(
         .limit(30),
     ]);
 
-    const sessions: TwinSessionSample[] = (sessionsRes.data ?? []).map((row) => ({
-      sourceOrigin: mapSourceOrigin((row as Record<string, unknown>).source_origin),
-      distanceKm: Number((row as Record<string, unknown>).distance_km ?? 0),
-      elevationGainM: Number((row as Record<string, unknown>).elevation_gain_m ?? 0),
-      durationMin: Number((row as Record<string, unknown>).duration_minutes ?? 0),
-    }));
+    if (activityRes.error) {
+      console.warn('[cortex/twin] activity_sessions:', activityRes.error.message);
+    }
+    if (hikeRes.error) {
+      console.warn('[cortex/twin] hike_sessions:', hikeRes.error.message);
+    }
+
+    const activitySamples: TwinSessionSample[] = (activityRes.data ?? []).map((row) => {
+      const r = row as Record<string, unknown>;
+      return {
+        sourceOrigin: mapSourceOrigin(r.source_origin),
+        distanceKm: Number(r.distance_m ?? 0) / 1000,
+        elevationGainM: Number(r.elev_gain_m ?? 0),
+        durationMin: Number(r.moving_s ?? 0) / 60,
+      };
+    });
+
+    const hikeSamples: TwinSessionSample[] = (hikeRes.data ?? []).map((row) => {
+      const r = row as Record<string, unknown>;
+      return {
+        sourceOrigin: 'lkdv_native',
+        distanceKm: Number(r.distance_km ?? 0),
+        elevationGainM: Number(r.elevation_gain_m ?? 0),
+        durationMin: Number(r.duration_seconds ?? 0) / 60,
+      };
+    });
+
+    const sessions: TwinSessionSample[] =
+      activitySamples.length > 0 ? activitySamples : hikeSamples;
+
+    const gearRows = (gearRes.data ?? []) as Array<{
+      weight_g?: number | null;
+      condition?: string | null;
+      maintenance_due_at?: string | null;
+    }>;
+    const totalGearG = gearRows.reduce((sum, g) => sum + Math.max(0, Number(g.weight_g ?? 0)), 0);
+    const nowMs = Date.now();
+    const criticalWearAlerts = gearRows.filter((g) => {
+      const cond = String(g.condition ?? '').toLowerCase();
+      const due = g.maintenance_due_at ? new Date(g.maintenance_due_at).getTime() <= nowMs : false;
+      return due || cond.includes('use') || cond.includes('worn') || cond.includes('remplac');
+    }).length;
+
+    const gearSummary =
+      gearRows.length > 0
+        ? {
+            basePackKg: Number(Math.max(2.5, Math.min(22, totalGearG / 1000 || fallback.gearSummary.basePackKg)).toFixed(1)),
+            sleepingBagComfortC: fallback.gearSummary.sleepingBagComfortC,
+            criticalWearAlerts,
+          }
+        : fallback.gearSummary;
+
+    const rawLevel = Number((profileRes.data as { level?: number } | null)?.level ?? 0);
+    const resolvedLevel: BuildExplorerTwinInput['level'] =
+      rawLevel >= 15 ? 'expert' : rawLevel >= 7 ? 'regulier' : rawLevel >= 1 ? 'debutant' : fallback.level;
 
     const clubNames = (clubsRes.data ?? [])
       .map((r) => {
@@ -113,7 +180,9 @@ export async function loadOrBuildExplorerTwinDb(
     const twin = buildExplorerTwinV1({
       ...fallback,
       userId,
+      level: resolvedLevel,
       sessions,
+      gearSummary,
       clubs: clubNames.length > 0 ? clubNames : fallback.clubs,
       pokedexKingdoms: kingdoms.length > 0 ? kingdoms : fallback.pokedexKingdoms,
     });
@@ -250,13 +319,14 @@ export async function listPendingProposalsDb(
 
 /**
  * Met à jour la décision 1-tap (`applied` / `ignored`) dans `cortex_proactive_proposals`
- * et applique la sélection naturelle Bêta-Binomiale dans `cortex_system0_capsules` si liée.
+ * uniquement si `proposalId` est un UUID valide en statut `pending` appartenant à `userId`.
+ * La sélection naturelle Bêta-Binomiale sur `cortex_system0_capsules` n'est appliquée
+ * que via le `capsule_id` réellement rattaché côté base (anti-empoisonnement strict).
  */
 export async function resolveProposalDecisionDb(params: {
   userId: string;
   proposalId: string;
   decision: 'applied' | 'ignored';
-  capsuleScopeKey?: string;
 }): Promise<{ persisted: boolean; capsuleUpdated: boolean }> {
   const db = getServiceSupabase();
   if (!db) return { persisted: false, capsuleUpdated: false };
@@ -265,21 +335,30 @@ export async function resolveProposalDecisionDb(params: {
   let capsuleUpdated = false;
 
   try {
-    // Mise à jour si proposalId est un UUID Postgres valide
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.proposalId)) {
-      const { error } = await db
-        .from('cortex_proactive_proposals')
-        .update({ status: params.decision, resolved_at: new Date().toISOString() })
-        .eq('id', params.proposalId)
-        .eq('user_id', params.userId);
-      persisted = !error;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.proposalId)) {
+      return { persisted: false, capsuleUpdated: false };
     }
 
-    if (params.capsuleScopeKey) {
+    const { data: updatedProposal, error } = await db
+      .from('cortex_proactive_proposals')
+      .update({ status: params.decision, resolved_at: new Date().toISOString() })
+      .eq('id', params.proposalId)
+      .eq('user_id', params.userId)
+      .eq('status', 'pending')
+      .select('id, capsule_id')
+      .maybeSingle();
+
+    if (error || !updatedProposal) {
+      return { persisted: false, capsuleUpdated: false };
+    }
+    persisted = true;
+
+    const linkedCapsuleId = updatedProposal.capsule_id ? String(updatedProposal.capsule_id) : null;
+    if (linkedCapsuleId) {
       const { data: cap } = await db
         .from('cortex_system0_capsules')
         .select('id, alpha, beta')
-        .eq('scope_key', params.capsuleScopeKey)
+        .eq('id', linkedCapsuleId)
         .maybeSingle();
 
       if (cap) {
@@ -309,41 +388,62 @@ export async function resolveProposalDecisionDb(params: {
 }
 
 /**
- * Exécute la consolidation nocturne 100 % déterministe sur `cortex_system0_capsules` (0 appel LLM).
+ * Exécute la consolidation nocturne 100 % déterministe sur `cortex_system0_capsules`,
+ * `cortex_proactive_proposals` et `cortex_geo_cells_cache` (0 appel LLM).
  */
 export async function runNightlySleepDb(): Promise<{
   dbConnected: boolean;
   purgedStaleProbationDb: number;
   expiredProposalsMarked: number;
+  purgedExpiredGeoCellsDb: number;
 }> {
   const db = getServiceSupabase();
-  if (!db) return { dbConnected: false, purgedStaleProbationDb: 0, expiredProposalsMarked: 0 };
+  if (!db) {
+    return {
+      dbConnected: false,
+      purgedStaleProbationDb: 0,
+      expiredProposalsMarked: 0,
+      purgedExpiredGeoCellsDb: 0,
+    };
+  }
 
   try {
     const cutoff30d = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const nowIso = new Date().toISOString();
 
-    const { data: purged } = await db
-      .from('cortex_system0_capsules')
-      .delete()
-      .eq('trust_tier', 'probation')
-      .lt('last_used_at', cutoff30d)
-      .select('id');
-
-    const { data: expired } = await db
-      .from('cortex_proactive_proposals')
-      .update({ status: 'expired' })
-      .eq('status', 'pending')
-      .lt('expires_at', nowIso)
-      .select('id');
+    const [{ data: purged }, { data: expired }, { data: purgedGeo }] = await Promise.all([
+      db
+        .from('cortex_system0_capsules')
+        .delete()
+        .eq('trust_tier', 'probation')
+        .lt('last_used_at', cutoff30d)
+        .select('id'),
+      db
+        .from('cortex_proactive_proposals')
+        .update({ status: 'expired' })
+        .eq('status', 'pending')
+        .lt('expires_at', nowIso)
+        .select('id'),
+      db
+        .from('cortex_geo_cells_cache')
+        .delete()
+        .lt('expires_at', nowIso)
+        .select('cell_key'),
+    ]);
 
     return {
       dbConnected: true,
       purgedStaleProbationDb: purged?.length ?? 0,
       expiredProposalsMarked: expired?.length ?? 0,
+      purgedExpiredGeoCellsDb: purgedGeo?.length ?? 0,
     };
   } catch {
-    return { dbConnected: false, purgedStaleProbationDb: 0, expiredProposalsMarked: 0 };
+    return {
+      dbConnected: false,
+      purgedStaleProbationDb: 0,
+      expiredProposalsMarked: 0,
+      purgedExpiredGeoCellsDb: 0,
+    };
   }
 }
 
@@ -357,28 +457,36 @@ export type System0CapsuleKind =
   | 'regulation_brief'
   | 'route_corridor_template';
 
+const FR_STOP_WORDS = new Set([
+  'le', 'la', 'les', 'de', 'du', 'des', 'un', 'une', 'en', 'dans', 'pour', 'avec',
+  'sur', 'au', 'aux', 'a', 'et', 'ou', 'mon', 'ma', 'mes', 'je', 'veux', 'faire',
+  'aller', 'partir', 'vers', 'chez', 'par', 'sans', 'd', 'l',
+]);
+
 /**
  * Construit une clé canonique 100 % anonyme (zéro PII) pour la mise en cache System 0
- * des intentions Compas. Retourne `null` si le prompt est trop long/spécifique ou contient
- * des indices personnels (email, téléphone).
+ * des intentions Compas. Retire les stop-words FR et trie les tokens uniques pour
+ * maximiser le taux de HIT entre formulations équivalentes.
  */
 export function normalizeIntentScopeKey(prompt: string, durationDays?: number | null): string | null {
   const trimmed = prompt.trim();
   if (trimmed.length < 4 || trimmed.length > 140) return null;
   if (/@|\+?\d{8,}/.test(trimmed)) return null;
 
-  const normalized = trimmed
+  const rawTokens = trimmed
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 96);
+    .split(/\s+/)
+    .filter((t) => t.length >= 2 && !FR_STOP_WORDS.has(t));
 
-  if (normalized.length < 4) return null;
+  const canonicalTokens = Array.from(new Set(rawTokens)).sort().slice(0, 12);
+  const canonical = canonicalTokens.join('_').slice(0, 96);
+
+  if (canonical.length < 4) return null;
   const daysTag = typeof durationDays === 'number' && durationDays > 0 ? `:d${durationDays}` : '';
-  return `intent:v1:${normalized.replace(/\s+/g, '_')}${daysTag}`;
+  return `intent:v1:${canonical}${daysTag}`;
 }
 
 /**

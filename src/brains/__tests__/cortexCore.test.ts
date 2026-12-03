@@ -139,4 +139,100 @@ describe('Chantier 1B — Socle LKDV Cortex (Twin, Blackboard & Arbitre Lexicogr
     expect(verdict.recommendedActions[0]?.id).toBe('switch-to-refuge');
     expect(verdict.unresolvedSafetyVetoes).toHaveLength(0);
   });
+
+  it('un veto legality non résolu bloque storytelling-open-carnet-draft et les conflits departHour sont fusionnés au plus prudent', () => {
+    const twin = buildExplorerTwinV1({
+      userId: 'user-3',
+      level: 'regulier',
+      archetype: 'polyvalent',
+      sessions: [],
+      gearSummary: { basePackKg: 7.5, sleepingBagComfortC: 5, criticalWearAlerts: 0 },
+      wishes: [],
+      clubs: [],
+      pokedexKingdoms: [],
+      typicalDailyBudgetEur: 40,
+    });
+
+    const privacyAgent: LkdvBrainAgent = {
+      id: 'agent-11-trust-moderation-privacy',
+      version: '1.0.0',
+      triggers: ['publish_intent'],
+      solve(bb) {
+        bb.addVeto({
+          code: 'privacy_epz_blocked',
+          agentId: this.id,
+          tier: 'legality',
+          reason: 'Zone protégée EPZ détectée.',
+        });
+      },
+    };
+
+    const storyAgent: LkdvBrainAgent = {
+      id: 'agent-10-storytelling-carnets-media',
+      version: '1.0.0',
+      triggers: ['publish_intent'],
+      solve(bb) {
+        bb.addAction({
+          id: 'storytelling-open-carnet-draft',
+          agentId: this.id,
+          priority: 'tip',
+          headline: 'Publier le brouillon carnet',
+          impactSummary: 'Partage public.',
+          score: 0.9,
+          surface: 'carnet',
+          patch: { openCarnetDraft: true },
+        });
+      },
+    };
+
+    const hourAgentA: LkdvBrainAgent = {
+      id: 'agent-01-geographer-traces',
+      version: '1.0.0',
+      triggers: ['publish_intent'],
+      solve(bb) {
+        bb.addAction({
+          id: 'depart-10h',
+          agentId: this.id,
+          priority: 'high_value',
+          headline: 'Départ 10h',
+          impactSummary: 'Créneau classique.',
+          score: 0.8,
+          surface: 'hub',
+          patch: { departHour: 10 },
+        });
+      },
+    };
+
+    const hourAgentB: LkdvBrainAgent = {
+      id: 'agent-02-weather-hazards',
+      version: '1.0.0',
+      triggers: ['publish_intent'],
+      solve(bb) {
+        bb.addAction({
+          id: 'depart-8h',
+          agentId: this.id,
+          priority: 'safety',
+          headline: 'Départ 8h avant orage',
+          impactSummary: 'Évite la crête à 14h.',
+          score: 0.95,
+          surface: 'hub',
+          patch: { departHour: 8 },
+        });
+      },
+    };
+
+    const bb = runBlackboardSession({
+      trigger: 'publish_intent',
+      twin,
+      agents: [privacyAgent, storyAgent, hourAgentA, hourAgentB],
+      maxPasses: 2,
+    });
+
+    const verdict = arbitrateBlackboard(bb);
+    expect(verdict.abstainRecommended).toBe(true);
+    expect(verdict.recommendedActions.some((a) => a.id === 'storytelling-open-carnet-draft')).toBe(false);
+    const departActions = verdict.recommendedActions.filter((a) => typeof a.patch.departHour === 'number');
+    expect(departActions).toHaveLength(1);
+    expect(departActions[0]?.patch.departHour).toBe(8);
+  });
 });

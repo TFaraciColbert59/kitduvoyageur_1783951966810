@@ -98,7 +98,10 @@ describe('Intégration HTTP — Routes API LKDV Cortex & Crons', () => {
     expect(Array.isArray(getJson.proposals)).toBe(true);
 
     expect(normalizeIntentScopeKey('Bivouac 3 jours dans les Écrins', 3)).toBe(
-      'intent:v1:bivouac_3_jours_dans_les_ecrins:d3'
+      normalizeIntentScopeKey('3 jours bivouac Écrins', 3)
+    );
+    expect(normalizeIntentScopeKey('Bivouac 3 jours dans les Écrins', 3)).toBe(
+      'intent:v1:bivouac_ecrins_jours:d3'
     );
     expect(normalizeIntentScopeKey('Mon mail est tony@example.com pour 3 jours')).toBeNull();
     expect(normalizeIntentScopeKey('Appelle moi au 0612345678')).toBeNull();

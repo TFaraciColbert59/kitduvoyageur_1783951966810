@@ -71,7 +71,6 @@ export async function POST(req: NextRequest) {
           userId: authUserId,
           proposalId: parsed.data.proposalId,
           decision: parsed.data.decision,
-          capsuleScopeKey: parsed.data.capsuleScopeKey,
         })
       : { persisted: false, capsuleUpdated: false };
 

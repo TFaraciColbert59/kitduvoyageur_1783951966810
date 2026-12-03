@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, CloudOff, Compass, Send, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 import { buildExplorerTwinV1, evaluateCortex, type ProactiveProposal } from '@/brains';
 import { CortexProposalPill } from '@/brains/proposals/CortexProposalPill';
@@ -33,37 +33,67 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
   const [replanBusy, setReplanBusy] = useState(false);
   const [replanMessage, setReplanMessage] = useState<string | null>(null);
 
+  const [dbCortexProposals, setDbCortexProposals] = useState<ProactiveProposal[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/cortex/proposals?surface=compas')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { ok?: boolean; proposals?: ProactiveProposal[] } | null) => {
+        if (!cancelled && data?.ok && Array.isArray(data.proposals)) {
+          setDbCortexProposals(data.proposals);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [plan.tripId]);
+
   const cortexProposals = useMemo<ProactiveProposal[]>(() => {
+    const localProposals: ProactiveProposal[] = [];
     const firstDay = plan.days[0];
-    if (!firstDay) return [];
-    const twin = buildExplorerTwinV1({
-      userId: 'compas-member',
-      level: 'regulier',
-      archetype: 'polyvalent',
-      sessions: [],
-      gearSummary: { basePackKg: 8.2, sleepingBagComfortC: 5, criticalWearAlerts: 0 },
-      wishes: [],
-      clubs: [],
-      pokedexKingdoms: [],
-      typicalDailyBudgetEur: Math.round((plan.budgetPerPersonEur || 100) / Math.max(1, plan.durationDays || 1)),
-    });
-    return evaluateCortex({
-      trigger: 'trip_plan',
-      surface: 'explorer',
-      twin,
-      targetEntityType: 'trip',
-      targetEntityId: plan.tripId ?? null,
-      context: {
-        stage: {
-          distanceKm: firstDay.distanceKm ?? 15,
-          elevationGainM: firstDay.elevationGainM ?? 650,
-          departHour: 9,
-          sunsetHour: 19.5,
-          mode: 'trail',
-        },
-      },
-    }).proposals;
-  }, [plan]);
+    if (firstDay) {
+      const twin = buildExplorerTwinV1({
+        userId: 'compas-member',
+        level: 'regulier',
+        archetype: 'polyvalent',
+        sessions: [],
+        gearSummary: { basePackKg: 8.2, sleepingBagComfortC: 5, criticalWearAlerts: 0 },
+        wishes: [],
+        clubs: [],
+        pokedexKingdoms: [],
+        typicalDailyBudgetEur: Math.round((plan.budgetPerPersonEur || 100) / Math.max(1, plan.durationDays || 1)),
+      });
+      localProposals.push(
+        ...evaluateCortex({
+          trigger: 'trip_plan',
+          surface: 'explorer',
+          twin,
+          targetEntityType: 'trip',
+          targetEntityId: plan.tripId ?? null,
+          context: {
+            stage: {
+              distanceKm: firstDay.distanceKm ?? 15,
+              elevationGainM: firstDay.elevationGainM ?? 650,
+              departHour: 9,
+              sunsetHour: 19.5,
+              mode: 'trail',
+            },
+          },
+        }).proposals
+      );
+    }
+
+    const seen = new Set<string>();
+    const merged: ProactiveProposal[] = [];
+    for (const p of [...dbCortexProposals, ...localProposals]) {
+      if (seen.has(p.headline)) continue;
+      seen.add(p.headline);
+      merged.push(p);
+    }
+    return merged;
+  }, [plan, dbCortexProposals]);
 
   if (!brain) return null;
 
@@ -238,7 +268,7 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
         <CortexProposalPill
           proposals={cortexProposals}
           onApply={async (proposal) => {
-            if (proposal.patch.routeRole === 'sheltered') {
+            if (proposal.actionPatch.routeRole === 'sheltered') {
               void handleSelectVariant('safer_sheltered');
             }
             try {

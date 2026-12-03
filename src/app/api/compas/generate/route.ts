@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { after, NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { askAI } from '@/lib/ai/askAI';
 import {
@@ -66,9 +66,11 @@ import {
 import { fetchTransitousPlan } from '@/features/compas/v6/server/transitousClient';
 import { fetchRefugesInfoBbox } from '@/features/compas/v6/server/refugesInfoClient';
 import { evaluateBivouacRegulation } from '@/features/compas/v6/engine/bivouacRegulations';
-import { buildExplorerTwinV1, evaluateCortex } from '@/brains';
+import { evaluateCortex } from '@/brains';
 import {
   distillSystem0CapsuleDb,
+  loadOrBuildExplorerTwinDb,
+  lookupOrWriteGeoCellDb,
   lookupSystem0CapsuleDb,
   normalizeIntentScopeKey,
   persistProactiveProposalsDb,
@@ -194,13 +196,15 @@ export async function POST(req: NextRequest) {
             aiActions = parseCompasIntentOutput(extractIntentJson(aiIntentRes.text));
             usedAi = true;
             if (intentScopeKey && aiActions.length > 0) {
-              void distillSystem0CapsuleDb({
-                scopeKey: intentScopeKey,
-                agentId: '01-geographer-traces',
-                capsuleKind: 'intent_pattern',
-                compiledPayload: { actions: aiActions },
-                sourceModel: aiIntentRes.model ?? 'glm-5.3-flash',
-                ttlDays: 90,
+              after(async () => {
+                await distillSystem0CapsuleDb({
+                  scopeKey: intentScopeKey,
+                  agentId: 'agent-01-geographer-traces',
+                  capsuleKind: 'intent_pattern',
+                  compiledPayload: { actions: aiActions },
+                  sourceModel: aiIntentRes.model ?? 'glm-5.3-flash',
+                  ttlDays: 90,
+                });
               });
             }
           }
@@ -716,12 +720,36 @@ export async function POST(req: NextRequest) {
           await Promise.all([
             pointsMaxAltitudeM(demSamplePoints).catch(() => null),
             localCur && localCur !== 'EUR' ? getEurRate(localCur).catch(() => null) : Promise.resolve(null),
-            getOfficialAlerts({
-              point: { lat: destLat, lon: destLon },
-              from: intent.startDate,
-              to: intent.endDate,
-              timeZone: 'Europe/Paris',
-            }).catch(() => null),
+            (async () => {
+              const alertCellKey = `alerts:${destLat.toFixed(1)}_${destLon.toFixed(1)}:${intent.startDate}`;
+              const cached = await lookupOrWriteGeoCellDb<{ alerts: Awaited<ReturnType<typeof getOfficialAlerts>> }>({
+                cellKey: alertCellKey,
+                gridLevel: 'meso_valley',
+                layerKind: 'official_alerts',
+                windowBucket: intent.startDate,
+                ttlHours: 3,
+              });
+              if (cached.hit && cached.payload) return cached.payload.alerts;
+              const fresh = await getOfficialAlerts({
+                point: { lat: destLat, lon: destLon },
+                from: intent.startDate,
+                to: intent.endDate,
+                timeZone: 'Europe/Paris',
+              }).catch(() => null);
+              if (fresh) {
+                after(async () => {
+                  await lookupOrWriteGeoCellDb({
+                    cellKey: alertCellKey,
+                    gridLevel: 'meso_valley',
+                    layerKind: 'official_alerts',
+                    windowBucket: intent.startDate,
+                    ttlHours: 3,
+                    payloadToWrite: { alerts: fresh },
+                  });
+                });
+              }
+              return fresh;
+            })(),
             buildHybridRouteGeometry({
               days,
               routeMode,
@@ -1314,14 +1342,17 @@ export async function POST(req: NextRequest) {
           console.warn('[compas-v6] persistance partielle:', err instanceof Error ? err.message : err);
         }
 
-        // Évaluation proactive LKDV Cortex (100 % déterministe < 25 ms) + persistance non-bloquante
+        // Évaluation proactive LKDV Cortex (100 % déterministe < 25 ms) + persistance garantie via after()
         try {
           const firstDay = planBase.days[0];
-          const twin = buildExplorerTwinV1({
-            userId,
+          const firstWeather = dayWeather[0];
+          const maxWindKmh = Math.max(0, ...dayWeather.map((w) => Number(w.windKmh ?? 0)));
+          const hasStorm =
+            dayWeather.some((w) => Number(w.code ?? 0) >= 95 || Number(w.windKmh ?? 0) >= 50) ||
+            /orage|storm|tempête/i.test(weatherSummary);
+          const { twin } = await loadOrBuildExplorerTwinDb(userId, {
             level: 'regulier',
             archetype: 'polyvalent',
-            sessions: [],
             gearSummary: {
               basePackKg: Math.max(4, Math.min(18, (planBase.packWeightGrams ?? 8000) / 1000)),
               sleepingBagComfortC: 5,
@@ -1334,9 +1365,6 @@ export async function POST(req: NextRequest) {
               (planBase.budgetPerPersonEur || 90) / Math.max(1, planBase.durationDays || 1)
             ),
           });
-          const hasStorm = planBase.days.some((d) =>
-            /orage|storm|tempête/i.test(String(d.weather?.label ?? ''))
-          );
           const cortexOut = evaluateCortex({
             trigger: 'trip_check',
             surface: 'compas',
@@ -1353,19 +1381,22 @@ export async function POST(req: NextRequest) {
                     mode: 'trail',
                   }
                 : undefined,
-              weather: hasStorm
-                ? {
-                    valleyTempC: 12,
-                    valleyElevationM: 600,
-                    targetElevationM: 2100,
-                    windKmh: 58,
-                    stormExpectedAfterHour: 14,
-                  }
-                : undefined,
+              weather:
+                firstWeather || hasStorm
+                  ? {
+                      valleyTempC: firstWeather?.minC ?? (minTempC ?? 10),
+                      valleyElevationM: 600,
+                      targetElevationM: Math.max(600, Number(demMaxAlt ?? 1500)),
+                      windKmh: maxWindKmh > 0 ? maxWindKmh : hasStorm ? 55 : 15,
+                      stormExpectedAfterHour: hasStorm ? 14 : undefined,
+                    }
+                  : undefined,
             },
           });
           if (cortexOut.proposals.length > 0) {
-            void persistProactiveProposalsDb(userId, cortexOut.proposals);
+            after(async () => {
+              await persistProactiveProposalsDb(userId, cortexOut.proposals);
+            });
           }
         } catch {
           /* non-bloquant */

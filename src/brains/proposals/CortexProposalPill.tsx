@@ -1,8 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, ShieldAlert, Sparkles, X } from 'lucide-react';
 import type { ProactiveProposal } from './proposalEngine';
+
+function toastMessageForProposal(proposal: ProactiveProposal): string {
+  const patch = proposal.actionPatch ?? {};
+  if (patch.routeRole === 'sheltered') return 'Variante abritée activée · Cortex mémorise ta préférence';
+  if (typeof patch.departHour === 'number') return `Départ ajusté à ${patch.departHour}h00 · Cortex mémorise ta préférence`;
+  if (patch.iataBlockedItems || patch.addWaterResupplyStop) return 'Rappel sécurité enregistré · prêt pour le départ';
+  return 'Proposition appliquée · Cortex mémorise ta préférence';
+}
 
 export interface CortexProposalPillProps {
   proposals: readonly ProactiveProposal[];
@@ -25,6 +33,13 @@ export function CortexProposalPill({
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [appliedToast, setAppliedToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const visible = proposals.filter(
     (p) => p.status === 'pending' && !dismissedIds.includes(p.id)
@@ -55,8 +70,9 @@ export function CortexProposalPill({
     try {
       if (decision === 'applied') {
         await onApply(current);
-        setAppliedToast('Variante appliquée · Cortex mémorise ta préférence');
-        setTimeout(() => setAppliedToast(null), 2600);
+        setAppliedToast(toastMessageForProposal(current));
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = setTimeout(() => setAppliedToast(null), 2600);
       } else if (onIgnore) {
         await onIgnore(current);
       }
