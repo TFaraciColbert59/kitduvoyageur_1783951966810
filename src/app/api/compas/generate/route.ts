@@ -66,6 +66,13 @@ import {
 import { fetchTransitousPlan } from '@/features/compas/v6/server/transitousClient';
 import { fetchRefugesInfoBbox } from '@/features/compas/v6/server/refugesInfoClient';
 import { evaluateBivouacRegulation } from '@/features/compas/v6/engine/bivouacRegulations';
+import { buildExplorerTwinV1, evaluateCortex } from '@/brains';
+import {
+  distillSystem0CapsuleDb,
+  lookupSystem0CapsuleDb,
+  normalizeIntentScopeKey,
+  persistProactiveProposalsDb,
+} from '@/brains/server/cortexSupabaseStore';
 import type { CompasBrainPlanMetadata, GroundTruthStage } from '@/features/compas/v6/brain/types';
 import type {
   CompasHardSettings,
@@ -153,9 +160,21 @@ export async function POST(req: NextRequest) {
 
         const ruleActions = parseIntentRules(prompt, todayIso, 'fr');
 
-        const [fusion, aiIntentRes] = await Promise.all([
+        const intentScopeKey = normalizeIntentScopeKey(prompt, hardSettings.durationDays ?? null);
+        const [fusion, system0Hit] = await Promise.all([
           loadUserFusionContext(supabase, userId),
-          askAI({
+          intentScopeKey
+            ? lookupSystem0CapsuleDb<{ actions?: CompasIntentAction[] }>(intentScopeKey, 550)
+            : Promise.resolve({ hit: false as const }),
+        ]);
+
+        let usedAi = false;
+        let aiActions: CompasIntentAction[] = [];
+        if (system0Hit.hit && Array.isArray(system0Hit.payload?.actions) && system0Hit.payload.actions.length > 0) {
+          aiActions = system0Hit.payload.actions;
+          usedAi = true;
+        } else {
+          const aiIntentRes = await askAI({
             feature: 'compas-intent',
             tier: COMPAS_INTENT_SPEC.tier,
             system: buildCompasIntentSystem(),
@@ -169,14 +188,22 @@ export async function POST(req: NextRequest) {
             userId,
             json: true,
             signal: AbortSignal.timeout(7_000),
-          }).catch(() => null),
-        ]);
+          }).catch(() => null);
 
-        let usedAi = false;
-        let aiActions: CompasIntentAction[] = [];
-        if (aiIntentRes && !aiIntentRes.degraded && aiIntentRes.provider !== 'fallback') {
-          aiActions = parseCompasIntentOutput(extractIntentJson(aiIntentRes.text));
-          usedAi = true;
+          if (aiIntentRes && !aiIntentRes.degraded && aiIntentRes.provider !== 'fallback') {
+            aiActions = parseCompasIntentOutput(extractIntentJson(aiIntentRes.text));
+            usedAi = true;
+            if (intentScopeKey && aiActions.length > 0) {
+              void distillSystem0CapsuleDb({
+                scopeKey: intentScopeKey,
+                agentId: '01-geographer-traces',
+                capsuleKind: 'intent_pattern',
+                compiledPayload: { actions: aiActions },
+                sourceModel: aiIntentRes.model ?? 'glm-5.3-flash',
+                ttlDays: 90,
+              });
+            }
+          }
         }
 
         const seenTypes = new Set(aiActions.map((a) => a.type));
@@ -1285,6 +1312,63 @@ export async function POST(req: NextRequest) {
           }
         } catch (err) {
           console.warn('[compas-v6] persistance partielle:', err instanceof Error ? err.message : err);
+        }
+
+        // Évaluation proactive LKDV Cortex (100 % déterministe < 25 ms) + persistance non-bloquante
+        try {
+          const firstDay = planBase.days[0];
+          const twin = buildExplorerTwinV1({
+            userId,
+            level: 'regulier',
+            archetype: 'polyvalent',
+            sessions: [],
+            gearSummary: {
+              basePackKg: Math.max(4, Math.min(18, (planBase.packWeightGrams ?? 8000) / 1000)),
+              sleepingBagComfortC: 5,
+              criticalWearAlerts: 0,
+            },
+            wishes: [],
+            clubs: [],
+            pokedexKingdoms: [],
+            typicalDailyBudgetEur: Math.round(
+              (planBase.budgetPerPersonEur || 90) / Math.max(1, planBase.durationDays || 1)
+            ),
+          });
+          const hasStorm = planBase.days.some((d) =>
+            /orage|storm|tempête/i.test(String(d.weather?.label ?? ''))
+          );
+          const cortexOut = evaluateCortex({
+            trigger: 'trip_check',
+            surface: 'compas',
+            twin,
+            targetEntityType: 'trip',
+            targetEntityId: tripId ?? null,
+            context: {
+              stage: firstDay
+                ? {
+                    distanceKm: firstDay.distanceKm ?? 14,
+                    elevationGainM: firstDay.elevationGainM ?? 600,
+                    departHour: 8.5,
+                    sunsetHour: 19.5,
+                    mode: 'trail',
+                  }
+                : undefined,
+              weather: hasStorm
+                ? {
+                    valleyTempC: 12,
+                    valleyElevationM: 600,
+                    targetElevationM: 2100,
+                    windKmh: 58,
+                    stormExpectedAfterHour: 14,
+                  }
+                : undefined,
+            },
+          });
+          if (cortexOut.proposals.length > 0) {
+            void persistProactiveProposalsDb(userId, cortexOut.proposals);
+          }
+        } catch {
+          /* non-bloquant */
         }
 
         send({

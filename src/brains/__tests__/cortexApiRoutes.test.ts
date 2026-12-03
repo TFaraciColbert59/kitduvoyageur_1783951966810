@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
 import { POST as evaluatePOST } from '@/app/api/cortex/evaluate/route';
-import { POST as proposalsPOST } from '@/app/api/cortex/proposals/route';
+import { GET as proposalsGET, POST as proposalsPOST } from '@/app/api/cortex/proposals/route';
 import { POST as nightlySleepPOST } from '@/app/api/cron/cortex-nightly-sleep/route';
 import { POST as recompilePOST } from '@/app/api/cron/recompile-deprecated-capsules/route';
+import { normalizeIntentScopeKey } from '@/brains/server/cortexSupabaseStore';
 
 describe('Intégration HTTP — Routes API LKDV Cortex & Crons', () => {
   it('POST /api/cortex/evaluate orchestre les 13 Agents (< 40 ms) et renvoie des propositions 1-tap sécurité en tête', async () => {
@@ -87,5 +88,19 @@ describe('Intégration HTTP — Routes API LKDV Cortex & Crons', () => {
     const recJson = (await recRes.json()) as { ok: boolean; mode: string };
     expect(recJson.ok).toBe(true);
     expect(recJson.mode).toBe('dry_run_disabled');
+  });
+
+  it('GET /api/cortex/proposals répond 200 et normalizeIntentScopeKey bloque les PII', async () => {
+    const getRes = await proposalsGET(new NextRequest('http://localhost/api/cortex/proposals?surface=hub'));
+    expect(getRes.status).toBe(200);
+    const getJson = (await getRes.json()) as { ok: boolean; proposals: unknown[] };
+    expect(getJson.ok).toBe(true);
+    expect(Array.isArray(getJson.proposals)).toBe(true);
+
+    expect(normalizeIntentScopeKey('Bivouac 3 jours dans les Écrins', 3)).toBe(
+      'intent:v1:bivouac_3_jours_dans_les_ecrins:d3'
+    );
+    expect(normalizeIntentScopeKey('Mon mail est tony@example.com pour 3 jours')).toBeNull();
+    expect(normalizeIntentScopeKey('Appelle moi au 0612345678')).toBeNull();
   });
 });

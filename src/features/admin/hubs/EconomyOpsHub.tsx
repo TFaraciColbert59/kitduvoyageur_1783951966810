@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Check, ShieldAlert, X } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Check, RefreshCw, ShieldAlert, X } from 'lucide-react';
 import RuleSimulator from '@/features/progression/components/RuleSimulator';
 import PartnerCampaignsPanel from '@/components/progression/PartnerCampaignsPanel';
 import { computeCortexAdminHealth, LKDV_13_AGENTS } from '@/brains';
@@ -41,6 +41,61 @@ export function EconomyOpsHub({
   const [simEarners, setSimEarners] = useState(140);
   const [simPoolPct, setSimPoolPct] = useState(poolPctDefault);
   const [finalizeRev, setFinalizeRev] = useState(String(snapshot.kpis.totalRevenueEur || 20000));
+
+  const [liveCortex, setLiveCortex] = useState<{
+    dbConnected: boolean;
+    twinsCount: number;
+    capsulesTotal: number;
+    capsulesProbation: number;
+    capsulesVerified: number;
+    capsulesGoldOffline: number;
+    totalTokensSaved: number;
+    geoCachedCells: number;
+    proposalsPending: number;
+    proposalsApplied: number;
+    proposalsIgnored: number;
+    acceptanceRatePct: number;
+  } | null>(null);
+  const [cortexBusy, setCortexBusy] = useState(false);
+  const [sleepNotice, setSleepNotice] = useState<string | null>(null);
+
+  const loadLiveCortexHealth = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/cortex-health');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.ok) {
+        setLiveCortex(data);
+      }
+    } catch {
+      /* fallback local */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (subTab === 'cortex') {
+      void loadLiveCortexHealth();
+    }
+  }, [subTab, loadLiveCortexHealth]);
+
+  const handleTriggerNightlySleep = useCallback(async () => {
+    setCortexBusy(true);
+    setSleepNotice(null);
+    try {
+      const res = await fetch('/api/cron/cortex-nightly-sleep', { method: 'POST' });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
+        setSleepNotice(
+          `Sommeil OK (0 LLM) · ${data.dbReport?.purgedStaleProbationDb ?? 0} probation purgées · ${data.dbReport?.expiredProposalsMarked ?? 0} propositions expirées`
+        );
+        await loadLiveCortexHealth();
+      } else {
+        setSleepNotice('Sommeil nocturne indisponible pour le moment.');
+      }
+    } finally {
+      setCortexBusy(false);
+    }
+  }, [loadLiveCortexHealth]);
 
   const openPeriod = snapshot.rewards.periods.find((p) => p.status === 'OPEN') ?? snapshot.rewards.periods[0];
   const contributions = snapshot.moderation.filter((m) => m.source === 'contribution');
@@ -425,41 +480,75 @@ export function EconomyOpsHub({
       {/* ─── ONGLET 5 : TOUR DE CONTRÔLE LKDV CORTEX & 13 AGENTS ──────────────── */}
       {subTab === 'cortex' && (() => {
         const cortexHealth = computeCortexAdminHealth({ totalAgents: LKDV_13_AGENTS.length });
+        const capsulesTotal = liveCortex ? liveCortex.capsulesTotal : cortexHealth.capsulesTotal;
+        const capsulesGoldOffline = liveCortex ? liveCortex.capsulesGoldOffline : cortexHealth.capsulesGoldOffline;
+        const capsulesVerified = liveCortex ? liveCortex.capsulesVerified : cortexHealth.capsulesVerified;
+        const capsulesProbation = liveCortex ? liveCortex.capsulesProbation : 0;
+        const totalTokensSaved = liveCortex ? liveCortex.totalTokensSaved : cortexHealth.totalTokensSaved;
+        const geoCachedCells = liveCortex ? liveCortex.geoCachedCells : cortexHealth.geoCachedCells;
+
         return (
           <div className="grid grid-cols-12 gap-5">
             <AdminBentoCard
-              className="col-span-12 md:col-span-4"
+              className="col-span-12 md:col-span-3"
               title="Agents actifs"
-              subtitle="Registre canonique isomorphe (< 40 ms)"
+              subtitle={liveCortex?.dbConnected ? 'Supabase live connecté' : 'Registre canonique (< 40 ms)'}
             >
-              <AdminSplitNumber integer={String(cortexHealth.totalAgents)} suffix="/13" />
+              <AdminSplitNumber main={String(cortexHealth.totalAgents)} suffix="/13" size="md" />
               <p className="mt-2 text-[12px] text-[#8D8D9B]">
-                MAE ETA estimée : <strong>{cortexHealth.etaMaePct} %</strong> ·{' '}
-                {cortexHealth.driftAlert ? 'Alerte dérive' : 'Calibration nominale'}
+                Jumeaux en base : <strong>{liveCortex?.twinsCount ?? 0}</strong> · MAE ETA :{' '}
+                <strong>{cortexHealth.etaMaePct} %</strong>
               </p>
             </AdminBentoCard>
 
             <AdminBentoCard
-              className="col-span-12 md:col-span-4"
+              className="col-span-12 md:col-span-3"
               title="Capsules Système 0"
               subtitle="Intérêts composés (Système 2 → Système 0)"
             >
-              <AdminSplitNumber integer={String(cortexHealth.capsulesTotal)} suffix=" capsules" />
+              <AdminSplitNumber main={String(capsulesTotal)} suffix=" cap." size="md" />
               <p className="mt-2 text-[12px] text-[#8D8D9B]">
-                Or Offline : {cortexHealth.capsulesGoldOffline} · Vérifiées : {cortexHealth.capsulesVerified} ·
-                Tokens économisés : {cortexHealth.totalTokensSaved}
+                Or : {capsulesGoldOffline} · Vérifiées : {capsulesVerified} · Probation : {capsulesProbation} ·{' '}
+                <strong>{totalTokensSaved.toLocaleString('fr-FR')} tokens</strong> économisés
               </p>
             </AdminBentoCard>
 
             <AdminBentoCard
-              className="col-span-12 md:col-span-4"
-              title="Cellules Géo Mutualisées"
-              subtitle="Économie d'APIs externes (k >= 5, floutage 250 m)"
+              className="col-span-12 md:col-span-3"
+              title="Propositions 1-Tap"
+              subtitle="Taux d'adoption réel terrain"
             >
-              <AdminSplitNumber integer={String(cortexHealth.geoCachedCells)} suffix=" cellules" />
+              <AdminSplitNumber
+                main={String(liveCortex?.acceptanceRatePct ?? 0)}
+                suffix="%"
+                size="md"
+              />
               <p className="mt-2 text-[12px] text-[#8D8D9B]">
-                Appels API externes évités : <strong>{cortexHealth.geoApiCallsSaved}</strong>
+                En attente : {liveCortex?.proposalsPending ?? 0} · Appliquées : {liveCortex?.proposalsApplied ?? 0} ·
+                Ignorées : {liveCortex?.proposalsIgnored ?? 0}
               </p>
+            </AdminBentoCard>
+
+            <AdminBentoCard
+              className="col-span-12 md:col-span-3"
+              title="Cellules Géo Mutualisées"
+              subtitle="k >= 5 · floutage 250 m"
+            >
+              <AdminSplitNumber main={String(geoCachedCells)} suffix=" cel." size="md" />
+              <div className="mt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={cortexBusy}
+                  onClick={() => void handleTriggerNightlySleep()}
+                  className="adm-ink-pill inline-flex items-center gap-1.5 !px-3 !py-1.5 text-[11.5px] disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3 w-3 ${cortexBusy ? 'animate-spin' : ''}`} />
+                  <span>Sommeil nocturne (0 LLM)</span>
+                </button>
+              </div>
+              {sleepNotice && (
+                <p className="mt-1.5 text-[11px] text-[#3E378B]">{sleepNotice}</p>
+              )}
             </AdminBentoCard>
 
             <AdminBentoCard

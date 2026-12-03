@@ -171,47 +171,75 @@ export function CompasFieldCockpitCard({
     });
   }, [plan, totalSpentEur, currentDay]);
 
+  const [dbCortexProposals, setDbCortexProposals] = useState<ProactiveProposal[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/cortex/proposals')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { ok?: boolean; proposals?: ProactiveProposal[] } | null) => {
+        if (!cancelled && data?.ok && Array.isArray(data.proposals)) {
+          setDbCortexProposals(data.proposals);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [plan?.tripId]);
+
   const cortexProposals = useMemo<ProactiveProposal[]>(() => {
-    if (!plan) return [];
-    const activeDay = plan.days[Math.max(0, Math.min(plan.days.length - 1, currentDay - 1))];
-    const twin = buildExplorerTwinV1({
-      userId: 'hub-active-member',
-      level: 'regulier',
-      archetype: 'polyvalent',
-      sessions: [],
-      gearSummary: { basePackKg: 8.0, sleepingBagComfortC: 5, criticalWearAlerts: 0 },
-      wishes: [],
-      clubs: [],
-      pokedexKingdoms: [],
-      typicalDailyBudgetEur: Math.round((plan.budgetPerPersonEur || 90) / Math.max(1, plan.durationDays || 1)),
-    });
-    const out = evaluateCortex({
-      trigger: 'trip_check',
-      surface: 'hub',
-      twin,
-      targetEntityType: 'trip',
-      targetEntityId: plan.tripId ?? null,
-      context: {
-        stage: {
-          distanceKm: activeDay?.distanceKm ?? 14,
-          elevationGainM: activeDay?.elevationGainM ?? 600,
-          departHour: currentHour,
-          sunsetHour: 19.5,
-          mode: 'trail',
+    const localProposals: ProactiveProposal[] = [];
+    if (plan) {
+      const activeDay = plan.days[Math.max(0, Math.min(plan.days.length - 1, currentDay - 1))];
+      const twin = buildExplorerTwinV1({
+        userId: 'hub-active-member',
+        level: 'regulier',
+        archetype: 'polyvalent',
+        sessions: [],
+        gearSummary: { basePackKg: 8.0, sleepingBagComfortC: 5, criticalWearAlerts: 0 },
+        wishes: [],
+        clubs: [],
+        pokedexKingdoms: [],
+        typicalDailyBudgetEur: Math.round((plan.budgetPerPersonEur || 90) / Math.max(1, plan.durationDays || 1)),
+      });
+      const out = evaluateCortex({
+        trigger: 'trip_check',
+        surface: 'hub',
+        twin,
+        targetEntityType: 'trip',
+        targetEntityId: plan.tripId ?? null,
+        context: {
+          stage: {
+            distanceKm: activeDay?.distanceKm ?? 14,
+            elevationGainM: activeDay?.elevationGainM ?? 600,
+            departHour: currentHour,
+            sunsetHour: 19.5,
+            mode: 'trail',
+          },
+          weather: tomorrowStorm
+            ? {
+                valleyTempC: 10,
+                valleyElevationM: 600,
+                targetElevationM: 2100,
+                windKmh: 56,
+                stormExpectedAfterHour: 14,
+              }
+            : undefined,
         },
-        weather: tomorrowStorm
-          ? {
-              valleyTempC: 10,
-              valleyElevationM: 600,
-              targetElevationM: 2100,
-              windKmh: 56,
-              stormExpectedAfterHour: 14,
-            }
-          : undefined,
-      },
-    });
-    return out.proposals;
-  }, [plan, currentDay, currentHour, tomorrowStorm]);
+      });
+      localProposals.push(...out.proposals);
+    }
+
+    const seenHeadlines = new Set<string>();
+    const merged: ProactiveProposal[] = [];
+    for (const p of [...dbCortexProposals, ...localProposals]) {
+      if (seenHeadlines.has(p.headline)) continue;
+      seenHeadlines.add(p.headline);
+      merged.push(p);
+    }
+    return merged;
+  }, [plan, currentDay, currentHour, tomorrowStorm, dbCortexProposals]);
 
   if (!plan) return null;
 

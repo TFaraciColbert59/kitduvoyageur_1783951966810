@@ -139,7 +139,8 @@ export async function loadOrBuildExplorerTwinDb(
 }
 
 /**
- * Enregistre les propositions proactives 1-tap dans `public.cortex_proactive_proposals`.
+ * Enregistre les propositions proactives 1-tap dans `public.cortex_proactive_proposals`
+ * avec déduplication sur `(user_id, surface, headline)` pour éviter tout doublon `pending`.
  */
 export async function persistProactiveProposalsDb(
   userId: string,
@@ -149,24 +150,101 @@ export async function persistProactiveProposalsDb(
   if (!db || proposals.length === 0) return 0;
 
   try {
-    const rows = proposals.map((p) => ({
-      user_id: userId,
-      surface: p.surface === 'admin' ? 'hub' : p.surface,
-      target_entity_type: p.targetEntityType,
-      target_entity_id: p.targetEntityId,
-      agent_ids: p.agentIds,
-      priority: p.priority,
-      headline: p.headline,
-      impact_summary: p.impactSummary,
-      action_patch: p.actionPatch,
-      status: 'pending',
-      expires_at: p.expiresAtIso,
-    }));
+    const nowIso = new Date().toISOString();
+    const { data: existing } = await db
+      .from('cortex_proactive_proposals')
+      .select('surface, headline')
+      .eq('user_id', userId)
+      .eq('status', 'pending')
+      .gt('expires_at', nowIso);
+
+    const existingKeys = new Set(
+      (existing ?? []).map((r) => `${String((r as Record<string, unknown>).surface)}::${String((r as Record<string, unknown>).headline)}`)
+    );
+
+    const rows = proposals
+      .map((p) => {
+        const safeSurface = p.surface === 'admin' ? 'hub' : p.surface;
+        return {
+          user_id: userId,
+          surface: safeSurface,
+          target_entity_type: p.targetEntityType,
+          target_entity_id:
+            p.targetEntityId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.targetEntityId)
+              ? p.targetEntityId
+              : null,
+          agent_ids: p.agentIds,
+          priority: p.priority,
+          headline: p.headline,
+          impact_summary: p.impactSummary,
+          action_patch: p.actionPatch,
+          status: 'pending',
+          expires_at: p.expiresAtIso,
+        };
+      })
+      .filter((r) => !existingKeys.has(`${r.surface}::${r.headline}`));
+
+    if (rows.length === 0) return 0;
 
     const { error } = await db.from('cortex_proactive_proposals').insert(rows);
     return error ? 0 : rows.length;
   } catch {
     return 0;
+  }
+}
+
+/**
+ * Liste les propositions proactives `pending` non expirées de l'utilisateur connecté.
+ */
+export async function listPendingProposalsDb(
+  userId: string,
+  surface?: string
+): Promise<ProactiveProposal[]> {
+  const db = getServiceSupabase();
+  if (!db) return [];
+
+  try {
+    const nowIso = new Date().toISOString();
+    let query = db
+      .from('cortex_proactive_proposals')
+      .select(
+        'id, user_id, surface, target_entity_type, target_entity_id, agent_ids, priority, headline, impact_summary, action_patch, capsule_id, status, created_at, resolved_at, expires_at'
+      )
+      .eq('user_id', userId)
+      .eq('status', 'pending')
+      .gt('expires_at', nowIso)
+      .order('created_at', { ascending: false })
+      .limit(6);
+
+    if (surface) {
+      query = query.eq('surface', surface);
+    }
+
+    const { data, error } = await query;
+    if (error || !data) return [];
+
+    return data.map((row) => {
+      const r = row as Record<string, unknown>;
+      return {
+        id: String(r.id),
+        userId: String(r.user_id),
+        surface: String(r.surface) as ProactiveProposal['surface'],
+        targetEntityType: String(r.target_entity_type) as ProactiveProposal['targetEntityType'],
+        targetEntityId: r.target_entity_id ? String(r.target_entity_id) : null,
+        agentIds: Array.isArray(r.agent_ids) ? (r.agent_ids as ProactiveProposal['agentIds']) : [],
+        priority: String(r.priority) as ProactiveProposal['priority'],
+        headline: String(r.headline),
+        impactSummary: String(r.impact_summary),
+        actionPatch: (r.action_patch && typeof r.action_patch === 'object' ? r.action_patch : {}) as Record<string, unknown>,
+        capsuleId: r.capsule_id ? String(r.capsule_id) : null,
+        status: String(r.status) as ProactiveProposal['status'],
+        createdAtIso: String(r.created_at),
+        resolvedAtIso: r.resolved_at ? String(r.resolved_at) : null,
+        expiresAtIso: String(r.expires_at),
+      };
+    });
+  } catch {
+    return [];
   }
 }
 
@@ -266,5 +344,317 @@ export async function runNightlySleepDb(): Promise<{
     };
   } catch {
     return { dbConnected: false, purgedStaleProbationDb: 0, expiredProposalsMarked: 0 };
+  }
+}
+
+export type System0CapsuleKind =
+  | 'intent_pattern'
+  | 'budget_matrix'
+  | 'gear_recipe'
+  | 'activity_gem_pack'
+  | 'moderation_filter'
+  | 'weather_micro_rule'
+  | 'regulation_brief'
+  | 'route_corridor_template';
+
+/**
+ * Construit une clé canonique 100 % anonyme (zéro PII) pour la mise en cache System 0
+ * des intentions Compas. Retourne `null` si le prompt est trop long/spécifique ou contient
+ * des indices personnels (email, téléphone).
+ */
+export function normalizeIntentScopeKey(prompt: string, durationDays?: number | null): string | null {
+  const trimmed = prompt.trim();
+  if (trimmed.length < 4 || trimmed.length > 140) return null;
+  if (/@|\+?\d{8,}/.test(trimmed)) return null;
+
+  const normalized = trimmed
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 96);
+
+  if (normalized.length < 4) return null;
+  const daysTag = typeof durationDays === 'number' && durationDays > 0 ? `:d${durationDays}` : '';
+  return `intent:v1:${normalized.replace(/\s+/g, '_')}${daysTag}`;
+}
+
+/**
+ * Lit une capsule System 0 vérifiée (`verified` ou `gold_offline`) dans `cortex_system0_capsules`.
+ * En cas de HIT, incrémente `tokens_saved_count` et `last_used_at` (0 appel LLM).
+ */
+export async function lookupSystem0CapsuleDb<T = Record<string, unknown>>(
+  scopeKey: string,
+  tokensSavedEstimate = 550
+): Promise<{ hit: true; capsuleId: string; trustTier: string; payload: T } | { hit: false }> {
+  const db = getServiceSupabase();
+  if (!db || !scopeKey) return { hit: false };
+
+  try {
+    const { data, error } = await db
+      .from('cortex_system0_capsules')
+      .select('id, trust_tier, compiled_payload, tokens_saved_count, expires_at')
+      .eq('scope_key', scopeKey)
+      .in('trust_tier', ['verified', 'gold_offline'])
+      .maybeSingle();
+
+    if (error || !data) return { hit: false };
+    if (data.expires_at && new Date(String(data.expires_at)).getTime() < Date.now()) {
+      return { hit: false };
+    }
+
+    const nextSaved = Number(data.tokens_saved_count ?? 0) + Math.max(0, Math.round(tokensSavedEstimate));
+    void db
+      .from('cortex_system0_capsules')
+      .update({
+        tokens_saved_count: nextSaved,
+        last_used_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', data.id);
+
+    return {
+      hit: true,
+      capsuleId: String(data.id),
+      trustTier: String(data.trust_tier),
+      payload: data.compiled_payload as T,
+    };
+  } catch {
+    return { hit: false };
+  }
+}
+
+/**
+ * Distille automatiquement un résultat Système 2 (LLM) en capsule Système 0 dans Supabase.
+ * - Première observation : création en `probation` (`alpha=2, beta=1`).
+ * - Observations suivantes concordantes : renforcement Bêta-Binomial (`alpha += 1.0`),
+ *   permettant la promotion naturelle `probation -> verified -> gold_offline`.
+ */
+export async function distillSystem0CapsuleDb(params: {
+  scopeKey: string;
+  agentId: string;
+  capsuleKind: System0CapsuleKind;
+  compiledPayload: Record<string, unknown>;
+  sourceModel: string;
+  ttlDays?: number;
+}): Promise<{ distilled: boolean; trustTier?: string }> {
+  const db = getServiceSupabase();
+  if (!db || !params.scopeKey) return { distilled: false };
+
+  try {
+    const nowIso = new Date().toISOString();
+    const expiresAt =
+      typeof params.ttlDays === 'number' && params.ttlDays > 0
+        ? new Date(Date.now() + params.ttlDays * 86_400_000).toISOString()
+        : null;
+
+    const { data: existing } = await db
+      .from('cortex_system0_capsules')
+      .select('id, alpha, beta')
+      .eq('scope_key', params.scopeKey)
+      .maybeSingle();
+
+    if (existing) {
+      const nextAlpha = Number(existing.alpha ?? 2) + 1.0;
+      const nextBeta = Number(existing.beta ?? 1);
+      const nextScore = computeBetaLowerBound90(nextAlpha, nextBeta);
+      const nextTier = resolveTrustTier(nextAlpha, nextBeta, nextScore);
+      const { error } = await db
+        .from('cortex_system0_capsules')
+        .update({
+          alpha: nextAlpha,
+          beta: nextBeta,
+          trust_score: nextScore,
+          trust_tier: nextTier,
+          compiled_payload: params.compiledPayload,
+          source_model: params.sourceModel,
+          last_used_at: nowIso,
+          updated_at: nowIso,
+          expires_at: expiresAt,
+        })
+        .eq('id', existing.id);
+      return error ? { distilled: false } : { distilled: true, trustTier: nextTier };
+    }
+
+    const initAlpha = 2.0;
+    const initBeta = 1.0;
+    const initScore = computeBetaLowerBound90(initAlpha, initBeta);
+    const initTier = resolveTrustTier(initAlpha, initBeta, initScore);
+
+    const { error } = await db.from('cortex_system0_capsules').insert({
+      agent_id: params.agentId,
+      capsule_kind: params.capsuleKind,
+      scope_key: params.scopeKey,
+      trust_tier: initTier,
+      alpha: initAlpha,
+      beta: initBeta,
+      trust_score: initScore,
+      compiled_payload: params.compiledPayload,
+      source_model: params.sourceModel,
+      tokens_saved_count: 0,
+      last_used_at: nowIso,
+      expires_at: expiresAt,
+      created_at: nowIso,
+      updated_at: nowIso,
+    });
+
+    return error ? { distilled: false } : { distilled: true, trustTier: initTier };
+  } catch {
+    return { distilled: false };
+  }
+}
+
+/**
+ * Lit ou écrit une cellule géographique mutualisée dans `public.cortex_geo_cells_cache`.
+ * Permet de partager les appels externes (météo, vigilance, réglementation) entre explorateurs.
+ */
+export async function lookupOrWriteGeoCellDb<T = Record<string, unknown>>(params: {
+  cellKey: string;
+  gridLevel: 'macro_region' | 'meso_valley' | 'micro_spot';
+  layerKind: string;
+  windowBucket: string;
+  ttlHours: number;
+  payloadToWrite?: T;
+}): Promise<{ hit: boolean; payload: T | null }> {
+  const db = getServiceSupabase();
+  if (!db) return { hit: false, payload: params.payloadToWrite ?? null };
+
+  try {
+    const nowIso = new Date().toISOString();
+    const { data } = await db
+      .from('cortex_geo_cells_cache')
+      .select('payload, expires_at')
+      .eq('cell_key', params.cellKey)
+      .gt('expires_at', nowIso)
+      .maybeSingle();
+
+    if (data?.payload) {
+      return { hit: true, payload: data.payload as T };
+    }
+
+    if (params.payloadToWrite) {
+      const expiresAt = new Date(Date.now() + Math.max(1, params.ttlHours) * 3_600_000).toISOString();
+      await db.from('cortex_geo_cells_cache').upsert(
+        {
+          cell_key: params.cellKey,
+          grid_level: params.gridLevel,
+          layer_kind: params.layerKind,
+          window_bucket: params.windowBucket,
+          payload: params.payloadToWrite as Record<string, unknown>,
+          distinct_users: 1,
+          fetched_at: nowIso,
+          expires_at: expiresAt,
+        },
+        { onConflict: 'cell_key' }
+      );
+    }
+    return { hit: false, payload: params.payloadToWrite ?? null };
+  } catch {
+    return { hit: false, payload: params.payloadToWrite ?? null };
+  }
+}
+
+export interface CortexLiveDbHealth {
+  dbConnected: boolean;
+  twinsCount: number;
+  capsulesTotal: number;
+  capsulesProbation: number;
+  capsulesVerified: number;
+  capsulesGoldOffline: number;
+  capsulesDeprecated: number;
+  totalTokensSaved: number;
+  geoCachedCells: number;
+  proposalsPending: number;
+  proposalsApplied: number;
+  proposalsIgnored: number;
+  acceptanceRatePct: number;
+  fetchedAtIso: string;
+}
+
+/**
+ * Agrège les métriques temps réel de la Tour de Contrôle Admin depuis les 4 tables `cortex_*`.
+ */
+export async function fetchCortexAdminHealthDb(): Promise<CortexLiveDbHealth> {
+  const fallback: CortexLiveDbHealth = {
+    dbConnected: false,
+    twinsCount: 0,
+    capsulesTotal: 0,
+    capsulesProbation: 0,
+    capsulesVerified: 0,
+    capsulesGoldOffline: 0,
+    capsulesDeprecated: 0,
+    totalTokensSaved: 0,
+    geoCachedCells: 0,
+    proposalsPending: 0,
+    proposalsApplied: 0,
+    proposalsIgnored: 0,
+    acceptanceRatePct: 0,
+    fetchedAtIso: new Date().toISOString(),
+  };
+
+  const db = getServiceSupabase();
+  if (!db) return fallback;
+
+  try {
+    const nowIso = new Date().toISOString();
+    const [twinsRes, capsulesRes, geoRes, proposalsRes] = await Promise.all([
+      db.from('cortex_explorer_twins').select('user_id', { count: 'exact', head: true }),
+      db.from('cortex_system0_capsules').select('trust_tier, tokens_saved_count'),
+      db
+        .from('cortex_geo_cells_cache')
+        .select('cell_key', { count: 'exact', head: true })
+        .gt('expires_at', nowIso),
+      db.from('cortex_proactive_proposals').select('status'),
+    ]);
+
+    const capsules = (capsulesRes.data ?? []) as Array<{ trust_tier?: string; tokens_saved_count?: number }>;
+    let capsulesProbation = 0;
+    let capsulesVerified = 0;
+    let capsulesGoldOffline = 0;
+    let capsulesDeprecated = 0;
+    let totalTokensSaved = 0;
+
+    for (const c of capsules) {
+      totalTokensSaved += Number(c.tokens_saved_count ?? 0);
+      if (c.trust_tier === 'probation') capsulesProbation += 1;
+      else if (c.trust_tier === 'verified') capsulesVerified += 1;
+      else if (c.trust_tier === 'gold_offline') capsulesGoldOffline += 1;
+      else if (c.trust_tier === 'deprecated') capsulesDeprecated += 1;
+    }
+
+    const proposals = (proposalsRes.data ?? []) as Array<{ status?: string }>;
+    let proposalsPending = 0;
+    let proposalsApplied = 0;
+    let proposalsIgnored = 0;
+
+    for (const p of proposals) {
+      if (p.status === 'pending') proposalsPending += 1;
+      else if (p.status === 'applied') proposalsApplied += 1;
+      else if (p.status === 'ignored') proposalsIgnored += 1;
+    }
+
+    const resolved = proposalsApplied + proposalsIgnored;
+    const acceptanceRatePct = resolved > 0 ? Math.round((proposalsApplied / resolved) * 100) : 0;
+
+    return {
+      dbConnected: true,
+      twinsCount: twinsRes.count ?? 0,
+      capsulesTotal: capsules.length,
+      capsulesProbation,
+      capsulesVerified,
+      capsulesGoldOffline,
+      capsulesDeprecated,
+      totalTokensSaved,
+      geoCachedCells: geoRes.count ?? 0,
+      proposalsPending,
+      proposalsApplied,
+      proposalsIgnored,
+      acceptanceRatePct,
+      fetchedAtIso: new Date().toISOString(),
+    };
+  } catch {
+    return fallback;
   }
 }

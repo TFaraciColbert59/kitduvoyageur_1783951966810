@@ -24,11 +24,27 @@ export function CortexProposalPill({
 }: CortexProposalPillProps) {
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [appliedToast, setAppliedToast] = useState<string | null>(null);
 
   const visible = proposals.filter(
     (p) => p.status === 'pending' && !dismissedIds.includes(p.id)
   );
   const current = visible[0];
+  if (!current && !appliedToast) return null;
+
+  if (!current && appliedToast) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={`flex items-center gap-2 rounded-2xl border border-[#226148]/25 bg-[#F3F8F5]/90 px-3.5 py-2 text-[12px] font-medium text-[#17402C] backdrop-blur-md ${className}`}
+      >
+        <Check className="h-3.5 w-3.5 shrink-0 text-[#226148]" />
+        <span>{appliedToast}</span>
+      </div>
+    );
+  }
+
   if (!current) return null;
 
   const isSafety = current.priority === 'safety';
@@ -39,6 +55,8 @@ export function CortexProposalPill({
     try {
       if (decision === 'applied') {
         await onApply(current);
+        setAppliedToast('Variante appliquée · Cortex mémorise ta préférence');
+        setTimeout(() => setAppliedToast(null), 2600);
       } else if (onIgnore) {
         await onIgnore(current);
       }

@@ -4,11 +4,26 @@ import { sharedCapsuleStore } from '@/brains/capsules/capsuleStore';
 import { resolveProposalDecision, type ProactiveProposal } from '@/brains/proposals/proposalEngine';
 import {
   getAuthenticatedCortexUserId,
+  listPendingProposalsDb,
   resolveProposalDecisionDb,
 } from '@/brains/server/cortexSupabaseStore';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+export async function GET(req: NextRequest) {
+  try {
+    const authUserId = await getAuthenticatedCortexUserId();
+    if (!authUserId) {
+      return NextResponse.json({ ok: true, proposals: [], authenticated: false });
+    }
+    const surface = req.nextUrl.searchParams.get('surface') ?? undefined;
+    const proposals = await listPendingProposalsDb(authUserId, surface);
+    return NextResponse.json({ ok: true, proposals, authenticated: true });
+  } catch {
+    return NextResponse.json({ ok: false, proposals: [] }, { status: 500 });
+  }
+}
 
 const ProposalDecisionSchema = z.object({
   proposalId: z.string().min(1),
