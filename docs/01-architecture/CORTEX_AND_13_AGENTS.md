@@ -187,3 +187,32 @@ Dans LKDV, un « Cerveau » n'est ni un simple script de règles figées, ni un 
 | **`personal` (dont texte libre saisi)** | Saisie libre d'intention floue par un membre (avant extraction symbolique), texte d'un carnet privé, notes personnelles | **OUI** | **INTERDIT** *(risque PII implicite)* | **OUI** *(fail-closed vers Marche 1 si indisponible, zéro repli NVIDIA)* |
 | **`health` (RGPD Art. 9 / AIPD A14)** | FC, VFC/HRV, sommeil, zones cardio, séances `rgpd_art9_sensitive` / douleur rééducation | **OUI** *(usage personnel local/serveur exclusivement)* | **INTERDIT ABSOLU** | **INTERDIT** *(confiné Marche 1 conformément à `activity_sessions_rgpd_art9_guard`)* |
 | **`strava_tainted`** | Toute session ou métrique importée via `source_origin = 'strava_api'` (isolée dans `localMetrics`, exclue de `aiCleanMetrics`) | **OUI** *(calcul perso non-ML uniquement)* | **INTERDIT ABSOLU** | **INTERDIT ABSOLU** |
+
+---
+
+## 4. Cartographie d'Implémentation Live (Code, Routes API & Surfaces UI 13/13)
+
+### 4.1 Noyau Cortex & Persistance Supabase (`src/brains/`)
+- **Orchestrateur & Arbitre** : `src/brains/index.ts`, `src/brains/cortex/blackboard.ts`, `src/brains/cortex/lexicographicArbiter.ts` (verrou `legality` bloquant les actions de publication incompatibles + fusion automatique des conflits `departHour` sur l'horaire le plus prudent).
+- **Jumeau Numérique SQL réel** : `src/brains/server/cortexSupabaseStore.ts` lit `activity_sessions` (`distance_m`, `elev_gain_m`, `moving_s`, `source_origin`), `hike_sessions` (`distance_km`, `duration_seconds`, `elevation_gain_m`), `product_ownership` (`weight_g`, `condition`, `maintenance_due_at`), `user_profiles` (`level`), `club_members` et `pokedex_observations`, et persiste dans `public.cortex_explorer_twins` (`< 8 Ko`, TTL 6 h).
+- **Coffre Système 0 & Geo-Cells** : `lookupSystem0CapsuleDb`, `distillSystem0CapsuleDb` (clé canonique sans PII ni stop-words FR, `after()` serverless-safe, promotion naturelle `probation → verified → gold_offline`), `lookupOrWriteGeoCellDb` (`public.cortex_geo_cells_cache`).
+- **Anti-empoisonnement strict** : `resolveProposalDecisionDb` n'autorise la mise à jour Bêta-Binomiale d'une capsule que via le `capsule_id` rattaché en base à une vraie proposition `pending` (UUID valide) appartenant à l'utilisateur authentifié.
+
+### 4.2 Routes API & Crons
+- `POST /api/cortex/evaluate` (`src/app/api/cortex/evaluate/route.ts`) : évaluation multi-agents + passerelle ZDR Marche 2 (`glm-5.3-flash`, authentifiée, fail-closed `0 €`) + persistance `after()`.
+- `GET` & `POST /api/cortex/proposals` (`src/app/api/cortex/proposals/route.ts`) : lecture des propositions `pending` par surface et validation 1-tap (`applied` / `ignored`).
+- `POST /api/compas/generate` (`src/app/api/compas/generate/route.ts`) : lookup Système 0 avant `askAI`, auto-distillation `agent-01-geographer-traces` via `after()`, cache `cortex_geo_cells_cache` sur alertes officielles, et évaluation Cortex sur données météo/altitude réelles.
+- `GET /api/admin/cortex-health` (`src/app/api/admin/cortex-health/route.ts`) : télémétrie live des 4 tables `cortex_*` protégée par `supabase.rpc('is_admin')`.
+- `POST /api/cron/cortex-nightly-sleep` (`src/app/api/cron/cortex-nightly-sleep/route.ts`) : consolidation quotidienne `0 LLM` (enregistrée dans `DAILY_CRON_TASKS`, autorisée via `CRON_SECRET` ou session `is_admin()`, purge probation > 30 j, propositions expirées et géo-cellules expirées).
+- `POST /api/cron/recompile-deprecated-capsules` (`src/app/api/cron/recompile-deprecated-capsules/route.ts`) : isolée dans `MANUAL_ONLY_CRON_ROUTES`.
+
+### 4.3 Socle UI Universel & Couverture 13/13 Surfaces
+- **Hook & Ruban Liquid Glass (100 % mode clair vert forêt, 0 noir pur)** : `src/brains/proposals/useCortexSurface.ts`, `src/brains/proposals/CortexSurfaceRibbon.tsx`, `src/brains/proposals/CortexProposalPill.tsx` (toast contextuel + nettoyage timer).
+- **Hub & Compas** (Agents `01, 02, 04, 05, 06, 07`) : `CompasFieldCockpitCard.tsx`, `CompasBrainPanel.tsx`.
+- **Explorer Pokédex** (Agent `03`) : `src/features/explorer-v2/redesign/lenses/PokedexCategoryLenses.tsx`.
+- **HUD GPS Live SOS** (Agent `08`) : `src/features/explorer-v2/redesign/hud/GpsSafetySosSubDrawer.tsx`.
+- **Clubs** (Agent `09`) : `src/app/clubs/[id]/page.tsx`.
+- **Carnets** (Agents `10, 11`) : `src/components/carnet/v2/CarnetScreenV2.tsx`.
+- **Kit Studio** (Agents `05, 07, 12`) : `src/features/kit-studio/ui/sheets/BilanSheet.tsx`.
+- **Admin Ops** (Agent `13`) : `src/features/admin/hubs/EconomyOpsHub.tsx`.
+
