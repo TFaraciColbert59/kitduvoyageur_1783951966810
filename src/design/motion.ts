@@ -1,10 +1,14 @@
+import { bank } from './bank';
+
 /**
  * Mouvement et gestes de l'app — point d'entrée unique côté TypeScript (hors Hub et Compas).
  *
- * Les VALEURS vivent dans `src/styles/tokens.css` (source de vérité du design system) :
+ * Les VALEURS vivent dans `src/design/bank.ts` (source de vérité du design system) et
+ * `src/styles/tokens.css` :
  *   courbes  : --motion-ease-standard (feuilles), --ease-glass (entrées), --ease-spring (rebond),
  *              --lkv-ease (neutre), --motion-ease-accelerate (sorties)
- *   durées   : --dur-fast / --dur-med / --dur-slow, --motion-sheet-duration
+ *   durées   : --dur-instant (100ms) / --dur-fast (200ms) / --dur-med (300ms) / --dur-slow (450ms)
+ *   ressorts : bank.motion.springs.{sheet, tabbar, tactile, gentle}
  * Ne plus écrire de courbe à la main : utiliser ces jetons (verrou : tests/design/motion-unique.spec.ts).
  * Les seuils de gestes viennent de `@/hooks/gestures` (gestureMath) : un seul réglage.
  */
@@ -21,8 +25,24 @@ export const EASE_CSS = {
   in: 'var(--motion-ease-accelerate)',
 } as const;
 
-/** Miroir de `--dur-fast`, `--dur-med`, `--dur-slow` (tokens.css). */
-export const DURATION = { fast: 180, base: 280, slow: 420 } as const;
+function parseDurationMs(value: string): number {
+  return Number.parseInt(value, 10);
+}
+
+/** Miroir exact de `bank.motion.duration` (`100 / 200 / 300 / 450` ms). */
+export const DURATION = {
+  instant: parseDurationMs(bank.motion.duration.instant),
+  fast: parseDurationMs(bank.motion.duration.fast),
+  med: parseDurationMs(bank.motion.duration.med),
+  base: parseDurationMs(bank.motion.duration.med),
+  slow: parseDurationMs(bank.motion.duration.slow),
+} as const;
+
+/** Ressorts canoniques Framer Motion issus de `bank.motion.springs`. */
+export const SPRINGS = bank.motion.springs;
+
+/** Échelle de pression tactile canonique issue de `bank.motion.pressScale`. */
+export const PRESS_SCALE = bank.motion.pressScale;
 
 /** Délai avant de démonter une feuille ou un panneau qui se ferme (animation de sortie) : `--dur-med`. */
 export const SHEET_EXIT_MS = DURATION.base;

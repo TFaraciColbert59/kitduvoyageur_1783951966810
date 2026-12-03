@@ -11,6 +11,8 @@ import {
 import { getSharedActiveTripId, setSharedActiveTripId } from '../engine/activeTripSync';
 import { ExplorerCompasHud } from '../components/ExplorerCompasHud';
 import { CompasWelcome } from '../components/CompasWelcome';
+import { overlayStack } from '@/lib/ui/overlayStack';
+import { OverlaySheet } from '@/components/compte/overlay/OverlaySheet';
 
 vi.mock('../components/CompasLivingWorkspace', () => ({
   CompasLivingWorkspace: ({
@@ -129,8 +131,10 @@ describe('Compas V6 — destination consistency, active trip sync & Escape trap'
 
   afterEach(() => {
     cleanup();
+    overlayStack.resetForTest();
     global.fetch = originalFetch;
     document.body.classList.remove('lkdv-dialog-open');
+    document.body.style.overflow = '';
   });
 
   it('never silently falls back to Chartreuse (45.25, 5.85) for a trip titled "tour de l\'island" or destination Iceland', () => {
@@ -359,5 +363,49 @@ describe('Compas V6 — destination consistency, active trip sync & Escape trap'
       expect(screen.getByTestId('mock-compas-workspace')).toBeTruthy();
     });
     expect(planFetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('stacks OverlaySheet above ExplorerCompasHud: Escape closes only the child and keeps lkdv-dialog-open active', async () => {
+    global.fetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ trips: [] }),
+    })) as unknown as typeof fetch;
+
+    const onCloseHud = vi.fn();
+    const onCloseChild = vi.fn();
+
+    function StackedCompasHarness() {
+      const [childOpen, setChildOpen] = React.useState(true);
+      return (
+        <>
+          <ExplorerCompasHud mapInstance={null} forceNewPrompt onClose={onCloseHud} />
+          {childOpen ? (
+            <OverlaySheet
+              title="Détail empilé"
+              onClose={() => {
+                onCloseChild();
+                setChildOpen(false);
+              }}
+            >
+              <div>Contenu empilé</div>
+            </OverlaySheet>
+          ) : null}
+        </>
+      );
+    }
+
+    render(<StackedCompasHarness />);
+
+    expect(screen.getByRole('dialog', { name: 'Détail empilé' })).toBeTruthy();
+    expect(document.body.classList.contains('lkdv-dialog-open')).toBe(true);
+
+    // 1er Échap : ferme uniquement l'OverlaySheet empilé, pas ExplorerCompasHud.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Détail empilé' })).toBeNull();
+    });
+    expect(onCloseChild).toHaveBeenCalledTimes(1);
+    expect(onCloseHud).not.toHaveBeenCalled();
+    expect(document.body.classList.contains('lkdv-dialog-open')).toBe(true);
   });
 });

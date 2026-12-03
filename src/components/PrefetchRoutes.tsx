@@ -14,12 +14,17 @@ export default function PrefetchRoutes() {
     const route = getLikelyPrefetchRoute(pathname);
     if (!route || !evaluateCurrentPrefetchPolicy().allow) return;
 
+    const runPrefetch = () => {
+      if (!evaluateCurrentPrefetchPolicy().allow) return;
+      router.prefetch(route);
+    };
+
     if ('requestIdleCallback' in window) {
-      const idleId = window.requestIdleCallback(() => router.prefetch(route), { timeout: 3_000 });
+      const idleId = window.requestIdleCallback(runPrefetch, { timeout: 3_000 });
       return () => window.cancelIdleCallback(idleId);
     }
 
-    const timer = globalThis.setTimeout(() => router.prefetch(route), 1_500);
+    const timer = globalThis.setTimeout(runPrefetch, 1_500);
     return () => globalThis.clearTimeout(timer);
   }, [pathname, router]);
 

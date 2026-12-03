@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import './compte-overlay.css';
 
 export interface OverlaySheetProps {
@@ -45,11 +46,15 @@ export function OverlaySheet({
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const [bounds, setBounds] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
 
+  useOverlayEntry(true, {
+    locksScroll: true,
+    hidesTabbar: true,
+    onDismiss: onClose,
+  });
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
     restoreFocusRef.current = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const runtimeSheet = document.getElementById('sheet');
     const wasInert = runtimeSheet?.hasAttribute('inert') ?? false;
     if (runtimeSheet) runtimeSheet.setAttribute('inert', '');
@@ -59,7 +64,6 @@ export function OverlaySheet({
     });
     return () => {
       window.cancelAnimationFrame(frame);
-      document.body.style.overflow = previousOverflow;
       if (runtimeSheet && !wasInert) runtimeSheet.removeAttribute('inert');
       const previous = restoreFocusRef.current;
       if (previous && typeof previous.focus === 'function') {
@@ -70,31 +74,45 @@ export function OverlaySheet({
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    const card = document.getElementById('card') ?? document.getElementById('phone') ?? document.querySelector('.phone');
     const measure = () => {
-      const card = document.getElementById('card') ?? document.getElementById('phone') ?? document.querySelector('.phone');
-      if (!card) {
-        setBounds({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
-        return;
-      }
-      const rect = card.getBoundingClientRect();
-      setBounds({ left: rect.left, top: rect.top, width: rect.width || window.innerWidth, height: rect.height || window.innerHeight });
+      const target = card ?? document.getElementById('card') ?? document.getElementById('phone') ?? document.querySelector('.phone');
+      const next = target
+        ? (() => {
+            const rect = target.getBoundingClientRect();
+            return {
+              left: rect.left,
+              top: rect.top,
+              width: rect.width || window.innerWidth,
+              height: rect.height || window.innerHeight,
+            };
+          })()
+        : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+      setBounds((prev) =>
+        prev &&
+        prev.left === next.left &&
+        prev.top === next.top &&
+        prev.width === next.width &&
+        prev.height === next.height
+          ? prev
+          : next,
+      );
     };
     measure();
     window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
+    let ro: ResizeObserver | null = null;
+    if (card && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure);
+      ro.observe(card);
+    }
     return () => {
       window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
+      ro?.disconnect();
     };
   }, []);
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-        return;
-      }
       if (event.key !== 'Tab') return;
       const nodes = Array.from(sheetRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
       if (!nodes.length) {
@@ -112,7 +130,7 @@ export function OverlaySheet({
         first.focus();
       }
     },
-    [onClose]
+    []
   );
 
   if (typeof document === 'undefined') return null;
@@ -122,7 +140,7 @@ export function OverlaySheet({
       className="lkdv-compte-overlay"
       data-nested={nested ? 'true' : 'false'}
       style={{
-        zIndex: nested ? 1380 : 1300,
+        zIndex: nested ? 580 : 560,
         ...(bounds
           ? { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height }
           : {}),

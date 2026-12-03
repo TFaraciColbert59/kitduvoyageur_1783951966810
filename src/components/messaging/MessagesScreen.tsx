@@ -40,7 +40,6 @@ import { formatConversationTimestamp } from '@/features/messaging/lib/messagingU
 import { useResolvedAttachmentUrl } from '@/features/messaging/hooks/useAttachmentUrl';
 import { GpxThumb } from '@/features/messaging/components/GpxThumb';
 import { resolveTrailCoordinates } from '@/features/messaging/data/realTrailsData';
-import { useKeyboardInset } from '@/features/messaging/hooks/useKeyboardInset';
 import { parseMessageDeepLink, resolveHandleToUserId } from '@/features/messaging/lib/deepLinks';
 import {
   SWIPE_REVEAL,
@@ -1223,7 +1222,6 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
   };
   const searchRef = useRef<HTMLInputElement>(null);
   const { conversations, loading, error, refreshConversations } = useConversations(currentUserId ?? undefined);
-  const keyboardInset = useKeyboardInset();
 
   const [filter, setFilter] = useState<FilterId>('all');
   // Sens du changement de filtre : la liste glisse dans ce sens (voir CSS).
@@ -2018,7 +2016,6 @@ export function MessagesScreen({ currentUserId, currentUserProfile }: MessagesSc
                   height: '100%',
                   position: 'relative',
                   paddingBottom: 0,
-                  '--kb-inset': `${keyboardInset > 0 ? keyboardInset + 1 : 0}px`,
                 } as React.CSSProperties}
               >
                 {selectedClub ? (

@@ -27,6 +27,15 @@
   --grid-gap: var(--space-5);
   --ease-in-out: var(--ease-smooth);
   --ease-linear: linear;
+  --lg-blur-surface: 16px;
+  --lg-blur-bar: 20px;
+  --lg-blur-card: 12px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  :root {
+    --lg-blur-card: 0px;
+  }
 }
 
 .glass {
@@ -261,7 +270,7 @@
   height: 4px;
   border-radius: var(--r-full);
   background: color-mix(in oklab, var(--stone-800) 10%, transparent);
-  overflow: hidden;
+  overflow: clip;
 }
 
 .glass-progress-fill {
@@ -431,7 +440,7 @@
   border: none !important;
   border-radius: var(--btn-radius) !important;
   box-shadow: var(--btn-shadow) !important;
-  overflow: hidden;
+  overflow: clip;
 }
 .leaflet-control-zoom.leaflet-bar a {
   width: var(--lkv-touch-min) !important;
@@ -830,7 +839,7 @@
 }
 
 /* One blur per visual surface. !important intentionally covers older inline recipes. */
-:is(.glass, [data-glass-variant]) :is(.glass, .glass-sub-card, .glass-btn, .glass-capsule-btn,
+:is(.glass, [data-glass-variant], .lkdv-cv2-sheet, .lkdv-club-carnet-drawer, .xp-sheet, .cp6-sheet-main) :is(.glass, .glass-sub-card, .glass-btn, .glass-capsule-btn,
   .glass-circle-btn, .glass-input, .glass-segmented, .glass-capsule-bar, .chip,
   .lkv-chip-primitive, .lkv-button-primitive, [class*='backdrop-blur'], [style*='backdrop-filter']) {
   -webkit-backdrop-filter: none !important;
@@ -972,7 +981,7 @@
   box-shadow: var(--glass-shadow-sheet);
 }
 .glass[data-glass-shape='drawer'] { border-radius: var(--glass-radius) 0 0 var(--glass-radius); }
-:where(.glass) { overflow: hidden; }
+:where(.glass) { overflow: clip; }
 
 /* ============================================================
    LKDV — Système Liquid Glass Réel (Couches Optiques)
@@ -1024,7 +1033,7 @@
 .lkv-glass__warp {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   border-radius: inherit;
   backdrop-filter: blur(var(--glass-blur-md, 14px)) saturate(var(--glass-saturate));
   -webkit-backdrop-filter: blur(var(--glass-blur-md, 14px)) saturate(var(--glass-saturate));
@@ -1114,9 +1123,22 @@
   }
 }
 
-/* Phase 0 Task 0.3 — Garde GPU Tier 3 (téléphones <= 4 Go RAM / Save-Data) :
-   remplace les passes backdrop-filter multiples par un verre clair haute lisibilité
-   pour tenir 60 FPS constants sans saturation GPU (Galaxy A15 / iPhone SE). */
+/* Phase 0 Task 0.3 — Garde GPU Tier 3 (téléphones <= 4 Go RAM / Save-Data / iOS WebKit <= 4 cœurs / prefers-reduced-transparency) :
+   pilote les tokens racines de flou à 0px et remplace les passes backdrop-filter multiples
+   par un verre clair haute lisibilité pour tenir 60 FPS constants sans saturation GPU (Galaxy A15 / iPhone SE). */
+:root[data-perf-tier="lite"],
+[data-perf-tier="lite"] {
+  --lg-blur-surface: 0px;
+  --lg-blur-bar: 0px;
+  --lg-blur-card: 0px;
+  --card-blur: 0px;
+  --glass-blur: 0px;
+  --glass-blur-sm: 0px;
+  --glass-blur-md: 0px;
+  --glass-blur-lg: 0px;
+  --glass-blur-light: 0px;
+  --glass-blur-strong: 0px;
+}
 [data-perf-tier="lite"] :is(.glass-sub-card, .glass-input, .chip, .lkdv-photo-melt) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;

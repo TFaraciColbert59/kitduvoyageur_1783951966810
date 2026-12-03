@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import '@/styles/explorer-hud-extremes.css';
 
 export type HudContrastVariant = 'standard' | 'sunlight' | 'night-red';
@@ -36,13 +37,15 @@ export function ExplorerNonModalSheet({
   rainLocked = false,
   children,
 }: ExplorerNonModalSheetProps) {
+  useOverlayEntry(open, {
+    hidesTabbar: true,
+  });
+
   useEffect(() => {
-    if (typeof window === 'undefined' || !open) return;
+    if (typeof document === 'undefined' || !open) return;
     document.documentElement.dataset.explorerSheetOpen = 'true';
-    window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: true } }));
     return () => {
       delete document.documentElement.dataset.explorerSheetOpen;
-      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
     };
   }, [open]);
 

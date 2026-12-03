@@ -108,22 +108,22 @@ describe('authenticated profile ownership', () => {
     await act(async () => b.resolve({ data: profile('B'), error: null }));
     expect(screen.getByTestId('identity').textContent).toBe('B:B');
   });
-  it('a fresh SIGNED_IN for the same identity rejects earlier trip and profile work', async () => {
-    const oldProfile = deferred<{ data: ReturnType<typeof profile>; error: null }>();
-    const oldTrips = deferred<Response>();
-    mocks.query.mockReturnValueOnce(oldProfile.promise).mockResolvedValue({ data: profile('A', 'new session'), error: null });
-    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(oldTrips.promise).mockResolvedValue({ ok: true, json: async () => ({ trips: ['new session'] }) }));
+  it('a repeated SIGNED_IN for the same identity preserves in-flight trip and profile work', async () => {
+    const pendingProfile = deferred<{ data: ReturnType<typeof profile>; error: null }>();
+    const pendingTrips = deferred<Response>();
+    mocks.query.mockReturnValue(pendingProfile.promise);
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(pendingTrips.promise));
     mount();
     await emit('A');
-    const rejected = expect(fetchMyTripsCached('A')).rejects.toThrow('session changed');
+    const tripsRequest = fetchMyTripsCached('A');
     await emit('A');
     await act(async () => {
-      oldProfile.resolve({ data: profile('A', 'old session'), error: null });
-      oldTrips.resolve({ ok: true, json: async () => ({ trips: ['old session'] }) } as Response);
+      pendingProfile.resolve({ data: profile('A', 'current session'), error: null });
+      pendingTrips.resolve({ ok: true, json: async () => ({ trips: ['current session'] }) } as Response);
     });
-    await rejected;
-    expect(screen.getByTestId('identity').textContent).toBe('A:new session');
-    expect(await fetchMyTripsCached('A')).toEqual({ trips: ['new session'] });
+    expect(await tripsRequest).toEqual({ trips: ['current session'] });
+    expect(mocks.query).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('identity').textContent).toBe('A:current session');
   });
   it('TOKEN_REFRESHED preserves in-flight work for the current session', async () => {
     const pending = deferred<{ data: ReturnType<typeof profile>; error: null }>();

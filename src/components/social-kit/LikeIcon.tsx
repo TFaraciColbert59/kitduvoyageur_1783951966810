@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Heart } from 'lucide-react';
+import './social-kit.css';
 
 export interface LikeIconProps {
   /** Aimé : cœur plein, teinte « like ». */

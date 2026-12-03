@@ -16,23 +16,31 @@ export function useOnlineStatus() {
   const [lastOnline, setLastOnline] = useState<Date | null>(null);
 
   useEffect(() => {
+    let disposed = false;
     let cleanup: (() => void) | undefined;
 
     getNetworkState().then((state) => {
+      if (disposed) return;
       setIsOnline(state.connected);
       if (state.connected) setLastOnline(new Date());
     });
 
     onNetworkChange((state) => {
+      if (disposed) return;
       setIsOnline(state.connected);
       if (state.connected) {
         setLastOnline(new Date());
       }
     }).then((unsub) => {
+      if (disposed) {
+        unsub();
+        return;
+      }
       cleanup = unsub;
     });
 
     return () => {
+      disposed = true;
       cleanup?.();
     };
   }, []);

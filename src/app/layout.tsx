@@ -13,10 +13,7 @@ import '@/styles/liquid-capsules.css';
 import '@/styles/drawer-selectors-tabbar.css';
 import '@/styles/app-tint.css';
 import '@/styles/native-account-tabbar.css';
-import '@/styles/account-glass.css';
 import '@/styles/hub-tokens.css';
-import '@/features/posts/ui/post-system.css';
-import '@/components/social-kit/social-kit.css';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { WishlistProvider } from '@/contexts/WishlistContext';
@@ -45,7 +42,7 @@ const manrope = localFont({
   src: [{ path: './fonts/manrope.woff2', weight: '400 800', style: 'normal' }],
   variable: '--font-brand',
   display: 'swap',
-  preload: false,
+  preload: true,
 });
 
 const ibmPlexMono = localFont({
@@ -55,7 +52,7 @@ const ibmPlexMono = localFont({
     { path: './fonts/plexmono-600.woff2', weight: '600', style: 'normal' },
   ],
   variable: '--font-mono',
-  display: 'swap',
+  display: 'optional',
   preload: false,
 });
 
@@ -65,7 +62,7 @@ const instrumentSerif = localFont({
     { path: './fonts/instrumentserif-italic.woff2', weight: '400', style: 'italic' },
   ],
   variable: '--font-serif',
-  display: 'swap',
+  display: 'optional',
   preload: false,
 });
 
@@ -195,7 +192,7 @@ export default function RootLayout({
       data-theme="light"
       data-liquid-ios27=""
       suppressHydrationWarning
-      className={`${manrope.variable} ${ibmPlexMono.variable} ${inter.variable}`}
+      className={`${manrope.variable} ${ibmPlexMono.variable} ${instrumentSerif.variable} ${inter.variable}`}
     >
       <head>
         {/* 100% Mode Clair Liquid Glass — Enforce light mode strictly */}
@@ -203,7 +200,7 @@ export default function RootLayout({
           id="lkdv-theme-init"
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(function(){var r=document.documentElement;r.classList.remove('dark');r.setAttribute('data-theme', 'light');r.style.colorScheme='light';try{var g=localStorage.getItem('lkdv_glass_intensity');if(g)r.style.setProperty('--glass-intensity',g);var n=navigator;var m=n&&n.deviceMemory;var c=n&&n.connection;if((typeof m==='number'&&m<=4)||(c&&c.saveData)){r.setAttribute('data-perf-tier','lite');}}catch(e){}})();`,
+            __html: `(function(){var r=document.documentElement;r.classList.remove('dark');r.setAttribute('data-theme','light');r.style.colorScheme='light';var p=null;try{var g=localStorage.getItem('lkdv_glass_intensity');if(g)r.style.setProperty('--glass-intensity',g);p=localStorage.getItem('lkdv_perf_tier');}catch(e){}try{if(p==='lite'){r.setAttribute('data-perf-tier','lite');}else if(p!=='full'){var n=navigator;var m=n&&n.deviceMemory;var hc=n&&n.hardwareConcurrency;var c=n&&n.connection;var rt=window.matchMedia&&window.matchMedia('(prefers-reduced-transparency: reduce)').matches;if(rt||(c&&c.saveData)||(typeof m==='number'&&m<=4)||(typeof hc==='number'&&hc<=4)){r.setAttribute('data-perf-tier','lite');}}}catch(e){}})();`,
           }}
         />
         {/* DNS prefetch for external domains */}
@@ -244,7 +241,7 @@ export default function RootLayout({
         )}
       </head>
       <body
-        className={`${manrope.variable} ${ibmPlexMono.variable} ${instrumentSerif.variable} ${inter.variable} bg-transparent min-h-[100dvh]`}
+        className="bg-transparent min-h-[100dvh]"
       >
         {/* Toile unique LKDV — fond d'écran de toutes les routes */}
         <div className="lkv-app-background" aria-hidden="true" />

@@ -200,7 +200,7 @@ function FreedomProductDetailDrawer({
 
   return (
     <div
-      className="freedom-drawer-backdrop !z-[10010]"
+      className="freedom-drawer-backdrop !z-[620]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -210,7 +210,7 @@ function FreedomProductDetailDrawer({
       <motion.div
         {...dragProps}
         style={{ y }}
-        className="freedom-drawer-sheet !h-[76vh] !max-h-[82dvh] !z-[10011] overflow-hidden flex flex-col"
+        className="freedom-drawer-sheet !h-[76vh] !max-h-[82dvh] !z-[620] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Poignée pour fermer en glissant vers le bas */}
@@ -412,7 +412,7 @@ function FreedomKitUsageMapFullDrawer({
 
   return (
     <div
-      className="freedom-drawer-backdrop !z-[10010]"
+      className="freedom-drawer-backdrop !z-[620]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -422,7 +422,7 @@ function FreedomKitUsageMapFullDrawer({
       <motion.div
         {...dragProps}
         style={{ y }}
-        className="freedom-drawer-sheet !h-[94vh] !max-h-[96dvh] !z-[10011] overflow-hidden flex flex-col p-0"
+        className="freedom-drawer-sheet !h-[94vh] !max-h-[96dvh] !z-[620] overflow-hidden flex flex-col p-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Poignée UNIQUE pour fermer en glissant vers le bas (Strictement aucun autre bouton) */}

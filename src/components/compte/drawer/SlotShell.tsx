@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { LensPager } from './LensPager';
+import { LensPager } from '@/components/ui/drawer/LensPager';
 
 export type SlotId =
   | 'vitrine'

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import '@/styles/community-feed.css';
 import '@/styles/community-social.css';
 import '@/styles/community-post-polish.css';
+import '@/features/posts/ui/post-system.css';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { Check, Eye, Layers, MapPin, Mountain, Pencil, Plus, Sparkles, X } from 'lucide-react';

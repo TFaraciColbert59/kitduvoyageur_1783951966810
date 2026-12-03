@@ -4,10 +4,13 @@ const LIKELY_NEXT_ROUTE: Record<string, string> = {
   '/connexion': '/hub',
   '/explorer': '/hub',
   '/hub': '/hub/itineraire',
+  '/communaute': '/explorer',
+  '/messagerie': '/communaute',
   '/compte': '/profil',
 };
 
-export function getLikelyPrefetchRoute(pathname: string): string | null {
+export function getLikelyPrefetchRoute(pathname: string | null): string | null {
+  if (!pathname) return null;
   const nextRoute = LIKELY_NEXT_ROUTE[pathname];
   return nextRoute && nextRoute !== pathname ? nextRoute : null;
 }

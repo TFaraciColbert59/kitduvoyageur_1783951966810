@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Backpack, Compass, Mountain, Package, X } from 'lucide-react';
 import '../styles/hub-camp-option3.css';
-import { useKeyboardInsets } from '@/hooks/useKeyboardInsets';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import { useActiveAdventure } from '../context/ActiveAdventureContext';
 import type { ActiveAdventureData } from '../context/adventureSchema';
 import {
@@ -266,7 +266,7 @@ export function HubCampShell({
   const downRef = useRef<{ x: number; y: number } | null>(null);
 
   // Évitement dynamique du clavier virtuel sur mobile (B-11)
-  useKeyboardInsets();
+  useKeyboardInset({ cssVar: '--keyboard-inset' });
 
   const refreshCampContext = useCallback(async () => {
     setSyncError(null);

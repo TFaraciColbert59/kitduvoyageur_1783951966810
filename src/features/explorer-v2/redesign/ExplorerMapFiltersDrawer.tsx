@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { createPortal } from 'react-dom';
 import { CloudDownload, Layers, Map as MapIcon, RotateCcw, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import type { MapBaseStyle } from '../state/types';
 import type { AtomicExplorerPresetId, ExplorerPresetId } from '../state/presets';
 import type { OfflinePackItem, UnifiedLayerItem } from '../types/encyclopedia';
@@ -56,18 +57,10 @@ export function ExplorerMapFiltersDrawer({
   onFocusOfflinePack,
   onDeleteOfflinePack,
 }: ExplorerMapFiltersDrawerProps) {
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') return;
-    document.body.classList.add('lkdv-dialog-open');
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.classList.remove('lkdv-dialog-open');
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open, onClose]);
+  useOverlayEntry(open, {
+    hidesTabbar: true,
+    onDismiss: onClose,
+  });
 
   if (!open || typeof document === 'undefined') return null;
 

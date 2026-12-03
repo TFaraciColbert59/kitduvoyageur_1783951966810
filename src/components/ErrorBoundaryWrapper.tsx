@@ -1,9 +1,14 @@
 'use client';
 
 import React, { Component, ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 
 interface Props {
   children: ReactNode;
+}
+
+interface InnerProps extends Props {
+  resetKey?: string | null;
 }
 
 interface State {
@@ -19,8 +24,8 @@ function isChunkLoadError(error: Error | null): boolean {
   return /ChunkLoadError|Loading chunk \d+ failed|Failed to fetch dynamically imported module/i.test(msg);
 }
 
-export default class ErrorBoundaryWrapper extends Component<Props, State> {
-  constructor(props: Props) {
+class ErrorBoundaryInner extends Component<InnerProps, State> {
+  constructor(props: InnerProps) {
     super(props);
     this.state = { hasError: false, error: null };
   }
@@ -30,6 +35,27 @@ export default class ErrorBoundaryWrapper extends Component<Props, State> {
   }
 
   private retried = false;
+  private retryTimer: number | null = null;
+
+  componentDidUpdate(prevProps: InnerProps) {
+    if (prevProps.resetKey !== this.props.resetKey) {
+      this.retried = false;
+      if (this.retryTimer !== null) {
+        window.clearTimeout(this.retryTimer);
+        this.retryTimer = null;
+      }
+      if (this.state.hasError) {
+        this.setState({ hasError: false, error: null });
+      }
+    }
+  }
+
+  componentWillUnmount() {
+    if (this.retryTimer !== null) {
+      window.clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+  }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('ErrorBoundaryWrapper caught:', error, errorInfo);
@@ -64,7 +90,10 @@ export default class ErrorBoundaryWrapper extends Component<Props, State> {
     // Erreur transitoire (navigation, carte, hydratation) : 1 tentative de rendu.
     if (!this.retried) {
       this.retried = true;
-      window.setTimeout(() => this.setState({ hasError: false, error: null }), 600);
+      this.retryTimer = window.setTimeout(() => {
+        this.retryTimer = null;
+        this.setState({ hasError: false, error: null });
+      }, 600);
     }
   }
 
@@ -135,4 +164,9 @@ export default class ErrorBoundaryWrapper extends Component<Props, State> {
     }
     return this.props.children;
   }
+}
+
+export default function ErrorBoundaryWrapper({ children }: Props) {
+  const pathname = usePathname();
+  return <ErrorBoundaryInner resetKey={pathname}>{children}</ErrorBoundaryInner>;
 }

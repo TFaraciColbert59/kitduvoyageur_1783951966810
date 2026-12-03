@@ -8,6 +8,7 @@ import { normalizeCivilDateString } from '@/features/trips/engine/temporalPhaseE
 import Icon from '@/components/ui/Icon';
 import { CommunitySheetShell } from '@/features/community/v2/shared/CommunitySheetShell';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import { newId } from '@/lib/uuid';
 import { cockpitDayBudget, cockpitDayRoute, currentCockpitDay, momentHour } from './day';
 import { useCockpitWeather } from './useCockpitWeather';
@@ -254,13 +255,12 @@ export function HubCockpit({
     return () => cancelAnimationFrame(frame);
   }, [view]);
 
-  // Masquer la tabbar flottante quand un drawer est ouvert
-  useEffect(() => {
-    document.body.classList.toggle('lkdv-dialog-open', view !== null || socialAction !== null);
-    return () => {
-      document.body.classList.remove('lkdv-dialog-open');
-    };
-  }, [view, socialAction]);
+  // Masquer la tabbar flottante uniquement pour le panneau de partage (`PostSharePanel`),
+  // car `view !== null` et les actions sociales 'post'/'story' passent déjà par `CommunitySheetShell`.
+  useOverlayEntry(socialAction?.kind === 'share', {
+    hidesTabbar: true,
+    onDismiss: () => setSocialAction(null),
+  });
 
   const go = useCallback(
     (nextWidget: CockpitWidgetKey, detail?: string, opener?: HTMLElement | null) => {

@@ -7,6 +7,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { createClient } from '@/lib/supabase/client';
 import { LoadingState } from '@/components/ui';
+import RouteErrorView from '@/components/shell/RouteErrorView';
+import SheetChunkFallback from '@/components/shell/SheetChunkFallback';
 import type { ReportTarget, SafetyAction } from '@/components/ui/ReportBlockModal';
 import { Profile6040Shell, Profile6040Shell as PublicProfileV2 } from '@/components/profile/Profile6040Shell';
 import { PUBLIC_PROFILES_VIEW } from '@/lib/queries/publicProfilesCore';
@@ -29,6 +31,7 @@ import {
 
 const ReportBlockModal = dynamic(() => import('@/components/ui/ReportBlockModal'), {
   ssr: false,
+  loading: () => <SheetChunkFallback label="Chargement du signalement…" />,
 });
 
 interface ResolvedProfilePayload {
@@ -77,6 +80,8 @@ export default function PublicProfilePage() {
   const [badges, setBadges] = useState<CompteBadgeItem[]>(() => initialBundle?.badges || []);
   const [activite, setActivite] = useState<CompteActiviteItem[]>(() => initialBundle?.activite || []);
   const [loading, setLoading] = useState<boolean>(() => !initialBundle && !isDirectSelfProfile);
+  const [loadError, setLoadError] = useState<boolean>(false);
+  const [retryKey, setRetryKey] = useState<number>(0);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
 
   const hasRedirectedRef = useRef(false);
@@ -195,6 +200,7 @@ export default function PublicProfilePage() {
       if (!initialBundle) {
         setLoading(true);
       }
+      setLoadError(false);
       try {
         const now = Date.now();
         let entry = !isTest ? inFlightProfileLoads.get(dedupeKey) : undefined;
@@ -233,9 +239,10 @@ export default function PublicProfilePage() {
         });
       } catch (err) {
         console.warn('[PublicProfilePage] Error loading profile:', err);
+        inFlightProfileLoads.delete(dedupeKey);
         // Si nous avons déjà les données préchargées affichées, ne pas expulser l'utilisateur
         if (!initialBundle && !cancelled) {
-          triggerNotFoundRedirect();
+          setLoadError(true);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -246,10 +253,26 @@ export default function PublicProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [cleanParam, isUUID, currentUser?.id, authLoading, isDirectSelfProfile]);
+  }, [cleanParam, isUUID, currentUser?.id, authLoading, isDirectSelfProfile, retryKey]);
 
   if (isDirectSelfProfile) {
     return <Profile6040Shell mode="owner" />;
+  }
+
+  if (loadError && !profile) {
+    return (
+      <RouteErrorView
+        title="Impossible de charger ce profil."
+        description="Une erreur réseau a interrompu la lecture du profil voyageur. Réessayez dans un instant."
+        reset={() => {
+          setLoadError(false);
+          setLoading(true);
+          setRetryKey((k) => k + 1);
+        }}
+        backHref="/communaute"
+        backLabel="Retour à la communauté"
+      />
+    );
   }
 
   if (loading || !profile) {

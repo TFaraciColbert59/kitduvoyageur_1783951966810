@@ -357,6 +357,13 @@ export const ACCESSIBILITY_UI_CSS = `
   padding: 0;
   background: var(--lkv-overlay-scrim);
   backdrop-filter: blur(6px);
+  transition: opacity var(--dur-fast, 200ms) var(--motion-ease-standard, ease);
+}
+
+.lkdv-a11y-scrim[data-state="opening"],
+.lkdv-a11y-scrim[data-state="closing"] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .lkdv-a11y-sheet {
@@ -371,6 +378,14 @@ export const ACCESSIBILITY_UI_CSS = `
   color: var(--lkv-text-primary);
   box-shadow: var(--glass-shadow-overlay, var(--card-shadow-elevated));
   padding-bottom: env(safe-area-inset-bottom, 0px);
+  transition: transform var(--dur-fast, 200ms) var(--motion-ease-standard, ease),
+    opacity var(--dur-fast, 200ms) var(--motion-ease-standard, ease);
+}
+
+.lkdv-a11y-sheet[data-state="opening"],
+.lkdv-a11y-sheet[data-state="closing"] {
+  opacity: 0;
+  transform: translateY(24px);
 }
 
 .lkdv-a11y-sheet[data-side="right"] {
@@ -510,7 +525,9 @@ export const ACCESSIBILITY_UI_CSS = `
   .lkdv-a11y-skip,
   .lkdv-a11y-choice,
   .lkdv-a11y-preset,
-  .lkdv-a11y-reset {
+  .lkdv-a11y-reset,
+  .lkdv-a11y-scrim,
+  .lkdv-a11y-sheet {
     transition: none !important;
     animation: none !important;
   }
@@ -519,7 +536,9 @@ export const ACCESSIBILITY_UI_CSS = `
 [data-reduced-motion="true"] .lkdv-a11y-skip,
 [data-reduced-motion="true"] .lkdv-a11y-choice,
 [data-reduced-motion="true"] .lkdv-a11y-preset,
-[data-reduced-motion="true"] .lkdv-a11y-reset {
+[data-reduced-motion="true"] .lkdv-a11y-reset,
+[data-reduced-motion="true"] .lkdv-a11y-scrim,
+[data-reduced-motion="true"] .lkdv-a11y-sheet {
   transition: none !important;
   animation: none !important;
 }

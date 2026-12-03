@@ -45,8 +45,9 @@ vi.mock('@/features/carnet/detail/useMomentEngagement', async () => {
 });
 
 /* Le dialogue réel pose le verrou de scroll et le focus : hors sujet ici. */
-vi.mock('../useCarnetDialog', () => ({
-  useCarnetDialog: () => ({ current: null }),
+vi.mock('@/hooks/useOverlayEntry', () => ({
+  useOverlayEntry: () => {},
+  useOverlayDialog: () => ({ current: null }),
 }));
 
 vi.mock('@/hooks/useHapticFeedback', () => ({

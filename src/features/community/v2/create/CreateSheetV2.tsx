@@ -10,7 +10,7 @@ import { ExploreIcon } from '../explore/ExploreIcons';
 import { CommunitySheetShell } from '../shared/CommunitySheetShell';
 import { SheetPreviewContext } from '../shared/SheetPreview';
 import { DynamicIsland } from '@/components/ui/drawer/DynamicIsland';
-import { useKeyboardInsets } from '@/hooks/useKeyboardInsets';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { CREATE_KINDS_V2, type CreateKindV2 } from './engine/createSchemasV2';
 import { createKindConfig, stepAriaLabel } from './engine/steps';
@@ -69,7 +69,7 @@ function prefetchAllForms(first?: CreateKindV2) {
  * - succès = île `DynamicIsland` (« Publié », « Story publiée », « Carnet créé »,
  *   « Sortie créée », « Kit créé », « Club créé ») avec Voir / Partager /
  *   Ouvrir la page, puis `onCreated(kind)` et fermeture ;
- * - clavier : `visualViewport` (`useKeyboardInsets`) → pied au-dessus du clavier,
+ * - clavier : `visualViewport` (`useKeyboardInset`) → pied au-dessus du clavier,
  *   étape et champ actif ramenés à l'écran.
  */
 
@@ -138,7 +138,7 @@ export function CreateSheetV2({
   const isGuest = !user?.id || user.is_anonymous === true;
   const router = useRouter();
   const { haptic } = useHapticFeedback();
-  const keyboard = useKeyboardInsets();
+  const keyboard = useKeyboardInset({ cssVar: '--keyboard-inset' });
   const [kindIndex, setKindIndex] = useState(() => kindIndexOf(initialKind));
   const [navs, setNavs] = useState<Map<CreateKindV2, CreateNavV2>>(() => new Map());
   const [detail, setDetail] = useState<CreateDetailRequest | null>(null);

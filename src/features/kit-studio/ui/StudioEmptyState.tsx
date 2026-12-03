@@ -8,7 +8,8 @@ import Link from 'next/link';
  */
 export function StudioEmptyState({ unauthenticated }: { unauthenticated?: boolean } = {}) {
   return (
-    <main
+    <section
+      aria-label="Kit Studio"
       style={{
         minHeight: '100dvh',
         display: 'grid',
@@ -94,6 +95,6 @@ export function StudioEmptyState({ unauthenticated }: { unauthenticated?: boolea
           Aucune donnée de démonstration n’est affichée sur cette page.
         </p>
       </div>
-    </main>
+    </section>
   );
 }

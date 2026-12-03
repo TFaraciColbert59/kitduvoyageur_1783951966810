@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import '@/styles/account-glass.css';
+import '@/features/posts/ui/post-system.css';
 
 export interface CommunityCardShellProps {
   topBar: React.ReactNode;

@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Clock, Search, User, UserCheck, Users, X } from 'lucide-react';
-import { DrawerEmpty, DrawerError, DrawerShell, DrawerSkeleton, type DrawerTab } from '../shell/DrawerShell';
+import { DrawerEmpty, DrawerError, DrawerShell, DrawerSkeleton, type DrawerTab } from '@/components/ui/drawer/DrawerShell';
 import { DrawerAuthRequired } from '../shell/DrawerAuthRequired';
 import { useAuth } from '@/contexts/AuthContext';
 import { showDynamicIsland } from '@/lib/dynamic-island';

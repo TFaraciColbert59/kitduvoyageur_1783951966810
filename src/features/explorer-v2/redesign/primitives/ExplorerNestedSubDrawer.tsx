@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { Drawer } from '@base-ui/react/drawer';
-import { X } from 'lucide-react';
 import type { HudContrastVariant } from './ExplorerNonModalSheet';
 import '@/styles/explorer-hud-extremes.css';
 
@@ -38,12 +37,12 @@ export function ExplorerNestedSubDrawer({
     <Drawer.Root open={open} onOpenChange={onOpenChange} modal>
       <Drawer.Portal>
         <Drawer.Backdrop
-          className="xp20-nested-backdrop fixed inset-0 z-50"
+          className="xp20-nested-backdrop fixed inset-0 z-[var(--z-modal)]"
           style={{
             background: 'rgba(13, 27, 21, 0.42)',
           }}
         />
-        <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
+        <Drawer.Viewport className="fixed inset-0 z-[var(--z-modal)] flex items-end justify-center">
           <Drawer.Popup
             aria-label={title}
             data-hud-contrast={contrast}
@@ -63,9 +62,12 @@ export function ExplorerNestedSubDrawer({
               paddingBottom: 'max(18px, env(safe-area-inset-bottom, 0px))', // lkdv-safe-area-ok
             }}
           >
-            <div className="xp20-hud-grabber-hit flex w-full shrink-0 justify-center pt-1 pb-0.5" aria-hidden="true">
-              <div className="xp20-hud-grabber" />
-            </div>
+            <Drawer.Close
+              aria-label="Fermer le sous-tiroir"
+              className="xp20-hud-grabber-hit flex w-full shrink-0 justify-center pt-1 pb-0.5"
+            >
+              <div className="xp20-hud-grabber" aria-hidden="true" />
+            </Drawer.Close>
             <div
               className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-1"
               style={{ borderBottom: '0.5px solid var(--xp-hud-border, rgba(23, 64, 44, 0.08))' }}
@@ -86,20 +88,6 @@ export function ExplorerNestedSubDrawer({
                   </Drawer.Description>
                 ) : null}
               </div>
-              <Drawer.Close
-                aria-label="Fermer le sous-tiroir"
-                className="xp20-tactile inline-flex shrink-0 items-center justify-center rounded-full"
-                style={{
-                  width: 40,
-                  height: 40,
-                  background:
-                    contrast === 'night-red' ? '#1c0404' : 'rgba(23, 64, 44, 0.07)',
-                  color: 'var(--xp-hud-ink)',
-                  border: '0.5px solid var(--xp-hud-border, rgba(23, 64, 44, 0.08))',
-                }}
-              >
-                <X size={17} aria-hidden="true" />
-              </Drawer.Close>
             </div>
             {stickySubHeader ? (
               <div

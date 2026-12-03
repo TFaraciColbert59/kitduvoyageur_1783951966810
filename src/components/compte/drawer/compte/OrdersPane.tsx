@@ -10,7 +10,7 @@ import {
   type OrderSummary,
 } from '@/features/compte/server/compte';
 import { ActionPill } from '@/components/ui/ActionPill';
-import { DrawerEmpty, DrawerError, DrawerSkeleton } from '../shell/DrawerShell';
+import { DrawerEmpty, DrawerError, DrawerSkeleton } from '@/components/ui/drawer/DrawerShell';
 import { fetchJson, formatMoney, formatOrderDate } from './shared';
 
 export function OrdersPane({ filter = 0 }: { filter?: number }) {

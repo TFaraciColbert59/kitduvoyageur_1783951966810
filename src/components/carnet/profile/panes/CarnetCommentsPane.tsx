@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import '@/features/posts/ui/post-system.css';
 import { CommentItem, type SocialComment } from '@/components/social-kit';
 import { PostReplyComposer } from '@/features/posts/ui/PostReplyComposer';
 import Icon from '@/components/ui/Icon';

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import '@/styles/account-glass.css';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,6 +10,7 @@ import { CommunityStoriesBar } from '@/components/communaute/CommunityStoriesBar
 import { CommunityFeedShell } from '@/features/community/feed/CommunityFeedShell';
 import { CommunityFeedTopBar } from '@/features/community/feed/CommunityFeedTopBar';
 import { CommunityFeed } from '@/features/community/feed/CommunityFeed';
+import SheetChunkFallback from '@/components/shell/SheetChunkFallback';
 import type { CreateKind } from '@/features/community/create/CreateDrawer';
 import type { CreateKindV2 } from '@/features/community/v2/create/engine/createSchemasV2';
 import type { SectionTabId } from '@/features/community/sections/CommunityTabSelector';
@@ -46,16 +48,31 @@ const loadExploreSheetV2 = () =>
   import('@/features/community/v2/explore/CommunityExploreSheetV2').then((m) => ({
     default: m.CommunityExploreSheetV2,
   }));
-const CreateDrawer = dynamic(loadCreateDrawer, { ssr: false });
-const CommunitySectionsDrawer = dynamic(loadSectionsDrawer, { ssr: false });
-const CreateSheetV2 = dynamic(loadCreateSheetV2, { ssr: false });
-const CommunityExploreSheetV2 = dynamic(loadExploreSheetV2, { ssr: false });
+const CreateDrawer = dynamic(loadCreateDrawer, {
+  ssr: false,
+  loading: () => <SheetChunkFallback label="Chargement du tiroir de création…" />,
+});
+const CommunitySectionsDrawer = dynamic(loadSectionsDrawer, {
+  ssr: false,
+  loading: () => <SheetChunkFallback label="Chargement des sections…" />,
+});
+const CreateSheetV2 = dynamic(loadCreateSheetV2, {
+  ssr: false,
+  loading: () => <SheetChunkFallback label="Chargement du tiroir de création…" />,
+});
+const CommunityExploreSheetV2 = dynamic(loadExploreSheetV2, {
+  ssr: false,
+  loading: () => <SheetChunkFallback label="Chargement de l’exploration…" />,
+});
 const CommunityNotificationsDrawer = dynamic(
   () =>
     import('@/features/community/notifications/CommunityNotificationsDrawer').then((m) => ({
       default: m.CommunityNotificationsDrawer,
     })),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => <SheetChunkFallback label="Chargement des notifications…" />,
+  },
 );
 
 function CommunauteFeedContent() {
@@ -88,6 +105,55 @@ function CommunauteFeedContent() {
   useEffect(() => {
     if (sectionsOpen) setSectionsMounted(true);
   }, [sectionsOpen]);
+
+  // Sauvegarde/restauration sessionStorage de scrollY sur /communaute + retour haut sur re-tap onglet.
+  useEffect(() => {
+    const SCROLL_KEY = 'lkdv:scroll:/communaute';
+    try {
+      const saved = sessionStorage.getItem(SCROLL_KEY);
+      if (saved) {
+        const y = Number(saved);
+        if (Number.isFinite(y) && y > 0) {
+          requestAnimationFrame(() => window.scrollTo(0, y));
+        }
+      }
+    } catch {}
+
+    let rafId: number | null = null;
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        try {
+          sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY)));
+        } catch {}
+      });
+    };
+
+    const onTabReselect = (event: Event) => {
+      const detail = (event as CustomEvent<{ id?: string; href?: string }>).detail;
+      if (!detail || detail.id === 'community' || detail.href === '/communaute') {
+        try {
+          sessionStorage.setItem(SCROLL_KEY, '0');
+        } catch {}
+        const reduced =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('lkdv:tab-reselect', onTabReselect);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('lkdv:tab-reselect', onTabReselect);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      try {
+        sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY)));
+      } catch {}
+    };
+  }, []);
 
   // Préchargement au repos : la première ouverture n'attend pas le réseau.
   useEffect(() => {

@@ -16,6 +16,7 @@ import { CapsuleTabs, type CapsuleTabItem } from '@/components/ui/CapsuleTabs';
 import { LensPager } from '@/components/ui/drawer/LensPager';
 import { SortMenuButton, type SortOption } from '@/components/ui/drawer/SortMenuButton';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import { zIndex } from '@/lib/ui/zIndex';
 import { SheetPreviewSlot } from './SheetPreview';
 
@@ -259,12 +260,10 @@ export function CommunitySheetShell({
     setDragY(0);
   }, [resetKey]);
 
-  // ── Fond inerte + verrou de scroll ────────────────────────────────────────
+  // ── Fond inerte (verrou de scroll et tabbar gérés par overlayStack) ────────
   useEffect(() => {
     if (!mounted || typeof document === 'undefined') return;
     const body = document.body;
-    const previousOverflow = body.style.overflow;
-    body.style.overflow = 'hidden';
     const layer = layerRef.current;
     const saved: Array<{ el: Element; inert: boolean; ariaHidden: string | null }> = [];
     Array.from(body.children).forEach((el) => {
@@ -281,7 +280,6 @@ export function CommunitySheetShell({
         if (ariaHidden == null) el.removeAttribute('aria-hidden');
         else el.setAttribute('aria-hidden', ariaHidden);
       });
-      body.style.overflow = previousOverflow;
     };
   }, [mounted]);
 
@@ -300,37 +298,32 @@ export function CommunitySheetShell({
     return () => window.cancelAnimationFrame(frame);
   }, [mounted, open]);
 
-  // ── Échap ordonné + piège de focus ────────────────────────────────────────
+  // ── Échap ordonné (via overlayStack) + piège de focus ────────────────────
   const requestClose = useCallback(() => {
     if (state === 'closing') return;
     haptic('medium');
     onClose();
   }, [haptic, onClose, state]);
 
-  // `useLayoutEffect` : le niveau actif (menu → peek → confirmation → détail →
-  // tiroir) peut changer dans la même frame qu'un appui Échap ; poser l'écouteur
-  // avant la peinture évite une frame sans gestionnaire où Échap ne serait pas
-  // consommé (constat e2e 11a).
+  const handleOverlayDismiss = useCallback(() => {
+    if (onEscape?.()) return;
+    if (detail) {
+      haptic('light');
+      detail.onBack();
+      return;
+    }
+    requestClose();
+  }, [detail, haptic, onEscape, requestClose]);
+
+  useOverlayEntry(open, {
+    locksScroll: true,
+    hidesTabbar: true,
+    onDismiss: handleOverlayDismiss,
+  });
+
   useLayoutEffect(() => {
     if (!mounted || !open || typeof document === 'undefined') return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        // Les couches internes (menu de tri, peek, confirmation) coupent la
-        // propagation avant d'ici ; `onEscape` est le filet de sécurité.
-        if (onEscape?.()) {
-          event.preventDefault();
-          return;
-        }
-        if (detail) {
-          event.preventDefault();
-          haptic('light');
-          detail.onBack();
-          return;
-        }
-        event.preventDefault();
-        requestClose();
-        return;
-      }
       if (event.key !== 'Tab') return;
       const nodes = focusableWithin(sheetRef.current);
       if (!nodes.length) {
@@ -350,7 +343,7 @@ export function CommunitySheetShell({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [detail, haptic, mounted, onEscape, open, requestClose]);
+  }, [mounted, open]);
 
   // ── Glissement vertical de fermeture / detent (poignée / barre / scrollTop === 0) ──
   const onDragStart = useCallback(

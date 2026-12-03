@@ -101,6 +101,7 @@ export default function NativeAppBootstrap() {
         if (window.history.length > 1) router.back();
       },
       onAppActive: () => {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) return;
         const current = resumeRef.current;
         if (current.user) current.refreshProfile().catch(() => {});
         current.queryClient.refetchQueries({ type: "active", stale: true }).catch(() => {});

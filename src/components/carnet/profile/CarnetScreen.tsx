@@ -1,6 +1,7 @@
 'use client';
 
 import React, { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+import '@/styles/account-glass.css';
 import { useRouter } from 'next/navigation';
 import ReportSheet from '@/components/social/ReportSheet';
 import { useAuth } from '@/contexts/AuthContext';

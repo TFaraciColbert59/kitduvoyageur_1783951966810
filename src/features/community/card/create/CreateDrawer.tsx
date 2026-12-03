@@ -7,7 +7,7 @@ import {
   DrawerShell,
   type DrawerSecondaryItem,
   type DrawerTab,
-} from '@/components/compte/drawer/shell/DrawerShell';
+} from '@/components/ui/drawer/DrawerShell';
 import { CommunityCardDrawer } from '@/features/community/card/shell/CommunityCardDrawer';
 import { PostCreateForm, type PostKind } from './PostCreateForm';
 import { StoryCreateForm } from './StoryCreateForm';

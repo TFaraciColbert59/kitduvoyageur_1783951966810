@@ -903,8 +903,8 @@
   overscroll-behavior: contain;
 }
 .lkdv-messages .phone #card.cs > .card-scroll {
-  /* Marge basse 50 px : laisse respirer la dernière ligne au-dessus de la mini-capsule 30 px .mfilters. */
-  padding: 4px 10px 50px !important;
+  /* Marge basse >= 84 px : dégage nettement la dernière conversation au-dessus de la mini-capsule flottante .mfilters. */
+  padding: 4px 10px calc(84px + env(safe-area-inset-bottom, 0px)) !important;
 }
 .lkdv-messages .phone #card.cs > .card-scroll > .ig-grid-wrap {
   /* La grammaire annule le padding de la carte par des marges négatives

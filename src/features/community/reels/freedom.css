@@ -9,7 +9,7 @@
   height: 100vh;
   height: 100dvh;
   background-color: #000;
-  z-index: 9999;
+  z-index: 590;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -335,7 +335,7 @@
    Drawers Demi-Écran (Commentaires, Partage, Son & Kit LKDV)
    Fond Liquid Glass IDENTIQUE à la carte et aux drawers de la page Compte
    Translucidité ~50%, saturation 1.9, reflets vifs iOS 27
-   Z-index 10002 pour être au-dessus du lecteur plein écran 9999
+   Z-index 610 pour être au-dessus du lecteur plein écran 590, sous ToastHost 650
    ========================================================================== */
 .freedom-drawer-container,
 .freedom-drawer-backdrop {
@@ -344,7 +344,7 @@
   background: rgba(10, 20, 14, 0.28);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
-  z-index: 10002;
+  z-index: 610;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;

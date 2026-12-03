@@ -45,7 +45,7 @@ export function DynamicIslandHost() {
   return (
     <aside
       aria-label="Notification île dynamique"
-      className="fixed left-1/2 -translate-x-1/2 pointer-events-none transition-all duration-300 ease-out"
+      className="fixed left-1/2 -translate-x-1/2 pointer-events-none transition-[transform,opacity] duration-300 ease-out"
       style={{
         top: 'calc(env(safe-area-inset-top, 0px) + 8px)',
         zIndex: 'var(--z-alert, 700)',
@@ -57,7 +57,7 @@ export function DynamicIslandHost() {
         aria-atomic="true"
         onPointerEnter={() => setIsPaused(true)}
         onPointerLeave={() => setIsPaused(false)}
-        className="pointer-events-auto flex items-center justify-between gap-2.5 transition-all duration-300"
+        className="pointer-events-auto flex items-center justify-between gap-2.5 transition-[transform,opacity] duration-300"
         style={{
           width: isCompact ? '220px' : 'min(366px, calc(100vw - 24px))',
           minHeight: isCompact ? '38px' : '44px',

@@ -47,7 +47,9 @@ export const zIndexTokens = {
   hud: 400,
   sheet: 500,
   modal: 600,
+  toast: 650,
   alert: 700,
+  emergency: 750,
 } as const;
 
 export const typographyTokens = {

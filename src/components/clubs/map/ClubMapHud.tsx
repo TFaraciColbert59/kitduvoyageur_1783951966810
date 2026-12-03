@@ -164,21 +164,29 @@ export function ClubMapHud({
     const spaceAbove = rect.top - 16;
     const openUp = !isFullscreen || (spaceBelow < 260 && spaceAbove > spaceBelow);
     const left = Math.max(10, Math.min(rect.left, window.innerWidth - 306));
-    if (openUp) {
-      setPopoverPos({
-        left,
-        bottom: Math.max(12, window.innerHeight - rect.top + 8),
-        maxHeight: Math.min(360, Math.max(180, spaceAbove - 8)),
-        placement: 'up',
-      });
-    } else {
-      setPopoverPos({
-        left,
-        top: rect.bottom + 8,
-        maxHeight: Math.min(360, Math.max(200, spaceBelow)),
-        placement: 'down',
-      });
-    }
+    const next = openUp
+      ? {
+          left,
+          bottom: Math.max(12, window.innerHeight - rect.top + 8),
+          maxHeight: Math.min(360, Math.max(180, spaceAbove - 8)),
+          placement: 'up' as const,
+        }
+      : {
+          left,
+          top: rect.bottom + 8,
+          maxHeight: Math.min(360, Math.max(200, spaceBelow)),
+          placement: 'down' as const,
+        };
+    setPopoverPos((prev) =>
+      prev &&
+      prev.left === next.left &&
+      prev.top === next.top &&
+      prev.bottom === next.bottom &&
+      prev.maxHeight === next.maxHeight &&
+      prev.placement === next.placement
+        ? prev
+        : next,
+    );
   }, [isFullscreen]);
 
   useLayoutEffect(() => {
@@ -188,7 +196,7 @@ export function ClubMapHud({
 
   useEffect(() => {
     if (!styleMenuOpen) return;
-    const onResizeOrScroll = () => computePopoverPos();
+    const onResize = () => computePopoverPos();
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node | null;
       if (!target) return;
@@ -199,13 +207,17 @@ export function ClubMapHud({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setStyleMenuOpen(false);
     };
-    window.addEventListener('resize', onResizeOrScroll);
-    window.addEventListener('scroll', onResizeOrScroll, true);
+    window.addEventListener('resize', onResize);
+    let ro: ResizeObserver | null = null;
+    if (styleTriggerRef.current && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(onResize);
+      ro.observe(styleTriggerRef.current);
+    }
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('resize', onResizeOrScroll);
-      window.removeEventListener('scroll', onResizeOrScroll, true);
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('keydown', onKeyDown);
     };

@@ -36,7 +36,7 @@ import {
 import {
   type DrawerSecondaryItem,
   type DrawerTab,
-} from '@/components/compte/drawer/shell/DrawerShell';
+} from '@/components/ui/drawer/DrawerShell';
 import { SlotShell } from '@/components/compte/drawer/SlotShell';
 import { KIT_CARD_CSS } from '@/components/compte/drawer/cards/KitCard';
 import { SortMenuButton } from '@/components/ui/drawer/SortMenuButton';
@@ -50,7 +50,7 @@ import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import '@/styles/carnet-v2.css';
 import './club-drawers-v2.css';
 import { ClubMotionRoot, LensTransition } from './ClubDrawerMotion';
-import { useClubDialog } from './useClubDialog';
+import { useOverlayDialog } from '@/hooks/useOverlayEntry';
 import { ClubIsland, type ClubIslandToast } from './ClubIsland';
 import { ClubStatsHubDrawerBody, type MemberRoleFilter, type MemberSortMetric } from './ClubStatsHubDrawerBody';
 import type { ClubStatsWindow } from './clubStatsTypes';
@@ -458,7 +458,7 @@ export function ClubDrawerHost({
     onClose?.();
   }, [haptic, inspectedMember, inspectedOuting, onClose, popStack, stack.length]);
 
-  const dialogRef = useClubDialog(isOpen, handleEscapeOrClose);
+  const dialogRef = useOverlayDialog(isOpen, handleEscapeOrClose);
   const paneRootRef = useRef<HTMLDivElement | null>(null);
   const attachPaneRoot = useCallback(
     (node: HTMLDivElement | null) => {
@@ -847,25 +847,33 @@ export function ClubDrawerHost({
   // Edge fade per `${tab}:${lensId}` (UI-16)
   const activeLensKey = `${tab}:${activeLensId}`;
 
+  const prevScrolledRef = useRef<boolean | null>(null);
+
   useEffect(() => {
     if (!isOpen || internalMode !== 'main') return;
     const root = paneRootRef.current;
     if (!root) return;
 
+    prevScrolledRef.current = null;
     const currentPane = root.querySelector<HTMLElement>('.lkdv-lens-pane[data-testid="slot-content"]');
     if (currentPane) {
-      currentPane.setAttribute('data-scrolled', currentPane.scrollTop > 8 ? 'true' : 'false');
+      const scrolled = currentPane.scrollTop > 8;
+      prevScrolledRef.current = scrolled;
+      currentPane.setAttribute('data-scrolled', scrolled ? 'true' : 'false');
     }
 
     const onScroll = (event: Event) => {
       const pane = event.target as HTMLElement | null;
       if (!pane || typeof pane.classList === 'undefined') return;
       if (!pane.classList.contains('lkdv-lens-pane')) return;
-      pane.setAttribute('data-scrolled', pane.scrollTop > 8 ? 'true' : 'false');
+      const scrolled = pane.scrollTop > 8;
+      if (prevScrolledRef.current === scrolled) return;
+      prevScrolledRef.current = scrolled;
+      pane.setAttribute('data-scrolled', scrolled ? 'true' : 'false');
     };
 
-    root.addEventListener('scroll', onScroll, true);
-    return () => root.removeEventListener('scroll', onScroll, true);
+    root.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => root.removeEventListener('scroll', onScroll, { capture: true });
   }, [activeLensKey, internalMode, isOpen, tab]);
 
   // Keyboard shortcuts: Cmd/Ctrl+K, 1..5, Backspace (FN-17)

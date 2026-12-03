@@ -184,7 +184,7 @@ export const FreedomComposerMenuSheet: React.FC<FreedomComposerMenuSheetProps> =
 
   return (
     <div
-      className="freedom-drawer-backdrop !z-[10010]"
+      className="freedom-drawer-backdrop !z-[620]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

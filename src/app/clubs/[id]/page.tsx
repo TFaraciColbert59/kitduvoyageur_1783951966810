@@ -3,6 +3,7 @@
 import React, { Suspense } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import ClubLiquidGlassV8 from '@/components/clubs/ClubLiquidGlassV8';
+import ClubLoading from './loading';
 
 function ClubDetailContent() {
   const params = useParams();
@@ -20,7 +21,7 @@ function ClubDetailContent() {
 
 export default function ClubDetailPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen w-full bg-[color:var(--bg-body)]" />}>
+    <Suspense fallback={<ClubLoading />}>
       <ClubDetailContent />
     </Suspense>
   );

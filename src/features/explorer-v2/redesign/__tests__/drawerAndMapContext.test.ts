@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { overlayStack } from '@/lib/ui/overlayStack';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   EXPLORER_CATEGORY_ORDER,
@@ -205,21 +206,14 @@ describe('explorer-v2 redesign · selectExplorerMapContext', () => {
 });
 
 describe('explorer-v2 redesign · ExplorerGlassDrawer', () => {
-  const bottomBarEvents: Array<{ hide: boolean }> = [];
-  const onToggleBottomBar = (event: Event) => {
-    const custom = event as CustomEvent<{ hide: boolean }>;
-    bottomBarEvents.push(custom.detail);
-  };
-
   beforeEach(() => {
-    bottomBarEvents.length = 0;
+    overlayStack.resetForTest();
     delete document.documentElement.dataset.explorerSheetOpen;
-    window.addEventListener('lkdv-toggle-bottom-bar', onToggleBottomBar);
   });
 
   afterEach(() => {
     cleanup();
-    window.removeEventListener('lkdv-toggle-bottom-bar', onToggleBottomBar);
+    overlayStack.resetForTest();
     delete document.documentElement.dataset.explorerSheetOpen;
   });
 
@@ -263,11 +257,12 @@ describe('explorer-v2 redesign · ExplorerGlassDrawer', () => {
     expect(tabs.length).toBe(6);
   });
 
-  it('dispatches lkdv-toggle-bottom-bar (hide: false in peek, hide: true in mid/full) and restores on unmount', () => {
+  it('syncs overlayStack hidesTabbar (false in peek, true in mid/full) and restores on unmount', () => {
     const { rerender, unmount, onDetentChange, onCategoryChange, onOpenSportLaunch } =
       renderDrawer({ detent: 'peek' });
 
-    expect(bottomBarEvents[bottomBarEvents.length - 1]).toEqual({ hide: false });
+    expect(overlayStack.getSnapshot().hidesTabbar).toBe(false);
+    expect(document.body.classList.contains('lkdv-dialog-open')).toBe(false);
     expect(document.documentElement.dataset.explorerSheetOpen).toBeUndefined();
 
     rerender(
@@ -284,7 +279,8 @@ describe('explorer-v2 redesign · ExplorerGlassDrawer', () => {
       }),
     );
 
-    expect(bottomBarEvents[bottomBarEvents.length - 1]).toEqual({ hide: true });
+    expect(overlayStack.getSnapshot().hidesTabbar).toBe(true);
+    expect(document.body.classList.contains('lkdv-dialog-open')).toBe(true);
     expect(document.documentElement.dataset.explorerSheetOpen).toBe('true');
 
     rerender(
@@ -301,10 +297,12 @@ describe('explorer-v2 redesign · ExplorerGlassDrawer', () => {
       }),
     );
 
+    expect(overlayStack.getSnapshot().hidesTabbar).toBe(true);
     expect(document.documentElement.dataset.explorerSheetOpen).toBe('true');
 
     unmount();
-    expect(bottomBarEvents[bottomBarEvents.length - 1]).toEqual({ hide: false });
+    expect(overlayStack.getSnapshot().hidesTabbar).toBe(false);
+    expect(document.body.classList.contains('lkdv-dialog-open')).toBe(false);
     expect(document.documentElement.dataset.explorerSheetOpen).toBeUndefined();
   });
 

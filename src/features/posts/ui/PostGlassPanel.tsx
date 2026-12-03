@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import './post-system.css';
 import { isHorizontalSwipe, useTouchSwipe } from '@/hooks/gestures';
 import { SHEET_EXIT_MS, prefersReducedMotion } from '@/design/motion';
 

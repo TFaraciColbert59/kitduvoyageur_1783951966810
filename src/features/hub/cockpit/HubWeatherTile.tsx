@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { m } from 'framer-motion';
+import { bank } from '@/design/bank';
 import Icon from '@/components/ui/Icon';
 import { ColoredWeatherIcon } from './ColoredWeatherIcon';
 import { estimateTrailCondition } from './weatherAdvanced';
@@ -237,18 +238,15 @@ export function HubWeatherTile({
             <ColoredWeatherIcon code={displayCode} size={40} />
             <div className={styles.meteoHeroText}>
               <div className={styles.meteoTempWrap}>
-                <AnimatePresence mode="wait" initial={false}>
-                  <m.span
-                    key={`${selectedDayIdx}-${selectedSlotIdx ?? 'now'}-${numberFmt(displayTemp)}`}
-                    className={styles.bigFigureAnimated}
-                    initial={{ opacity: 0, y: 7, scale: 0.92 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -7, scale: 0.94 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                  >
-                    {numberFmt(displayTemp)}°
-                  </m.span>
-                </AnimatePresence>
+                <m.span
+                  key={`${selectedDayIdx}-${selectedSlotIdx ?? 'now'}-${numberFmt(displayTemp)}`}
+                  className={styles.bigFigureAnimated}
+                  initial={{ opacity: 0, y: 7, scale: 0.92 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={bank.motion.springs.tactile}
+                >
+                  {numberFmt(displayTemp)}°
+                </m.span>
               </div>
               <p className={styles.meteoSubLine}>
                 {displayCondition}

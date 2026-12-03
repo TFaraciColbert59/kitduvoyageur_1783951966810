@@ -5,7 +5,7 @@ import { Camera, ImagePlus, MapPin, Share2, Shield, Trash2, Video, X } from 'luc
 import { ActionPill } from '@/components/ui/ActionPill';
 import type { MediaSharingTab } from '@/components/media-sharing/MediaSharingHub';
 import type { OutingPhoto } from '@/features/compte/server/sorties';
-import { DrawerEmpty, DrawerError } from '../shell/DrawerShell';
+import { DrawerEmpty, DrawerError } from '@/components/ui/drawer/DrawerShell';
 
 export interface OutingPhotosProps {
   photos: OutingPhoto[];

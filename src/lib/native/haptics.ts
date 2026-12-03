@@ -10,20 +10,63 @@ export type HapticStyle =
   | "warning"
   | "error";
 
+type CapacitorHapticsModule = typeof import("@capacitor/haptics");
+
+let cachedMatchMedia: typeof window.matchMedia | null = null;
+let reducedMotionMql: MediaQueryList | null = null;
+
+function getReducedMotionMql(): MediaQueryList | null {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return null;
+  }
+  if (reducedMotionMql && cachedMatchMedia === window.matchMedia) {
+    return reducedMotionMql;
+  }
+  cachedMatchMedia = window.matchMedia;
+  reducedMotionMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+  return reducedMotionMql;
+}
+
+let hapticsModuleCache: CapacitorHapticsModule | null = null;
+let hapticsModulePromise: Promise<CapacitorHapticsModule | null> | null = null;
+
+function loadHapticsModule(): Promise<CapacitorHapticsModule | null> {
+  if (hapticsModuleCache) return Promise.resolve(hapticsModuleCache);
+  if (!hapticsModulePromise) {
+    hapticsModulePromise = import("@capacitor/haptics")
+      .then((mod) => {
+        hapticsModuleCache = mod;
+        return mod;
+      })
+      .catch(() => null);
+  }
+  return hapticsModulePromise;
+}
+
+// Pré-chauffage non bloquant du MediaQueryList et de @capacitor/haptics au boot client
+if (typeof window !== "undefined") {
+  getReducedMotionMql();
+  if (isNative()) {
+    void loadHapticsModule();
+  }
+}
+
 /**
  * Retour haptique natif iOS/Android avec fallback Web Vibration API — SSR Safe
  */
 export async function triggerNativeHaptic(style: HapticStyle = "light"): Promise<void> {
   if (typeof window === "undefined") return;
 
-  // Y7.3 — Respect strict de prefers-reduced-motion
-  if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  // Y7.3 — Respect strict de prefers-reduced-motion (MediaQueryList mis en cache)
+  if (getReducedMotionMql()?.matches) {
     return;
   }
 
   try {
     if (isNative()) {
-      const { Haptics, ImpactStyle, NotificationType } = await import("@capacitor/haptics");
+      const mod = await loadHapticsModule();
+      if (!mod) return;
+      const { Haptics, ImpactStyle, NotificationType } = mod;
       switch (style) {
         case "light":
           await Haptics.impact({ style: ImpactStyle.Light });

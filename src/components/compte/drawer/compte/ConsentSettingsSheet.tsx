@@ -33,7 +33,7 @@ import { HealthConsentPanel } from '@/components/compte/sensors/HealthConsentPan
 import type { ConnectorCatalogResponse } from '@/lib/connectors/types';
 import type { AggregateContributionPreferences } from '@/features/heatmaps/types';
 import { OverlaySheet } from '../../overlay/OverlaySheet';
-import { DrawerError, DrawerSkeleton } from '../shell/DrawerShell';
+import { DrawerError, DrawerSkeleton } from '@/components/ui/drawer/DrawerShell';
 import { ConnectorDiscoverySection } from '@/features/ai-assistant/ui/ConnectorDiscoverySection';
 import { fetchJson } from './shared';
 

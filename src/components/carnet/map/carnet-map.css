@@ -227,8 +227,10 @@
 
 .lkdv-map-attribution {
   position: absolute;
-  right: 10px;
-  top: 10px;
+  left: 10px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  right: auto;
+  top: auto;
   z-index: 7;
   height: 22px;
   padding: 0 8px;
@@ -428,8 +430,10 @@
 }
 
 .phone.mapbig .lkdv-map-attribution {
-  top: 10px;
-  bottom: auto;
+  left: 10px;
+  bottom: 12px;
+  top: auto;
+  right: auto;
 }
 
 .phone.mapbig .lkdv-map-state,

@@ -24,7 +24,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { SegmentsDrawerPanel } from '@/components/segments';
-import { DrawerShell, type DrawerTab } from '../shell/DrawerShell';
+import { DrawerShell, type DrawerTab } from '@/components/ui/drawer/DrawerShell';
 import RankingsHub from '@/components/rankings/RankingsHub';
 import {
   PROGRESSION_PERIODS,

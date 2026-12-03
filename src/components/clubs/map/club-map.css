@@ -33,10 +33,10 @@
   display: none !important;
 }
 
-/* Encoche centrale en haut de la carte du bas — zone tactile 44 px, barre visuelle inchangée */
+/* Encoche centrale en haut de la carte du bas — collée au bord supérieur (y=7px) pour dégager le sélecteur carte */
 .lkdv-clubs-v8 .mapzone #mgrab {
   display: flex !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   justify-content: center !important;
   position: absolute !important;
   top: 0 !important;
@@ -44,8 +44,8 @@
   transform: translateX(-50%) !important;
   z-index: 25 !important;
   width: 68px !important;
-  height: 44px !important;
-  padding: 0 !important;
+  height: 32px !important;
+  padding: 7px 0 0 !important;
   border: 0 !important;
   background: transparent !important;
   cursor: grab !important;
@@ -176,7 +176,7 @@
 
 .lkdv-map-top-left {
   position: absolute;
-  top: 10px;
+  top: 22px;
   left: 10px;
   z-index: 62;
   display: flex;
@@ -240,7 +240,7 @@
 
 .lkdv-map-controls {
   position: absolute;
-  top: 10px;
+  top: 22px;
   right: 10px;
   z-index: 7;
   display: flex;
@@ -1341,6 +1341,7 @@
   gap: 7px;
   max-width: min(296px, calc(100vw - 88px));
   max-height: min(360px, calc(100vh - 220px));
+  max-height: min(360px, calc(100dvh - 220px));
   overflow-y: auto;
   scrollbar-width: none;
   padding: 8px;

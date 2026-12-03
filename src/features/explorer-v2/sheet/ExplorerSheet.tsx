@@ -207,12 +207,19 @@ export function ExplorerSheet({
     onPointerCancel: endDrag,
   };
 
+  const sheetY = Math.max(0, heights.full - height);
+
   return (
     <section
       className="xp-sheet"
       data-detent={detent}
       data-dragging={dragHeight === null ? 'false' : 'true'}
-      style={{ height: `${height}px` }}
+      style={
+        {
+          '--sheet-h': `${heights.full}px`,
+          '--sheet-y': `${sheetY}px`,
+        } as React.CSSProperties
+      }
       aria-label={labelledBy ? undefined : title}
       aria-labelledby={labelledBy}
       role="region"

@@ -81,6 +81,7 @@ export function usePostInteractions(
     saveLockRef.current = true;
     const next = !saved;
     setSaved(next);
+    triggerHaptic('selection');
     try {
       const supabase = createClient();
       const { error } = next
@@ -91,6 +92,7 @@ export function usePostInteractions(
         : await supabase.from('post_saves').delete().eq('user_id', user!.id).eq('post_id', post.id);
       if (error) {
         setSaved(!next);
+        triggerHaptic('error');
         if (isAuthDenied(error)) {
           onRequireAuth?.('save');
           return 'auth';
@@ -101,7 +103,7 @@ export function usePostInteractions(
     } finally {
       saveLockRef.current = false;
     }
-  }, [isAnonymous, isGuest, onRequireAuth, post.id, saved, user]);
+  }, [isAnonymous, isGuest, onRequireAuth, post.id, saved, triggerHaptic, user]);
 
   const share = useCallback(async (): Promise<CommunityShareResult> => {
     const url = `${window.location.origin}${permalink}`;

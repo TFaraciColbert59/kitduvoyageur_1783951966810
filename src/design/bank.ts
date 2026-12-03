@@ -131,7 +131,9 @@ export interface ZIndexTokens {
   readonly hud: number;               // 400
   readonly sheet: number;             // 500
   readonly modal: number;             // 600
+  readonly toast: number;             // 650
   readonly alert: number;             // 700
+  readonly emergency: number;         // 750
 }
 
 export interface SpacingTokens {
@@ -303,7 +305,9 @@ export const bank: DesignBank = {
     hud: 400,
     sheet: 500,
     modal: 600,
+    toast: 650,
     alert: 700,
+    emergency: 750,
   },
   spacing: {
     0: 0,
@@ -337,6 +341,12 @@ export const bank: DesignBank = {
       glass: 'var(--ease-glass)',
       out: 'var(--ease-out)',
       emphasis: 'var(--ease-emphasis)',
+    },
+    springs: {
+      sheet: { type: 'spring', stiffness: 380, damping: 34, mass: 0.85 },
+      tabbar: { type: 'spring', stiffness: 460, damping: 34, mass: 0.8 },
+      tactile: { type: 'spring', stiffness: 420, damping: 28, mass: 0.75 },
+      gentle: { type: 'spring', stiffness: 280, damping: 30, mass: 0.9 },
     },
     pressScale: 0.97,
   },

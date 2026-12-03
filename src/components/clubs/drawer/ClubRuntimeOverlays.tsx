@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { normalizeSearchText } from './ClubSharedUi';
-import { useClubDialog } from './useClubDialog';
+import { useOverlayDialog } from '@/hooks/useOverlayEntry';
 import type { ClubRuntimeOverlaysProps } from './ClubDrawerTypes';
 
 /**
@@ -48,7 +48,7 @@ export function ClubRuntimeOverlays({
   onFlyToCoords,
   onToast,
 }: ClubRuntimeOverlaysProps) {
-  const dialogRef = useClubDialog(Boolean(overlay), onClose);
+  const dialogRef = useOverlayDialog(Boolean(overlay), onClose);
   const [outdoorHighContrast, setOutdoorHighContrast] = useState(false);
   const [activeLayer, setActiveLayer] = useState<'topo3d' | 'ign' | 'sat' | 'pentes'>('topo3d');
   const [groupTitle, setGroupTitle] = useState(`Cordée ${activeClub.name}`);

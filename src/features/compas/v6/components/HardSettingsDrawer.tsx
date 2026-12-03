@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import {
   BedDouble,
   Bike,
@@ -171,18 +172,10 @@ export function HardSettingsDrawer({
 }) {
   const dragStartY = useRef<number | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    document.body.classList.add('lkdv-dialog-open');
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.classList.remove('lkdv-dialog-open');
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open, onClose]);
+  useOverlayEntry(open, {
+    hidesTabbar: true,
+    onDismiss: onClose,
+  });
 
   if (!open || typeof document === 'undefined') return null;
 

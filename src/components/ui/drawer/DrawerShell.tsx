@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
+import { shouldBlockHorizontalSwipe } from '@/hooks/gestures';
 
 export interface DrawerTab {
   id: string;
@@ -106,18 +107,25 @@ export function DrawerShell({
     ? ({ '--n': secondary.items.length } as React.CSSProperties)
     : undefined;
 
-  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const pointerStart = useRef<{ x: number; y: number; target: Element | null } | null>(null);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    pointerStart.current = { x: e.clientX, y: e.clientY };
+    const target = e.target instanceof Element ? e.target : null;
+    if (shouldBlockHorizontalSwipe(target, 0)) {
+      pointerStart.current = null;
+      return;
+    }
+    pointerStart.current = { x: e.clientX, y: e.clientY, target };
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
     if (!pointerStart.current) return;
-    const dx = e.clientX - pointerStart.current.x;
-    const dy = e.clientY - pointerStart.current.y;
+    const { x, y, target } = pointerStart.current;
+    const dx = e.clientX - x;
+    const dy = e.clientY - y;
     pointerStart.current = null;
+    if (shouldBlockHorizontalSwipe(target, dx)) return;
     if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.3) {
       if (dx < 0 && safeIndex < tabs.length - 1) {
         haptic('selection');

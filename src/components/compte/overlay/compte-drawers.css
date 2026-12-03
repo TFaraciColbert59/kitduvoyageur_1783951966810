@@ -37,7 +37,7 @@
 .lkdv-compte-v8 .lkdv-loan-main{grid-column:2!important;}
 .lkdv-compte-v8 .lkdv-loan-actions,.lkdv-compte-v8 .lkdv-loan-rate-picker,.lkdv-compte-v8 .lkdv-loan-feedback,.lkdv-compte-v8 .lkdv-loan-dispute{grid-column:1/-1!important;}
 /* Barre du bas : toujours centrée et visible, même quand un overlay est ouvert. */
-.lkdv-compte-v8 .tabbar{position:fixed!important;left:50%!important;right:auto!important;bottom:max(16px,env(safe-area-inset-bottom,0px))!important;width:min(calc(100vw - 28px),430px)!important;transform:translateX(-50%)!important;height:0!important;z-index:1250!important;}
+.lkdv-compte-v8 .tabbar{position:fixed!important;left:50%!important;right:auto!important;bottom:max(16px,env(safe-area-inset-bottom,0px))!important;width:min(calc(100vw - 28px),430px)!important;transform:translateX(-50%)!important;height:0!important;z-index:var(--z-tabbar,300)!important;}
 .lkdv-compte-v8 .tb{position:absolute!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;transform:none!important;}
 /* Menus trois points des cartes kit. */
 .lkdv-compte-v8 .lkdv-kit-card{position:relative!important;}
@@ -1388,7 +1388,7 @@ html body .lkdv-compte-v8 #sheet .lkdv-slot-shell > .lkdv-lens-tabs button[aria-
 }
 
 body[data-lkdv-compte='1'] .lkdv-a11y-scrim {
-  z-index: 1340 !important;
+  z-index: var(--z-modal, 600) !important;
   background: rgba(16, 32, 25, 0.28) !important;
   -webkit-backdrop-filter: blur(8px) !important;
   backdrop-filter: blur(8px) !important;
@@ -1412,7 +1412,7 @@ body[data-lkdv-compte='1'] .lkdv-a11y-sheet {
 
 body[data-lkdv-compte='1'] [data-state='open'].fixed.inset-0,
 body[data-lkdv-compte='1'] [data-state='open'].fixed.inset-x-0 {
-  z-index: 1340 !important;
+  z-index: var(--z-modal, 600) !important;
 }
 
 /* Harmonisation complète des cartes Paramètres (Zones, Appareils, Notifications, Unités, Accessibilité, Offres) */

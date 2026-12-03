@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import '@/styles/account-glass.css';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Compass } from 'lucide-react';

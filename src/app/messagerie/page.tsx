@@ -3,7 +3,8 @@
 import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { MessagesScreen } from '@/components/messaging/MessagesScreen';
-import { useKeyboardInset } from '@/features/messaging/hooks/useKeyboardInset';
+import GuestAuthCard from '@/components/shell/GuestAuthCard';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 
 /**
  * `/messagerie` — écran de la grammaire Compte.
@@ -13,12 +14,12 @@ import { useKeyboardInset } from '@/features/messaging/hooks/useKeyboardInset';
  * d'authentification et l'encart clavier.
  */
 export default function MessageriePage() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const keyboardInset = useKeyboardInset();
 
   return (
     <div style={{ ['--kb-inset' as string]: `${keyboardInset}px` }}>
-      {loading && !user ? (
+      {authLoading && !user ? (
         <div
           aria-busy="true"
           aria-label="Chargement de la messagerie"
@@ -41,9 +42,17 @@ export default function MessageriePage() {
             </div>
           </div>
         </div>
+      ) : !user ? (
+        <GuestAuthCard
+          title="Votre messagerie voyageur"
+          description="Échangez avec vos compagnons de route, vos clubs et vos groupes de sortie en vous connectant."
+          nextPath="/messagerie"
+          secondaryHref="/communaute"
+          secondaryLabel="Retour à la communauté"
+        />
       ) : (
         <MessagesScreen
-          currentUserId={user?.id ?? null}
+          currentUserId={user.id}
           currentUserProfile={
             profile
               ? {

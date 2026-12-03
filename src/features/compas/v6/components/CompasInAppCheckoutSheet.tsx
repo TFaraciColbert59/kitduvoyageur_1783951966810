@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlayEntry } from '@/hooks/useOverlayEntry';
 import {
   CheckCircle2,
   CreditCard,
@@ -151,21 +152,10 @@ export function CompasInAppCheckoutSheet({
   const partySize = Math.max(1, session.partySize ?? 1);
   const isFreeBivouac = vertical === 'bivouac' && session.amountEur <= 0;
 
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    document.body.classList.add('lkdv-dialog-open');
-    return () => {
-      document.body.classList.remove('lkdv-dialog-open');
-    };
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  useOverlayEntry(true, {
+    hidesTabbar: true,
+    onDismiss: onClose,
+  });
 
   useEffect(() => {
     const sdkConfig = session.paymentSdk;

@@ -54,12 +54,15 @@ export function AdventureSwitcher({
   forceOpenSignal = 0,
   variant = 'desktop',
   hideTrigger = false,
+  activeTitle,
 }: {
   forceOpenSignal?: number;
   /** Quel dialog cette instance contrôle (un seul Root Radix ouvert à la fois). */
   variant?: 'mobile' | 'desktop' | 'dock';
   /** Ne pas rendre les boutons déclencheurs (ouverture pilotée par le titre mobile). */
   hideTrigger?: boolean;
+  /** Titre de l'activité active rendue côté serveur (évite un pied contradictoire avant sync contexte). */
+  activeTitle?: string;
 }) {
   const {
     activeAdventure,
@@ -299,7 +302,7 @@ export function AdventureSwitcher({
         </p>
       )}
       <div className={styles.footerBar}>
-        {activeAdventure ? (
+        {activeAdventure || activeTitle ? (
           <button
             type="button"
             onClick={async () => {

@@ -4,6 +4,7 @@ import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
+import { useSheetPresence } from '@/components/ui/drawer/SheetPresence';
 import type { KitItemV2 } from '@/features/community/v2/create/engine/createSchemasV2';
 import type { PickerProduct } from '@/features/community/create/kit/types';
 import '@/features/community/v2/create/create-v2.css';
@@ -59,7 +60,7 @@ import type {
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { useCarnetDayReactions } from '@/features/carnet/detail/useCarnetDayReactions';
 import { useKitFork } from '@/features/carnet/detail/useKitFork';
-import { useCarnetDialog } from './useCarnetDialog';
+import { useOverlayDialog } from '@/hooks/useOverlayEntry';
 import {
   AnimatedNumber,
   CarnetMotionRoot,
@@ -169,8 +170,11 @@ function rowStyle(index: number): React.CSSProperties {
  *  l'animation, y compris quand le popover Affichage la force à la main. */
 const DRAWER_MOTION_CSS = `
 @keyframes lkdv-row-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion: reduce){.lkdv-carnet-drawer [data-carnet-row]{animation:none!important}}
+.lkdv-carnet-drawer,.lkdv-stack-sheet{transition:transform var(--dur-fast,200ms) var(--motion-ease-standard,ease),opacity var(--dur-fast,200ms) var(--motion-ease-standard,ease)}
+.lkdv-carnet-drawer[data-sheet-state="opening"],.lkdv-carnet-drawer[data-sheet-state="closing"],.lkdv-stack-sheet[data-sheet-state="opening"],.lkdv-stack-sheet[data-sheet-state="closing"]{opacity:0;transform:translateY(24px);pointer-events:none}
+@media (prefers-reduced-motion: reduce){.lkdv-carnet-drawer [data-carnet-row]{animation:none!important}.lkdv-carnet-drawer,.lkdv-stack-sheet{transition:none!important}}
 .lkdv-carnet-v2-root[data-reduce-motion='true'] .lkdv-carnet-drawer [data-carnet-row]{animation:none!important}
+.lkdv-carnet-v2-root[data-reduce-motion='true'] .lkdv-carnet-drawer,.lkdv-carnet-v2-root[data-reduce-motion='true'] .lkdv-stack-sheet{transition:none!important}
 `;
 
 export interface CarnetDrawerV2Props {
@@ -345,8 +349,8 @@ export function CarnetDrawerV2({
     onIsland,
   });
 
-  // Focus piégé, Échap, retour de focus, verrou de scroll (socle §7.2).
-  const dialogRef = useCarnetDialog(isOpen, onClose);
+  // Focus piégé, Échap LIFO, retour de focus, verrou de scroll (socle §7.2).
+  const dialogRef = useOverlayDialog(isOpen, onClose);
 
   const activeLensIndex = lensIndexBySlot[activeSlot] ?? 0;
 
@@ -507,8 +511,8 @@ export function CarnetDrawerV2({
       syncPill(key, pane.scrollTop);
     };
 
-    root.addEventListener('scroll', onScroll, true);
-    return () => root.removeEventListener('scroll', onScroll, true);
+    root.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => root.removeEventListener('scroll', onScroll, { capture: true });
   }, [isOpen, activeLensKey, activeSlot]);
 
   const resumeReading = useCallback(() => {
@@ -526,7 +530,9 @@ export function CarnetDrawerV2({
     setResumePill(null);
   }, [haptic, resumePill]);
 
-  if (!isOpen) return null;
+  const { mounted: isSheetMounted, state: sheetState } = useSheetPresence(isOpen);
+
+  if (!isSheetMounted) return null;
 
   // Render Stack Views (Fiches)
   const currentStackItem = stack[stack.length - 1];
@@ -536,6 +542,7 @@ export function CarnetDrawerV2({
       <div
         ref={dialogRef}
         className="lkdv-stack-sheet"
+        data-sheet-state={sheetState}
         role="dialog"
         aria-modal="true"
         aria-label="Détail du carnet"
@@ -1074,6 +1081,7 @@ export function CarnetDrawerV2({
       <div
         ref={attachPaneRoot}
         className="lkdv-carnet-drawer"
+        data-sheet-state={sheetState}
         role="dialog"
         aria-modal="true"
         aria-label="Paramètres du carnet"
@@ -1446,6 +1454,7 @@ export function CarnetDrawerV2({
     <div
       ref={attachPaneRoot}
       className="lkdv-carnet-drawer"
+      data-sheet-state={sheetState}
       role="dialog"
       aria-modal="true"
       aria-label="Tiroir de détails du carnet"

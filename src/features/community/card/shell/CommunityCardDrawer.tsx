@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { useKeyboardInset } from './useKeyboardInset';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 
 export interface CommunityCardDrawerProps {
   open: boolean;
@@ -65,7 +65,7 @@ export function CommunityCardDrawer({ open, onClose, ariaLabel, strict = false, 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const dragStart = useRef<number | null>(null);
   const restoreFocus = useRef<HTMLElement | null>(null);
-  const keyboardInset = useKeyboardInset(open);
+  const keyboardInset = useKeyboardInset({ enabled: open, cssVar: '' });
   const touch = useRef<TouchTrack | null>(null);
 
   // La barre du bas native (iOS) s'efface aussi tant qu'une carte est ouverte ; la web est masquée en CSS.

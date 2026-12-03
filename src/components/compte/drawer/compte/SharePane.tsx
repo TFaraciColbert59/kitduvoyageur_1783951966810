@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Copy, ExternalLink, QrCode, Share2, ShieldCheck } from 'lucide-react';
 import type { ProfileSettings, ShareStats } from '@/features/compte/server/compte';
 import { ActionPill } from '@/components/ui/ActionPill';
-import { DrawerError, DrawerSkeleton } from '../shell/DrawerShell';
+import { DrawerError, DrawerSkeleton } from '@/components/ui/drawer/DrawerShell';
 import { fetchJson, initials } from './shared';
 
 export function SharePane() {

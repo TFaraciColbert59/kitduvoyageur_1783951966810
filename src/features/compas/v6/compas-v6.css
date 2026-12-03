@@ -491,14 +491,12 @@
   margin: 0 auto;
   width: min(860px, 100%);
   max-width: 100%;
-  height: 35dvh;
-  max-height: 35dvh;
+  height: 92dvh;
+  max-height: 92dvh;
   min-height: 0;
   z-index: 14;
   border-radius: 24px 24px 0 0;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(251, 250, 246, 0.96) 100%);
-  -webkit-backdrop-filter: blur(36px) saturate(1.1);
-  backdrop-filter: blur(36px) saturate(1.1);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.98),
     inset 0 0 0 0.5px rgba(27, 67, 50, 0.12),
@@ -507,7 +505,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: height 320ms var(--cp6-spring), max-height 320ms var(--cp6-spring), transform 320ms var(--cp6-spring), opacity 220ms ease;
+  transform: translate3d(0, var(--sheet-y, 57dvh), 0);
+  transition: transform 320ms var(--cp6-spring), opacity 220ms ease;
 }
 
 .cp6-sheet-main.lkdv-club-carnet-drawer > .lkdv-mgrab {
@@ -520,9 +519,11 @@
 }
 
 .cp6-sheet-main[data-dragging='true'],
-.cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-dragging='true'] {
+.cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-dragging='true'],
+.cp6-sheet-main[data-dragging='true'] > .lkdv-slot-shell > .lkdv-lens-tabs,
+.cp6-sheet-main[data-dragging='true'] [data-discover='drawer-filter'] {
   transition: none !important;
-  will-change: height, transform;
+  will-change: transform;
 }
 
 .cp6-sheet-main.lkdv-club-carnet-drawer > .lkdv-slot-shell {
@@ -551,7 +552,7 @@
 }
 
 .cp6-sheet-main.lkdv-club-carnet-drawer .lkdv-lens-pane {
-  padding: 64px 12px calc(62px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 64px 12px calc(62px + var(--sheet-y, 0px) + env(safe-area-inset-bottom, 0px)) !important;
   box-sizing: border-box !important;
 }
 
@@ -560,6 +561,8 @@
   position: absolute !important;
   right: 10px !important;
   bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
+  transform: translate3d(0, calc(-1 * var(--sheet-y, 0px)), 0);
+  transition: transform 320ms var(--cp6-spring);
   height: 32px !important;
   padding: 2.5px !important;
   display: grid !important;
@@ -576,6 +579,11 @@
 
 .cp6-sheet-main.lkdv-club-carnet-drawer > .lkdv-slot-shell > .lkdv-lens-tabs.has-sort {
   right: 48px !important;
+}
+
+.cp6-sheet-main.lkdv-club-carnet-drawer [data-discover='drawer-filter'] {
+  transform: translate3d(0, calc(-1 * var(--sheet-y, 0px)), 0);
+  transition: transform 320ms var(--cp6-spring);
 }
 
 .cp6-sheet-main.lkdv-club-carnet-drawer > .lkdv-slot-shell > .lkdv-lens-tabs .ig-th {
@@ -1099,6 +1107,13 @@
     border-radius: 0 28px 28px 0;
     overflow: hidden;
     padding: 0;
+    --sheet-y: 0px !important;
+    transform: none;
+  }
+
+  .cp6-sheet-main.lkdv-club-carnet-drawer > .lkdv-slot-shell > .lkdv-lens-tabs,
+  .cp6-sheet-main.lkdv-club-carnet-drawer [data-discover='drawer-filter'] {
+    transform: none !important;
   }
 
   .cp6-copilot-dock {
@@ -1265,8 +1280,6 @@
   max-height: 88dvh;
   border-radius: 24px 24px 0 0;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(251, 250, 246, 0.96) 100%);
-  -webkit-backdrop-filter: blur(36px) saturate(1.1);
-  backdrop-filter: blur(36px) saturate(1.1);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.98),
     inset 0 0 0 0.5px rgba(27, 67, 50, 0.12),
@@ -3304,9 +3317,7 @@
 
 .cp6-sheet-main[data-detent='closed'],
 .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='closed'] {
-  height: 35dvh;
-  max-height: 35dvh;
-  transform: translateY(115%);
+  transform: translate3d(0, 115%, 0);
   opacity: 0;
   pointer-events: none;
 }
@@ -3314,23 +3325,17 @@
 @media (max-width: 1023px) {
   .cp6-sheet-main[data-detent='peek'],
   .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='peek'] {
-    height: 35dvh;
-    max-height: 35dvh;
-    min-height: 0;
+    --sheet-y: 57dvh;
   }
 
   .cp6-sheet-main[data-detent='half'],
   .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='half'] {
-    height: 58dvh;
-    max-height: 58dvh;
-    min-height: 0;
+    --sheet-y: 34dvh;
   }
 
   .cp6-sheet-main[data-detent='full'],
   .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='full'] {
-    height: 90dvh;
-    max-height: 90dvh;
-    min-height: 0;
+    --sheet-y: 2dvh;
   }
 }
 
@@ -4246,7 +4251,7 @@
   min-width: 56px;
 }
 
-/* Ancrage strict du drawer Compas en bas d'écran avec hauteur 100 % modulaire (--cp6-sheet-h) */
+/* Ancrage strict du drawer Compas en bas d'écran avec hauteur fixe 92dvh + translate3d GPU (--sheet-y) */
 @media (max-width: 1023px) {
   .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer {
     position: fixed !important;
@@ -4259,10 +4264,10 @@
     margin: 0 !important;
     border-radius: 24px 24px 0 0 !important;
     z-index: 14 !important;
-    height: var(--cp6-sheet-h, 36dvh) !important;
+    height: 92dvh !important;
     max-height: 92dvh !important;
     min-height: 0 !important;
-    transform: translateY(0) !important;
+    transform: translate3d(0, var(--sheet-y, calc(92dvh - var(--cp6-sheet-h, 36dvh))), 0) !important;
     opacity: 1 !important;
     pointer-events: auto !important;
   }
@@ -4272,9 +4277,7 @@
   }
 
   .cp6-root .cp6-sheet-main.lkdv-club-carnet-drawer.lkdv-carnet-drawer[data-detent='closed'] {
-    height: 0px !important;
-    max-height: 0px !important;
-    transform: translateY(115%) !important;
+    transform: translate3d(0, 115%, 0) !important;
     opacity: 0 !important;
     pointer-events: none !important;
   }

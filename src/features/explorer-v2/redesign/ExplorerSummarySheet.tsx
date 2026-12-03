@@ -2,7 +2,8 @@
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { bank } from '@/design/bank';
 import {
   Activity,
   AlertTriangle,
@@ -669,16 +670,14 @@ export function ExplorerSummarySheet({
 
         {/* 3. Scrollable Tab Body */}
         <div className="xp20-sum-scroll">
-          <AnimatePresence mode="wait" initial={false}>
-            {activeTab === 'overview' ? (
-              <motion.div
-                key="tab-overview"
-                className="xp20-sum-pane"
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
-              >
+          {activeTab === 'overview' ? (
+            <motion.div
+              key="tab-overview"
+              className="xp20-sum-pane"
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={bank.motion.springs.tactile}
+            >
                 {/* Hero Performance Card */}
                 <section className="xp20-sum-hero" aria-label="Performance">
                   {hasTrackLine ? (
@@ -924,8 +923,7 @@ export function ExplorerSummarySheet({
                 className="xp20-sum-pane"
                 initial={{ opacity: 0, x: 10 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 10 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
+                transition={bank.motion.springs.tactile}
               >
                 {/* Group 1: Raconter & Partager */}
                 <div className="xp20-sum-group">
@@ -1121,7 +1119,6 @@ export function ExplorerSummarySheet({
                 </div>
               </motion.div>
             )}
-          </AnimatePresence>
         </div>
 
         {/* 4. Sticky Frosted Footer */}
