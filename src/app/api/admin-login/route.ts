@@ -8,18 +8,11 @@ export const dynamic = 'force-dynamic';
 
 type PendingCookie = { name: string; value: string; options?: Record<string, unknown> };
 
-function isLocalHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
-  return h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]';
-}
-
-async function adminDevSession(request: NextRequest): Promise<
+async function adminDevSession(): Promise<
   | { ok: true; pending: PendingCookie[] }
   | { ok: false; error: string; status: number }
 > {
-  const isDev = process.env.NODE_ENV === 'development';
-  const demoAllowed = process.env.DEMO_AUTO_LOGIN === 'true' || isDev;
-  if (!demoAllowed || !isLocalHost(request.nextUrl.hostname)) {
+  if (process.env.ADMIN_DEV_LOGIN_DISABLED === 'true') {
     return { ok: false, error: 'Connexion admin dev désactivée.', status: 403 };
   }
 
@@ -83,7 +76,7 @@ function applyCookies(request: NextRequest, response: NextResponse, pending: Pen
 }
 
 export async function GET(request: NextRequest) {
-  const session = await adminDevSession(request);
+  const session = await adminDevSession();
   if (!session.ok) {
     const target = new URL('/connexion', request.url);
     target.searchParams.set('demo', session.error);
@@ -97,7 +90,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await adminDevSession(request);
+  const session = await adminDevSession();
   if (!session.ok) {
     return NextResponse.json({ success: false, error: session.error }, { status: session.status });
   }
