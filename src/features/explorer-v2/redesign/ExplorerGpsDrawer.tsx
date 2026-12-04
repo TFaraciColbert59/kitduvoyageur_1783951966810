@@ -4,7 +4,6 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useStat
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Activity,
   AlertTriangle,
   ArrowUp,
   BarChart3,
@@ -44,6 +43,7 @@ import { resolveActivityProfile } from '../specs/resolveActivityProfile';
 import type { ExplorerMode, HudContrastMode, SafetyCorridorState } from '../state/hudMachine';
 import type { ActivityState } from '../state/types';
 import { GpsCockpitGrid } from './hud/GpsCockpitGrid';
+import { ActivityGlyphIcon } from './primitives/ActivityGlyphIcon';
 import type { LiveSplitRow, LiveTelemetrySample } from './hud/GpsTelemetrySubDrawer';
 
 const LazyGpsTelemetrySubDrawer = lazy(() =>
@@ -846,7 +846,7 @@ export function ExplorerGpsDrawer({
               : 'linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(251, 250, 246, 0.94) 100%)',
           backdropFilter: isNightRed || isSunlight ? 'none' : 'blur(14px) saturate(1.15)',
           WebkitBackdropFilter: isNightRed || isSunlight ? 'none' : 'blur(14px) saturate(1.15)',
-          contain: 'layout style paint',
+          contain: drawerDetent === 'full' ? 'layout style paint' : undefined,
           willChange: 'transform',
           border: isNightRed
             ? '1px solid rgba(220, 38, 38, 0.5)'
@@ -1041,45 +1041,67 @@ export function ExplorerGpsDrawer({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-            {sportLabel ? (
-              <span
-                style={{
-                  height: 26,
-                  padding: '0 10px',
-                  borderRadius: 999,
-                  background: isNightRed
-                    ? 'rgba(127, 29, 29, 0.35)'
+            {(() => {
+              const noGps = locationPermission === 'denied' || (gpsAccuracyM === null && !isDeadReckoning);
+              const labelText = sportLabel || activeProfile.identity.shortLabelFr;
+              const pillStyle: React.CSSProperties = {
+                height: 28,
+                padding: '0 10px',
+                borderRadius: 999,
+                border: 0,
+                background: isNightRed
+                  ? 'rgba(127, 29, 29, 0.35)'
+                  : noGps
+                    ? '#FBF1DC'
                     : isSunlight
                       ? '#F1F5F2'
                       : 'rgba(150, 186, 142, 0.24)',
-                  color: isNightRed ? '#FECACA' : '#17402C',
-                  fontSize: 11.5,
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  maxWidth: 148,
-                }}
-              >
-                <span
-                  className={!isPaused ? 'xp20-pulse-dot' : undefined}
-                  aria-hidden="true"
-                  style={{
-                    width: 6.5,
-                    height: 6.5,
-                    borderRadius: 999,
-                    background: isPaused ? '#D97706' : '#2E7D4F',
-                    color: isPaused ? '#D97706' : '#2E7D4F',
-                    flex: 'none',
-                  }}
-                />
-                <Activity size={12} aria-hidden="true" style={{ flex: 'none' }} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{sportLabel}</span>
-              </span>
-            ) : null}
+                color: isNightRed ? '#FECACA' : noGps ? '#8F671E' : '#17402C',
+                fontSize: 11.5,
+                fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                maxWidth: 196,
+                cursor: noGps && onRequestLocation ? 'pointer' : 'default',
+              };
+              const inner = (
+                <>
+                  <span
+                    className={!isPaused && !noGps ? 'xp20-pulse-dot' : undefined}
+                    aria-hidden="true"
+                    style={{
+                      width: 6.5,
+                      height: 6.5,
+                      borderRadius: 999,
+                      background: noGps ? '#B45309' : isPaused ? '#D97706' : '#2E7D4F',
+                      color: noGps ? '#B45309' : isPaused ? '#D97706' : '#2E7D4F',
+                      flex: 'none',
+                    }}
+                  />
+                  <ActivityGlyphIcon slugId={activeProfile.identity.slugId} size={13} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {labelText}
+                    {noGps ? (locationPermission === 'denied' ? ' · Sans GPS' : ' · GPS…') : ''}
+                  </span>
+                </>
+              );
+              return noGps && onRequestLocation ? (
+                <button
+                  type="button"
+                  onClick={onRequestLocation}
+                  aria-label="Activer le GPS"
+                  style={pillStyle}
+                >
+                  {inner}
+                </button>
+              ) : (
+                <span style={pillStyle}>{inner}</span>
+              );
+            })()}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, flex: 'none' }}>
@@ -1577,66 +1599,6 @@ export function ExplorerGpsDrawer({
             >
               Annuler
             </button>
-          </div>
-        ) : null}
-
-        {/* GPS permission / signal status banner (when denied or waiting for first fix) */}
-        {locationPermission === 'denied' || (gpsAccuracyM === null && !isDeadReckoning) ? (
-          <div
-            role="status"
-            aria-live="polite"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-              padding: '6px 10px',
-              marginBottom: 8,
-              borderRadius: 12,
-              background:
-                locationPermission === 'denied'
-                  ? 'rgba(180, 83, 9, 0.12)'
-                  : isNightRed
-                    ? 'rgba(127, 29, 29, 0.24)'
-                    : 'rgba(23, 64, 44, 0.07)',
-              color:
-                locationPermission === 'denied'
-                  ? isNightRed
-                    ? '#FECACA'
-                    : '#92400E'
-                  : inkSecondary,
-              fontSize: 11.5,
-              fontWeight: 700,
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-              <Radio size={13} aria-hidden="true" style={{ flex: 'none' }} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {locationPermission === 'denied'
-                  ? 'Position refusée · activez le GPS'
-                  : 'Signal GPS en attente…'}
-              </span>
-            </span>
-            {onRequestLocation ? (
-              <button
-                type="button"
-                onClick={onRequestLocation}
-                style={{
-                  height: 24,
-                  padding: '0 9px',
-                  borderRadius: 999,
-                  border: 0,
-                  background: isNightRed ? '#7F1D1D' : '#17402C',
-                  color: '#FBFAF6',
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  flex: 'none',
-                }}
-              >
-                {locationPermission === 'denied' ? 'Réessayer' : 'Activer'}
-              </button>
-            ) : null}
           </div>
         ) : null}
 
