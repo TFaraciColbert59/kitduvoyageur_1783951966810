@@ -2,6 +2,8 @@
    Explorer Activity Flow — Parité Design System LKDV (/carnets/[id] & /clubs/[id])
    Tokens partagés : --label (#172b24), --label2 (#56665d), --tint (#17402c),
    --drawer-card-bg (rgba(255,255,255,0.82)), --lkv-surface-paper (#fbfaf6).
+   Chaque classe possède un fallback direct pour rester 100 % lisible même hors .lkdv-act-shell
+   (ex: GpsCockpitGrid, ExplorerSummarySheet).
    ========================================================================== */
 
 .lkdv-act-shell {
@@ -19,7 +21,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  color: var(--act-ink);
+  color: var(--act-ink, var(--label, #172b24));
 }
 
 .lkdv-act-header {
@@ -34,6 +36,44 @@
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   border-bottom: 0.5px solid rgba(23, 64, 44, 0.08);
+}
+
+/* Barre 3 onglets LKDV 42px toujours lisible (icône + libellé dès 390px) */
+.lkdv-act-tablist {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(23, 64, 44, 0.065);
+  border: 0.5px solid rgba(23, 64, 44, 0.1);
+}
+
+.lkdv-act-tab {
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--act-muted, var(--label2, #56665d));
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.lkdv-act-tab.is-active,
+.lkdv-act-tab[aria-selected='true'] {
+  background: var(--act-forest, var(--tint, #17402c));
+  color: var(--lkv-on-primary, #ffffff);
+  box-shadow: 0 3px 10px rgba(23, 64, 44, 0.22);
 }
 
 .lkdv-act-body {
@@ -53,7 +93,7 @@
   z-index: 8;
   flex: none;
   padding: 10px 14px calc(var(--safe-bottom, 0px) + 12px);
-  background: rgba(251, 250, 246, 0.92);
+  background: rgba(251, 250, 246, 0.94);
   -webkit-backdrop-filter: blur(22px) saturate(1.2);
   backdrop-filter: blur(22px) saturate(1.2);
   border-top: 0.5px solid rgba(23, 64, 44, 0.1);
@@ -66,8 +106,8 @@
 .lkdv-act-card {
   border-radius: 18px;
   padding: 12px 13px;
-  background: var(--act-card-bg);
-  border: 0.5px solid var(--act-line);
+  background: var(--act-card-bg, var(--drawer-card-bg, rgba(255, 255, 255, 0.86)));
+  border: 0.5px solid var(--act-line, rgba(23, 64, 44, 0.11));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.94),
     0 4px 14px rgba(16, 32, 25, 0.045);
@@ -76,8 +116,8 @@
 .lkdv-act-tile {
   border-radius: 16px;
   padding: 11px 12px;
-  background: var(--act-card-bg);
-  border: 0.5px solid var(--act-line);
+  background: var(--act-card-bg, var(--drawer-card-bg, rgba(255, 255, 255, 0.86)));
+  border: 0.5px solid var(--act-line, rgba(23, 64, 44, 0.11));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.94),
     0 3px 10px rgba(16, 32, 25, 0.04);
@@ -100,7 +140,7 @@
   border-radius: 14px;
   padding: 9px 10px;
   background: rgba(255, 255, 255, 0.88);
-  border: 0.5px solid var(--act-line);
+  border: 0.5px solid var(--act-line, rgba(23, 64, 44, 0.11));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
   display: flex;
   flex-direction: column;
@@ -110,19 +150,19 @@
 .lkdv-act-kpi small {
   font-size: 11px;
   font-weight: 600;
-  color: var(--act-muted);
+  color: var(--act-muted, var(--label2, #56665d));
   line-height: 1.2;
 }
 
 .lkdv-act-kpi b {
   font-size: 14px;
   font-weight: 800;
-  color: var(--act-ink);
+  color: var(--act-ink, var(--label, #172b24));
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
-/* Pilules filtres carte & bascules (cibles tactiles >= 44px DESIGN_SYSTEM.md §5) */
+/* Pilules filtres carte & bascules (cibles tactiles >= 40-44px DESIGN_SYSTEM.md §5) */
 .lkdv-act-chip-row {
   display: flex;
   flex-wrap: wrap;
@@ -131,12 +171,12 @@
 }
 
 .lkdv-act-chip {
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 13px;
   border-radius: 999px;
   border: 0.5px solid rgba(23, 64, 44, 0.16);
   background: rgba(255, 255, 255, 0.88);
-  color: var(--act-ink);
+  color: var(--act-ink, var(--label, #172b24));
   font-size: 12.5px;
   font-weight: 700;
   display: inline-flex;
@@ -153,8 +193,8 @@
 
 .lkdv-act-chip[aria-pressed='true'],
 .lkdv-act-chip.is-active {
-  background: var(--act-forest);
-  border-color: var(--act-forest);
+  background: var(--act-forest, var(--tint, #17402c));
+  border-color: var(--act-forest, var(--tint, #17402c));
   color: var(--lkv-on-primary, #ffffff);
   box-shadow: 0 4px 12px rgba(23, 64, 44, 0.22);
 }
@@ -183,7 +223,7 @@
   min-height: 46px;
   border-radius: 999px;
   border: 0;
-  background: var(--act-forest);
+  background: var(--act-forest, var(--tint, #17402c));
   color: var(--lkv-on-primary, #ffffff);
   font-size: 14px;
   font-weight: 800;
@@ -202,7 +242,7 @@
   border-radius: 999px;
   border: 0.5px solid rgba(23, 64, 44, 0.16);
   background: rgba(255, 255, 255, 0.9);
-  color: var(--act-forest);
+  color: var(--act-forest, var(--tint, #17402c));
   font-size: 13px;
   font-weight: 700;
   display: inline-flex;
@@ -217,7 +257,7 @@
   border-radius: 999px;
   border: 0.5px solid rgba(23, 64, 44, 0.14);
   background: rgba(255, 255, 255, 0.9);
-  color: var(--act-forest);
+  color: var(--act-forest, var(--tint, #17402c));
   display: grid;
   place-items: center;
   flex-shrink: 0;

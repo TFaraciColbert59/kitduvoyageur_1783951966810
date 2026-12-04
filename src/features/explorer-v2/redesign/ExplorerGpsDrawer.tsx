@@ -831,9 +831,10 @@ export function ExplorerGpsDrawer({
               ? 'calc(var(--safe-bottom, 0px) + 10px)'
               : 'calc(var(--safe-bottom, 0px) + 78px)',
           maxWidth: 430,
-          maxHeight: drawerDetent === 'full' ? '80dvh' : undefined,
-          overflowY: drawerDetent === 'full' ? 'auto' : 'visible',
-          WebkitOverflowScrolling: 'touch',
+          maxHeight: drawerDetent === 'full' ? '78dvh' : undefined,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: drawerDetent === 'full' ? 'hidden' : 'visible',
           margin: '0 auto',
           zIndex: 24,
           borderRadius: 26,
@@ -1013,7 +1014,22 @@ export function ExplorerGpsDrawer({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.75 }}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              flex: '1 1 auto',
+              minHeight: 0,
+            }}
           >
+            <div
+              style={{
+                flex: '1 1 auto',
+                minHeight: 0,
+                overflowY: drawerDetent === 'full' ? 'auto' : 'visible',
+                WebkitOverflowScrolling: 'touch',
+                paddingBottom: drawerDetent === 'full' ? 4 : 0,
+              }}
+            >
         {/* Top HUD Header: Sport pill + Field Tools + Direct SOS (Corridor removed) */}
         <div
           style={{
@@ -1870,6 +1886,9 @@ export function ExplorerGpsDrawer({
                       movingS: displayedSeconds,
                       elevGainM,
                       altitudeM: currentAltitudeM,
+                      speedKmh: safeSpeedKmh,
+                      gradePct: liveGradePct,
+                      etaMinutes: turnByTurn?.etaMinutes ?? null,
                     }}
                   />
                 )}
@@ -1909,7 +1928,22 @@ export function ExplorerGpsDrawer({
           </motion.div>
         ) : null}
         </AnimatePresence>
+            </div>
 
+            {/* Footer épinglé : Repères rapides + Pause / Repère / Stop 0,8 s toujours visible */}
+            <div
+              data-testid="xp20-gps-action-footer"
+              style={{
+                flex: 'none',
+                paddingTop: drawerDetent === 'full' ? 8 : 0,
+                borderTop:
+                  drawerDetent === 'full'
+                    ? isNightRed
+                      ? '0.5px solid rgba(248, 113, 113, 0.25)'
+                      : '0.5px solid rgba(23, 64, 44, 0.1)'
+                    : undefined,
+              }}
+            >
         {/* Quick wrapped Waypoint chip popover (all 5 chips visible with zero clipping) */}
         <AnimatePresence>
         {waypointPopoverOpen && onDropWaypoint ? (
@@ -2142,6 +2176,7 @@ export function ExplorerGpsDrawer({
             label="Contraste et sécurité"
           />
         </div>
+            </div>
           </motion.div>
         )}
       </motion.section>

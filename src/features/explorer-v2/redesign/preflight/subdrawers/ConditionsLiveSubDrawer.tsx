@@ -10,7 +10,9 @@ import {
   computeSnowpackAndWinterReadiness,
   computeTrackLaneDistanceM,
   computeVanFourWheelLeveling,
+  computeWindFoilKiteSizing,
   evaluateAvalancheAndRadiativeRefreeze,
+  evaluateColdWaterImmersion,
   type HourlyTerrainForecastPoint,
   type PolymorphicActivityBriefing,
 } from '@/lib/activity-intelligence';
@@ -87,6 +89,18 @@ export function ConditionsLiveSubDrawer({
             : 38,
   );
   const [simWetRoad, setSimWetRoad] = useState<boolean>(false);
+  // États des 4 nouveaux calculateurs (Rando Naismith, Vent/Aile, Eau froide, Zones Indoor)
+  const [simHikeKm, setSimHikeKm] = useState<number>(12);
+  const [simHikeDplus, setSimHikeDplus] = useState<number>(650);
+  const [simWindKnots, setSimWindKnots] = useState<number>(16);
+  const [simRiderKg, setSimRiderKg] = useState<number>(75);
+  const [simWaterC, setSimWaterC] = useState<number>(14);
+  const [simFtpWatts, setSimFtpWatts] = useState<number>(220);
+
+  const hikeHours = Number((simHikeKm / 4.2 + simHikeDplus / 400).toFixed(1));
+  const hikeWaterL = Number(Math.max(1.0, hikeHours * 0.55).toFixed(1));
+  const windSailCalc = computeWindFoilKiteSizing({ windKnots: simWindKnots, riderWeightKg: simRiderKg });
+  const coldWaterCalc = evaluateColdWaterImmersion(simWaterC);
 
   const vanLevel = computeVanFourWheelLeveling({ pitchDeg: vanPitchDeg, rollDeg: vanRollDeg });
   const astroCalc = computeAstroNpfAndDarkSky({ focalLengthMm: focalMm, apertureF });
@@ -880,6 +894,95 @@ export function ConditionsLiveSubDrawer({
                 Plafonné à 5,0 bar (72,5 PSI) pour sécurité jantes Hookless.
               </span>
             ) : null}
+          </div>
+        ) : null}
+
+        {/* Outil interactif 9 : Temps de marche Naismith & Eau (Rando / Trek / Nature) */}
+        {briefing.liveEyePreview.specialMode === 'hiking_naismith_water' ? (
+          <div data-testid="xp20-hiking-naismith-widget" className="lkdv-act-card flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                Estimateur Temps de Marche &amp; Eau
+              </strong>
+              <strong style={{ fontSize: 14, fontWeight: 900, color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
+                ~{Math.floor(hikeHours)}h{String(Math.round((hikeHours % 1) * 60)).padStart(2, '0')} · {hikeWaterL} L
+              </strong>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-hike-km" style={{ fontSize: 12.5, fontWeight: 600 }}>Distance ({simHikeKm} km)</label>
+              <input id="xp20-hike-km" type="range" min={2} max={35} step={1} value={simHikeKm} onChange={(e) => setSimHikeKm(Number(e.target.value))} style={{ accentColor: '#17402C', width: 145 }} />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-hike-dplus" style={{ fontSize: 12.5, fontWeight: 600 }}>Dénivelé + ({simHikeDplus} m)</label>
+              <input id="xp20-hike-dplus" type="range" min={0} max={2000} step={50} value={simHikeDplus} onChange={(e) => setSimHikeDplus(Number(e.target.value))} style={{ accentColor: '#17402C', width: 145 }} />
+            </div>
+          </div>
+        ) : null}
+
+        {/* Outil interactif 10 : Dimensionnement Aile / Wing / Voile selon Vent & Poids */}
+        {briefing.liveEyePreview.specialMode === 'wind_sail_sizing' ? (
+          <div data-testid="xp20-wind-sail-widget" className="lkdv-act-card flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                Calculateur Surface d’Aile / Voile
+              </strong>
+              <strong style={{ fontSize: 13.5, fontWeight: 900, color: '#2C4C5E' }}>
+                {simWindKnots} nds
+              </strong>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-wind-nds" style={{ fontSize: 12.5, fontWeight: 600 }}>Vent établi ({simWindKnots} nds)</label>
+              <input id="xp20-wind-nds" type="range" min={8} max={35} step={1} value={simWindKnots} onChange={(e) => setSimWindKnots(Number(e.target.value))} style={{ accentColor: '#2C4C5E', width: 145 }} />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-rider-kg" style={{ fontSize: 12.5, fontWeight: 600 }}>Poids pratiquant ({simRiderKg} kg)</label>
+              <input id="xp20-rider-kg" type="range" min={48} max={110} step={2} value={simRiderKg} onChange={(e) => setSimRiderKg(Number(e.target.value))} style={{ accentColor: '#17402C', width: 145 }} />
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 text-center">
+              <div className="lkdv-act-kpi items-center"><small>Kite</small><b>{windSailCalc.kiteSizeM2} m²</b></div>
+              <div className="lkdv-act-kpi items-center"><small>Wing</small><b>{windSailCalc.wingSizeM2} m²</b></div>
+              <div className="lkdv-act-kpi items-center"><small>Voile</small><b>{windSailCalc.windsurfSailM2} m²</b></div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Outil interactif 11 : Sécurité Eau Froide & Combinaison */}
+        {briefing.liveEyePreview.specialMode === 'cold_water_timer' ? (
+          <div data-testid="xp20-cold-water-widget" className="lkdv-act-card flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                Simulateur Température Eau &amp; Durée
+              </strong>
+              <strong style={{ fontSize: 13.5, fontWeight: 900, color: coldWaterCalc.status === 'veto_red' ? '#85261E' : '#2C4C5E' }}>
+                Max {coldWaterCalc.maxUnacclimatizedMinutes} min
+              </strong>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-water-c" style={{ fontSize: 12.5, fontWeight: 600 }}>Température eau ({simWaterC} °C)</label>
+              <input id="xp20-water-c" type="range" min={2} max={26} step={1} value={simWaterC} onChange={(e) => setSimWaterC(Number(e.target.value))} style={{ accentColor: '#2C4C5E', width: 145 }} />
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 600, color: '#172B24' }}>{coldWaterCalc.headlineFr}</span>
+          </div>
+        ) : null}
+
+        {/* Outil interactif 12 : Zones d'Effort Indoor / Endurance */}
+        {briefing.liveEyePreview.specialMode === 'indoor_zones_calc' ? (
+          <div data-testid="xp20-indoor-zones-widget" className="lkdv-act-card flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
+                Repères de Zones d’Effort (FTP)
+              </strong>
+              <strong style={{ fontSize: 13.5, fontWeight: 900, color: '#17402C' }}>{simFtpWatts} W</strong>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="xp20-ftp-w" style={{ fontSize: 12.5, fontWeight: 600 }}>Seuil puissance ({simFtpWatts} W)</label>
+              <input id="xp20-ftp-w" type="range" min={100} max={420} step={5} value={simFtpWatts} onChange={(e) => setSimFtpWatts(Number(e.target.value))} style={{ accentColor: '#17402C', width: 145 }} />
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 text-center">
+              <div className="lkdv-act-kpi items-center"><small>Z2 Endurance</small><b>{Math.round(simFtpWatts * 0.65)} W</b></div>
+              <div className="lkdv-act-kpi items-center"><small>Z4 Seuil</small><b>{Math.round(simFtpWatts * 0.95)} W</b></div>
+              <div className="lkdv-act-kpi items-center"><small>Z5 VO2max</small><b>{Math.round(simFtpWatts * 1.15)} W</b></div>
+            </div>
           </div>
         ) : null}
 

@@ -15,6 +15,8 @@ import {
   type SafetySignalStatus,
 } from './formulas';
 import { resolvePilotThreeFamiliesBriefing } from './pilotThreeFamilies';
+import { resolveOutdoorWaterMountainBriefing } from './outdoorWaterMountainFamilies';
+import { resolveOverlandNatureIndoorRehabBriefing } from './overlandNatureIndoorRehabFamilies';
 
 export type VisualInstrumentKind =
   | 'snow_bera_rose'
@@ -23,6 +25,14 @@ export type VisualInstrumentKind =
   | 'running_track_oval'
   | 'running_canine_heat'
   | 'cycling_aero_tire'
+  | 'hiking_altitude_daylight'
+  | 'mountain_vertical_rock'
+  | 'nautical_wind_sail'
+  | 'water_thermal_depth'
+  | 'overland_route_gauge'
+  | 'nature_sky_window'
+  | 'indoor_session_meter'
+  | 'wellness_care_ring'
   | 'surf_swell_wave'
   | 'van_spirit_bubble'
   | 'generic_radial';
@@ -47,7 +57,16 @@ export type PreFlightTileIconKey =
   | 'backpack'
   | 'cloud'
   | 'eye'
-  | 'zap';
+  | 'zap'
+  | 'waves'
+  | 'sun'
+  | 'moon'
+  | 'camera'
+  | 'leaf'
+  | 'heart'
+  | 'dumbbell'
+  | 'car'
+  | 'tent';
 
 export interface PreFlightCustomTileSpec {
   id: 'conditions' | 'devices' | 'gear' | 'safety';
@@ -165,7 +184,11 @@ export interface PolymorphicActivityBriefing {
       | 'snow_bera_munter'
       | 'snow_wax_temp'
       | 'running_pace_wbgt'
-      | 'cycling_pressure_aero';
+      | 'cycling_pressure_aero'
+      | 'hiking_naismith_water'
+      | 'wind_sail_sizing'
+      | 'cold_water_timer'
+      | 'indoor_zones_calc';
   };
   gearOfTheDayPill: {
     taxonomyItemId: string;
@@ -336,10 +359,18 @@ export function resolvePolymorphicActivitySlots(
   const slug = spec.identity.slugId;
   const capture = resolveCaptureArchetype(slug);
 
-  // ── 0. FAMILLES PILOTES HAUTE PRÉCISION (Neige · Course & Trail · Vélo & Mobilité = 25 activités) ──
+  // ── 0. RÉSOLVEURS HAUTE PRÉCISION 88/88 ACTIVITÉS (12 FAMILLES COMPLÈTES) ──
   const pilotBriefing = resolvePilotThreeFamiliesBriefing({ slug, spec, env, capture });
   if (pilotBriefing) {
     return pilotBriefing;
+  }
+  const outdoorWaterMountain = resolveOutdoorWaterMountainBriefing({ slug, spec, env, capture });
+  if (outdoorWaterMountain) {
+    return outdoorWaterMountain;
+  }
+  const overlandNatureIndoorRehab = resolveOverlandNatureIndoorRehabBriefing({ slug, spec, env, capture });
+  if (overlandNatureIndoorRehab) {
+    return overlandNatureIndoorRehab;
   }
 
   const tempC = env.tempC ?? 15;

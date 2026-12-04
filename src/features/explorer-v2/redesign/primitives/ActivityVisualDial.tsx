@@ -347,6 +347,172 @@ function renderCyclingAeroTireSvg(
   );
 }
 
+function renderHikingAltitudeSvg(data: Record<string, unknown> | undefined) {
+  const sunsetHm = typeof data?.sunsetHm === 'string' ? data.sunsetHm : '20:45';
+  const waterL = typeof data?.waterLiters === 'number' ? data.waterLiters : 1.5;
+  const elevM = typeof data?.elevationM === 'number' ? data.elevationM : 650;
+  return (
+    <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }} data-instrument="hiking_altitude_daylight">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <rect x="3" y="3" width="86" height="86" rx="18" fill="rgba(234, 243, 233, 0.5)" stroke="rgba(23, 64, 44, 0.14)" strokeWidth="1" />
+        {/* Arc solaire jour */}
+        <path d="M 14 48 A 32 28 0 0 1 78 48" fill="none" stroke="#8F671E" strokeWidth="1.8" strokeDasharray="3 2.5" opacity="0.7" />
+        <circle cx="62" cy="25" r="5" fill="#8F671E" />
+        {/* Crête topographique douce */}
+        <path d="M 8 66 L 28 46 L 44 54 L 62 39 L 84 66 Z" fill="rgba(23, 64, 44, 0.22)" />
+        <text x="46" y="79" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#172B24">
+          {elevM}m · {waterL}L
+        </text>
+        <text x="27" y="27" textAnchor="middle" fontSize="7.5" fontWeight="800" fill="#8F671E">
+          {sunsetHm}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+function renderMountainVerticalSvg(data: Record<string, unknown> | undefined, palette: { stroke: string }) {
+  const label = typeof data?.stateLabelFr === 'string' ? data.stateLabelFr : 'Paroi';
+  const temp = typeof data?.tempC === 'number' ? Math.round(data.tempC) : 14;
+  return (
+    <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }} data-instrument="mountain_vertical_rock">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <rect x="3" y="3" width="86" height="86" rx="18" fill="rgba(240, 245, 238, 0.65)" stroke="rgba(23, 43, 36, 0.14)" strokeWidth="1" />
+        {/* Paroi verticale + ligne de corde */}
+        <path d="M 14 78 L 28 24 L 44 16 L 52 34 L 78 78 Z" fill="rgba(23, 43, 36, 0.14)" />
+        <path d="M 44 16 L 44 58" stroke={palette.stroke} strokeWidth="2.4" strokeLinecap="round" strokeDasharray="3 2" />
+        <circle cx="44" cy="16" r="4" fill={palette.stroke} />
+        <rect x="14" y="59" width="64" height="22" rx="8" fill="#FFFFFF" stroke="rgba(23, 43, 36, 0.1)" strokeWidth="0.8" />
+        <text x="46" y="70" textAnchor="middle" fontSize="9.5" fontWeight="900" fill={palette.stroke}>
+          {label}
+        </text>
+        <text x="46" y="79" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#56665D">
+          {temp}°C paroi
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+function renderNauticalWindSailSvg(data: Record<string, unknown> | undefined, palette: { stroke: string }) {
+  const windKnots = typeof data?.windKnots === 'number' ? data.windKnots : 12;
+  const windDir = typeof data?.windDirDeg === 'number' ? data.windDirDeg : 240;
+  const primary = typeof data?.primaryLabelFr === 'string' ? data.primaryLabelFr : `${windKnots} nds`;
+  return (
+    <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }} data-instrument="nautical_wind_sail">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <rect x="3" y="3" width="86" height="86" rx="18" fill="rgba(221, 231, 238, 0.48)" stroke="rgba(44, 76, 94, 0.16)" strokeWidth="1" />
+        <circle cx="46" cy="36" r="22" fill="#FFFFFF" stroke="rgba(44, 76, 94, 0.18)" strokeWidth="1.2" />
+        <g transform={`rotate(${windDir} 46 36)`}>
+          <line x1="46" y1="14" x2="46" y2="23" stroke={palette.stroke} strokeWidth="2.5" strokeLinecap="round" />
+          <polygon points="46,26 42,19 50,19" fill={palette.stroke} />
+        </g>
+        <circle cx="46" cy="36" r="11.5" fill="#FFFFFF" />
+        <text x="46" y="39" textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#172B24">
+          {windKnots}nd
+        </text>
+        <rect x="14" y="64" width="64" height="18" rx="9" fill="#2C4C5E" />
+        <text x="46" y="76" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#FFFFFF">
+          {primary}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+function renderWaterThermalDepthSvg(data: Record<string, unknown> | undefined, palette: { stroke: string }) {
+  const primary = typeof data?.primaryValueFr === 'string' ? data.primaryValueFr : '16 °C';
+  const secondary = typeof data?.secondaryLabelFr === 'string' ? data.secondaryLabelFr : 'Eau';
+  return (
+    <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }} data-instrument="water_thermal_depth">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <rect x="3" y="3" width="86" height="86" rx="18" fill="rgba(221, 231, 238, 0.55)" stroke="rgba(44, 76, 94, 0.18)" strokeWidth="1" />
+        <path d="M 10 48 Q 28 38, 46 48 T 82 48 L 82 82 Q 82 86, 76 86 L 16 86 Q 10 86, 10 82 Z" fill="rgba(44, 76, 94, 0.16)" />
+        <path d="M 12 46 Q 28 37, 46 46 T 80 46" fill="none" stroke={palette.stroke} strokeWidth="2.4" strokeLinecap="round" />
+        <text x="46" y="32" textAnchor="middle" fontSize="13" fontWeight="900" fill="#172B24">
+          {primary}
+        </text>
+        <text x="46" y="70" textAnchor="middle" fontSize="8.2" fontWeight="800" fill="#2C4C5E">
+          {secondary.slice(0, 14)}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+function renderOverlandRouteSvg(data: Record<string, unknown> | undefined) {
+  const primary = typeof data?.primaryMetricFr === 'string' ? data.primaryMetricFr : 'Route';
+  const wind = typeof data?.windKmh === 'number' ? Math.round(data.windKmh) : 12;
+  return (
+    <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }} data-instrument="overland_route_gauge">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <rect x="3" y="3" width="86" height="86" rx="18" fill="rgba(251, 241, 220, 0.42)" stroke="rgba(143, 103, 30, 0.18)" strokeWidth="1" />
+        <path d="M 18 72 C 30 56, 58 58, 46 42 C 36 28, 56 22, 74 18" fill="none" stroke="#17402C" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="18" cy="72" r="4" fill="#17402C" />
+        <circle cx="74" cy="18" r="4.5" fill="#8F671E" />
+        <rect x="16" y="57" width="60" height="22" rx="8" fill="#FFFFFF" stroke="rgba(23, 43, 36, 0.1)" strokeWidth="0.8" />
+        <text x="46" y="68" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#172B24">{primary}</text>
+        <text x="46" y="77" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#56665D">Vent {wind} km/h</text>
+      </svg>
+    </div>
+  );
+}
+
+function renderNatureSkySvg(data: Record<string, unknown> | undefined, palette: { stroke: string }) {
+  const primary = typeof data?.primaryLabelFr === 'string' ? data.primaryLabelFr : 'Ciel';
+  const clouds = typeof data?.cloudCoverPct === 'number' ? Math.round(data.cloudCoverPct) : 25;
+  return (
+    <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }} data-instrument="nature_sky_window">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <rect x="3" y="3" width="86" height="86" rx="18" fill="rgba(234, 243, 233, 0.55)" stroke="rgba(23, 64, 44, 0.14)" strokeWidth="1" />
+        <circle cx="46" cy="36" r="19" fill="#FFFFFF" stroke={palette.stroke} strokeWidth="2.5" strokeDasharray={`${Math.round((100 - clouds) * 1.15)} 120`} />
+        <text x="46" y="40" textAnchor="middle" fontSize="11" fontWeight="900" fill="#172B24">{primary}</text>
+        <text x="46" y="76" textAnchor="middle" fontSize="8" fontWeight="800" fill="#3D6038">
+          Ciel {100 - clouds}% clair
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+function renderIndoorMeterSvg(data: Record<string, unknown> | undefined) {
+  const unit = typeof data?.unitFr === 'string' ? data.unitFr : 'Salle';
+  return (
+    <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }} data-instrument="indoor_session_meter">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <rect x="3" y="3" width="86" height="86" rx="18" fill="rgba(240, 245, 238, 0.72)" stroke="rgba(23, 64, 44, 0.14)" strokeWidth="1" />
+        {/* 5 barres zones entraînement Z1..Z5 */}
+        <rect x="16" y="46" width="9" height="16" rx="3" fill="rgba(23, 64, 44, 0.25)" />
+        <rect x="29" y="38" width="9" height="24" rx="3" fill="rgba(23, 64, 44, 0.45)" />
+        <rect x="42" y="28" width="9" height="34" rx="3" fill="#226148" />
+        <rect x="55" y="20" width="9" height="42" rx="3" fill="#17402C" />
+        <rect x="68" y="30" width="9" height="32" rx="3" fill="#8F671E" />
+        <text x="46" y="78" textAnchor="middle" fontSize="9" fontWeight="900" fill="#172B24">{unit}</text>
+      </svg>
+    </div>
+  );
+}
+
+function renderWellnessCareSvg(data: Record<string, unknown> | undefined) {
+  const primary = typeof data?.primaryLabelFr === 'string' ? data.primaryLabelFr : 'Doux';
+  const isPrivate = Boolean(data?.isPrivate);
+  return (
+    <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }} data-instrument="wellness_care_ring">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <rect x="3" y="3" width="86" height="86" rx="18" fill="rgba(234, 243, 233, 0.5)" stroke="rgba(23, 64, 44, 0.14)" strokeWidth="1" />
+        <circle cx="46" cy="42" r="24" fill="none" stroke="rgba(34, 97, 72, 0.2)" strokeWidth="6" />
+        <circle cx="46" cy="42" r="16" fill="#FFFFFF" stroke="#226148" strokeWidth="2.2" />
+        <text x="46" y="45" textAnchor="middle" fontSize="8.8" fontWeight="900" fill="#17402C">
+          {primary.slice(0, 9)}
+        </text>
+        <text x="46" y="80" textAnchor="middle" fontSize="7.8" fontWeight="800" fill="#56665D">
+          {isPrivate ? 'Privé santé' : 'Bien-être'}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
 /**
  * Cadran Visuel Géométrique SVG 60 FPS (Niveau 1 « 1 coup d’œil < 1 s ») :
  * Affiche un véritable instrument physique sur-mesure par famille d'activité :
@@ -410,6 +576,22 @@ export function ActivityVisualDial({
         return renderRunningWbgtSvg(briefing.instrumentData, palette);
       case 'cycling_aero_tire':
         return renderCyclingAeroTireSvg(briefing.instrumentData, palette);
+      case 'hiking_altitude_daylight':
+        return renderHikingAltitudeSvg(briefing.instrumentData);
+      case 'mountain_vertical_rock':
+        return renderMountainVerticalSvg(briefing.instrumentData, palette);
+      case 'nautical_wind_sail':
+        return renderNauticalWindSailSvg(briefing.instrumentData, palette);
+      case 'water_thermal_depth':
+        return renderWaterThermalDepthSvg(briefing.instrumentData, palette);
+      case 'overland_route_gauge':
+        return renderOverlandRouteSvg(briefing.instrumentData);
+      case 'nature_sky_window':
+        return renderNatureSkySvg(briefing.instrumentData, palette);
+      case 'indoor_session_meter':
+        return renderIndoorMeterSvg(briefing.instrumentData);
+      case 'wellness_care_ring':
+        return renderWellnessCareSvg(briefing.instrumentData);
       default:
         return (
           <div style={{ position: 'relative', width: 84, height: 84, flexShrink: 0 }} data-instrument={instrumentKind}>
@@ -562,15 +744,15 @@ export function ActivityVisualDial({
 
         <strong
           style={{
-            display: 'block',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
             marginTop: 4,
-            fontSize: 14,
+            fontSize: 13.5,
             fontWeight: 800,
             color: '#172B24',
-            lineHeight: 1.2,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
+            lineHeight: 1.22,
           }}
         >
           {briefing.spotConditionBadge.labelFr}

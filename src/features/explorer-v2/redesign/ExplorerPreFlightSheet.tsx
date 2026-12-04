@@ -1,6 +1,6 @@
 'use client';
 
-import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -8,19 +8,25 @@ import {
   BatteryCharging,
   Bike,
   Bluetooth,
+  Camera,
+  Car,
   Check,
   ChevronRight,
   CloudSun,
   Compass,
   Dog,
   Droplets,
+  Dumbbell,
   Eye,
   Flame,
   Gauge,
+  Heart,
   Layers,
+  Leaf,
   Loader2,
   Map as MapIcon,
   MapPin,
+  Moon,
   Mountain,
   Play,
   Radio,
@@ -29,10 +35,13 @@ import {
   ShieldAlert,
   ShieldCheck,
   Snowflake,
+  Sun,
   Sunrise,
   Sunset,
+  Tent,
   Timer,
   Watch,
+  Waves,
   Wind,
   Wrench,
   Zap,
@@ -40,7 +49,6 @@ import {
 import { buildExplorerTwinV1, evaluateCortex } from '@/brains';
 import { CortexProposalPill } from '@/brains/proposals/CortexProposalPill';
 import { StackSlideView } from '@/components/carnet/v2/CarnetDrawerMotion';
-import { SubCapsuleTabs } from '@/components/ui/CapsuleTabs';
 import type { BleSensorDevice } from '@/features/sensors';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import {
@@ -197,6 +205,24 @@ function renderTileIcon(icon: PreFlightTileIconKey) {
       return <Eye size={15} aria-hidden="true" />;
     case 'zap':
       return <Zap size={15} aria-hidden="true" />;
+    case 'waves':
+      return <Waves size={15} aria-hidden="true" />;
+    case 'sun':
+      return <Sun size={15} aria-hidden="true" />;
+    case 'moon':
+      return <Moon size={15} aria-hidden="true" />;
+    case 'camera':
+      return <Camera size={15} aria-hidden="true" />;
+    case 'leaf':
+      return <Leaf size={15} aria-hidden="true" />;
+    case 'heart':
+      return <Heart size={15} aria-hidden="true" />;
+    case 'dumbbell':
+      return <Dumbbell size={15} aria-hidden="true" />;
+    case 'car':
+      return <Car size={15} aria-hidden="true" />;
+    case 'tent':
+      return <Tent size={15} aria-hidden="true" />;
     default:
       return <CloudSun size={15} aria-hidden="true" />;
   }
@@ -244,6 +270,7 @@ export function ExplorerPreFlightSheet({
   onBack,
 }: ExplorerPreFlightSheetProps) {
   const { haptic } = useHapticFeedback();
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const [activeLens, setActiveLens] = useState<PreFlightLens>('overview');
   const [activeSubDrawer, setActiveSubDrawer] = useState<ActivePreFlightSubDrawer>(null);
   const [liveSnapshot, setLiveSnapshot] = useState<ActivityEnvironmentSnapshot>({});
@@ -279,6 +306,12 @@ export function ExplorerPreFlightSheet({
     setRecordingSource(isWatchNoPhone ? 'watch' : 'phone');
     setSelectedPulseTags([]);
   }, [activeProfile.identity.slugId, isWatchNoPhone]);
+
+  useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [activeLens, activeProfile.identity.slugId]);
 
   const [expertSettings, setExpertSettings] = useState<PreFlightExpertSettings>(() => ({
     beaconEnabled: false,
@@ -517,21 +550,37 @@ export function ExplorerPreFlightSheet({
           ) : null}
         </div>
 
-        {/* Sélecteur de volets canonique LKDV (SubCapsuleTabs identique à /carnets/[id]) */}
+        {/* Sélecteur de volets LKDV 42px toujours lisible (icône + libellé dès 390px) */}
         <div className="px-3.5 pt-2">
-          <SubCapsuleTabs
-            items={lensItems}
-            value={activeLens}
-            onChange={(val) => {
-              haptic('selection');
-              setActiveLens(val as PreFlightLens);
-            }}
-            ariaLabel="Navigation fiche activité"
-          />
+          <div
+            role="tablist"
+            aria-label="Navigation fiche activité"
+            className="lkdv-act-tablist"
+          >
+            {lensItems.map((item) => {
+              const selected = activeLens === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    haptic('selection');
+                    setActiveLens(item.id as PreFlightLens);
+                  }}
+                  className={`lkdv-act-tab${selected ? ' is-active' : ''}`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Corps scrollable unifié */}
-        <div className="lkdv-act-body">
+        <div ref={bodyRef} className="lkdv-act-body">
           {/* Trace engagée si présente */}
           {hasRoute ? (
             <div
@@ -605,9 +654,9 @@ export function ExplorerPreFlightSheet({
                     type="button"
                     onClick={onClearRoute}
                     className="lkdv-act-chip"
-                    style={{ minHeight: 30, padding: '0 10px', fontSize: 11.5 }}
+                    style={{ padding: '0 12px', fontSize: 12 }}
                   >
-                    <Compass size={11} aria-hidden="true" />
+                    <Compass size={12} aria-hidden="true" />
                     Libre
                   </button>
                 ) : null}
@@ -898,7 +947,7 @@ export function ExplorerPreFlightSheet({
                         onResetActivityMap();
                       }}
                       className="lkdv-act-chip"
-                      style={{ minHeight: 28, padding: '0 9px', fontSize: 11 }}
+                      style={{ padding: '0 12px', fontSize: 11.5 }}
                     >
                       Preset auto
                     </button>
@@ -919,7 +968,7 @@ export function ExplorerPreFlightSheet({
                             onChangeMapBaseStyle(st.id);
                           }}
                           className="lkdv-act-chip justify-center"
-                          style={{ minHeight: 34, padding: '0 6px', fontSize: 11.5 }}
+                          style={{ padding: '0 6px', fontSize: 11.5 }}
                         >
                           {st.labelFr}
                         </button>
@@ -998,9 +1047,9 @@ export function ExplorerPreFlightSheet({
                         type="button"
                         onClick={onRevealMap}
                         className="lkdv-act-chip"
-                        style={{ minHeight: 28, padding: '0 9px', fontSize: 11 }}
+                        style={{ padding: '0 12px', fontSize: 11.5 }}
                       >
-                        <MapPin size={11} aria-hidden="true" />
+                        <MapPin size={12} aria-hidden="true" />
                         Explorer la carte
                       </button>
                     ) : null}

@@ -111,39 +111,111 @@ export function renderSportIcon(
   }
 }
 
-const PILOT_SPORT_SIGNATURES: Record<string, string> = {
-  // Neige & Grand Froid (8)
-  ski_touring: 'BERA · VAM m/h',
-  splitboard: 'BERA · 0 piège plat',
-  alpine_ski: 'Runs · Fart & Iso 0°',
-  snowboard: 'Runs · Poudre & Fart',
+const ALL_88_SPORT_SIGNATURES: Record<string, string> = {
+  // 1. Neige & Grand Froid (8)
+  ski_touring: 'BERA · Montée VAM',
+  splitboard: 'BERA · Sans piège plat',
+  alpine_ski: 'Descentes · Neige & Iso 0°',
+  snowboard: 'Descentes · Poudre & Fart',
   nordic_ski: 'Fartage · Glisse /km',
-  snowshoeing: 'BERA <30° · Faune',
-  snowkite_speedriding: 'Vent nds · Aile m²',
-  polar_pulka_mushing: 'Wind Chill · Pulka',
-  // Course, Trail & Athlétisme (7)
-  running: 'WBGT · min/km · RP',
-  trail_running: 'GAP · Grip & mL/h',
-  ultra_trail: 'Nuit · Glucides g/h',
-  skyrunning_kv: 'Crête · VAM m/h',
-  course_orientation: 'Boussole · Picots',
-  track_athletics: 'Couloir 400 m · LAP',
-  cani_trail_run: 'Binôme IFSS <22°C',
-  // Vélo, Gravel, VTT & Mobilité (10)
-  road_cycling: 'Aéro W · 28 mm',
-  gravel_cycling: 'Tubeless · G1–G3',
-  mtb_xc_trail: 'Single S1–S3 · bar',
-  mtb_enduro_dh: 'Spéciales DH · S3–S5',
-  bikepacking_touring: 'Étapes · Eau 24/24',
-  bike_commute: 'Urbain · CO₂ évité',
-  ebike_road_trek: 'VAE · Autonomie °C',
-  emtb: 'VTTAE · D+ & Batt.',
-  wheelchair_handbike: 'Lisse · Sans chicane',
-  skate_roller_longboard: 'Enrobé sec · Uréthane',
+  snowshoeing: 'Pentes <30° · Faune',
+  snowkite_speedriding: 'Vent nds · Taille d’aile',
+  polar_pulka_mushing: 'Froid ressenti · Pulka',
+  // 2. Course, Trail & Athlétisme (7)
+  running: 'Allure · Chaleur & RP',
+  trail_running: 'Allure pente · Eau/h',
+  ultra_trail: 'Nuit · Ravitaillement',
+  skyrunning_kv: 'Crêtes · Ascension m/h',
+  course_orientation: 'Boussole · Balises',
+  track_athletics: 'Piste 400 m · Couloirs',
+  cani_trail_run: 'Binôme chien · Chaleur',
+  // 3. Vélo, Gravel, VTT & Mobilité (10)
+  road_cycling: 'Vent · Pression 28 mm',
+  gravel_cycling: 'Chemins · Pression pneus',
+  mtb_xc_trail: 'Sentiers · Adhérence',
+  mtb_enduro_dh: 'Spéciales · Protections',
+  bikepacking_touring: 'Étapes · Eau & Bivouac',
+  bike_commute: 'Trajet · CO₂ évité',
+  ebike_road_trek: 'VAE · Autonomie batterie',
+  emtb: 'VTTAE · D+ & Batterie',
+  wheelchair_handbike: 'Sol lisse · Sans obstacle',
+  skate_roller_longboard: 'Sol sec · Glisse urbaine',
+  // 4. Rando, Trek & Marche (8)
+  hiking: 'Temps Naismith · Eau',
+  trekking_bivouac: 'Autonomie · Nuit & Sac',
+  walking: 'Balade · Pas & Durée',
+  nordic_walking: 'Bâtons · Cadence active',
+  fastpacking: 'Sac léger · Rythme rapide',
+  pilgrimage: 'Étapes · Gîtes & Eau',
+  cani_rando: 'Binôme chien · Pauses eau',
+  family_stroller_hike: 'Doux · Poussette & Ombre',
+  // 5. Alpinisme, Escalade & Vol Libre (8)
+  mountaineering: 'Course · Iso 0° & Nuit',
+  rock_climbing_outdoor: 'Falaise · Grip & Vent',
+  bouldering: 'Bloc · Adhérence rocher',
+  via_ferrata: 'Câble · Alerte orage',
+  ice_climbing: 'Cascade · Gel & Secours',
+  indoor_climbing: 'Salle · Voies & Blocs',
+  canyoning: 'Rivière · Risque crue',
+  speleologie: 'Sous-terre · Sans GPS',
+  paragliding_hike_fly: 'Vol libre · Vent & Espace',
+  hang_gliding_sailplane: 'Vol · Plafond & Vent',
+  skydiving_wingsuit: 'Saut · Vent sol & Visi',
+  // 6. Natation, Plongée & Aquatique (8)
+  swim_pool: 'Bassin · Longueurs & Chrono',
+  swim_open_water: 'Eau libre · Bouée & T°',
+  ice_cold_swimming: 'Eau froide · Chrono sûr',
+  wild_swimming_hot_springs: 'Baignade · T° & Courant',
+  scuba_diving: 'Plongée · Profondeur & Air',
+  freediving_snorkeling_spear: 'Apnée · Binôme & Visi',
+  // 7. Nautique, Vent & Glisse (15)
+  surf_shortboard_longboard: 'Houle · Énergie & Vent',
+  bodyboard_bodysurf: 'Vagues · Courants & Baïnes',
+  surf_foil_downwind: 'Foil · Houle & Vent',
+  kitesurf: 'Vent nds · Taille d’aile',
+  wingfoil: 'Vent nds · Surface wing',
+  windsurf: 'Vent nds · Surface voile',
+  sailing: 'Voile · Cap & Grains',
+  land_sand_yachting: 'Plage · Vent & Marée',
+  kayak_sea_lake: 'Mer/Lac · Vent & Dérive',
+  kayak_whitewater: 'Rivière · Débit & Seuils',
+  stand_up_paddle: 'Paddle · Vent de face',
+  packraft: 'Marche + Rivière · Sac',
+  canoe_bivouac: 'Descente · Bivouac berge',
+  rowing_outdoor: 'Aviron · Plan d’eau',
+  // 8. Overland, Vanlife, Moto & Équestre (5)
+  vanlife_camper: 'Niveau 4 roues · Spot nuit',
+  overlanding_4x4: 'Pistes · Pression & Sol',
+  moto_trail_adv: 'Off-road · Autonomie',
+  roadtrip_scenic: 'Cols · Panoramas & Pause',
+  equestrian_trail: 'Cheval · Sols & Abreuvoirs',
+  // 9. Nature, Science, Photo & Drone (7)
+  astrophotography_stargazing: 'Ciel noir · Voie Lactée',
+  landscape_golden_photo: 'Lumière dorée · Horizon',
+  wildlife_birdwatching: 'Faune · Vent & Discrétion',
+  foraging_mycology: 'Pluie 72h · Sol & Forêt',
+  angling_fishing: 'Pêche · Pression & Rives',
+  bushcraft_survival: 'Camp · Risque feu & Eau',
+  fpv_drone_outdoor: 'Drone · Vent & Zones vol',
+  // 10. Salle, Force & Cardio Intérieur (5)
+  treadmill_running: 'Tapis · Allure & Pente',
+  indoor_cycling: 'Home-trainer · Watts & FC',
+  indoor_rowing: 'Rameur · Allure /500 m',
+  strength_weights: 'Force · Séries & Charges',
+  hiit_cardio: 'Intervalles · Zones FC',
+  // 11. Santé, Rééducation & Bien-Être (5)
+  yoga_pilates: 'Respiration · Mobilité',
+  rehab_physio_mobility: 'Reprise douce · Privé',
+  rehab_physio_walk: 'Marche santé · Privé',
+  visually_impaired_guiding: 'Guidage vocal · Sécurisé',
+  senior_gentle_longevity: 'Doux · Ombre & Pauses',
+  // 12. Multisport & Import (2)
+  multisport_enchainement: 'Enchaînement · Transitions',
+  manual_generic_import: 'Import fichier .GPX / .FIT',
 };
 
 export function getProfileSubtitleFr(profile: ActivityProfileSpec): string {
-  const sig = PILOT_SPORT_SIGNATURES[profile.identity.slugId];
+  const sig = ALL_88_SPORT_SIGNATURES[profile.identity.slugId];
   if (sig) return sig;
   if (profile.privacyAndCompliance.rgpdArt9SensitiveHealth) {
     return 'Confidentiel · Santé';

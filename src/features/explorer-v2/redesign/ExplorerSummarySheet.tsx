@@ -53,6 +53,7 @@ import {
   decimateTrackLngLat,
   saveExplorerOutingHandoff,
 } from '../outingHandoff';
+import '@/styles/explorer-activity-lkdv.css';
 
 const LazySummaryExpertAnalysisSubDrawer = lazy(() =>
   import('./summary/SummaryExpertAnalysisSubDrawer').then((m) => ({
