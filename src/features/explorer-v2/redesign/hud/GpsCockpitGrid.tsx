@@ -1,11 +1,9 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Check } from 'lucide-react';
 import { resolvePolymorphicActivitySlots } from '@/lib/activity-intelligence';
 import type { ActivityProfileSpec } from '../../specs/activityProfileSpec.types';
 import { formatPrimarySpeedMetric } from '../../specs/resolveActivityProfile';
-import { resolveActivityMapProfile } from '../activityMapSync';
 import { TelemetryNumber, TelemetryNumberGroup } from '../primitives/TelemetryNumber';
 import '@/styles/explorer-activity-lkdv.css';
 
@@ -118,8 +116,6 @@ export function GpsCockpitGrid({
   telemetry,
   units = 'metric',
   customFieldOrder = null,
-  layerVisibility,
-  onToggleLayer,
 }: GpsCockpitGridProps) {
   const fields = (
     customFieldOrder && customFieldOrder.length > 0
@@ -129,10 +125,6 @@ export function GpsCockpitGrid({
 
   const briefing = useMemo(
     () => resolvePolymorphicActivitySlots(profile.identity.slugId),
-    [profile.identity.slugId],
-  );
-  const mapSyncProfile = useMemo(
-    () => resolveActivityMapProfile(profile.identity.slugId),
     [profile.identity.slugId],
   );
 
@@ -399,35 +391,6 @@ export function GpsCockpitGrid({
             </div>
           ))}
         </div>
-
-        {/* Filtres carte 3D contextuels accessibles en 1 tap pendant le suivi live */}
-        {onToggleLayer && layerVisibility ? (
-          <div className="lkdv-act-chip-row pt-0.5" data-testid="xp20-live-map-filters">
-            {mapSyncProfile.quickFilterChips.slice(0, 4).map((chip) => {
-              const active = layerVisibility[chip.layerKey] === true;
-              const toneCls =
-                chip.accentTone === 'danger'
-                  ? 'is-danger'
-                  : chip.accentTone === 'sky'
-                    ? 'is-sky'
-                    : chip.accentTone === 'amber'
-                      ? 'is-amber'
-                      : '';
-              return (
-                <button
-                  key={chip.layerKey}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onToggleLayer(chip.layerKey)}
-                  className={`lkdv-act-chip ${toneCls}`}
-                >
-                  {active ? <Check size={12} aria-hidden="true" /> : null}
-                  <span>{chip.labelFr}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
       </div>
     </TelemetryNumberGroup>
   );

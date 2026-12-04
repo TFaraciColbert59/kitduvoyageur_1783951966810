@@ -465,7 +465,6 @@ export function GpsTelemetrySubDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title="Télémétrie en direct"
-      subtitle={`${profile.identity.labelFr} · Tableau de bord visuel`}
       contrast={contrast}
       glovesMode={glovesMode}
     >

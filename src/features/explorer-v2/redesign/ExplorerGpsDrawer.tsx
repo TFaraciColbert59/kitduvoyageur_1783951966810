@@ -1977,12 +1977,12 @@ export function ExplorerGpsDrawer({
         ) : null}
         </AnimatePresence>
 
-        {/* Bottom action row: 3 tactile >= 52px pills + SortMenuButton */}
+        {/* Bottom action row: 3 sleek 40px pills + SortMenuButton */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 8,
+            gap: 6,
           }}
         >
           {/* Pause / Reprendre */}
@@ -1993,7 +1993,7 @@ export function ExplorerGpsDrawer({
             aria-label={isPaused ? 'Reprendre' : 'Mettre en pause'}
             style={{
               flex: '1 1 0',
-              minHeight: 52,
+              minHeight: 40,
               borderRadius: 999,
               border: isNightRed
                 ? '1px solid rgba(248, 113, 113, 0.45)'
@@ -2006,20 +2006,20 @@ export function ExplorerGpsDrawer({
                   ? 'var(--lkv-forest-950)'
                   : 'linear-gradient(180deg, #1f543a, #17402c)',
               color: isNightRed ? '#FECACA' : '#FBFAF6',
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 6,
+              gap: 5,
               cursor: 'pointer',
-              padding: '0 10px',
+              padding: '0 8px',
             }}
           >
             {isPaused ? (
-              <Play size={16} fill="currentColor" aria-hidden="true" />
+              <Play size={14} fill="currentColor" aria-hidden="true" />
             ) : (
-              <Pause size={16} aria-hidden="true" />
+              <Pause size={14} aria-hidden="true" />
             )}
             <span>{isPaused ? 'Reprendre' : 'Pause'}</span>
           </button>
@@ -2033,7 +2033,7 @@ export function ExplorerGpsDrawer({
             aria-expanded={onDropWaypoint ? waypointPopoverOpen : undefined}
             style={{
               flex: '0.85 1 0',
-              minHeight: 52,
+              minHeight: 40,
               borderRadius: 999,
               border: isNightRed
                 ? '1px solid rgba(248, 113, 113, 0.36)'
@@ -2050,17 +2050,17 @@ export function ExplorerGpsDrawer({
                     ? 'rgba(23, 64, 44, 0.12)'
                     : 'rgba(255, 255, 255, 0.88)',
               color: inkPrimary,
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 5,
+              gap: 4,
               cursor: 'pointer',
-              padding: '0 10px',
+              padding: '0 8px',
             }}
           >
-            <MapPin size={15} aria-hidden="true" />
+            <MapPin size={14} aria-hidden="true" />
             <span>Repère</span>
           </button>
 
@@ -2091,7 +2091,7 @@ export function ExplorerGpsDrawer({
               position: 'relative',
               overflow: 'hidden',
               flex: '1 1 0',
-              minHeight: 52,
+              minHeight: 40,
               borderRadius: 999,
               border: isNightRed
                 ? '1px solid rgba(248, 113, 113, 0.5)'
@@ -2100,14 +2100,14 @@ export function ExplorerGpsDrawer({
                   : '0.5px solid rgba(185, 28, 28, 0.24)',
               background: isNightRed ? '#2B0808' : 'rgba(185, 28, 28, 0.10)',
               color: isNightRed ? '#FECACA' : '#991B1B',
-              fontSize: 12.5,
+              fontSize: 12,
               fontWeight: 800,
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 5,
+              gap: 4,
               cursor: 'pointer',
-              padding: '0 10px',
+              padding: '0 8px',
               userSelect: 'none',
               touchAction: 'none',
             }}
