@@ -14,7 +14,9 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import StoriesViewer from '@/components/communaute/StoriesViewer';
+import StoriesViewer, { type StorySlide } from '@/components/communaute/StoriesViewer';
+import { createClient } from '@/lib/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { HighlightCard, type HighlightCardData } from '../cards/HighlightCard';
 import { OutingCard, type OutingCardData } from '../cards/OutingCard';
 import {
@@ -303,6 +305,52 @@ export function MemoriesSlot({
       void open(highlight);
     },
     [open]
+  );
+
+  const { user: authUser } = useAuth();
+  const [likedStoryIds, setLikedStoryIds] = useState<Set<string>>(() => new Set());
+
+  const handleToggleStoryLike = useCallback(
+    async (slide: StorySlide, nextLiked: boolean) => {
+      const sid = slide.storyId;
+      if (!sid) return;
+      setLikedStoryIds((prev) => {
+        const next = new Set(prev);
+        if (nextLiked) next.add(sid);
+        else next.delete(sid);
+        return next;
+      });
+      if (!authUser?.id) return;
+      try {
+        const supabase = createClient();
+        if (nextLiked) {
+          await supabase.from('story_likes').upsert({ story_id: sid, user_id: authUser.id });
+        } else {
+          await supabase.from('story_likes').delete().eq('story_id', sid).eq('user_id', authUser.id);
+        }
+      } catch {
+        /* best-effort */
+      }
+    },
+    [authUser?.id],
+  );
+
+  const handleReplyStory = useCallback(
+    async (slide: StorySlide, _author: { id: string; name: string }, text: string): Promise<boolean> => {
+      if (!authUser?.id || !text.trim()) return false;
+      try {
+        const supabase = createClient();
+        const { error } = await supabase.from('story_replies').insert({
+          story_id: slide.storyId,
+          sender_id: authUser.id,
+          content: text.trim(),
+        });
+        return !error;
+      } catch {
+        return false;
+      }
+    },
+    [authUser?.id],
   );
 
   const closeViewer = useCallback(() => {
@@ -629,13 +677,19 @@ export function MemoriesSlot({
         <StoriesViewer
           users={[
             {
-              id: 'souvenirs-highlight',
+              id: authUser?.id ?? 'souvenirs-highlight',
               name: ownerName,
               avatarUrl: ownerAvatar,
               slides,
             },
           ]}
           startUser={0}
+          myUserId={authUser?.id}
+          likedStoryIds={likedStoryIds}
+          onToggleLike={(slide, liked) => {
+            void handleToggleStoryLike(slide, liked);
+          }}
+          onReply={(slide, author, text) => handleReplyStory(slide, author, text)}
           onClose={closeViewer}
         />
       ) : null}
