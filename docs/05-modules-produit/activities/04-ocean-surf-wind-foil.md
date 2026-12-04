@@ -1,386 +1,229 @@
-# Escouade 04 — Surf, Vagues, Vent & Foil Océanique (`04-ocean-surf-wind-foil.md`)
-
-> **Couverture** : 7 activités canoniques (`surf_shortboard_longboard` [alias rétrocompatible `surf_bodyboard`], `bodyboard_bodysurf`, `surf_foil_downwind`, `kitesurf` [alias rétrocompatible `kite_wind_wing`], `wingfoil`, `windsurf`, `land_sand_yachting`).
-> **Sources d'infiltration croisées** : `r/surfing`, `r/bodyboarding`, `r/foiling`, `r/wingfoil`, `r/Kiteboarding`, `r/windsurfing`, physique océanographique du flux d'énergie de houle ($P \approx 0,49 H_s^2 T_e$), post-mortem communautaire de Magicseaweed (MSW) vs Surfline, avis 1★–3★ Surfline / Dawn Patrol / Waterspeed / WOO Sports / Windguru, règles FFVoile / FFSurf / CROSS `196`.
-
----
-
-### `surf_shortboard_longboard` — Surf (Shortboard, Fish, Mid-Length & Longboard)
-
-*(Conserve l'alias rétrocompatible `surf_bodyboard` pour les sessions existantes LKDV.)*
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : *Shortboard performance*, *Fish / Groveler* (petites vagues molles), *Mid-length / Egg*, *Longboard `9'0+` noseriding / single fin* (vagues longues et déroulantes dès `0,5 m`), *Gun / Step-up* (gros surf).
-   - **Types de spots fondamentaux** : **Beachbreak** (bancs de sable mobiles qui bougent à chaque tempête hivernale !), **Pointbreak** (pointe rocheuse/galets déroulant régulièrement en droite ou gauche), **Reefbreak** (récif/corail/roche à forme mécanique fixe).
-   - **Jargon authentique** : *Glassy* (sans une ride de vent, `0–4 nds`), *Offshore* (vent de terre qui creuse et lisse la face de la vague = Graal !), *Onshore / Blown-out* (vent de mer qui écrase et brouille le plan d'eau), *Période (`s`)*, *Énergie (`kJ`)*, *Houle primaire vs houle croisée*, *Closeout* (*ça ferme d'un bloc*), *Lineup / le Pic*, *Canard (`duck dive`) vs Tortue*, *Baïne* (courant d'arrachement), *Priorité au plus proche du déferlement*, *Taxer / Drop-in* (faute grave d'étiquette !), *Quiver*.
-   - **Faux-pas d'amateur à bannir absolument** : Afficher des `km/h` moyens, du `D+` ou proposer un écran à regarder **pendant** qu'on rame dans l'océan ! En surf, **90 % de la valeur numérique se joue AVANT d'entrer à l'eau (au lit à 6h30 et sur le parking face au spot)**, et **10 % en montre étanche ou carnet de session au retour à la voiture** !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Révolte Communautaire (`r/surfing`)** : **Surfline** a racheté puis **tué Magicseaweed (MSW)** en 2023, déclenchant la plus grosse colère de l'histoire du surf numérique : abonnement passé à **`~110–120 €/an`**, mur payant au bout de 15 secondes de webcam ou au-delà de 3 jours de prévisions, disparition de l'interface claire MSW (**Étoiles pleines de houle vs Étoiles grisées par le vent + Énergie en `kJ`**), et **aveuglement total aux bancs de sable locaux** (Surfline annonce « *5★ Epic* » sur un beachbreak landais par `2,5 m @ 16s`, alors qu'à marée basse ça **ferme en barres infranchissables** !). Côté montre, **Dawn Patrol** est devenu payant par abonnement pour des graphes basiques.
-   - **Killer Feature LKDV `0 €` (« La Résurrection de MSW en Mieux, 100 % Gratuite »)** :
-     1. **Le vrai système 1 à 5★ transparent + Énergie en `kJ`** (étoiles pleines = potentiel de houle filtré par la fenêtre d'exposition du spot ; étoiles barrées/estompées = pénalité vent onshore) sur **7 à 10 jours gratuits**.
-     2. **Agrégateur Webcams Live `0 €` + « Live Spot Snap » communautaire** (aucun paywall de 15 secondes).
-     3. **Calibrage Bancs de Sable par les Locaux** (*« Bancs calés droite/gauche »* vs *« Ça ferme (Closeouts) »*) qui corrige l'erreur n°1 des algorithmes aveugles !
-     4. **Recommandation automatique Planche du Quiver + Combi Néoprène + Wax** selon `kJ` et `T° eau` !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Formule Physique Transparente de l'Énergie (`kJ`) & des Étoiles Surf LKDV (`1 à 5★`)** :
-     - **Flux d'énergie par mètre de crête** : $P = \frac{\rho g^2}{64\pi} H_s^2 T_p \approx 0,49 \cdot H_s^2 \cdot T_p\text{ (kW/m)}$, et **Indice d'Énergie type MSW (kJ)** :
-       $$E_{\text{kJ}} \approx \text{round}\bigl(2,45 \cdot H_{s,\text{eff}}^2 \cdot T_p^2\bigr) \quad \text{où } H_{s,\text{eff}} = H_{\text{swell}} \cdot \max\bigl(0, \cos(\Delta\theta_{\text{swell-spot}})\bigr)^{\gamma}$$
-       *(Ex. `1,0 m @ 8s` = `~155 kJ` poussif ; `1,5 m @ 14s` aligné = **`~1 080 kJ`** puissant et creux ; `> 2 500 kJ` = solide / experts uniquement !)*
-     - **Étoiles Brutes de Houle (`★_swell` de 0 à 5)** : `1★` (`80–200 kJ` longboard/mousse), `2★` (`200–400 kJ`), `3★` (`400–800 kJ`), `4★` (`800–1 500 kJ` avec $T_p \ge 11\text{ s}$), `5★` (`1 500–3 000 kJ` avec $T_p \ge 13\text{ s}$, plafonné si *saturation closeout* du beachbreak !).
-     - **Modulateur Vent (`★_actives` vs `☆_gâchées`)** : Soit $\alpha = |\theta_{\text{vent}} - (\theta_{\text{plage}} + 180°)|$ :
-       - Vent `< 5 nds` (*Glassy*) ou Offshore ($\alpha < 45°$, `< 18 nds`) : **`0` étoile perdue** (+ badge **Clean / Offshore**).
-       - Cross-shore (`8–15 nds`) : **`-1☆` grisée**.
-       - Onshore fort ($\alpha > 120°$, `> 12–18 nds`) : **`-2☆ à -4☆` grisées** (*Clapoteux / Blown-out*).
-     - **Fenêtre de Marée du Spot** : Chaque spot stocke sa fenêtre optimale (`low_mid`, `mid_rising`, `high_only` + seuil max de coefficient ex. `< 90` si *backwash* contre falaise à marée haute).
-   - **Sources Open-Data `0 €` exactes** : Open-Meteo Marine (`swell_wave_height`, `swell_wave_period`, `swell_wave_direction`, `secondary_swell_*`, `wind_wave_height`, `sea_surface_temperature`), bouées temps réel **CANDHIS / NOAA NDBC**, moteur harmonique local des marées (`coeff 20–120` + règle des douzièmes), **Windy Webcams v3 + cams municipales OSM `contact:webcam` + LKDV Live Spot Snap**.
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Courants de baïnes (*Rip currents*)** : surtout entre mi-marée descendante et mi-montante par forts coefficients — règle vitale illustrée : **ne JAMAIS nager à contre-courant vers la plage, se laisser porter ou nager parallèlement au rivage pour sortir de la veine** !
-   - ** Shorebreak brise-nuque à marée haute**, **oursins/corail coupant** sur reef à marée trop basse, **pollution bactériologique post-orage** (lessivage égouts urbains `pluie 24h > 15 mm` près d'une embouchure → alerte otite/gastro !), et **respect des locaux / spots sensibles** (mode *Spot Discret* sans nommage tapageur sur les reefs fragiles hors spots publics connus). Secours maritime : **`196` (CROSS)** / canal VHF `16` / poste MNS plage.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype OBLIGATOIRE** : `WATCH_FIRST_NO_PHONE`.
-   - **Réalité terrain** : Le téléphone reste verrouillé dans la boîte à clé magnétique sous le van ou au sec sur la plage ! Deux modes fluides dans LKDV :
-     1. **Sync Montre Automatique** (Apple Watch Ultra/Series `HKWorkoutActivityTypeSurfingSports`, Garmin Surf, Rip Curl SearchGPS, COROS) : détection automatique de chaque vague surfée par pic d'accélération + glisse `> 12 km/h` pendant `>= 4 s`.
-     2. **Check-in Parking / Journal Post-Session 15 secondes (sans montre !)** : au retour à la voiture, LKDV pré-remplit automatiquement **la houle exacte, la période, les kJ, la marée, le vent et la T° d'eau de l'heure où tu étais à l'eau** — le surfeur clique juste sur sa planche du quiver et note son ressenti `1–5★` ! (Permet même d'entraîner un filtre personnalisé : *« Pour Tony à Lafitenia, le top c'est mi-marée descendante par houle WNW 1,5m @ 13s »* !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires (Montre ou Bilan session)** : `Nombre de vagues prises` · `Plus longue vague (m & secondes de glisse)` · `Vitesse max sur la vague (km/h)`.
-   - **Métriques expertes post-session** : Ratio temps de glisse / temps d'attente / distance ramée, historique croisé **Conditions réelles (Houle/Marée/Vent) × Planche choisie × Note session** (journal magique du surfeur qui apprend quelles conditions font marcher chaque spot secret personnel !), heure de prochaine marée haute/basse au poignet !
-   - **Métriques INTERDITES** : `D+ / D-`, `min/km`, ou inciter à emporter un téléphone non étanche dans les vagues.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Orientation Azimutale Automatique** : LKDV extrait le vecteur normal de `` `natural=coastline` `` / `` `natural=beach` `` dans OSM pour calculer automatiquement quel vent est **Offshore** sur n'importe quelle plage de la planète !
-   - **Tags OSM exacts** : `` `sport=surfing` ``, `` `natural=beach|reef|cape|rock` ``, `` `amenity=shower` `` (douches de plage rinçage sel !), `` `amenity=parking` `` (`maxheight=*` pour les vans avec planches sur le toit !), `` `emergency=lifeguard` ``, `` `man_made=groyne|breakwater|pier` `` (épis rocheux qui calent les bancs de sable !). Flèches vectorielles doubles sur la carte 3D : **Flèche Bleue épaisse = Direction + Période Houle** vs **Flèche Verte/Orange = Direction Vent** !
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Table Déterministe T° Eau + Vent → Néoprène & Wax (`LKDV_GEAR_TAXONOMY`)** :
-     - `T_eau >= 24 °C` : Boardshort / Lycra UV 50+ + **Wax Tropical (`> 24 °C`)**
-     - `20–23 °C` : Shorty / Springsuit `2 mm` + **Wax Warm (`19–24 °C`)**
-     - `17–20 °C` : Intégrale **`3/2 mm`** + **Wax Cool (`14–19 °C`)**
-     - `12–16 °C` : Intégrale **`4/3 mm`** (+ chaussons `3 mm` sous `14 °C`) + **Wax Cold (`< 15 °C`)**
-     - `8–11 °C` : **`5/4 mm` cagoule intégrée + chaussons `5 mm` + gants `3 mm`**
-     - `< 8 °C` : **`6/5 mm` cagoule + moufles `5–7 mm` + chaussons `7 mm`**
-   - **Quiver Planches & Usure** : Stocker ses planches avec cotes (`ex. 5'10 × 19.5 × 2.5 — 31,5 L`, configuration dérives *Thruster / Twin / Quad / Single*), alerte inspection **état de la cordelette et de l'émerillon du Leash** avant chaque grosse houle `> 1 000 kJ` (un leash de 3 ans qui casse à 400 m du bord en hiver est un danger vital !).
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap depuis le parking** : *Glassy / Propre* · *Clapoteux / Venté* · *Bancs calés (Droites/Gauches)* vs *Ça ferme (Closeouts)* · *Foule au pic (Calme / Blindé)*.
-   - **Règles Compas Surf Trip** : Rythme basé autour d'un camp côtier rayonnant sur des spots orientés différemment (ex. presqu'île de Peniche, Bukit Bali, Algarve, Finistère : si c'est onshore au Nord, c'est **offshore à 15 min de route au Sud** !), alerte **frais compagnie aérienne Boardbag hors-gabarit (`> 200 cm` pour longboard !)** et saisonnalité mondiale des houles.
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `★★★★☆ (4/5 Clean) · 1,6m @ 13s WNW (790 kJ) · Vent E 7 nds Offshore`
-    - `LiveEyePreview` : `Webcam Live du Spot + Courbe Marée (Mi-montante coeff 74) + Bouée`
-    - `GearOfTheDayPill` : `Eau 14,5°C → Combi 4/3 mm + Wax Cold · Quiver : Shortboard 31L`
-    - `SessionPrimaryKpis` : `Mode Montre / Post-Session : Vagues prises · Plus longue (m) · Vmax`
-    - `SafetyRedFlagBanner` : `Forts courants de baïne à mi-marée (coeff 74) · Vérifier leash`
-    - `CommunitySpotPulse` : `Live 08h15 : Glassy · Bancs calés · ~12 personnes à l'eau`
-    - `ShareTrophyCard` : `Session 1h45 · 14 vagues (Max 165 m / 29 km/h) · 4★ Offshore`
-
----
-
-### `bodyboard_bodysurf` — Bodyboard (Prone / Drop-Knee) & Bodysurf
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Bodyboard *Prone* (allongé), *Drop-Knee (DK)*, **Bodysurf** (handplane + palmes courtes, corps pur dans le tube).
-   - **Différence cruciale avec le Surf (que toutes les apps ratent !)** : Un beachbreak tubulaire brutal qui casse dans `80 cm` d'eau au bord (*Shorebreak* type La Gravière, Supertubos, The Wedge, Sandy Beach) ou une **dalle rocheuse peu profonde (*Slab* type El Frontón, Shark Island, Teahupo'o)** est noté « dangereux / trop creux / fermant » pour un longboarder… alors que c'est **5★ Paradis Mondial pour un bodyboarder** grâce à l'absence de dérives et au décollage instantané dans la lèvre !
-   - **Jargon authentique** : *Slab*, *shorebreak / bowl / wedge* (onde réfléchie contre une digue ou falaise qui double la hauteur en triangle creux !), *tube / barrel*, *ARS / El Rollo / Backflip*, *noyau planche PP (Polypropylène eau chaude rigide) vs NRG+ / PE (Polyéthylène eau froide souple !)*, *palmes asymétriques + leash de palmes (fin tethers)*, *leash biceps torsadé*.
-   - **Faux-pas d'amateur à bannir** : Donner exactement la même note d'étoiles qu'à un longboard sur une vague molle et plate (ennuyeuse en bodyboard !) ou oublier l'impact de la **température de l'eau sur la rigidité du noyau PP/PE** de la planche !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Frustration unanime (`r/bodyboarding`)** : Surfline note tous les spots avec des lunettes de surfeur debout classique — aucun filtre ni algorithme ne valorise la **cambrure / creux de déferlement (nombre d'Iribarren $\xi_0$)** recherchée par les bodyboarders et bodysurfeurs !
-   - **Killer Feature LKDV `0 €`** : **Indice de Creux / Tube (Paramètre d'Iribarren $\xi_0 = \frac{\tan \beta}{\sqrt{H_0 / L_0}}$)** distinguant vague *Spilling* (molle : top longboard, bof bodyboard) vs **Plunging / Tubulaire (`0,5 < \xi_0 < 3,3` : 5★ Bodyboard/Bodysurf !)** vs *Surging* !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Bodyboard (`1 à 5★`)** : Valorise fortement les périodes longues ($T_p \ge 12\text{ s}$), le vent offshore qui ouvre le tube, les **pics triangulaires (croisement houle primaire + secondaire ou réflexion de jetée)** et la hauteur de marée exacte qui fait marcher la dalle (*slab*) ou le *shorebreak*.
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Traumatisme cervical par plaquage tête la première sur le banc de sable (*Scorpion / Sandbar slam*)** en shorebreak à marée haute (toujours tendre un bras devant la tête en cas de *wipeout* dans peu d'eau !).
-   - **Perte d'une palme au large dans les courants** : sans palmes, un bodyboarder perd `80 %` de sa propulsion pour sortir d'une baïne → **attache-palmes (*fin savers*) obligatoires** ! Crampes aux mollets/voûte plantaire en eau froide. Secours : `196` CROSS.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype OBLIGATOIRE** : `WATCH_FIRST_NO_PHONE` (montre portée sous le manchon de la combinaison pour ne pas être arrachée par la lèvre d'un shorebreak lourd, ou journal post-session parking).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vagues / Tubes pris` · `Énergie & Période de houle (kJ / s)` · `Durée dans l'eau & T° eau`.
-   - **Métriques expertes post-session** : Croisement *Hauteur de marée au cm près × Qualité du tube* sur le spot (un slab de récif s'allume parfois sur un créneau de **90 minutes** seulement autour de la basse mer !).
-   - **Métriques INTERDITES** : Distance parcourue à la rame comme objectif en soi (on reste assis au pic du slab !).
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `natural=reef|rock|beach` ``, `` `man_made=jetty|breakwater|groyne` `` (détecteur de *wedges* de jetée !), `` `sport=surfing|swimming` ``, `` `emergency=lifeguard` ``.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Règle Thermique Noyau Planche (`LKDV_GEAR_TAXONOMY`)** :
-     - Eau `< 16 °C` : **Noyau PE ou NRG+ basse densité** (garde son *flex* et son *recoil* en eau froide ; un PP haute densité devient une porte en bois incontrôlable à `11 °C` !) + chaussettes néoprène `2–3 mm` anti-ulcérations malléoles dans les palmes.
-     - Eau `> 20 °C` : **Noyau PP haute densité `1.9 pcf` + Stringer carbone** (sinon un PE plie en deux *crease* au premier gros atterrissage !).
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Creux / Ça tube !* · *Mou (pas de lèvre)* · *Shorebreak brutal au bord* · *Méduses / Physalies*.
-   - **Règles Compas** : Bagage avion beaucoup plus facile qu'un surf (`boardbag ~110 cm` passe souvent comme bagage standard ou sport compact sans surcoût hors-gabarit `300 cm` !).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `★★★★★ (5/5 Creux & Tubulaire) · 1,8m @ 14s · Offshore 10 nds · Wedge actif`
-    - `LiveEyePreview` : `Webcam Shorebreak + Fenêtre Marée Slab (10h30–12h15) + Iribarren`
-    - `GearOfTheDayPill` : `Eau 13°C → Planche NRG+ + Combi 4/3 + Chaussons palmes + Attaches`
-    - `SessionPrimaryKpis` : `Mode Sans Téléphone : Vagues/Tubes · Énergie 980 kJ · Marée`
-    - `SafetyRedFlagBanner` : `Impact sable violent dans <80cm d'eau · Attache-palmes obligatoires`
-    - `CommunitySpotPulse` : `Barrels propres sur le banc nord · Courant fort vers la digue`
-    - `ShareTrophyCard` : `Session Bodyboard · 1h30 · 11 vagues (4 tubes) · 1,8m @ 14s Offshore`
-
----
-
-### `surf_foil_downwind` — Surf Foil, SUP Foil, Pump Foil & Downwind
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Révolution hydrodynamique (`r/foiling`)** : Une aile immergée en carbone au bout d'un mât (`70–90 cm`) permet de voler `50 cm` au-dessus de l'eau **sans aucun frottement de carène** sur des houles **non déferlantes** de `30 cm` où personne ne peut surfer, de remonter au pic en *pompant* avec les jambes pour connecter **4 vagues d'affilée**, de décoller en courant depuis un ponton sur un lac plat (**Dockstart / Pump foil**), ou de descendre `25 km` au large poussé par la houle du vent (**Downwind SUP / Prone Foil**) !
-   - **Jargon authentique** : *Front wing (`cm²` + *Aspect Ratio AR `7 à 13+`* : *High Aspect HA* = glisse infinie)*, *Stabilisateur (`stab`) + Shims (cales d'angle `0,5°`)*, *Mât (`75 / 85 cm` carbone haut module)*, *Dockstart / Deadstart*, *Connecting bumps* (relier les trains de houle au large), *Breach / Ventilation* (sortir le bout d'aile hors de l'eau → décrochage instantané !).
-   - **Faux-pas d'amateur à bannir absolument** : Envoyer un foiler au milieu d'un pic bondé de surfeurs classiques (**INTERDICTION ÉTHIQUE ET LÉGALE ABSOLUE** : un foil en carbone lancé à `30 km/h` est une lame tranchante mortelle pour les baigneurs et surfeurs autour ! Le foil cherche les **reformes molles, les chenaux vides et les bancs du large** !).
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Vide concurrentiel énorme** : Surfline dégrade la note d'un spot à `1★` quand la vague ne casse pas ou qu'il y a `22 nds` de vent le long de la côte — alors que pour un **Downwind Foiler**, `22–28 nds` side-shore générant des *bumps* de `1 m @ 6s` sur `15 km` est une journée **5★ légendaire** !
-   - **Killer Feature LKDV `0 €`** :
-     1. **Mode Météo « Bumps Downwind & Vagues Molles Hors Foule »** (inverse les critères du surf classique !).
-     2. **Planificateur de Run Downwind Point A → Point B** calculant l'alignement exact `Axe Côte/Lac × Direction Vent & Houle de vent` + logistique retour bus/covoiturage club !
-     3. **Carte mondiale des Pontons de Dockstart** (`man_made=pier` + profondeur d'eau `>= 1,20 m` !).
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **3 formules distinctes selon la sous-pratique** :
-     - *Pump Foil / Dockstart* : Vent `< 8 nds`, plan d'eau lisse, ponton `20–40 cm` au-dessus de l'eau et **profondeur `> longueur mât + 40 cm` (`>= 1,25 m`)** !
-     - *Surf Foil* : Houle `0,4 à 1,2 m @ 8–12s` molle ne fermant pas, marée donnant **`>= 1,30 m` de fond sur le récif/banc**.
-     - *SUP Downwind* : Vent `18 à 35 nds` établi depuis `>= 2h` sur un *fetch* dégagé `>= 10 km`, aligné à `< 25°` de la trajectoire `Départ A → Arrivée B` !
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Lacération artérielle par le bord de fuite rasoir du foil** : **Casque nautique (norme EN 1385) + Gilet d'impact anti-coupure** obligatoires (et ponçage léger du bord de fuite siffleur/coupant au grain 400).
-   - **Casse matérielle ou épuisement à `3 km` au large en Downwind** (on ne peut **pas** remonter face à `25 nds` de vent à la rame sur une petite planche étroite !) : **téléphone étanche en pochette sur le gilet avec Live Tracking LKDV actif + fusée/VHF/binôme obligatoires en Downwind**, et ne jamais partir par vent *offshore* qui pousse vers la haute mer ! Secours : `196` CROSS.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype hybride** : `WATCH_FIRST_NO_PHONE` en Surf/Pump Foil près du bord, ET **`POCKET_VOICE_LOCKSCREEN` en pochette étanche poitrine obligatoire en Downwind au large** (pour la balise de sécurité Live Tracking suivie par les copains restés à terre + cap vocal vers la plage de sortie !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Temps continu sur le foil sans toucher l'eau (min:sec)` · `Distance du plus long vol / Nombre de vagues connectées` · `Vitesse moy & max (km/h / nds)`.
-   - **Métriques expertes post-session** : En Pump Foil, **record de durée/distance en pompage pur** (`1 min` = solide, `5+ min` = expert) et cadence de pompage (~`1,8–2,2 Hz`). En Downwind, `km` de vol continu sans *touchdown*.
-   - **Métriques INTERDITES** : Compter chaque vague pompée comme un trajet terrestre ou ignorer la dérive marine.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `man_made=pier` `` (`floating=yes|no` pour le Dockstart !), `` `seamark:type=rock|wreck|weed|kelp` `` (récifs et herbiers qui stoppent net le mât de `85 cm` et catapultent le rider vers l'avant !), `` `natural=shoal|reef` ``, lignes de bus côtières `transitousClient.ts` pour remonter au point A après un Downwind !
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Quiver Modulaire Foil (`LKDV_GEAR_TAXONOMY`)** : Un foil n'est pas un objet unique, c'est un assemblage `Mât + Fuselage + Front Wing (ex. HA 1050 cm² AR 10) + Stab (180 cm²)` ! Rappel d'entretien critique : **graisse marine au téflon / Tef-Gel sur toutes les vis inox M6/M8 dans le carbone/alu** toutes les `5 sessions` en mer (sinon soudure par corrosion galvanique indémontable en 2 semaines !).
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Ponton libre & bonne hauteur d'eau* · *Zéro algues / sargasses* · *Bumps bien formés pour Downwind* · *Trop peu de fond à marée basse (touchette mât)*.
-   - **Règles Compas** : Repérer les grands axes mythiques de Downwind (ex. Maui Maliko Run, Hood River, Crozon, Leucate, Lac Léman par bise, Almanarre) avec navette retour intégrée.
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Downwind Aligné · Vent NW 24 nds · Houle vent 1,1m @ 6s dans l'axe`
-    - `LiveEyePreview` : `Couloir Downwind 14 km (A→B) + Bus retour ligne 12 + Fond >1,5m`
-    - `GearOfTheDayPill` : `Front Wing HA 950 cm² + Mât 85cm · Casque + Impact Vest + Live Beacon`
-    - `SessionPrimaryKpis` : `Temps en vol continu · Vitesse (nds / km/h) · Cap plage de sortie`
-    - `SafetyRedFlagBanner` : `Distance stricte >50m des surfeurs/baigneurs · Graissage vis Tef-Gel`
-    - `CommunitySpotPulse` : `Eau propre sans algues · Bumps connectables dès 300m du bord`
-    - `ShareTrophyCard` : `Downwind 14,2 km en 36 min · Plus long vol continu : 28m40s (11,8 km)`
-
----
-
-### `kitesurf` — Kitesurf (Twin-Tip, Strapless Wave & Big Air)
-
-*(Conserve l'alias rétrocompatible `kite_wind_wing`.)*
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : *Freeride / Big Air Twin-Tip* (`sauts 8 à 25+ m`, *kiteloops*), *Wave Strapless* (planche de surf sans straps tractée dans les vagues), *Freestyle déhooké*, *Kitefoil* (vent ultra-léger dès `7–8 nds`).
-   - **Jargon authentique** : *Fenêtre de vent (`midi / zénith`, `bord de fenêtre 9h–3h`, `pleine fenêtre / power zone`)*, *Side-onshore* (vent de biais vers la plage = **direction reine de sécurité** !), *Largueur rapide (`Quick Release QR` norme ISO 21853)*, * border / choquer*, *remonter au vent (`cap`)*, *trimmer*, *aile `3 lattes` vs `5 lattes Big Air`*, *hauteur de saut WOO / Surfr & Hangtime (s)* + *G-force à l'amerissage*.
-   - **Faux-pas d'amateur à bannir absolument** : **Valider en vert un spot par vent pur OFFSHORE (vent de terre) !** Contrairement au surf où l'offshore est le paradis, en **kitesurf un vent offshore rafaleux sans bateau de sécurité est un PIÈGE MORTEL** (dévente au bord + dérive vers le large en cas de casse de ligne) !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **Windguru Pro / Windy Premium / iKitesurf** (abonnements multiples pour avoir les modèles fins AROME `1,3 km` et les anémomètres temps réel), **WOO Sports** (capteur matériel coûteux `~250 €` + plaintes d'étanchéité/pins corrodés et abonnements analytiques Pro), **Surfr.** (paywall fonctionnalités Pro).
-   - **Killer Feature LKDV `0 €`** : **Matrice Sécurité Orientation du Vent sur la Plage (`Side-On 5★` vs `Offshore ALERTE ROUGE 0★`)** + **AROME `1,3 km` gratuit + Balises Vent Live `FFVL / Pioupiou / METAR` (moyen vs rafales)** + **Calculateur exact de Taille d'Aile (`m²`) selon poids du rider & écart de rafales** !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Formule Taille d'Aile Twin-Tip & Sécurité Rafales** :
-     $$\text{Surface Aile (m}^2\text{)} \approx \text{clamp}_{[5, 15]}\left(\frac{M_{\text{rider (kg)}} \times 2,35}{V_{\text{vent\_ref (nds)}}}\right) \quad \text{avec } V_{\text{vent\_ref}} = 0,65 V_{\text{moy}} + 0,35 V_{\text{rafale}}$$
-     *(Ex. Rider `75 kg` par `18 nds` établis / rafales `22` → `~9 m²` ; par `13 nds` → `12 m²` ; par `28–35 nds` Big Air → `7 m²` !)*
-   - **Filtre d'Écart de Rafale (*Gustiness*)** : Si $V_{\text{rafale}} - V_{\text{moy}} > 12\text{ nds}$ ou ratio $V_{\text{rafale}} / V_{\text{moy}} > 1,6$ (vent de terre turbulent ou grain d'orage `cape > 500` !) → **Alerte Rouge « Vent pourri / Front de rafale dangereux (Kitemare risk) »** !
-   - **Vérification Marée Haute** : Sur de nombreux spots (ex. Wissant, Côte d'Opale, Bretagne), à marée haute de fort coeff, **il ne reste plus `25 m` de sable devant la digue/enrochement pour décoller une aile aux lignes de `22–24 m`** → alerte automatique de plage engloutie !
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Grain d'orage (*Squall*) faisant passer le vent de `15` à `45 nds` en 90 secondes** alors que le rider a une `12 m²` en l'air = arrachement fatal sur la plage au décollage/atterrissage (90 % des accidents graves de kite ont lieu **à terre** dans les 30 premiers mètres sous le vent d'un obstacle dur !).
-   - **Zones de baignade estivales (bande des 300 m balisée bouées jaunes)** : départ obligatoire uniquement par les **chenaux réservés kite** + **obligation légale française (Division 240)** d'inscrire **Nom + Téléphone sur l'aile** (pour éviter de déclencher un hélicoptère Dragon du CROSS `196` à `5 000 €/h` pour une aile perdue alors que le rider est rentré à la nage !).
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype hybride** : `WATCH_FIRST_NO_PHONE` (montre poignet pour vitesse en nœuds) OU **Mode Accéléromètre Saut « Surfr-like »** avec téléphone verrouillé dans une pochette étanche plaquée au centre de la poitrine sous la combinaison ou sur la planche (`100 Hz` IMU Web/Capacitor `DeviceMotion` calculant hauteur de saut par double intégration + durée d'apesanteur $h \approx \frac{1}{8} g t_{\text{air}}^2$ corrigée de la portance planeur de l'aile !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vitesse en Nœuds (Vmax 2s & 5×10s)` · `Plus haut saut (m) & Hangtime (s)` · `Nombre de bords & Cap remonté au vent (°)`.
-   - **Métriques expertes post-session** : Angle de remontée au vent (*Upwind VMG*), nombre de sauts `> 5 m / > 10 m`, ratio transitions réussies (*jibes / tacks*), distance totale glissée.
-   - **Métriques INTERDITES** : `min/km` ou `D+` barométrique cumulé sur les vagues.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `sport=kitesurfing` ``, `` `seamark:type=recommended_track|restricted_area|swimming_zone` `` (chenaux des 300 m !), `` `power=line` `` près de la plage (lignes électriques = mort instantanée au décollage !), `` `man_made=groyne|seawall` ``, `` `natural=sand|mud` ``.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Quiver Ailes & Barre (`LKDV_GEAR_TAXONOMY`)** : Enregistrement du quiver complet (ex. `7 m² + 9 m² + 12 m²`), contrôle d'usure des **lignes Dyneema de la barre (`stretching` asymétrique & effilochage des *pigtails* toutes les `80–100h`)**, test du **largueur QR** rincé du sable avant décollage (`epiControlMandatory: true`), coupe-ligne intégré au harnais, étiquette identité Division 240 sur chaque aile.
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Ça plane en 9m² ! (indiquer la taille qui marche maintenant !)* · *Vent rafaleux / Irrégulier* · *Plage trop courte (marée haute)* · *Besoin d'un assistant décollage/posage*.
-   - **Règles Compas Kite Trip** : Cibler les grandes saisons d'alizés thermiques réguliers (Dakhla, Brésil Nordeste sept–déc, Tarifa, Leucate, Cap-Vert, Sicile Stagnone lagune plate pied partout).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Side-Onshore Sécurisé · 19 nds (Rafales 23) · Plage large (BM+2h)`
-    - `LiveEyePreview` : `Balise Vent Temps Réel (5 min) + Webcam Spot + Radar Grains`
-    - `GearOfTheDayPill` : `Rider 76 kg → Aile 9 m² + Twin-Tip 138 · Combi 4/3 mm · Coupe-ligne`
-    - `SessionPrimaryKpis` : `Vmax (26,4 nds) · Top Saut (9,8 m / 4,1s) · Distance (38 km)`
-    - `SafetyRedFlagBanner` : `Zéro grain orageux · Chenal obligatoire (Juil-Août) · ID sur l'aile`
-    - `CommunitySpotPulse` : `En 9m² bien toilé (14h10) · Clapot 60cm · Monde pour poser l'aile`
-    - `ShareTrophyCard` : `Session Kite 2h10 · 18 sauts (Max 10,4 m) · Vmax 27,8 nds en 9m²`
-
----
-
-### `wingfoil` — Wingfoil (Freeride, Wave/Freefly & Race)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Pourquoi le Wingfoil DOIT être séparé du Kitesurf** : Pas de lignes de `24 m` (on décolle depuis une cale rocheuse de `3 m` de large ou un bateau là où un kite est impossible !), **plage de vent d'une wing beaucoup plus étroite qu'une aile de kite** (pas de *trim/depower* de lignes hautes), mais **tirant d'eau critique de `75 à 95 cm` sous la planche** qui interdit les bancs peu profonds et les algues !
-   - **Jargon authentique** : *Sinker board* (`litrage < poids du rider`, ex. `55 L` pour `75 kg` = départ à genoux immergé technique !) vs *flotteur positif (`poids + 15 à +40 L`)*, *pumping bras + jambes*, *Freefly / Flagging out* (tenir la wing par la poignée neutre avant *front handle* comme un drapeau mort pendant qu'on surfe la houle sur le foil !), *jibe / virement tack / 360*, *boom rigide vs poignées*, *harnais bout léger*.
-   - **Faux-pas d'amateur à bannir** : Utiliser le calculateur de surface de kite pour une wing (à `18 nds`, un rider de `75 kg` met `9 m²` en kite mais **`4,5 à 5,0 m²` en wingfoil** !) ou envoyer un wingfoiler dans `50 cm` d'eau pleine de zostères/sargasses !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Frustrations (`r/wingfoil`)** : **Waterspeed** demande un abonnement Pro pour les statistiques VMG/jibes complètes et souffre de pointes de vitesse GPS fausses quand la montre plonge sous l'eau ; aucune app météo n'intègre simultanément **Vent + Profondeur marée pour le mât + Alerte algues/sargasses** !
-   - **Killer Feature LKDV `0 €`** : **Calculateur Couplé « Surface Wing (`m²`) × Front Wing Foil (`cm²`) »** + **Vérificateur de Tirant d'Eau Marée (`Profondeur > Mât + 30 cm`)** + **Filtre Doppler Vmax `2s` & `5×10s` certifié sans pic fantôme** + taux de réussite des *Jibes & Tacks* sur foil !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Matrice Wingfoil (Rider `70–85 kg` intermédiaire)** :
-     - `8–12 nds` (Lightwind) : Wing **`6,0–7,0 m²`** + Grande Front Wing **`1 350–1 800 cm²`** + planche glissante longue (*Downwind shape*).
-     - `12–20 nds` (Sweet spot royal `5★`) : Wing **`4,5–5,5 m²`** + Front Wing **`950–1 250 cm²`**.
-     - `20–27 nds` : Wing **`3,5–4,5 m²`** + Front Wing **`750–950 cm²`**.
-     - `28–38+ nds` (Bastons) : Wing **`2,5–3,5 m²`** + Petite Front Wing **`550–750 cm²`**.
-     *(Ajustement automatique : `±0,5 m²` par tranche de `12 kg` de poids rider ; `+0,8 m²` si débutant).*
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Double leash vital (Leash Planche ceinture/cheville + Leash Wing poignet)** : lâcher sa planche par `20 nds` sans leash, c'est la voir dériver sous le vent **plus vite qu'on ne nage** ! Mais un leash cheville droit s'emmêle dans le foil → **leash ceinture spiralé (waist coiled leash)** fortement recommandé pour éloigner la planche et le foil de la tête lors des chutes !
-   - **Perforation de la spi de wing par le foil** au retournement dans les vagues → casque + impact vest obligatoires, et **Division 240 (identité sur flotteur/wing)**. Secours : `196` CROSS.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `WATCH_FIRST_NO_PHONE` (montre poignet lisible sur le *boom* de la wing !) ou téléphone en pochette étanche sous le gilet d'impact pour la balise Live Tracking sur les bords au large.
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vitesse (Nœuds : Vmax 2s & Moy 5×10s)` · `% de Jibes réussis sur le foil ("Foiling Jibe %")` · `Distance & Temps en vol`.
-   - **Algorithme expert LKDV (« Foiling Jibe Detector »)** : Détecte chaque changement d'amure ($\Delta\text{cap} \approx 90°\text{–}130°$) et vérifie si la vitesse minimale pendant la courbe est restée **`> 8,5 nds`** (= jibe bouclé en vol sans toucher l'eau !) vs chute `< 3 nds` (= tombé dans l'eau) — la métrique n°1 qui obsède tous les wingfoilers en progression !
-   - **Métriques INTERDITES** : Vmax brute sur 1 point GPS bruité (affiche `48 nds` irréalistes après une chute sous l'eau ! Filtrer par cohérence Doppler/accélération `< 0,6 G` horizontal).
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `leisure=slipway` `` (cales de mise à l'eau sans rouleaux de bord !), `` `seamark:type=rock|weed|depth_contour` ``, `` `natural=shoal|sand` ``, lacs intérieurs autorisés à la glisse (le wingfoil explose sur les lacs alpins et gravières où le kite était interdit faute de plage !).
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Gestion pression PSI de la Wing & Visserie (`LKDV_GEAR_TAXONOMY`)** : Chaque taille de wing a sa pression précise (ex. `8,0 PSI` sur une `5 m²`, `9,5 PSI` sur une `3,5 m²` : sous-gonflée elle *flappe* et tire dans les bras !), graissage Tef-Gel visserie foil, rinçage valve haute pression.
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Ça vole dès 5.0 m² !* · *Bancs d'algues / Sargasses (piège foil !)* · *Fond OK à la cale* · * Houle propre pour Freefly*.
-   - **Règles Compas** : Fonctionne aussi bien sur les **lacs thermiques alpins** (Garde, Côme, Monteynard, Silvaplana, Serre-Ponçon) qu'en océan !
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Vol garanti · 16 nds (Rafales 20) · Fond >1,8m · Zéro algues`
-    - `LiveEyePreview` : `Balise Vent Live + Hauteur d'eau à la cale + Webcam plan d'eau`
-    - `GearOfTheDayPill` : `Wing 5,0 m² (8 PSI) + Foil 1100 cm² · Casque + Leash ceinture`
-    - `SessionPrimaryKpis` : `Vitesse (18,4 nds) · Foiling Jibes (14/18 · 78%) · Distance (31 km)`
-    - `SafetyRedFlagBanner` : `Haut-fond rocheux à 150m Ouest de la cale à marée basse (<70cm)`
-    - `CommunitySpotPulse` : `En 5m² parfait · Plan d'eau sans algues · Cale dégagée`
-    - `ShareTrophyCard` : `Session Wingfoil · 31,4 km · Vmax 2s 23,6 nds · 82% Jibes volés`
-
----
-
-### `windsurf` — Planche à Voile / Windsurf (Wave, Freeride, Slalom & Windfoil)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : *Wave* (`3,4 à 5,3 m²`, flotteur `70–95 L`, *bottom turn / aerial / forward loop*), *Freeride / Freerace* (`5,8 à 7,8 m²`, `105–135 L`), *Slalom / Speed* (voiles à *cambers* `5,5 à 8,6 m²`, run des `500 m` à `35–50+ nds` au canal de La Palme / Lüderitz !), *IQFoil / Windfoil*.
-   - **Jargon authentique** : *Départ au planing*, *Waterstart* (indispensable sur flotteur *sinker* dont le volume en litres `L < Poids du rider + 15` !) vs *Tire-veille (`uphaul`)*, *pied de mât (diabolo caoutchouc)*, *wishbone (`boom`)*, *étarquer à l'amure (`downhaul` jusqu'au *loose leech* de la chute !) et à l'écoute (`outhaul`)*, *straps & bouts de harnais*, *spin-out* (décrochage d'aileron par cavitation), *Alpha 500* (vitesse moyenne sur un jibe complet aller-retour de `500 m` restant dans un couloir de `50 m` !).
-   - **Faux-pas d'amateur à bannir** : Ignorer la métrique reine mondiale du windsurf GPS (**le `5×10s` + le `500 m` + l'`Alpha 500` du standard GPS-Speedsurfing.com**) ou conseiller un flotteur de `85 L` à quelqu'un qui ne maîtrise pas le *waterstart* !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **GPS-Speedsurfing / Waterspeed** (outils fragmentés entre prévision Windguru le matin, fichier `.SBN/.GPX` exporté le soir sur PC pour calculer son *Alpha Racing* et ses `5×10s` !).
-   - **Killer Feature LKDV `0 €`** : **Moteur GPS-Speedsurfing Natif Intégré** calculant instantanément en fin de session les **5 meilleurs `10 secondes`, le `Vmax 2s`, le `500 m`, le `Mille Nautique (1 852 m)`, l'`Heure` et l'`Alpha 500` (qualité de relance au jibe !)** sans aucun export PC manuel !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Formule Surface de Voile (`m²`) & Flotteur** :
-     $$\text{Voile (m}^2\text{)} \approx \frac{M_{\text{rider (kg)}} \times 1,45}{V_{\text{vent (nds)}}} \quad (\text{Freeride : ex. } 75\text{ kg à } 20\text{ nds} \rightarrow 5,4\text{ m}^2\text{ ; Wave : } -0,5\text{ m}^2\text{ ; Slalom cambers : } +0,8\text{ m}^2)$$
-     Avec alerte **Aileron Anti-Algues incliné `45°`** si le spot lagunaire (ex. Leucate, Gruissan, Étang de Thau) signale des herbiers qui provoquent des catapultes par l'avant à `30 nds` !
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Rupture du diabolo en caoutchouc du pied de mât au large** (sépare le gréement du flotteur → sangle de sécurité autour du diabolo + **bout de secours `2 m` de Dyneema dans la pochette du harnais** obligatoire !).
-   - **Catapulte pieds coincés dans les footstraps** (fracture de Lisfranc du pied si les straps sont réglés trop larges : seul le cou-de-pied doit entrer, jamais jusqu'à la cheville !), vent de terre type Tramontane/Mistral poussant vers la Sardaigne si casse matérielle. Secours : `196` CROSS + identité Division 240 sur voile/planche.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `WATCH_FIRST_NO_PHONE` (montre GPS haute précision Multi-GNSS Dual-Band au poignet ou boîtier GPS dans brassard haut du bras hors de l'eau pour un signal Doppler pur en slalom !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Moyenne 5×10s (Nœuds)` · `Vmax 2s & Meilleur 500 m (Nœuds)` · `Alpha 500 (Nœuds — vitesse dans le jibe)`.
-   - **Formule exacte `Alpha 500`** : Plus grande vitesse moyenne sur une trajectoire continue d'au moins `250 m` avant le jibe + `250 m` après (`total <= 500 m`), dont la distance euclidienne entre le point d'entrée et le point de sortie est **`<= 50 m`** !
-   - **Métriques INTERDITES** : `min/km` ou vitesse moyenne incluant les `20 minutes` passées à gréer sa voile sur le parking !
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `sport=windsurfing` ``, `` `leisure=slipway` ``, zones d'herbe pour gréer sans sable dans les fourreaux de mât (`` `landuse=grass` `` jouxtant `` `amenity=parking` `` !), `` `seamark:type=weed|rock` ``.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Matrice Mât / Voile (`LKDV_GEAR_TAXONOMY`)** : Courbure de mât (`Constant Curve` vs `Flex Top` vs `Hard Top` SDM/RDM) + notes personnelles de **réglage rallonge de pied de mât (`ex. +24 cm`) et wishbone (`ex. 178 cm`)** par voile (le pense-bête que tous les véliplanchistes écrivent au marqueur sur leur housse de voile !), et remplacement préventif du **diabolo pied de mât tous les `2 ans`** !
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Planing plein pot en 5.3 m²* · *Algues (mettre aileron anti-algues !)* · *Plan d'eau flat (spot de speed)* · *Shorebreak casse-mât au bord*.
-   - **Règles Compas** : Accès parking au bord de l'eau **indispensable** (on ne porte pas `3 flotteurs + 5 voiles + 3 mâts` sur `800 m` de sentier dunaire ! Vérifier distance `parking → eau < 100 m` et absence de portique `maxheight < 2,10 m` pour vans/remorques !).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Tramontane établie 25-32 nds · Plan d'eau glissant · Parking à 30m`
-    - `LiveEyePreview` : `Relevé Anémo Spot (5 min) + Webcam + Hauteur Portique Parking (2,20m)`
-    - `GearOfTheDayPill` : `Voile 4,7 m² (Rallonge +18 / Wish 164) + Flotteur 86L + Bout secours`
-    - `SessionPrimaryKpis` : `5×10s (29,4 nds) · Vmax 2s (31,8 nds) · Alpha 500 (21,2 nds)`
-    - `SafetyRedFlagBanner` : `Vent Offshore fort (Tramontane) : ne pas naviguer seul · Check diabolo`
-    - `CommunitySpotPulse` : `4.7 bien plein · Quelques algues au fond · Zone gréage herbe libre`
-    - `ShareTrophyCard` : `Session Windsurf · 5×10s : 29,4 nds · Alpha 500 : 21,2 nds · 44 km`
-
----
-
-### `land_sand_yachting` — Char à Voile, Landkite & Mountainboard
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : **Char à voile (*Sand yachting / Blokart / Classe 3–5–Standart–Promo*, FFCV)** où l'on roule à **2 à 3 fois la vitesse du vent réel** (`50 à 90+ km/h` !), **Char à cerf-volant (*Kite buggy*)**, **Landkite / Mountainboard**.
-   - **Jargon authentique** : *L'estran* (zone découverte entre marée haute et marée basse), *bâche* (flaque d'eau peu profonde sur la plage qui éclabousse et aveugle à `60 km/h` !), *sable dur porteur vs sable mou sec en haut de plage* (plantage des roues avant !), *vent apparent (toujours quasi de face dès qu'on accélère !)*, *priorité tribord amure & dépassement sous le vent*, *zone de roulage balisée*.
-   - **Faux-pas d'amateur à bannir** : Regarder uniquement le vent sans vérifier **l'heure de Basse Mer ET la largeur réelle de l'estran découvert selon le coefficient** ! Par marée haute de coeff `95`, la plage de char à voile est **100 % sous l'eau** !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Vide complet d'app dédiée** : Les pilotes FFCV croisent manuellement Windguru + l'annuaire des marées du SHOM + les arrêtés municipaux des bases nautiques (Berck, Hardelot, Oye-Plage, Cherrueix, Saint-Brevin, De Panne).
-   - **Killer Feature LKDV `0 €`** : **Fenêtre Roulable Automatique « Basse Mer ± 2h30 × Vent 12–30 nds × Orientation Plage »** indiquant à la minute près le créneau praticable sur l'estran !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Formule Créneau Roulage (`1 à 5★`)** :
-     - Fenêtre temporelle : $[T_{\text{BM}} - 2\text{h}30,\; T_{\text{BM}} + 2\text{h}00]$ (on arrête toujours **avant** que la mer montante n'encercle les bancs de sable !).
-     - Vent optimal : `12 à 25 nds` orienté de travers (*cross-shore / cross-on*) par rapport à l'axe de la plage pour tirer de longs bords parallèles à l'eau sans virer tous les `80 m` !
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Piégeage de matériel dans le sable mou face à la marée montante rapide** (Baie du Mont-Saint-Michel / Côte d'Opale : la mer remonte à la vitesse d'un cheval au galop ! Alerte sonore **« Fin de créneau estran : rentrer à la cale »** à `BM + 1h45` !).
-   - **Collision avec promeneurs, chiens détachés ou pieux de bouchots/pêcheries**, **renversement latéral (*dessalage*)** → **casque intégral/jet homologué + ceinture en char + ne JAMAIS sortir les mains ni les pieds du cockpit en cas de bascule** !
-   - **Protection écologique stricte du pied de dune** : interdiction absolue de rouler en haut de plage sèche où nichent au sol les **Gravelots à collier interrompu** (espèce protégée dont les œufs couleur sable sont invisibles !). Secours : `112` / `196`.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `LIVE_PHONE_HUD` en pochette étanche anti-sable/sel fixée dans le cockpit ou `POCKET_VOICE_LOCKSCREEN` (le sable fin poussé à `60 km/h` + eau de mer des *bâches* détruit instantanément un port USB non protégé !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vitesse (km/h)` · `Compte à rebours Fin d'Estran (Marée montante)` · `Ratio Vitesse Char ÷ Vitesse Vent réel (ex. 2,4×)`.
-   - **Métriques expertes post-session** : Vmax `2s`, distance parcourue sur l'estran, nombre de bords, efficacité aérodynamique par taille de voile.
-   - **Métriques INTERDITES** : `D+` ou `min/km`.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `natural=beach|sand|wetland` `` (`tidal=yes`), `` `sport=sand_yachting|karting` ``, `` `club=sport` `` (`FFCV`), obstacles d'estran mortels `` `man_made=groyne|bunker` `` (blockhaus ensablés Côte d'Opale/Normandie !) et `` `aquaculture=shellfish` `` (pieux à moules de bouchot !).
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Équipement spécifique (`LKDV_GEAR_TAXONOMY`)** : Casque + **masque de ski/moto incolore ou solaire étanche aux projections de sable mouillé** (indispensable !), gants grip écoutes, ciré/combinaison sèche étanche aux flaques d'hiver, **rinçage intégral roulements de roues et poulies à l'eau douce** après chaque session (alerte usure roulements sel/sable).
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Sable dur billard* · *Beaucoup de bâches d'eau profondes* · *Sable mou / Creusé de stries* · *Zone club balisée active*.
-   - **Règles Compas** : Planifier l'horaire de la journée entière autour de **l'heure de Basse Mer** (qui décale d'environ `+50 min` chaque jour !).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Estran Large (Coeff 84 · BM 14h20) · Vent W 18 nds (Travers plage)`
-    - `LiveEyePreview` : `Créneau Roulable 11h50–16h05 + Webcam Plage + Obstacles bouchots`
-    - `GearOfTheDayPill` : `Voile 4,5 m² · Casque + Masque anti-sable + Ciré étanche + Rinçage`
-    - `SessionPrimaryKpis` : `Vitesse (64,2 km/h · 1,9× vent) · Fin créneau marée (01h18) · Km (48)`
-    - `SafetyRedFlagBanner` : `Interdiction pied de dune (Nidification Gravelots) · Rentrer avant 16h05`
-    - `CommunitySpotPulse` : `Sable ultra-porteur · Peu de bâches · Club ouvert`
-    - `ShareTrophyCard` : `Session Char à Voile · 52,4 km · Vmax 68,5 km/h (Vent 18 nds)`
+# 04 · Surf, vagues, vent et foil
+
+Marchés et prix relevés le 3 décembre 2026. Les trois irritants de chaque fiche sont des témoignages identifiables, parfois sur des versions antérieures. L’échantillon ne mesure pas leur fréquence. Les indices LKDV proposés ici servent à comparer des créneaux dans une pratique et une enveloppe déjà définies. Une fermeture, une alerte applicable ou une condition de sécurité non renseignée prime sur toute note. Pour chaque observation, afficher source, lieu, heure UTC et vieillissement. Voir les [licences, limites et replis par pays](00-open-data-zero-euro-catalog.md). Pour OSM, interroger les tags dans une emprise locale, par exemple `[out:json][timeout:15];nwr["natural"="beach"]({{bbox}});out center;` dans Overpass Turbo. Respecter les quotas ou lire un extrait local.
+
+**Lire la mer depuis la terre.** La direction de houle est sa provenance en degrés vrais. Pour une plage ouest, une houle de 270° arrive face au rivage et un vent de 90° souffle de terre. Ne pas confondre flèche « vient de » et flèche de propagation. Le modèle au large, la bouée et la caméra au déferlement décrivent trois endroits différents. En production à 0 €, préférer les données originelles Copernicus Marine ou NOAA en cache local et les liens institutionnels. L’API publique gratuite Open-Meteo est réservée au non-commercial. Une webcam consultable reste un lien externe tant que le droit de rediffusion ou de capture manque.
+
+<a id="surf_shortboard_longboard"></a>
+
+### `surf_shortboard_longboard` — Surf shortboard, mid-length et longboard
+
+1. **Culture, Codes & Jargon d’Initié** — Line-up, pic, épaule, section qui ferme, beach-break mobile, point-break et reef fixe décrivent la forme. Un longboard cherche parfois une épaule lente là où un shortboard attend une section plus creuse. Étiqueter « face observée » ou « Hs au large » en mètres. Un chiffre hawaïen sans convention est ambigu. Priorité locale au surfeur engagé le plus près du déferlement, sans taxer sa vague. [Guide sécurité nautique](https://www.mer.gouv.fr/regles-de-securite-pour-les-loisirs-nautiques-en-mer).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Surfline. Premium US à 119,99 $/an pour les prévisions étendues et les caméras selon la formule. [Comparatif de l’éditeur](https://support.surfline.com/hc/en-us/articles/32996023385243-What-do-I-get-as-a-free-vs-Premium-user). Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — prévision jugée moins juste en Oregon (3★, 22-11-26, 14820941182), manque de caméras à Porto Rico (3★, 20-11-26, 14815166395), spots voisins mal ordonnés sur la carte (1★, 20-11-26, 14814629553). [Fiche et achats intégrés](https://apps.apple.com/us/app/id393782096) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=393782096/sortby=mostrecent/json). **Bascule LKDV.** Une carte géographique des pics avec fenêtre de marée, webcam municipale, combinaison et journal au parking. Montrer quand une deuxième houle transforme une houle bien orientée en vagues qui ferment.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — **Modèle LKDV de convenance, à calibrer sur des observations locales.** Pour chaque partition i, prendre Hᵢ (m), Tᵢ (s), Dᵢ (provenance vraie). Pondérer par l’exposition eᵢ=max(0,cos(Dᵢ−normale vers le large)) puis calculer J=ΣHᵢ²Tᵢeᵢ. Ce proxy relatif ne prédit pas la hauteur de face. Utiliser uniquement des partitions distinctes, jamais la mer totale en plus de ses composantes. Profil d’essai, plage de normale 270° : A=1 si 6≤J≤18, 0,5 si 3≤J<6 ou 18<J≤24, sinon 0. B=1 pour vent ≤3 kn ou vent offshore ≤8 kn, 0,5 pour travers ≤8 kn, sinon 0 (secteurs ±45° de leurs axes, égalité au plus défavorable). C=1 si hauteur au port est dans la fenêtre locale observée et PM/BM à la phase retenue, 0 sinon. D=1 si une photo du jour confirme des épaules ouvertes, 0 si elles ferment. Étoiles=1+arrondi(4×(0,40A+0,25B+0,25C+0,10D)). Exemple synthétique : 1,0 m/10 s de 270° et 0,5 m/8 s de 315° → J≈11,4. Vent d’est 6 kn, marée dans la fenêtre et épaule ouverte → 5★ pour ce profil. Si photo, partition ou référence de marée requise manque, afficher les données disponibles et « non coté ». Le coefficient SHOM de 20 à 120 est un repère français de marnage, consigner aussi hauteur, datum et marée montante/descendante. Hors France, utiliser le marnage local sans inventer de coefficient. `swell_wave_height/period/direction` et `secondary_swell_wave_height/period/direction` désignent les triplets préfixés, ex. `secondary_swell_wave_period`. `wind_speed_10m`, `wind_direction_10m`, `sea_surface_temperature`, bouée WVHT/DPD/MWD/WTMP, webcam au pic, avis du poste. [Variables Marine et résolution](https://open-meteo.com/en/docs/marine-weather-api) · [Bouées NDBC, définition des mesures](https://www.ndbc.noaa.gov/faq/measdes.shtml) · [NOAA CO-OPS, hauteurs et courants](https://api.tidesandcurrents.noaa.gov/api/prod/) · [Webcams municipales de Biarritz](https://www.biarritz.fr/les-webcams).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Baïne et chenal calme peuvent être le trajet de retour vers le large. Une marée montante coupe la sortie au pied des enrochements de la Côte des Basques. Si l’accès est fermé, masquer les étoiles. En cas de courant de retour, rester avec la planche, signaler la détresse, économiser ses forces. [RNLI, courants de retour](https://rnli.org/water-safety/know-the-risks/rip-currents) · [Consigne locale](https://www.biarritz.fr/cadre-de-vie-bizi-ingurunea/plages/cote-des-basques). France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Téléphone au parking, montre verrouillée à l’eau, bouton physique, session saisissable après coup si aucune montre. Conserver l’altération due au poignet plongé.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Vagues prises, plus longue glisse (s), temps d’attente (min).** Reconstruire les candidats par accélération GNSS/IMU puis déplacement continu vers le rivage, fin au retour à la rame. Séparer take-off manqué, mousse et vague surfée par annotation. Contrôler les faux positifs sur clips consentis, journaliser confiance et corrections. Ne pas montrer D+ ni vitesse de rame comme score de session. [Étude de détection par capteurs](https://www.mdpi.com/1424-8220/19/14/3138).
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Carte orientée côte avec normale du pic, passes, sorties à marée haute et provenance des deux trains. `natural=beach`, `sport=surfing`, `natural=reef`. Un récif non cartographié reste possible. Isobathes d’une carte hydrographique locale avec son datum. Pas de coordonnées précises publiées pour un pic fragile.
+
+8. **Matériel, Quiver & Usure Intelligente** — Relier `combinaison_neoprene` et `kit_surf_voyage`. Exemple à 14 °C, un modèle Patagonia 4/3 mm couvre 10–16 °C, le 3/2 couvre 13–18 °C. Proposer le 4/3 avec chaussons si le pratiquant a signalé pieds froids ou fond abrasif, puis wax dont la plage fabricant inclut 14 °C. Différencier épaisseur torse/membres. Vérifier rail-saver, velcro, swivel et dérives à chaque sortie, remplacer une attache entaillée selon notice. [Combinaisons](https://eu.patagonia.com/gb/en/stories/guides/sport/wetsuit-thickness-temperature-guide/story-166335.html) · [Table de wax](https://www.sexwax.com/quick-humps-dream-cream-guide/).
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Glassy / Ça ferme / Baïne active / Sortie noyée. Comparer deux marées sur place, prévoir l’accès alternatif avant que la plage disparaisse. Chiffrer longueur hors tout du boardbag et transfert avant de proposer un vol.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → 1–5★ par quiver et marée
+   - `LiveEyePreview` → caméra du pic + bouée horodatée
+   - `GearOfTheDayPill` → 4/3, chaussons et wax 14 °C
+   - `SessionPrimaryKpis` → vagues · glisse max · attente
+   - `SafetyRedFlagBanner` → sortie coupée ou baïne signalée
+   - `CommunitySpotPulse` → état du pic et phase de marée
+   - `ShareTrophyCard` → durée de la meilleure glisse, côte masquée
+
+<a id="bodyboard_bodysurf"></a>
+
+### `bodyboard_bodysurf` — Bodyboard prone, drop-knee et bodysurf
+
+1. **Culture, Codes & Jargon d’Initié** — Prone se ride allongé, drop-knee un genou sur le pont. En bodysurf, le corps porte la glisse, le handplane est optionnel. Un shorebreak plongeant déroule parfois sur la plage sèche. Un slab casse sur un haut-fond. Ne pas baptiser la mousse sans épaule « tubulaire ». [RNLI, vagues déversantes et plongeantes](https://rnli.org/-/media/rnli/downloads/in-the-surf-rnli-guide-to-surfsport-safety-english-version.pdf).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Surfline. Premium US à 119,99 $/an pour les prévisions étendues et les caméras selon la formule. [Comparatif de l’éditeur](https://support.surfline.com/hc/en-us/articles/32996023385243-What-do-I-get-as-a-free-vs-Premium-user). Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — prévision jugée moins juste en Oregon (3★, 22-11-26, 14820941182), manque de caméras à Porto Rico (3★, 20-11-26, 14815166395), spots voisins mal ordonnés sur la carte (1★, 20-11-26, 14814629553). [Fiche et achats intégrés](https://apps.apple.com/us/app/id393782096) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=393782096/sortby=mostrecent/json). **Bascule LKDV.** Noter par type de support la phase de marée, la lèvre, le fond et la sortie. Permettre un check au sec en 15 secondes.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Fermer la suggestion si la série casse directement sur le sable à l’entrée, si sortie coupée, ou si le poste ferme. Indice descriptif=1 étoile + 1 par critère observé parmi 4 : épaule ouverte, période dans la plage personnelle documentée, direction dans le secteur du spot, marée dans la fenêtre locale. Une bathymétrie ou un fond non vérifiés donnent « fond inconnu ». Sur la côte surveillée, voir webcam, sauveteur, WTMP et DPD avant déplacement. Hors réseau utiliser observation de rive et almanach local. [Bouées NDBC, définition des mesures](https://www.ndbc.noaa.gov/faq/measdes.shtml) · [Webcams municipales de Biarritz](https://www.biarritz.fr/les-webcams).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Le risque cervical vient de l’impact sur le fond même à très faible distance du bord. Une veine de sortie peut déporter le pratiquant hors de la zone surveillée. Vérifier le secteur affecté au bodyboard : les couleurs et usages changent par pays. [RNLI, courants de retour](https://rnli.org/water-safety/know-the-risks/rip-currents). France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. La main tient rail ou handplane. Déclenchement par bouton au sec, liste des séries et conditions corrigée au retour. Aucune saisie tactile dans le shorebreak.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Vagues confirmées, temps de glisse, réussites sur tentatives déclarées.** Ratio=prises/tentatives uniquement si les départs ratés sont aussi saisis. Accélération et cap de la montre génèrent des candidats, à distinguer du palmage en retour. Le tube n’est pas inférable à partir du GPS de surface. Exclure D+ et calories comme juge de qualité.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Coupe transversale schématique du pic et de la sortie selon marée. `natural=beach`, `natural=reef`, `man_made=groyne`. Un fond invisible à la caméra reste inconnu. Sites sensibles partagés au niveau du secteur.
+
+8. **Matériel, Quiver & Usure Intelligente** — Choisir la rigidité du noyau en fonction du guide du modèle et du retour de flex en eau froide, la longueur de palme selon pointure avec chausson. Si entrée abrasive, ajouter protection adaptée. Suivre heures de flexion, fissures du rail, attache du leash et bride de palme avant chaque session.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Lèvre qui jette / Fond affleurant / Baïne latérale / Sortie libre. Faire coïncider marée, accès à pied et présence du poste. Identifier une plage de repli plus abritée et placer flatland ou sortie culturelle sur l’autre marée.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → épaule et marée du moment
+   - `LiveEyePreview` → caméra depuis le sable + période
+   - `GearOfTheDayPill` → palmes, chausson, noyau choisi
+   - `SessionPrimaryKpis` → prises · glisse · réussite
+   - `SafetyRedFlagBanner` → impact sur le fond signalé
+   - `CommunitySpotPulse` → lèvre, fond et sortie
+   - `ShareTrophyCard` → série préférée confirmée
+
+<a id="surf_foil_downwind"></a>
+
+### `surf_foil_downwind` — Surf foil, SUP foil, pump foil et downwind
+
+1. **Culture, Codes & Jargon d’Initié** — Le prone foil part à la rame, le SUP foil à la pagaie, le pump foil entretient le vol, le downwind relie des bumps portants entre deux sorties. Front wing, stab, fuselage, mât, aspect ratio AR=b²/S avec b en m et S en m². L’altitude GPS n’est pas la hauteur de vol du foil. [Duotone, downwind](https://www.duotonesports.com/en/uk/foiling-electric/disciplines/downwind-foiling).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Waterspeed. Abonnement Yearly affiché à 29,99 $ pour les analyses avancées, avec une gamme Ultra distincte. Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — deux disciplines fusionnées à la synchronisation (1★, 28-09-26, 14605537159), données personnelles Garmin importées puis soumises à un achat (1★, 11-06-26, 14172524863), suppression accidentelle lors de l’export avec les doigts mouillés (3★, 22-04-26, 13987513855). [Fiche et achats intégrés](https://apps.apple.com/us/app/id1234093389) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1234093389/sortby=mostrecent/json). **Bascule LKDV.** Distinguer vol sur houle et retombée, afficher le point d’extraction et les deux créneaux de navette même sans connexion.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Calculer Δ=angle entre route A→B et propagation dominante des bumps (direction de provenance +180°). Filtre de préférence LKDV de downwind : aligné si Δ≤30°, travers si 30<Δ≤60°, sinon mal aligné. Score=25 points chacun pour alignement, fenêtre de période personnelle, navette confirmée et sortie finale ouverte. Une profondeur inconnue au départ interdit de coter. Pour pump depuis ponton, remplacer alignement et période par accès autorisé et zone libre. Houle secondaire, vent et courants opposés donnent un drapeau distinct. [Variables Marine et résolution](https://open-meteo.com/en/docs/marine-weather-api) · [RYA, gestion des zones de foil](https://www.rya.org.uk/media/c4bd0jsh/26d_guide_to_safe_management_of_foiling_activity_v1.pdf) · [Retour d’expérience downwind](https://dwfoil.com/p/safety).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Blessure par aile/foil immergé, séparation de la planche loin du bord, ligne de navigation commerciale, sortie sous le vent impraticable. Aucun départ depuis un ponton sans accord du gestionnaire et contrôle du fond. France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Au large, garder la communication étanche accessible sur soi. La montre enregistre, les mains pilotent ou pagaient. Consigner au retour le point effectif de sortie.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Glisse la plus longue, vols confirmés, progression vers B (NM).** Détecter les transitions par lissage des accélérations et ralentissements, puis vérifier les vols courts au journal. Temps en vol=Σ segments validés. Sans capteur de hauteur dédié, masquer hauteur et battements de pompe incertains. D+ interdit.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Tracer le corridor des bumps, refuges latéraux, sortie aval et bathymétrie locale millésimée. `leisure=slipway`, `man_made=pier`, `natural=reef`. Hauteur disponible au point haut de fond dépend de la référence de marée.
+
+8. **Matériel, Quiver & Usure Intelligente** — Test matériel : si profondeur vérifiée ≤ tirant du foil + marge locale, aller à une autre mise à l’eau. Consigner mât en cm, aile en cm², AR, stab, heures et impacts. Contrôle du jeu et couple de serrage selon le constructeur, inspection après talonnage.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Bumps alignés / Vent tombe / Algues sur le foil / Débarquement fermé. Compas associe véhicule aval et embarquement amont avant la session, vérifie le retour possible sans décoller et les sorties intermédiaires. Démonter et protéger aile et mât pour le transport.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → angle route–bumps
+   - `LiveEyePreview` → bouée et caméra du débarquement
+   - `GearOfTheDayPill` → mât et aile identifiés
+   - `SessionPrimaryKpis` → vol max · vols · progrès vers B
+   - `SafetyRedFlagBanner` → pas d’issue aval praticable
+   - `CommunitySpotPulse` → mise à l’eau et algues
+   - `ShareTrophyCard` → plus longue connexion de bumps
+
+<a id="kitesurf"></a>
+
+### `kitesurf` — Kitesurf twin-tip, vagues strapless et big air
+
+1. **Culture, Codes & Jargon d’Initié** — Le twin-tip navigue sur les deux amures. En strapless, la planche de vague n’est pas fixée aux pieds. Fenêtre de vol, zénith, trim, border/choquer, lignes avant/arrière. La taille d’aile seule ne définit pas la plage de vent : comparer surface, modèle, masse, flotteur, niveau et rafales. [FFVoile, sécurité kite](https://competition.ffvoile.fr/media/4mviwqng/flyer_information_kite.pdf).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Windfinder. Plus affiché à 12,99 $/an ou 1,99 $/mois. Superforecast, alertes et mesures supplémentaires dépendent de l’offre et du pays. [Offres de l’éditeur](https://www.windfinder.com/apps). Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — vent jugé sous-estimé sur le littoral nord-ouest américain (3★, 21-09-26, 14577523637), sens des vagues difficile à lire (3★, 10-08-26, 14410056403), publicités jugées inappropriées (1★, 11-11-26, 14779898454). [Fiche et achats intégrés](https://apps.apple.com/us/app/id336829635) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=336829635/sortby=mostrecent/json). **Bascule LKDV.** Rapprocher mesure à terre, secteur de décollage et plage documentée de chaque aile possédée. Le moteur peut rendre une sélection vide.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Prendre moyenne ET max sur la balise en nœuds. Pour chaque aile, conserver uniquement si moyenne et rafales sont toutes deux dans l’intervalle documenté par notice pour le profil réel. Score de régularité LKDV=100×moyenne/rafale (si rafale≥moyenne>0). Exemple fictif 16/24 kn→67/100, avec 24 kn hors plage de la petite session → créneau écarté. Direction hors secteur, offshore non encadré, orage ou aire encombrée bloquent la proposition. [Balises FFVL et relevés](https://www.data.gouv.fr/datasets/reseau-de-balises-meteo-de-la-ffvl-federation-francaise-de-vol-libre) · [FFVoile, sécurité kite](https://competition.ffvoile.fr/media/4mviwqng/flyer_information_kite.pdf).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Blessures aux lignes et à la traction sous le vent du décollage. La FFVoile donne plus de deux longueurs de ligne libres sous le vent comme repère par vent soutenu. La fermeture baignade/port et la zone autorisée se vérifient sur place. [FFVoile, sécurité kite](https://competition.ffvoile.fr/media/4mviwqng/flyer_information_kite.pdf). France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Téléphone hors zone des lignes, mains à la barre. Horodatage des bords au poignet puis sélection du kite et du plan d’eau au sec.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Durée de navigation, bords réussis, retour au vent en mètres.** Remontée au vent=projection du déplacement sur le vecteur vers la provenance du vent. Sans capteur adapté et étalonné, exclure hauteur de saut et temps en l’air du classement. Afficher kn plutôt que min/km.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Carte du secteur de décollage, couloir balisé, baigneurs, obstacles et zone sous le vent. `sport=kitesurfing`, `natural=beach`, `power=line`. Une géométrie OSM n’accorde aucune priorité ou autorisation.
+
+8. **Matériel, Quiver & Usure Intelligente** — Tester le largueur selon la notice au sec, inspecter lignes/pigtails, déclencheur et leash de sécurité. Si une ligne est effilochée, marquer matériel indisponible. Heures, incidents de charge et état du bridage par aile. Casque et flottabilité selon activité et réglementation.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Vent irrégulier / Aire saturée / Chenal ouvert / Grains au large. Préserver une plage de mise à l’eau légale pendant toute la marée. Vérifier place pour le boardbag et plafond bagages de la compagnie retenue. Ne pas promettre un spot ridable tous les jours d’une saison.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → régularité et plage constructeur
+   - `LiveEyePreview` → balise moyenne et max + drapeau
+   - `GearOfTheDayPill` → kite compatible en m²
+   - `SessionPrimaryKpis` → durée · bords · remontée au vent
+   - `SafetyRedFlagBanner` → obstacle sous le vent ou grain
+   - `CommunitySpotPulse` → chenal, place, rafales
+   - `ShareTrophyCard` → bords tracés par amure
+
+<a id="wingfoil"></a>
+
+### `wingfoil` — Wingfoil freeride, vague et freefly
+
+1. **Culture, Codes & Jargon d’Initié** — Wing tenue à la main, foil immergé. Période de décollage, pumping, touchette, jibe en vol, freefly wing neutralisée. Distinguer une première envolée d’un bord en vol établi. L’état du clapot conditionne le waterstart. [Club de pratiquants, départ en clapot](https://www.seabreeze.com.au/forums/Wing-Foiling/Wind-Wings/Improving-water-starts-in-heavy-chop?fromPage=2&fromTopic=210063&page=1).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Waterspeed. Abonnement Yearly affiché à 29,99 $ pour les analyses avancées, avec une gamme Ultra distincte. Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — deux disciplines fusionnées à la synchronisation (1★, 28-09-26, 14605537159), données personnelles Garmin importées puis soumises à un achat (1★, 11-06-26, 14172524863), suppression accidentelle lors de l’export avec les doigts mouillés (3★, 22-04-26, 13987513855). [Fiche et achats intégrés](https://apps.apple.com/us/app/id1234093389) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1234093389/sortby=mostrecent/json). **Bascule LKDV.** Associer plage d’utilisation du couple aile avant/wing, profondeur de la cale et sortie à la marée de retour.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Adéquation LKDV en 4 cases de 25 : moyenne dans le carnet du combo, rafale dans la plage fabricant, secteur du spot compatible, clapot comparable à une session réussie. Profondeur insuffisante ou douteuse par rapport au mât, rive sous le vent impraticable ou fermeture → masquer note. Cas personnel illustratif : mât 75 cm et hauteur disponible 60 cm → zone inutilisable. Le seuil local de dégagement est plus grand que le seul mât. Balise rafales, marégraphe et repère visuel de cale. [RYA, gestion des zones de foil](https://www.rya.org.uk/media/c4bd0jsh/26d_guide_to_safe_management_of_foiling_activity_v1.pdf) · [NOAA CO-OPS, hauteurs et courants](https://api.tidesandcurrents.noaa.gov/api/prod/).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Une wing peut séparer le pratiquant de son flotteur, les deux leashes peuvent s’emmêler au foil. Choix des attaches et libération selon l’environnement et le moniteur. Ne pas proposer une cale rocheuse sur le seul critère de largeur. [RYA, leashes](https://www.rya.org.uk/water-safety/safety-equipment/wing-leashes/). France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Poignées ou wishbone dans les mains, eau sur tactile. Marquer au poignet après arrêt, journal à terre.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Temps de vol estimé, nombre de jibes confirmés, meilleur bord (m).** Candidat jibe = changement durable d’amure autour du vent arrière. Garder les simples demi-tours à genoux séparés par confirmation manuelle. Pour le ratio de jibes en vol, diviser les réussis par les tentés observés. Exclure D+ GNSS.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Fond marin avec cale et seuil de profondeur aux deux marées. `leisure=slipway`, `natural=shoal`, `man_made=breakwater`. Afficher la date du sondage et les récifs non couverts.
+
+8. **Matériel, Quiver & Usure Intelligente** — Enregistrer la pression nominale de la wing par modèle et la lire sur son étiquette, jamais en déduire le PSI de la seule surface. Inspecter poignées, leash et vis après choc, suivre heures d’aile, d’aileron et de mât séparément.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Clapot court / Vent établi / Cale à sec / Algues denses. Faire coïncider marée de fin de session et sortie praticable. Autoriser choix de flotteur plus porteur pour une session de reprise selon l’essai du pratiquant. Housse de foil démonté et transport réservés.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → combo dans son enveloppe
+   - `LiveEyePreview` → balise et cote de cale
+   - `GearOfTheDayPill` → wing + aile avant + mât
+   - `SessionPrimaryKpis` → vol estimé · jibes · bord max
+   - `SafetyRedFlagBanner` → mât plus long que l’eau disponible
+   - `CommunitySpotPulse` → clapot, algues, accès
+   - `ShareTrophyCard` → jibes confirmés
+
+<a id="windsurf"></a>
+
+### `windsurf` — Windsurf vague, freeride, slalom et vitesse
+
+1. **Culture, Codes & Jargon d’Initié** — Flotteur, gréement, wishbone, pied de mât et aileron forment un ensemble. Planning, waterstart, jibe, spin-out, camber, amure, écoute. Pour une session speed, distinguer pic GNSS, moyenne sur 10 s et run de 500 m. [Guide national irlandais, §6.2](https://www.sailing.ie/Portals/0/adam/Library/8IZLXd38t0ymE8lSrjyVdw/LinkOrDocument/code-of-practice-for-the-safe-operation-of-recreational-craft-75c0ed13-84cb-40af-a689-.pdf).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Windfinder. Plus affiché à 12,99 $/an ou 1,99 $/mois. Superforecast, alertes et mesures supplémentaires dépendent de l’offre et du pays. [Offres de l’éditeur](https://www.windfinder.com/apps). Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — vent jugé sous-estimé sur le littoral nord-ouest américain (3★, 21-09-26, 14577523637), sens des vagues difficile à lire (3★, 10-08-26, 14410056403), publicités jugées inappropriées (1★, 11-11-26, 14779898454). [Fiche et achats intégrés](https://apps.apple.com/us/app/id336829635) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=336829635/sortby=mostrecent/json). **Bascule LKDV.** Retrouver immédiatement le bon réglage du gréement pour cette orientation, avec la mesure réelle de la rafale.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Indice personnalisé = fraction des relevés des 60 dernières minutes compris dans [v_min,v_max] du combo confirmé par le véliplanchiste. Score=100×n_ok/n_valides. Afficher n, rafale max et houle. Avec moins de 3 relevés, afficher « série insuffisante » ; ce seuil éditorial ne mesure pas la sécurité. Vent de terre, grain ou absence de retour possible → ne pas proposer la sortie. [Balises FFVL et relevés](https://www.data.gouv.fr/datasets/reseau-de-balises-meteo-de-la-ffvl-federation-francaise-de-vol-libre) · [Bouées NDBC, définition des mesures](https://www.ndbc.noaa.gov/faq/measdes.shtml).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Rupture du tendon du pied de mât, dérive au large sans gréement, épuisement dans le shorebreak. Un clapot faible à terre masque une aggravation au large par vent offshore. [Autorité maritime de Victoria](https://handbook.safetransport.vic.gov.au/boating-essentials/weather-hazards-and-conditions-2/offshore-winds/). France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Compteur fixé ou montre, téléphone étanche de secours sur soi si prévu, aucune consultation lors d’une manœuvre.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Temps au planning validé, meilleure moyenne 10 s, meilleurs 500 m.** Moyenne d’un run=distance GNSS filtrée/temps, convertie en nœuds par ×1,94384 si m/s. Rejeter fenêtres avec trous ou saut de position, afficher la précision du récepteur. Aucun classement officiel sans protocole approprié. Exclure le pic GPS brut isolé.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Plan d’eau avec fetch par secteur, chenaux autorisés, aileron exposé aux hauts fonds. `sport=windsurfing`, `natural=beach`, `waterway=dam`. Une ligne idéale de speed ne traverse pas le chenal baignade.
+
+8. **Matériel, Quiver & Usure Intelligente** — Retrouver courbure et diamètre de mât, rallonge et wish selon fiche de voile. Aileron trop long pour la hauteur disponible → rejeter le combo. Contrôle tendon/cardans, bouts de harnais et rallonge avant départ. Suivre ruptures/impact et heures de gréement.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Planing régulier / Dévente au bord / Clapot croisé / Ailerons pris dans les algues. Prévoir véhicule ou rack pour le mât le plus long et pas seulement le flotteur. Calculer le retour avant renverse du courant, identifier sortie de repli accessible avec gréement.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → temps dans la plage du gréement
+   - `LiveEyePreview` → histogramme vent + bouée
+   - `GearOfTheDayPill` → voile, flotteur, réglages mémorisés
+   - `SessionPrimaryKpis` → planning · 10 s · 500 m
+   - `SafetyRedFlagBanner` → tendon endommagé ou vent de terre
+   - `CommunitySpotPulse` → vent en dévente et algues
+   - `ShareTrophyCard` → meilleur 500 m documenté
+
+<a id="land_sand_yachting"></a>
+
+### `land_sand_yachting` — Char à voile, kite buggy et mountainboard
+
+1. **Culture, Codes & Jargon d’Initié** — Le pilote roule sur l’estran ferme. Char à gréement et buggy à cerf-volant ont des emprises et règles différentes. Classe 8 FISLY pour le kite buggy. L’angle de vent apparent change avec la vitesse du char. Ne pas proposer houle et dérive nautique comme KPI. [FISLY, classes et règles de roulage](https://www.fisly.org/rules/rules.html).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Windfinder. Plus affiché à 12,99 $/an ou 1,99 $/mois. Superforecast, alertes et mesures supplémentaires dépendent de l’offre et du pays. [Offres de l’éditeur](https://www.windfinder.com/apps). Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — vent jugé sous-estimé sur le littoral nord-ouest américain (3★, 21-09-26, 14577523637), sens des vagues difficile à lire (3★, 10-08-26, 14410056403), publicités jugées inappropriées (1★, 11-11-26, 14779898454). [Fiche et achats intégrés](https://apps.apple.com/us/app/id336829635) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=336829635/sortby=mostrecent/json). **Bascule LKDV.** Calculer la fenêtre de roulage de la portion autorisée, avec la limite horaire municipale et le repli avant le flot.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Comparer intervalle d’autorisation, plage dure reconnue et marée : durée exploitable=max(0,min(fin autorisée,heure de submersion prévue)−max(début autorisé,heure de dégagement observée)). Drapeau « créneau court » si < durée de séance demandée. Présence de public dans le couloir, vent hors limites de l’école ou estran non reconnu → pas de départ proposé. Mesurer vent de plage, lire niveau de marée et caméra de fréquentation. [NOAA CO-OPS, hauteurs et courants](https://api.tidesandcurrents.noaa.gov/api/prod/) · [Webcams municipales de Biarritz](https://www.biarritz.fr/les-webcams).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Les chars arrivent silencieusement et un bâton, une laisse ou une bâche de sable mou coupent le roulage. Interroger règlement municipal, école, périodes de nidification et laisse de mer. Une autorisation de la veille ne vaut pas pour aujourd’hui. Sur plage en UE, appeler 112 avec point d’accès véhicule ; danger en mer : 196 en France. [FISLY, classes et règles de roulage](https://www.fisly.org/rules/rules.html).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `LIVE_PHONE_HUD`. Console fixée au châssis, chiffres larges, aucun geste pendant le roulage. Sur mountainboard, log au poignet puis téléphone au parking.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Temps restant avant fermeture, meilleur passage sur section, nombre de tours.** Détecter un tour par franchissement de la ligne orientée, autre sens ignoré. Chrono tour fait foi uniquement sur le même circuit. Rejeter la trace du trajet routier. Exclure les « vagues prises ».
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Carte 2D de plage à marée, couloir école, terrains de jeux, zones d’oiseaux et accès secours. `natural=beach`, `surface=sand`, `barrier=gate`. Ne pas inférer sable dur d’une couleur d’orthophoto.
+
+8. **Matériel, Quiver & Usure Intelligente** — Consigner pression par pneu et sol d’après le constructeur, rincer roulements et axes après sel, contrôler direction, casque, écoute et fixation du siège. Un casque impacté est isolé selon notice. Comptabiliser heures de roulage et immersion des moyeux.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Sable porteur / Bâche profonde / Piétons nombreux / Accès fermé. Contraindre chaque journée par créneau réel de marée et règlement du site. Réserver la remorque, vérifier sa longueur et la barrière d’accès au parking. Retour anticipé si le cordon sec disparaît.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → minutes d’estran utilisables
+   - `LiveEyePreview` → marégraphe et caméra du secteur
+   - `GearOfTheDayPill` → char ou buggy identifié
+   - `SessionPrimaryKpis` → temps restant · passage · tours
+   - `SafetyRedFlagBanner` → couloir occupé ou coupé
+   - `CommunitySpotPulse` → état des bâches et du sable
+   - `ShareTrophyCard` → tour propre et durée du roulage

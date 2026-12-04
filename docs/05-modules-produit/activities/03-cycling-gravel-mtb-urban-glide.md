@@ -1,476 +1,323 @@
-# Escouade 03 — Vélo, Gravel, VTT & Glisse Urbaine (`03-cycling-gravel-mtb-urban-glide.md`)
-
-> **Couverture** : 10 activités canoniques (`road_cycling`, `gravel_cycling`, `bikepacking_touring`, `mtb_xc_trail`, `mtb_enduro_dh`, `ebike_road_trek`, `emtb`, `bike_commute`, `skate_roller_longboard`, `indoor_cycling`).
-> **Sources d'infiltration croisées** : `r/Velo`, `r/gravelcycling`, `r/bikepacking`, `r/MTB`, `r/longboarding`, modèles physiques Coggan (NP/IF/TSS) & Martin et al. (1998), calculateurs d'impédance pneumatique SILCA / SRAM AXS, échelle Singletrail-Skala `S0–S5`, avis publics 1★–3★ Komoot / Trailforks / Strava / Geovelo / Zwift.
+# 03 · Vélo, gravel, VTT et glisse urbaine
 
----
+Les étoiles proposées par LKDV classent l’adéquation au projet personnel. Une fermeture ou un danger constaté prime sur l’indice. Une information critique manquante donne « indéterminé ». Les prévisions GFS sont mondiales à 0,25° et les observations locales ne couvrent que leur station. L’heure de mesure, le fuseau et la distance au parcours accompagnent chaque donnée. Les prix sont ceux des offres consultées le 3 décembre 2026. Les trois témoignages sélectionnés illustrent des difficultés concrètes, sans mesure de fréquence. La consultation des avis Apple peut demander de rechercher l’identifiant cité dans le flux public. Voir le [catalogue des données, licences et modes hors ligne](00-open-data-zero-euro-catalog.md).
 
-### `road_cycling` — Vélo de Route & Cyclosportive
+<a id="road_cycling"></a>
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Sortie peloton/club, cyclosportive haute montagne (*Étape du Tour, Marmotte*), contre-la-montre / aérodynamisme.
-   - **Cotations & Jargon** : Cols **Catégorie 4 → 1 → HC (Hors Catégorie)**, *W/kg* (`3,0 W/kg` cyclosportif solide, `4,0+` élite amateur, `6,0+` WorldTour), *FTP* (*Functional Threshold Power*), *NP* (*Normalized Power*), *IF* (*Intensity Factor*), *TSS*, *courbe MMP* (*Mean Maximal Power* 5s / 1min / 5min / 20min), *bordure* (éventail par vent de côté), *ratonner* vs *prendre un relais*, *fringale*, *pause boulangerie / café*, *radar arrière Garmin Varia*.
-   - **Faux-pas d'amateur à bannir** : Afficher des `min/km` au lieu de **`km/h` + `Watts` + `VAM m/h` en col**, ou tracer une boucle « route » qui envoie des pneus lisses de `28 mm` sur `3 km` de chemin empierré agricole faute d'avoir filtré `surface=asphalt` !
+### `road_cycling` — Vélo de route et cyclosportive
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Paywalls** : **Strava** (`~60–80 €/an` pour la courbe de puissance, segments cols live et routage heatmap), **Komoot** (packs cartes payants + abonnement Premium pour météo sur le parcours), **myWindsock** (payant pour l'impact du vent sur un GPX).
-   - **Killer Feature LKDV `0 €`** : **Analyseur Aéro-Météo du Parcours type « myWindsock gratuit »** montrant kilomètre par kilomètre où le vent sera de face, de 3/4 bordure ou dans le dos au retour (règle sacrée cycliste : **partir face au vent, rentrer vent dans le dos !**), couplé au statut **Ouvert / Fermé en direct des grands cols routiers** + `powerCurve` (`cycling-physics-v1` déjà dans LKDV) !
+1. **Culture, Codes & Jargon d’Initié** Bosse, col, relais, braquet, cadence en tr/min, puissance en W ou W/kg. Une FTP est propre à un protocole et à une date ; une moyenne de groupe en peloton ne prédit pas une sortie solo. Renseigner la masse utilisée pour le rapport W/kg. Départ neutralisé et temps de déplacement se distinguent du chrono réel. [Garmin, couple et puissance cycliste](https://support.garmin.com/en-IN/?faq=QkAWdUFs8j2xhreTGrZQc7)
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Route (`1 à 5★`)** : Rafales latérales (`wind_gusts_10m > 45 km/h` = danger d'embardée mortelle avec jantes carbone hautes `>= 50 mm` en descente de col !), chaussée humide/verglas dans les épingles à l'ombre, ouverture hivernale/printanière des cols > 1 500 m, et visibilité brouillard.
-   - **Sources `0 €`** : Open-Meteo Forecast multi-points (`wind_speed_10m`, `wind_direction_10m`, `wind_gusts_10m`, `precipitation_probability`), Webcams de cols publics (`DIR / Vegvesen / Windy v3`), OSM `access:conditional` hivernal des cols.
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** [Strava US](https://www.strava.com/subscribe) affiche 79,99 USD/an hors taxes pour les outils d’itinéraires, classements de segments et analyses avancées. Trois retours du Store US portent sur les sollicitations Premium répétées, une sortie vélo terminée sans distance ni vitesse enregistrées, l’import Garmin ou Apple Health devenu impossible pour le témoin. Conserver le fichier local du compteur, les meilleures moyennes de puissance et un briefing vent par tronçon sans abonnement. Rendre visibles les segments sans puissance mesurée. [1★ · 2026-11-27 · 14842635024](https://itunes.apple.com/us/rss/customerreviews/page=1/id=426826309/sortby=mostrecent/json) · [2★ · 2026-11-23 · 14826393379](https://itunes.apple.com/us/rss/customerreviews/page=1/id=426826309/sortby=mostrecent/json) · [1★ · 2026-11-23 · 14825153369](https://itunes.apple.com/us/rss/customerreviews/page=1/id=426826309/sortby=mostrecent/json).
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Tunnels routiers alpins longs non éclairés (`tunnel=yes`, `lit=no`)** : sans feu arrière flash diurne puissant (`>= 65 lumens`), le cycliste entrant du plein soleil dans un tunnel sombre devient invisible pendant 4 secondes aux automobilistes ! Alerte vocale `500 m` avant tout tunnel > `150 m` sur la trace !
-   - **Redescente de col glacée** (`70 km/h` à `2 200 m` trempé de sueur = refroidissement éolien `-8 °C` et tétanie des doigts sur les leviers de frein). Secours : détection de chute accéléromètre/décélération brutale + `112`.
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Pour une route d’azimut b et un vent venant de d à vitesse V, vent de face=V cos(d−b) et travers=|V sin(d−b)|, angles convertis en radians. Indice confort LKDV : 5, moins 1 par critère (travers >20 km/h, face >25 km/h sur >25 % du tracé, chaussée mouillée observée, écart équipement/descente froide). Route ou col fermé et orage actif bloquent le plan. GFS UGRD/VGRD à 10 m et GUST, station en altitude ou observation du gestionnaire pour l’état des lacets. [NOAA, GRIB GFS 0,25°](https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25)
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `LIVE_PHONE_HUD` fixé sur cintre (support type QuadLock plein soleil → contraste maximal antireflet mode clair LKDV `#FBFAF6` / `#172B24`) OU import/compagnon compteur GPS (Garmin Edge / Wahoo / Hammerhead) + capteurs BLE Puissance `0x1818`, Cadence/Vitesse `0x1816` et Cardio `0x180D`.
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Gravillons en extérieur de lacet et tunnel non éclairé peuvent échapper au relief 3D. Ne pas solliciter un écran en peloton ou en descente ; transmettre borne routière, versant et coordonnées au 112 UE. Ne rendre public ni le point de départ à domicile ni l’heure du trajet habituel.
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vitesse (km/h)` · `Puissance lissée 3s (W ou W/kg estimé physique)` · `Profil du Col en cours (Pente % à 200m + Reste sommet)`.
-   - **Métriques expertes post-session** : `NP`, `IF`, `TSS`, `Facteur de Variabilité (VI = NP / Puissance moy : < 1,05 = gestion chrono parfaite)`, catégorisation auto des cols (`analyzeClimbs` Cat 1–HC, VAM), records de la courbe MMP (`5s`, `1m`, `5m`, `20m`, `60m`).
-   - **Métriques INTERDITES** : Allure `min/km` ou pas podométriques.
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `LIVE_PHONE_HUD` sur cintre ou import du compteur ; verrouiller interaction pendant la descente. En lacunes de puissance afficher absence de signal et conserver temps réel. Distinguer vitesse capteur de roue et GNSS.
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `highway=tertiary|unclassified|secondary` `` avec `` `surface=asphalt|paved` `` et `` `smoothness=excellent|good` ``, évitement strict de `` `highway=trunk|motorway` `` et `` `surface=gravel|unpaved` ``, `` `mountain_pass=yes` ``, `` `tunnel=yes` ``, `` `amenity=drinking_water|cafe|bicycle_repair_station` ``, `` `shop=bakery|bicycle` ``.
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : puissance moyenne 3 s, cadence, D+ au sommet. Après : W_mécaniques→travail_kJ=ΣP_W×Δt_s/1 000, meilleure puissance sur fenêtres continues de 5 s à 20 min paramétrables, VAM_m/h sur montée. 250 W sur 20 min = 300 kJ mécaniques. Interdire les W/kg prédits par la seule vitesse en groupe. [Garmin, couple et puissance cycliste](https://support.garmin.com/en-IN/?faq=QkAWdUFs8j2xhreTGrZQc7)
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Calculateur Pression Route & Météo (`LKDV_GEAR_TAXONOMY`)** : Pression Tubeless / Chambre TPU selon poids système + section réelle (`28 mm` vs `32 mm`), coupe-vent gilet sans manches pliable en poche maillot obligatoire dès col `> 1 000 m`, manchettes/jambières sous `14 °C`, feu arrière flash radar. Suivi d'usure précis au km : **chaîne (`3 000–5 000 km`, cire vs huile)**, **pneus arrière (`4 000 km`)**, **plaquettes disque (`2 500 km` montagne)**.
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** Carte des cols, profils et tunnels. `surface=asphalt`, `tunnel=yes`, `lit=no`, `bicycle=no`, `mountain_pass=yes`. Vérifier accès conditionnels, sens de circulation et fermeture saisonnière officielle. Le profil de pente sur 200 m ne constitue pas un relevé de chaque rampe. Extrait de requête sur l’emprise visible : `nwr["surface"="asphalt"]({{bbox}}); out geom;`.
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Gravillons DDE en virage !* · *Col ouvert & sec* · *Travaux / Route barrée* · *Fontaine / Boulangerie pépite*.
-   - **Règles Compas Voyage** : Boucles de `60 à 160 km` conçues pour **finir vent dans le dos**, intégrant un arrêt café/boulangerie à mi-parcours et vérifiant les dates d'ouverture des grands cols mythiques.
+8. **Matériel, Quiver & Usure Intelligente** Si pluie et descente longue, vérifier freinage et usure des patins/plaquettes selon constructeur. Pression en fonction du système pneu/jante, largeur, charge et conditions. Suivre km par chaîne et utiliser un contrôleur d’allongement adapté ; ne pas imposer une durée de vie universelle. [Cycling UK, charge et pression](https://www.cyclinguk.org/cycle/tyre-pressure)
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Col Ouvert · Vent 14 km/h (Face aller / Dos retour) · Bitume sec`
-    - `LiveEyePreview` : `Profil ClimbPro du Col (8,4 km @ 7,8% · Cat 1) + Webcam Sommet`
-    - `GearOfTheDayPill` : `Pneus 28mm (4,6 / 4,9 bar) + Gilet coupe-vent descente + Feu tunnel`
-    - `SessionPrimaryKpis` : `Vitesse (km/h) · Puissance 3s (W) · Reste Col & Pente %`
-    - `SafetyRedFlagBanner` : `Tunnel sombre 420m au km 31 (Allumer feu) · Gravillons signalés D902`
-    - `CommunitySpotPulse` : `Bitume billard · Fontaine place de l'église OK · Zéro gravillon`
-    - `ShareTrophyCard` : `94 km · +2 180 m D+ · 28,4 km/h · NP 235 W (3,4 W/kg) · 2 Cols Cat.1`
+9. **Check-in Communautaire Live & Planification Voyage** Gravillons en virage · Col ouvert · Route barrée · Fontaine accessible. Dimensionner la boucle selon durée et D+ des sorties similaires ; proposer retour train avec réservation vélo et plan B s’il n’y a plus de place. [Amtrak, réservations, poids et dimensions](https://www.amtrak.com/bike-faqs)
 
----
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-### `gravel_cycling` — Vélo Gravel (Pistes, Chemins Blancs & All-Road)
+   - `SpotConditionBadge` → Vent de travers sur section exposée
+   - `LiveEyePreview` → Relevé de col et gestionnaire routier
+   - `GearOfTheDayPill` → Freinage et tenue de descente
+   - `SessionPrimaryKpis` → Puissance 3 s · cadence · D+ restant
+   - `SafetyRedFlagBanner` → Col ou tunnel impraticable
+   - `CommunitySpotPulse` → Gravillons, col, travaux, eau
+   - `ShareTrophyCard` → Col, travail mesuré et meilleure fenêtre de puissance
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : *Champagne gravel* (chemins blancs roulants `grade1/grade2`), *Chunky / Underbiking* (cailloux & singletracks souples avec cintre route évasé *flare*), courses ultra-gravel (*Unbound, The Traka*).
-   - **Jargon authentique** : *Ratio Pavé / Unpaved (%)*, *Tubeless + préventif latex + mèches (« bacon strips »)*, *pneus `40 à 50 mm`*, *jantes Hookless (sans crochets)*, *Hike-a-bike* (poussage cauchemardesque quand une app t'envoie dans un ravin VTT enduro avec un gravel !), *peanut butter mud* (argile collante qui bloque les haubans et arrache la patte de dérailleur !).
-   - **Faux-pas d'amateur à bannir** : Traiter tous les chemins « non goudronnés » comme identiques ! Entre un chemin de halage calcaire (`tracktype=grade1`, `32 km/h`) et un sentier forestier défoncé par les débardeurs (`tracktype=grade5`, `5 km/h` à pied), il y a un monde.
+<a id="gravel_cycling"></a>
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations (`r/gravelcycling`)** : **Komoot** est surnommé sur Reddit *« The Hike-a-Bike Generator »* parce qu'il route régulièrement des vélos gravel sur des sentiers pédestres à marches ou ronces infranchissables dès qu'OSM indique `highway=path` sans vérifier `mtb:scale` !
-   - **Killer Feature LKDV `0 €`** : **Indice de Roulabilité Gravel Certifié (`G1 Champagne → G4 Underbiking`, zéro piège `mtb:scale >= 2`)** + **Calculateur Physique de Pression Tubeless (modèle d'impédance type SILCA/SRAM ajusté à l'humidité du sol Open-Meteo `soil_moisture_0_to_7cm` et plafond de sécurité Hookless `<= 5,0 bar / 72 PSI`)** !
+### `gravel_cycling` — Gravel, chemins blancs et all-road
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Formule Pression Gravel & Alerte Argile (`1 à 5★`)** :
-     - Si `soil_moisture_0_to_7cm > 0,40 m³/m³` sur sol argileux après `> 15 mm` de pluie : **Alerte « Boue Collante / Bourrage Cadre »** + baisse conseillée de `-0,25 bar (-3,5 PSI)` pour le grip.
-     - Répartition de charge `47 % Avant / 53 % Arrière` sur le poids système total (`cycliste + vélo 9,5 kg + sacoches/bidons`).
+1. **Culture, Codes & Jargon d’Initié** Le « champagne gravel » compact, les cailloux roulants, la boue collante et le hike-a-bike n’appellent pas le même montage. OSM tracktype décrit la fermeté de la piste, smoothness sa praticabilité ; aucune de ces clés ne certifie une vitesse ou un niveau sportif. Les notes 1 à 10 d’un éditeur de parcours expriment son appréciation déclarée. [BIKEPACKING.com, cotation établie par les auteurs des parcours](https://bikepacking.com/bikepacking-routes/route-difficulty/)
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Déjantage explosif sur jante Hookless** si gonflé au-delà de `5,0 bar (72,5 PSI)` ou pneu non certifié Hookless.
-   - **Casse de patte de dérailleur (`UDH` ou propriétaire)** dans la boue épaisse ou branche à `25 km` de toute gare, et barbelés/chiens de ferme isolée.
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Komoot offre une première région et réserve la planification multijour à Premium. Le pack Monde est listé à 29,99 € sur iOS France. [Offres et périmètre](https://support.komoot.com/hc/en-us/articles/10163258809626-komoot-plans-Maps-and-Premium) · [Prix FR](https://apps.apple.com/fr/app/id447374873). Trois retours du Store US portent sur une interruption de trace suivie d’une ligne droite, un tronçon de forêt indiqué praticable malgré des obstacles, la difficulté à créer un simple parcours cyclable. Afficher, avant le départ, les portions à surface inconnue et la dernière observation après pluie. Permettre de tracer une variante en évitant la section qui bourre. [2★ · 2026-11-22 · 14823025026](https://itunes.apple.com/us/rss/customerreviews/page=1/id=447374873/sortby=mostrecent/json) · [1★ · 2026-10-04 · 14627153257](https://itunes.apple.com/us/rss/customerreviews/page=1/id=447374873/sortby=mostrecent/json) · [1★ · 2026-09-12 · 14541168731](https://itunes.apple.com/us/rss/customerreviews/page=1/id=447374873/sortby=mostrecent/json).
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `LIVE_PHONE_HUD` sur support amorti anti-vibrations (les vibrations haute fréquence de la tôle ondulée *washboard* détruisent la stabilisation optique OIS des iPhones sans amortisseur !) ou compteur cintre.
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Indice LKDV 1 + quatre conditions : terrain compatible avec la monte personnelle, continuité autorisée, aucune portion de portage excédant la limite choisie, signalement récent favorable après dernière pluie. Pour le dernier critère « récent » = dans les 48 h et après l’épisode qui a modifié la piste. GFS APCP en mm (respecter l’intervalle d’accumulation) indique pluie régionale ; aucune conversion universelle de l’humidité du sol en adhérence. [NOAA, GRIB GFS 0,25°](https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25)
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Distance restante & % Piste à venir` · `Vitesse (km/h)` · `Prochain point d'eau / ravito`.
-   - **Métriques expertes post-session** : Répartition exacte des surfaces roulées (`% Asphalte`, `% Chemin blanc G1-G2`, `% Singletrack G3`), vitesse moyenne séparée Route vs Piste, indice de secousses.
-   - **Métriques INTERDITES** : Pénaliser la vitesse moyenne globale d'une sortie à `75 %` de gravier en la comparant aux sorties 100 % route bitumée !
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Un talus masque des ornières et une piste publique peut finir sur propriété privée. Respecter barrière, fermeture et engins agricoles ; renoncer au tracé s’il faut contourner un interdit. En chute sur piste isolée, transmettre point kilométrique depuis la dernière route et position au 112 UE.
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `highway=track|bridleway|cycleway|unclassified` ``, `` `tracktype=grade1|grade2|grade3` ``, `` `surface=gravel|fine_gravel|compacted|dirt|unpaved` ``, `` `smoothness=good|intermediate` ``, **exclusion stricte** de `` `mtb:scale=2|3|4|5` ``, `` `sac_scale=mountain_hiking` `` et `` `highway=steps` `` !
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `LIVE_PHONE_HUD` fixé ou compteur sur cintre, gants et vibrations ; contrôle des messages terrain à l’arrêt. En zone boisée, refuser de raccorder une trace interrompue en ligne droite comme un segment roulé.
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Kit Réparation Tubeless obligatoire (`LKDV_GEAR_TAXONOMY`)** : Kit mèches + outil fourchette, cartouche `CO2` + mini-pompe volume (le CO2 fige parfois certains préventifs ammoniaqués sur le long terme !), attache rapide chaîne + **patte de dérailleur de secours**, suivi de **renouvellement du liquide préventif Tubeless tous les `90 à 120 jours`** (il sèche dans le pneu sans prévenir !).
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : surface suivante, distance au ravito, distance restante. Après : pourcentage_gravier=km classés gravier/km totaux ; afficher aussi part inconnue (12 km inconnus sur 60 = 20 %). Comparer temps de poussage marqué et temps roulé, sans inférer le premier d’une faible vitesse seule. Interdire W estimés en ignorant roulage, pneus et vent.
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Gravier roulant (Champagne)* · *Boue collante (bourrage)* · *Piège poussage (Hike-a-bike)* · *Arbre tombé / Chasse*.
-   - **Règles Compas Voyage** : Étapes de `60 à 110 km/j`, connexion directe aux gares TER acceptant les vélos non démontés.
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `surface=gravel`, `surface=fine_gravel`, `tracktype=grade2`, `smoothness=bad`, `bicycle=dismount` et droits d’accès. Carte colorée par état connu/inconnu, profil et variante revêtue. Ne pas assimiler toute piste forestière à un chemin gravel ouvert. Extrait de requête sur l’emprise visible : `nwr["surface"="gravel"]({{bbox}}); out geom;`.
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Pistes Sèches · 72% Gravier (G1-G2) · Zéro Hike-a-Bike vérifié`
-    - `LiveEyePreview` : `Barre de surfaces colorée (28% Bitume · 62% Chemin blanc · 10% Single)`
-    - `GearOfTheDayPill` : `Pneus 42mm Tubeless : 2,1 bar AV / 2,3 bar AR · Kit mèches OK`
-    - `SessionPrimaryKpis` : `Trace & Bifurcations · Vitesse (km/h) · Reste 34 km (dont 24 piste)`
-    - `SafetyRedFlagBanner` : `Rappel support cintre amorti (OIS caméra) · Liquide Tubeless >90j`
-    - `CommunitySpotPulse` : `Chemin sec & rapide · Pas de boue argileuse · Fontaine km 28 OK`
-    - `ShareTrophyCard` : `82 km Gravel (74% Unpaved) · +1 140m D+ · Zéro crevaison`
+8. **Matériel, Quiver & Usure Intelligente** Si pneu tubeless, emporter réparation adaptée et solution pour coupure de flanc ; inspecter liquide selon notice et stockage. Pour choisir une pression, tenir compte des charges AV/AR, de la carcasse, du système à crochets ou hookless et des limites de jante. Une pression unique « boue » peut déjanter ou talonner. [Cycling UK, charge et pression](https://www.cyclinguk.org/cycle/tyre-pressure)
 
----
+9. **Check-in Communautaire Live & Planification Voyage** Gravier roulant · Boue collante · Poussage · Arbre en travers. Calculer temps par classe de surface à partir des propres sorties, ajouter marge sur le pourcentage inconnu. Valider eau et local à vélos quand le jour finit loin du bourg.
 
-### `bikepacking_touring` — Bikepacking & Cyclotourisme au Long Cours
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : **Bikepacking léger sans porte-bagages** (sacoche de selle *seatpack* + cadre *framebag* + cintre *harness* sur pistes/montagne) vs **Cyclotourisme classique** (4 sacoches étanches type Ortlieb sur porte-bagages le long des EuroVelo / canaux).
-   - **Jargon authentique** : *EuroVelo (`EV1 Vélodyssée`, `EV6 Loire/Danube`, `EV17 ViaRhôna`)*, *moyeu dynamo (`SON28 / Shimano` + chargeur tampon USB)*, *Warmshowers* (hospitalité entre voyageurs à vélo), *Accueil Vélo*, *eau des cimetières* (astuce universelle en France/Europe : chaque cimetière municipal a un robinet d'eau potable gratuit ouvert 24h/24 !), *démontage housse train/carton vélo aéroport*.
-   - **Faux-pas d'amateur à bannir** : Ignorer le gabarit et le poids (`22 à 35 kg` vélo chargé) en envoyant un cyclotouriste à sacoches franchir des **chicanes anti-scooter ou des escaliers de passerelle SNCF sans rampe goulotte** !
+   - `SpotConditionBadge` → Surface après dernière pluie
+   - `LiveEyePreview` → Dernier passage et pluie cumulée
+   - `GearOfTheDayPill` → Pneu et réparation adaptés
+   - `SessionPrimaryKpis` → Surface · ravito · reste
+   - `SafetyRedFlagBanner` → Piste interdite ou rupture de continuité
+   - `CommunitySpotPulse` → Gravier, boue, portage, obstacle
+   - `ShareTrophyCard` → Répartition revêtements avec part inconnue
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **Komoot** (paywall multi-jours), **Cycle.travel** (excellent routage calme mais interface web/app rustique sans gestion matériel ni budget ni train).
-   - **Killer Feature LKDV `0 €`** : **Compas Bikepacking Intégral** combinant les vraies **EuroVelo / Voies Vertes**, la carte des **points d'eau 24/24 (cimetières + fontaines)**, les **abris/bivouacs légaux + campings Accueil Vélo**, les **gares acceptant les vélos montés** (`transitousClient.ts`), et le bilan énergétique **Dynamo / Solaire / Powerbank** !
+<a id="bikepacking_touring"></a>
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Fenêtre Multi-Jours (`1 à 5★`)** : Sens du vent dominant synoptique sur `3 à 15 jours` (ex. descendre la Vallée du Rhône avec le Mistral dans le dos = `5★` magique ; la remonter contre `70 km/h` de Mistral = enfer absolu !), températures nocturnes bivouac et jours fériés/dimanches après-midi (épiceries de campagne fermées !).
+### `bikepacking_touring` — Bikepacking et cyclotourisme en sacoches
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Rupture de rayons roue arrière** sous surcharge mal équilibrée + **vol du vélo en 30 secondes devant la boulangerie** (1re cause de fin brutale d'un voyage au long cours → rappel antivol cadre + alarme mouvement téléphone/capteur !).
-   - **Règles bagage vélo train/avion** (`cabinAllowed: 'soute_uniquement'` carton vélo dégonflé pédales démontées + **interdiction stricte des cartouches CO2 et batteries VAE > 160 Wh en avion IATA** !).
+1. **Culture, Codes & Jargon d’Initié** Bikepacking à bagages répartis sur cadre/cintre/selle et cyclotourisme à sacoches sur porte-bagages partagent des besoins d’eau et de nuitée. Un segment de portage de 300 m change l’étape d’un vélo chargé. La cotation d’un auteur peut intégrer difficulté physique, technique et logistique ; conserver ses sous-scores et date. [BIKEPACKING.com, cotation établie par les auteurs des parcours](https://bikepacking.com/bikepacking-routes/route-difficulty/) [BIKEPACKING.com, logistique de conception de parcours](https://bikepacking.com/bikepacking-101/route-planning/)
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `ITINERANT_BASECAMP` + `LIVE_PHONE_HUD` basse consommation (alimenté en roulant au-delà de `15 km/h` par moyeu dynamo `3 W` ou sur *powerbank* `20 000 mAh` dans la sacoche *top-tube*).
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Ride with GPS annonce Premium à 6,67 USD/mois facturés à l’année sur le Web US. Les régions hors ligne sont Premium. [Prix](https://ridewithgps.com/pricing/) · [Droits hors ligne](https://support.ridewithgps.com/hc/en-us/articles/44701751904027-Offline-Maps). Trois retours du Store US portent sur une batterie vidée avant l’arrivée, un fichier de parcours impossible à importer, l’alerte de bifurcation trop tardive. Importer GPX, eau, ravitaillement et lieu de sommeil dans un paquet local dont on vérifie l’ouverture en mode avion avant J1. [1★ · 2026-11-07 · 14763682475](https://itunes.apple.com/us/rss/customerreviews/page=1/id=893687399/sortby=mostrecent/json) · [1★ · 2026-10-28 · 14724403868](https://itunes.apple.com/us/rss/customerreviews/page=1/id=893687399/sortby=mostrecent/json) · [1★ · 2026-10-10 · 14650797492](https://itunes.apple.com/us/rss/customerreviews/page=1/id=893687399/sortby=mostrecent/json).
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Km restants jusqu'au Bivouac/Camping` · `Prochain Ravitaillement ouvert avant fermeture (horaires OSM !)` · `Eau potable 24/24 la plus proche`.
-   - **Métriques expertes post-session** : Carnet d'expédition étape par étape (`J1..Jn`), budget quotidien (`Bivouac 0 €` vs camping municipal `8 €`), pays/régions traversés, kg de CO₂ évités vs avion/auto.
-   - **Métriques INTERDITES** : Juger un voyageur chargé à `16 km/h` de moyenne sur des critères cyclosportifs.
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Indice étape 1 + quatre confirmations : nuit autorisée, ravito atteint ≥30 min avant fermeture, eau suffisante jusqu’au prochain point confirmé, remontée finale compatible avec le développement chargé. Si pont ou ferry obligatoire ferme, recalcul. GFS vent par direction et APCP aux heures de passage. La photo d’un bivouac ne donne ni autorisation ni météo de nuit. [NOAA, GRIB GFS 0,25°](https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25) [BIKEPACKING.com, logistique de conception de parcours](https://bikepacking.com/bikepacking-101/route-planning/)
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `route=bicycle` `` (`network=icn|ncn|rcn`, EuroVelo), `` `highway=cycleway` ``, `` `amenity=drinking_water|Compressed_air|bicycle_repair_station|shelter` ``, `` `landuse=cemetery` `` (astuce eau potable !), `` `tourism=camp_site|wilderness_hut` ``, `` `shop=bicycle|supermarket|bakery` `` (`opening_hours=*`), détection de `` `barrier=cycle_barrier|stile` `` problématiques avec remorque/sacoches larges.
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Prendre en compte distances de freinage et centre de gravité chargé. Eau d’un cimetière ou robinet public n’est potable que si statut confirmé. Ne pas afficher un bivouac privé sur la carte publique. En urgence 112 UE en indiquant accès possible pour véhicule et dernier village.
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Répartition des masses (`LKDV_GEAR_TAXONOMY`)** : Lourd au centre bas dans le *framebag* (eau, outils, cuisine), volumineux léger compressé au cintre (couchage) et sous selle (vêtements), zéro sac à dos lourd qui détruit le périnée/ischions ! Ajout rayons de rechange à la longueur exacte + huile chaîne longue durée.
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `ITINERANT_BASECAMP` ; navigation sur compteur ou téléphone avec écran intermittent, gestion énergétique par journée. Une dynamo ne produit pas une puissance utilisable constante à toute vitesse. Vérifier cache carte + variantes + gare avec réseau coupé.
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Robinet eau ouvert 24/24* · *Spot bivouac plat & discret* · *Chicane infranchissable sacoches* · *Borne réparation vélo fonctionnelle*.
-   - **Règles Compas Voyage** : `dayKm: [45, 75, 110]`, sens de traversée aligné sur les vents dominants saisonniers, et règles exactes SNCF/Deutsche Bahn/avion pour le transport du vélo.
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : temps jusqu’au ravito, km au lieu de nuit, eau restante. Après : vitesse effective=distance/temps total, y compris achats et traversées ; moyenne par terrain, masse par bagage, énergie de recharge en Wh et temps de portage. Bannir calories/FTP comme résumé d’une traversée.
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `Étape J4 EuroVelo · Vent arrière +18 km/h · Épicerie ouverte jusqu'à 19h30`
-    - `LiveEyePreview` : `Tracé Voie Verte + Eau 24/24 + Bivouacs/Campings Accueil Vélo`
-    - `GearOfTheDayPill` : `Set Sacoches équilibré (11,2 kg) · Antivol + Recharge Top-Tube`
-    - `SessionPrimaryKpis` : `Vers Bivouac (28 km) · Ravito avant fermeture (9 km) · Eau (3,5 km)`
-    - `SafetyRedFlagBanner` : `Dimanche 13h : dernière épicerie ouverte à 9 km avant ce soir !`
-    - `CommunitySpotPulse` : ` Eau cimetière active · Halage roulant · Camping cyclistes 7 €`
-    - `ShareTrophyCard` : `Traversée Bikepacking · 640 km en 8 jours · 5 nuits bivouac · 0 € essence`
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** Fond itinérant avec `route=bicycle`, `tourism=camp_site`, `amenity=drinking_water`, `shop=supermarket`, `barrier=cycle_barrier`. Lire les chicanes et les escaliers sur tracés EuroVelo aussi. Un commerce cartographié peut être fermé le jour prévu. Extrait de requête sur l’emprise visible : `nwr["route"="bicycle"]({{bbox}}); out geom;`.
 
----
+8. **Matériel, Quiver & Usure Intelligente** En terrain cassant arrimer les charges et tester tenue de sacoche et dégagement pneu sous compression. S’il n’y a pas d’atelier à l’étape, vérifier réparation pneu, attache rapide et compatibilité des pièces. Suivre abrasion des sangles, vis de porte-bagages, voyage chargé en km et perte d’étanchéité.
 
-### `mtb_xc_trail` — VTT Cross-Country (XC) & All-Mountain / Trail
+9. **Check-in Communautaire Live & Planification Voyage** Robinet ouvert · Camping autorisé · Chicane trop étroite · Borne réparation. Estimer par exemple 65 km à 13 km/h effectifs = 5 h avant marge supplémentaire imprévue. Réserver emplacements vélo/train selon modèle et dimensions ; vérifier carton, poids et démontage avec le transporteur aérien. [Amtrak, réservations, poids et dimensions](https://www.amtrak.com/bike-faqs)
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : XC Olympique / Marathon (`XCO / XCM`, débattement `100–120 mm`), Downcountry / Trail / All-Mountain (`130–150 mm`).
-   - **Cotations mondiales** : **Singletrail-Skala (`S0` à `S5` = OSM `mtb:scale=0..5`)** + **FFC VTT (Vert / Bleu / Rouge / Noir)** + **IMBA** (Cercle vert / Carré bleu / Losange noir / Double diamant noir).
-   - **Jargon authentique** : *Single* (*singletrack*), *flow*, *dalle*, *marche / drop*, *racines mouillées (patinoire !)*, *coup de cul* (`mtb:scale:uphill`), *tige de selle télescopique (dropper post)*, *SAG suspension (`20–30 %`)*, *pincement / burp tubeless*, *shaper / trailbuilding respectueux*.
-   - **Faux-pas d'amateur à bannir** : Tracer une boucle VTT sur `80 %` de piste forestière large 4×4 monotone ou de route au lieu de privilégier le **ratio de vrais singletracks joueurs**, ou envoyer rouler sur des singles argileux détrempés l'hiver (ce qui creuse des ornières irréversibles et met les trailbuilders locaux en furie : règle **« No Dig, No Ride / Don't Ride Muddy Clay »**) !
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations (`r/MTB`)** : **Trailforks** était gratuit et alimenté bénévolement par des milliers d'associations VTT locales… avant son rachat par Outside qui a **verrouillé la carte hors d'un minuscule carré derrière un abonnement à `~36–60 €/an`**, provoquant une révolte mondiale des vététistes ! **UtagawaVTT** (excellent en France mais vieillissant et franco-centré).
-   - **Killer Feature LKDV `0 €`** : **Carte Mondiale Gratuite & Hors-Ligne des Singletracks colorés par difficulté `S0 → S5` (`Waymarked MTB + OSM mtb:scale`)** + **Indice d'Adhérence du Sol (« Hero Dirt vs Boue Destructrice »)** calculé via `soil_moisture_0_to_7cm` et les reports communautaires !
+   - `SpotConditionBadge` → Eau et ravito avant fermeture
+   - `LiveEyePreview` → Rapports datés des étapes
+   - `GearOfTheDayPill` → Sacoches arrimées et pièces compatibles
+   - `SessionPrimaryKpis` → Ravito · nuit · réserve eau
+   - `SafetyRedFlagBanner` → Pont fermé ou portage impossible
+   - `CommunitySpotPulse` → Robinet, nuit, chicane, borne
+   - `ShareTrophyCard` → Trace multijour et temps réel y compris arrêts
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Indice « Hero Dirt » (`1 à 5★`)** : Le graal absolu du VTTiste est le *Hero Dirt* (`soil_moisture` intermédiaire `0,18–0,28 m³/m³` : terre souple qui accroche sans coller ni poussiérer !). Si sec extrême (`< 0,10`) = *dusty/fuyant* ; si saturé (`> 0,38`) après pluie sur racines calcaires/argile = **2★ Racines verglacées → privilégier les secteurs granitiques/sablonneux drainants** !
+<a id="mtb_xc_trail"></a>
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **OTB (*Over The Bars* — soleil par-dessus le cintre)** sur marche non vue (`S3`), **racines obliques humides**, **arbres tombés à hauteur de cou après coup de vent**, et **période de chasse en battue** (gilet/maillot haute visibilité + clochette VTT type *Timber Bell* pour prévenir piétons et chasseurs sans gâcher le silence !). Secours : détection d'impact + géolocalisation précise sous canopée dense (`112`).
+### `mtb_xc_trail` — VTT XC et trail
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` (en VTT technique, un téléphone sur le cintre vole au premier OTB ! La majorité des riders gardent le téléphone protégé dans la poche dorsale/banane *hip-pack* et le consultent en haut des intersections, ou utilisent une montre/petit GPS potence).
+1. **Culture, Codes & Jargon d’Initié** XCO en circuit, XCM longue distance, trail à boucles et singles. Le « flow » n’est pas une cotation. Singletrail-Skala S0–S5, symboles IMBA et couleurs locales ont des définitions et références différentes. Une piste « bleue » ne se convertit pas automatiquement en S1. Conserver difficulté, exposition et aménagement séparés. [Trailforks, systèmes régionaux de cotation](https://www.trailforks.com/about/difficulty_systems/)
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `D+ / D- cumulés (m)` · `Distance & Prochaine bifurcation single` · `Difficulté du segment à venir (S0–S4)`.
-   - **Métriques expertes post-session** : `% Singletrack réel`, temps et fluidité dans les descentes techniques, nombre de descentes nommées parcourues, calories ajustées au gainage permanent du haut du corps.
-   - **Métriques INTERDITES** : Comparer la vitesse moyenne (`12,5 km/h` en vrai VTT montagne technique est excellent !) à du vélo de route.
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** [Trailforks Pro](https://www.trailforks.com/pro/) déverrouille les cartes régionales hors ligne et la navigation étendue. Le [Store français](https://apps.apple.com/fr/app/id987986743) liste l’achat Pro à 29,90 €. Trois retours du Store US portent sur une fiche de piste surchargée, des sentiers différents sur place et à l’écran, des libellés difficiles à lire au zoom. Associer le panneau local à la fiche de piste et permettre la correction datée à l’embranchement. Des pratiquants relatent des parcours non reconnus par l’appariement automatique. [Forum Pinkbike](https://www.pinkbike.com/forum/listcomments/?threadid=246098). [1★ · 2026-11-03 · 14746908189](https://itunes.apple.com/us/rss/customerreviews/page=1/id=987986743/sortby=mostrecent/json) · [3★ · 2026-10-24 · 14706412267](https://itunes.apple.com/us/rss/customerreviews/page=1/id=987986743/sortby=mostrecent/json) · [3★ · 2026-08-26 · 14475691241](https://itunes.apple.com/us/rss/customerreviews/page=1/id=987986743/sortby=mostrecent/json).
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `route=mtb` ``, `` `mtb:scale=0|1|2|3|4|5` ``, `` `mtb:scale:uphill=0..5` ``, `` `mtb:scale:imba=*` ``, `` `bicycle=yes|designated|permissive` `` (respect strict de `` `bicycle=no` `` sur sentiers piétons interdits !), `` `amenity=bicycle_wash` ``.
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Indice adéquation 1 + quatre faits : difficulté publiée maîtrisée, sens confirmé, trail ouvert par le gestionnaire, sol jugé praticable après dernière pluie par l’association. Une fermeture pour entretien bloque même si la météo est parfaite. GFS APCP et TMP donnent un contexte de pluie/gel ; un rapport local distingue racines luisantes et terrain portant. [NOAA, GRIB GFS 0,25°](https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25)
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Réglages & Entretien critique (`LKDV_GEAR_TAXONOMY`)** : Pression pneus (`1,3 à 1,7 bar` en `29×2.4"` Tubeless), **aide-mémoire personnel des clics de suspension** (pression PSI fourche/amortisseur + clics Rebond/Compression stockés dans la fiche vélo LKDV pour ne jamais les oublier !), et compteur d'**heures de roulage pour l'entretien fourche/amortisseur (`50h` joints bas de fourche / `100–200h` service complet)** + purge freins et scellant !
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Une entrée facile peut déboucher sur un passage engagé sans échappatoire. Prévenir à la bifurcation avant l’obstacle et respecter priorité locale des piétons. Limiter traces de singles non autorisés. Transmettre au 112 UE le nom de piste, numéro de borne, point GPS et accès secours.
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Hero Dirt (grip parfait !)* · *Arbre tombé en travers du single* · *Racines glissantes / Boue* · *Battue de chasse secteur*.
-   - **Règles Compas Voyage** : Orienter vers les sols sablonneux/granitiques drainants après la pluie (ex. Fontainebleau, Vosges grès, Estérel) et éviter les marnes argileuses détrempées.
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `POCKET_VOICE_LOCKSCREEN` sous la protection ou dans la banane. Consultation à l’arrêt ; guidage court avant la fourche. L’appariement exige sens, continuité et couverture suffisante avant de donner un badge de piste.
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Hero Dirt (Humidité sol idéale 0.23) · Singles S1-S2 propres`
-    - `LiveEyePreview` : `Carte Singletracks colorée S0-S4 (0 € hors-ligne) + Sens de descente`
-    - `GearOfTheDayPill` : `29×2.4" (1,45 / 1,60 bar) · Fourche : reste 12h avant entretien 50h`
-    - `SessionPrimaryKpis` : `D+ / D- (m) · Difficulté single (S2) · Prochain croisement (320 m)`
-    - `SafetyRedFlagBanner` : `Arbre signalé en travers sur "La Crête" il y a 2j · Clochette piétons`
-    - `CommunitySpotPulse` : `Terre souple top grip · Zéro chasse · Lavage vélo station OK`
-    - `ShareTrophyCard` : `34 km VTT (68% Singletrack S1-S3) · +1 290 m D+ / -1 290 m D-`
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : difficulté prochaine, D+ restant, prochaine bifurcation. Après : km sur single identifiés/total, temps en montée et descente, densité d’arrêts et boucle partiellement couverte. Bannir la vitesse moyenne comme seul classement d’un sentier technique.
 
----
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `mtb:scale=2`, `mtb:scale:uphill=2`, `bicycle=no`, `highway=path`, `incline=up`, `oneway=yes`. La difficulté de montée a sa propre échelle, lire inclinaison et direction. Superposer l’observation du gestionnaire sur l’extrait OSM. [Clés de cotation](https://wiki.openstreetmap.org/wiki/Key:mtb:scale). Extrait de requête sur l’emprise visible : `nwr["mtb:scale"="2"]({{bbox}}); out geom;`.
 
-### `mtb_enduro_dh` — VTT Enduro & Descente Bike Park (DH)
+8. **Matériel, Quiver & Usure Intelligente** Si pierres tranchantes et pneus légers, contrôler flancs et matériel de réparation. Régler SAG et pression avec poids équipé et notice du modèle ; surveiller heures de fonctionnement suspension, jeu et fuite. Maintenir le délai constructeur et avancer l’inspection après choc ou conditions abrasives.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : **Bike Park DH** (`180–200 mm` double té, pistes shapées par remontées mécaniques : *Flow Line, Jump Line / Tables, Tech Line noire / Pro Line*), **Enduro** (`160–170 mm` : liaisons à la pédale tranquilles non chronométrées + **Spéciales chronométrées descendantes SP1..SP6**).
-   - **Jargon authentique** : *Run / Lap*, *berm* (virage relevé), *table vs double / gap* (trou au milieu : mortel si pris trop lentement !), *step-up / step-down*, *rock garden* (pierrier), *arm pump* (tétanie des avant-bras au freinage sur la tôle ondulée *braking bumps*), *navette / shuttle*, *full face* (casque intégral mentonnière MIPS) + *neck brace / dorsale niveau 2*.
-   - **Faux-pas d'amateur à bannir absolument** : **Compter les montées en télésiège ou en camionnette navette dans le `D+` sportif du pilote !** Un rider qui fait `8 runs` aux Portes du Soleil veut voir **`8 Runs · -4 200 m de D- pur`** (et `0 m D+` si télésiège, ou le `D+` réel isolé des liaisons pédalées en Enduro) !
+9. **Check-in Communautaire Live & Planification Voyage** Sol portant · Arbre en travers · Racines glissantes · Battue. Découper par boucles courtes, options de retour et temps personnel par classe technique. Confirmer navette avec capacité porte-vélos et règles de nettoyage entre massifs.
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **Strava** compte souvent les remontées télécabine comme du vélo si mal typé ou mélange le temps d'attente dans la queue du télésiège ; **Trailforks** payant.
-   - **Killer Feature LKDV `0 €`** : **Découpeur Automatique « Runs vs Remontées / Liaisons »** (`liftDetectionEnabled: true` : toute montée régulière le long d'un `aerialway=*` ou à vitesse motorisée sur route est taguée *Uplift* et exclue du `D+` effort !), chronométrage séparé des **Spéciales Enduro (SP1..SPn)** et carte des **pistes Bike Park officielles** avec statut des remontées !
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Bike Park / Enduro (`1 à 5★`)** : Ouverture effective des télésièges été/automne + vent en altitude (arrêt des télécabines dès rafales `> 60–70 km/h`), orage, et état des passerelles bois *North Shore* (ultra-glissantes sous la bruine si non grillagées !).
+   - `SpotConditionBadge` → Ouverture et cotation locale
+   - `LiveEyePreview` → Dernier rapport du club
+   - `GearOfTheDayPill` → Pneus, suspension et réparation
+   - `SessionPrimaryKpis` → Difficulté · D+ · bifurcation
+   - `SafetyRedFlagBanner` → Piste fermée ou sens interdit
+   - `CommunitySpotPulse` → Sol, arbre, racines, battue
+   - `ShareTrophyCard` → Boucles et singles reconnus avec confiance
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Saut « Gap » pris à l'aveugle au 1er run** → rappel sacré **« Pre-ride, Re-ride, Freeride »** (toujours reconnaître au ralenti le 1er run du matin).
-   - **Commotion cérébrale & traumatisme rachidien** : casque intégral certifié **ASTM F1952 (norme DH)** + dorsale homologuée **EN 1621-2** obligatoires. Si choc casque détecté → **marquer le casque à réformer dans `LKDV_GEAR_TAXONOMY`** (mousse EPS écrasée = usage unique !). Secours : **Numéro direct des Bike Patrol / Secours des Pistes de la station** en 1 tap avant même le `112` !
+<a id="mtb_enduro_dh"></a>
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` haute fréquence (`1 Hz` GPS + baromètre + accéléromètre, téléphone rangé dans une poche protégée hors des côtes pour ne pas perforer le thorax en cas de chute !). Consultation uniquement dans la benne du télésiège.
+### `mtb_enduro_dh` — Enduro, descente et bike park
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires (lus en bas de piste / dans la benne)** : `Nombre de Runs (#N)` · `Dénivelé Négatif cumulé (D- en m)` · `Chronos des Spéciales (SP1..SPn)`.
-   - **Métriques expertes post-session** : Vitesse max par piste filtrée Doppler, temps net en descente vs temps en remontée/attente, charge neuromusculaire avant-bras/quadris.
-   - **Métriques INTERDITES** : Attribuer `4 500 m D+` de télécabine au score d'endurance aérobie CTL/VO2max du cycliste !
+1. **Culture, Codes & Jargon d’Initié** SP ou spéciale chronométrée, liaison non chronométrée avec éventuel horaire imposé, reco, run et remontée. En DH l’épreuve se joue sur une manche de descente selon son format ; en enduro l’UCI additionne les temps des spéciales. Le D+ en télésiège ne compte pas comme ascension pédalée. [UCI, spéciales et liaisons](https://www.uci.org/article/what-is-mountain-bike-enduro/2pPCsbP3LhziYxvDvUgaOn)
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `piste:type=downhill` `` ou `` `route=mtb` `` avec `` `oneway=yes` ``, `` `mtb:scale=2|3|4|5` ``, `` `aerialway=gondola|chair_lift|cable_car` `` (`bicycle=yes`), `` `amenity=bicycle_wash|first_aid` ``.
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** [Trailforks Pro](https://www.trailforks.com/pro/) déverrouille les cartes régionales hors ligne et la navigation étendue. Le [Store français](https://apps.apple.com/fr/app/id987986743) liste l’achat Pro à 29,90 €. Trois retours du Store US portent sur les notifications de classement imposées, un abonnement Pro actif non reconnu, des sentiers différents sur place et à l’écran. Un journal local sépare runs, attentes, remontées et SP ; les conditions des modules et l’ouverture officielle priment sur un classement de vitesse. [1★ · 2026-11-25 · 14833404491](https://itunes.apple.com/us/rss/customerreviews/page=1/id=987986743/sortby=mostrecent/json) · [1★ · 2026-11-02 · 14744061926](https://itunes.apple.com/us/rss/customerreviews/page=1/id=987986743/sortby=mostrecent/json) · [3★ · 2026-10-24 · 14706412267](https://itunes.apple.com/us/rss/customerreviews/page=1/id=987986743/sortby=mostrecent/json).
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Usure accélérée DH (`LKDV_GEAR_TAXONOMY`)** : Pneus carcasse **DH / DoubleDown** (`1,6–1,9 bar` + inserts mousse type CushCore anti-pincement jante), contrôle du serrage au couple des axes de pivot après chaque grosse journée Bike Park, plaquettes métalliques frittées (peuvent fondre en `3 jours` de boue alpine !), **contrôle EPI casque intégral ASTM F1952 (`epiControlMandatory: true`)**.
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Indice préparation 1 + quatre confirmations : piste ouverte, remontée fonctionnelle, dernière benne compatible avec retour ≥15 min de marge, protections exigées présentes. Arrêt opérateur, chantier ou chute avec suspicion de commotion : pas de nouvelle entrée. GFS GUST/APCP pour contexte ; seule l’exploitation annonce sa limite de vent et les réouvertures. [NOAA, GRIB GFS 0,25°](https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25)
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Queue télésiège fluide (<5 min)* · *Tôle ondulée (braking bumps) creusée* · *Passerelles bois glissantes* · *Piste fermée pour shape*.
-   - **Règles Compas Voyage** : Aligner strictement les dates du séjour Bike Park sur les dates d'ouverture estivale des remontées VTT (souvent mi-juin à mi-septembre uniquement !).
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Passerelle humide, réception masquée et maintenance juste après une rupture de pente. Ne jamais s’arrêter dans une réception. En accident protéger l’approche sans s’exposer, alerter patrouille du parc au numéro affiché ou 112 UE, préciser piste et borne. Une nouvelle chute de casque appelle l’inspection selon fabricant.
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Bike Park Ouvert · 14/15 pistes actives · Passerelles sèches`
-    - `LiveEyePreview` : `Plan 3D des Pistes (Verte→Pro Line) + Webcam Télécabine + Attente`
-    - `GearOfTheDayPill` : `Intégral ASTM + Dorsale · Carcasse DH (1,7/1,9 bar) · Plaquettes OK`
-    - `SessionPrimaryKpis` : `Runs descendus (7) · Cumul D- (-3 840 m) · Chrono dernière SP`
-    - `SafetyRedFlagBanner` : `1er Run de chauffe obligatoire (Repérage Gaps) · Secours Pistes 1-tap`
-    - `CommunitySpotPulse` : `Zéro attente benne · Berms refaits sur la Bleue · Jet lavage actif`
-    - `ShareTrophyCard` : `9 Runs · -4 920 m D- pur (0 m télésiège compté) · 5 Spéciales`
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `POCKET_VOICE_LOCKSCREEN`, téléphone protégé, écran consulté en file ou au sommet. Tour manuel à l’arrêt, chronométrage officiel prioritaire si porte de départ physique. Le GNSS de téléphone n’est pas un chronométrage au centième.
 
----
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : n° de run, D− cumulé roulé, temps de SP. Après : classifier remontée par proximité de la ligne de lift, hausse d’altitude et sens ; isoler les montées pédalées et demander confirmation si ambigu. Total compétition=Σtemps_SP+pénalités du règlement. Interdire D+ mécanique dans la performance humaine.
 
-### `ebike_road_trek` — Vélo à Assistance Électrique (VAE Route, VTC & Voyage)
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** Carte 2D lisible à l’arrêt, pistes nommées, sens, tronçons fermés, patrouille. `aerialway=chair_lift`, `aerialway=gondola`, `route=mtb`, `oneway=yes`. Couleurs du parc et difficulté locale priment sur la conversion automatique des notes. Extrait de requête sur l’emprise visible : `nwr["aerialway"="chair_lift"]({{bbox}}); out geom;`.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : VAE trekking/cyclotourisme (`moteur pédalier 50–85 Nm`, batterie `500–800 Wh`), Vélo de route électrique léger (`moteur moyeu/léger Mahle/TQ/Fazua 40–50 Nm`, `250–360 Wh`, coupure assistance légale UE `25,0 km/h` où l'on roule à la force pure des jambes sur le plat !).
-   - **Jargon authentique** : *Consommation en `Wh/km` et `Wh / 100 m D+`*, *Range Extender* (batterie bidon additionnelle `+160 à 250 Wh`), *modes Eco / Tour / Sport / Turbo*, *le mur des 25 km/h*, *chargeur rapide 4A/6A* au restaurant à midi.
-   - **Faux-pas d'amateur à bannir** : Afficher l'autonomie constructeur fantaisiste (« 140 km d'autonomie » calculée à plat à 18 km/h par 20 °C !) alors qu'avec `1 200 m D+`, un cycliste de `85 kg`, deux sacoches et `4 °C`, la batterie de `500 Wh` tombe **à 0 % au km 42** et laisse l'utilisateur pousser un vélo mort de `25 kg` en côte (*Range Anxiety*) !
+8. **Matériel, Quiver & Usure Intelligente** Si règlement exige intégral et dorsale, ces éléments sont préalables à l’accès. Contrôler freins, axes, pneus et protections avant le premier run et après chute, tenir registre d’impacts du casque et de service suspension. Le nombre de jours de park ne décide pas à lui seul d’une réforme.
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **Bosch eBike Flow / Mahle** (enfermés dans une seule marque de moteur), **Komoot / Strava** (ignorent la capacité `Wh` réelle du vélo lors du tracé d'un col).
-   - **Killer Feature LKDV `0 €`** : **Simulateur Physique Universel d'Autonomie Batterie en `Wh` (toutes marques !)** calculant avant le départ — et recalculant en direct — le `% de batterie prévu à l'arrivée` en intégrant : capacité `Wh`, masse totale $M$, profil `D+` exact ($E_{\text{grav}} = M \cdot g \cdot \Delta h / \eta_{\text{moteur}}$), vent de face Open-Meteo et **perte chimique Li-Ion au froid (`-15 à -25 %` sous `5 °C`)** !
+9. **Check-in Communautaire Live & Planification Voyage** Queue au lift · Tôle ondulée · Bois glissant · Fermeture shape. Réserver remontée, transport du vélo et hébergement avec stockage ; planifier après inventaire des runs ouverts la dernière descente accessible vers le bon versant.
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Bilan Énergétique (`Go / Recharge midi requise / Trop court en Wh`)** :
-     $$E_{\text{requise (Wh)}} \approx \frac{M \cdot g \cdot \text{D+}}{3600 \cdot 0,78} \cdot \alpha_{\text{assistance}} + E_{\text{roulement+vent}} \times \frac{1}{\kappa_{\text{froid}}(T)}$$
-     Si $E_{\text{requise}} > 0,85 \times E_{\text{batterie}}$, LKDV propose automatiquement soit de passer les 2 premiers cols en **mode Eco**, soit un **arrêt déjeuner avec prise de recharge vélo** à mi-parcours !
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Panne sèche batterie loin en montagne**, **sous-estimation de la vitesse d'approche en virage** pour les néo-pratiquants qui grimpent sans effort mais n'ont pas encore les réflexes de freinage en descente avec `26 kg` d'inertie, et **interdiction totale des batteries VAE `> 160 Wh` en avion commercial** (piège majeur en voyage Compas → proposer la location batterie sur place ou train/ferry !).
+   - `SpotConditionBadge` → Parc ouvert, dernière benne
+   - `LiveEyePreview` → Statut exploitation et rapport piste
+   - `GearOfTheDayPill` → Protections du parc
+   - `SessionPrimaryKpis` → Run · D− roulé · chrono SP
+   - `SafetyRedFlagBanner` → Piste neutralisée ou module fermé
+   - `CommunitySpotPulse` → File, freinages, bois, shape
+   - `ShareTrophyCard` → Spéciales, runs et dénivelé roulé
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `LIVE_PHONE_HUD` sur cintre (souvent branché directement sur le port USB-C du display VAE → zéro souci de batterie téléphone !).
+<a id="ebike_road_trek"></a>
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Batterie estimée à l'arrivée (%)` · `Mode conseillé maintenant (ex. Eco pour passer le 2e col)` · `Vitesse & Reste km/D+`.
-   - **Métriques expertes post-session** : Consommation réelle `Wh / 100 m D+`, part d'énergie humaine vs moteur (si capteur BLE disponible), isolation stricte dans les classements VAE dédiés (`motorAssistIsolatedCategory: true` : zéro vol de KOM vélo musculaire !).
-   - **Métriques INTERDITES** : Calculer des calories brûlées comme sur un vélo sans moteur (`diviser le coût métabolique par le facteur d'assistance` sauf si FC mesurée !).
+### `ebike_road_trek` — VAE route, VTC et voyage
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `amenity=charging_station` `` avec `` `bicycle=yes` `` (bornes de recharge VAE gratuites dans les villages de montagne et voies vertes !), `` `route=bicycle` ``, exclusion absolue des passages de portage (escaliers, barrières étroites `` `barrier=stile|turnstile` `` : impossible de soulever `26 kg` au-dessus d'une barrière !).
+1. **Culture, Codes & Jargon d’Initié** Séparer moteur, batterie (Wh), unité de commande, mode d’assistance et cycliste. Pour les cycles visés par l’exclusion de l’article 2(2)(h) UE, puissance nominale continue ≤250 W, assistance coupée quand le pédalage s’arrête et progressivement réduite puis coupée avant 25 km/h. Réglementation et classes diffèrent ailleurs. L’autonomie en km dépend de la charge, du vent, de la température et des dénivelés. [Règlement UE 168/2013, art. 2(2)(h)](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32013R0168) [Bosch, facteurs d’autonomie mesurée](https://help.bosch-ebike.com/es-ca/connect/help-center/ebc-chargersbes2/asset-asf-00311)
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Spécificités VAE (`LKDV_GEAR_TAXONOMY`)** : Chargeur dans la sacoche sur grande étape, chaîne renforcée certifiée **e-Bike** (le couple de `85 Nm` allonge une chaîne standard en `1 500 km` !), plaquettes disques `203 mm`, housse néoprène isolante batterie en hiver, stockage hivernal batterie entre `30 et 60 %` au sec.
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Komoot offre une première région et réserve la planification multijour à Premium. Le pack Monde est listé à 29,99 € sur iOS France. [Offres et périmètre](https://support.komoot.com/hc/en-us/articles/10163258809626-komoot-plans-Maps-and-Premium) · [Prix FR](https://apps.apple.com/fr/app/id447374873). Trois retours du Store US portent sur une interruption de trace suivie d’une ligne droite, la musique atténuée durablement après une instruction vocale, la difficulté à créer un simple parcours cyclable. Joindre au trajet un budget Wh personnel et le dernier point de recharge compatible vérifié, y compris si le vélo ne fournit pas de télémétrie ouverte. [2★ · 2026-11-22 · 14823025026](https://itunes.apple.com/us/rss/customerreviews/page=1/id=447374873/sortby=mostrecent/json) · [3★ · 2026-10-11 · 14655129027](https://itunes.apple.com/us/rss/customerreviews/page=1/id=447374873/sortby=mostrecent/json) · [1★ · 2026-09-12 · 14541168731](https://itunes.apple.com/us/rss/customerreviews/page=1/id=447374873/sortby=mostrecent/json).
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Borne recharge VAE fonctionnelle* · *Resto vélo-friendly (prise OK)* · *Portage impossible avec VAE lourd !* · *Casier batterie sécurisé*.
-   - **Règles Compas Voyage** : Interdire le vol aérien avec sa propre batterie VAE dans le planificateur international, privilégier le train/voiture ou la location locale, et garantir une prise chaque soir.
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** E_dispo=C_utile_Wh×SOC/100 ; E_besoin=Σkm_i×Wh/km_personnels pour mode, charge, froid et profil comparables. Marge M=(E_dispo−E_besoin)/C_utile. Proposition LKDV 5 si ≥30 %, 4 si ≥20 %, 3 si ≥10 %, 2 si ≥0 %, 1 sinon. Si données inconnues, demander estimation ou détour. GFS vent/TMP corrige le choix de trajets de référence ; ne pas inventer un SOC par Bluetooth. [Bosch, facteurs d’autonomie mesurée](https://help.bosch-ebike.com/es-ca/connect/help-center/ebc-chargersbes2/asset-asf-00311) [NOAA, GRIB GFS 0,25°](https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25)
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `Autonomie Validée : Arrivée estimée avec 24% (Mode Tour · 14°C)`
-    - `LiveEyePreview` : `Courbe de décharge Wh projetée sur le profil des 2 cols + Bornes VAE`
-    - `GearOfTheDayPill` : `Batterie 625 Wh chargée 100% + Antivol lourd (Chargeur inutile)`
-    - `SessionPrimaryKpis` : `Réserve Arrivée (24%) · Vitesse (km/h) · Reste 28 km (+540m)`
-    - `SafetyRedFlagBanner` : `Zéro passage à portage vérifié · Classement isolé VAE Fair-Play`
-    - `CommunitySpotPulse` : `Borne place mairie active (prises Schuko) · Route propre`
-    - `ShareTrophyCard` : `68 km VAE · +1 450 m D+ · Conso 7,2 Wh/km · 21% restants`
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Une borne automobile ne recharge pas forcément un vélo. Demander prise, accès, chargeur, autorisation et horaires. Écarter une batterie endommagée et suivre le SAV constructeur. En urgence humaine UE 112. Pour transport, batteries de vélos de grande capacité et refus de certains vélos même sans batterie imposent vérification spécifique. [Bosch, transport du VAE et de sa batterie](https://help.bosch-ebike.com/us/help-center/ebw-care/asset-ast-00044)
 
----
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `LIVE_PHONE_HUD` sur cintre ou lecture du display d’origine ; saisir le SOC aux arrêts si protocole propriétaire. Le port du vélo n’alimente pas nécessairement le téléphone ; garder cache et mode économie.
 
-### `emtb` — VTT à Assistance Électrique (VTTAE)
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : SOC mesuré/saisi, marge Wh au prochain arrêt, distance restante. Après : Wh/km = variation énergétique nette du tronçon / km ; couper à chaque recharge. Exemple 500 Wh utiles, 70 %→30 % sur 25 km = 8 Wh/km sous réserve d’une jauge fidèle. Séparer moteur et watts humains, bannir calories obtenues en divisant par le niveau d’assistance.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : VTTAE *Full Power* (`85–105 Nm` type Bosch CX / Shimano EP8 / DJI Avinox, `600–800 Wh`, `22–25 kg`) vs *VTTAE Light* (`50–60 Nm`, `360–430 Wh`, `16,5–19 kg` comportement proche musculaire).
-   - **Jargon authentique** : *Mode eMTB / Trail adaptatif*, *Montée technique (« Technical Climb »)* : en VTTAE, la montée sur marches et racines (`mtb:scale:uphill=3..4`) devient un jeu de pilotage aussi excitant que la descente !, *portage (« poussette » assistance marche Walk Assist)*, *touchette sabot moteur* sur marche haute.
-   - **Faux-pas d'amateur à bannir** : Envoyer un VTTAE de `24 kg` sur un sentier alpin comportant `300 m D+` de portage sur le dos ou des tourniquets pastoraux, ou ignorer que le terrain meuble/boueux double la consommation en `Wh` par rapport au bitume !
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** Carte des contraintes d’accès et de charge `amenity=charging_station`, `bicycle=yes`, `highway=steps`, `barrier=cycle_barrier`. Vérifier accès, compatibilité de la prise, chargeur et disponibilité ; dégrader un point non confirmé en solution possible. Extrait de requête sur l’emprise visible : `nwr["amenity"="charging_station"]({{bbox}}); out geom;`.
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Frustrations VTTAE** : Ni Komoot ni AllTrails ne filtrent les **sentiers à portage obligatoire** (`sac_scale=alpine_hiking` ou `mtb:scale:uphill=5`), piégeant régulièrement des vététistes électriques bloqués devant une barre rocheuse avec `24 kg` impossibles à hisser sur les épaules !
-   - **Killer Feature LKDV `0 €`** : **Routage « Zéro Portage Épaule + Spécial Montées Joueuses »** combiné au **calculateur `Wh` spécifique tout-terrain** (intégrant le surcoût de résistance au roulement des pneus crampons `2.5"` basse pression et de la boue `+25 % Wh/km` !).
+8. **Matériel, Quiver & Usure Intelligente** Si la recharge détermine le retour, emporter chargeur compatible et disposer d’un itinéraire court. Suivre cycles équivalents de batterie=Σénergie déchargée/capacité utile et historique de santé seulement si disponible. Mesurer usure chaîne/freins selon la notice.
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score VTTAE (`1 à 5★`)** : Autonomie `Wh` tout-terrain (`~18 à 28 Wh / 100 m D+` en mode Trail/eMTB), portance du sol (un VTTAE de `24 kg` au couple de `85 Nm` creuse les sentiers boueux **2× plus vite** qu'un VTT musculaire → éthique terrain capitale en hiver !), et absence d'interdictions locales spécifiques aux VTTAE (ex. certains sentiers US Forest Service *Class 1 eMTB*).
+9. **Check-in Communautaire Live & Planification Voyage** Borne opérationnelle · Prise avec accord · Portage bloquant · Local sécurisé. Intégrer durée de charge selon chargeur et courbe réelle. Confirmer place et masse autorisée par le train ; Amtrak applique notamment des limites de poids aux VAE, sans généralisation aux autres opérateurs. [Amtrak, réservations, poids et dimensions](https://www.amtrak.com/bike-faqs)
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Coincement sous le vélo lourd en chute seule**, **casse de chaîne en plein effort debout en côte** si passage de 3 vitesses sous `85 Nm` de couple moteur, et **conflits d'usage en montée** (arriver à `22 km/h` sans bruit derrière des randonneurs pédestres → ralentir à allure de marche et saluer systématiquement !).
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` (poche dorsale/banane sécurisée) + lecture d'embranchement rapide.
+   - `SpotConditionBadge` → Réserve énergétique à destination
+   - `LiveEyePreview` → Disponibilité et compatibilité de la prise
+   - `GearOfTheDayPill` → Chargeur du vélo
+   - `SessionPrimaryKpis` → SOC · marge Wh · distance
+   - `SafetyRedFlagBanner` → Recharge incertaine sans repli
+   - `CommunitySpotPulse` → Borne, prise, portage, local
+   - `ShareTrophyCard` → Énergie consommée et assistance déclarée
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `D+ restant vs Capacité Wh restante` · `Difficulté montée/descente (Uphill/Downhill S0–S4)` · `Distance restante`.
-   - **Métriques expertes post-session** : Montées techniques franchies sur le vélo (« *Zero-foot climbs* »), `D+` / `D-` totaux isolés en catégorie VTTAE dédiée, usure transmission renforcée.
-   - **Métriques INTERDITES** : Mélanger les chronos de montée VTTAE avec les segments VTT musculaire.
+<a id="emtb"></a>
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `route=mtb` ``, `` `mtb:scale=0..3` ``, **plafond strict `` `mtb:scale:uphill=0|1|2|3|4` ``** (exclure `5` = portage pur !), `` `barrier=stile|kissing_gate` `` signalés en rouge sur la carte, `` `ebike=no` `` respecté là où réglementé (USA/parcs).
+### `emtb` — VTT à assistance électrique
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Usure sévère VTTAE (`LKDV_GEAR_TAXONOMY`)** : Chaîne **Shimano Linkglide / SRAM T-Type** (suivi dès `1 200 km`), pneu arrière carcasse **e-MTB / Enduro renforcée** (`usure 1 000–1 500 km`), plaquettes freins 4 pistons disques `203/220 mm` épaisseur `2,0 mm`, maillon rapide + dérive-chaîne obligatoires dans le sac !
+1. **Culture, Codes & Jargon d’Initié** Un franchissement en montée technique dépend de l’adhérence, du développement et de la masse du système. La difficulté de montée mtb:scale:uphill (0–5) diffère de la cotation en descente. Une rampe roulée par un pilote en mode Boost peut nécessiter un portage lourd pour un autre. Distinguer enduro électrique, boucle trail et liaison sur piste. [Trailforks, systèmes régionaux de cotation](https://www.trailforks.com/about/difficulty_systems/) [Bosch, facteurs d’autonomie mesurée](https://help.bosch-ebike.com/es-ca/connect/help-center/ebc-chargersbes2/asset-asf-00311)
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Passe 100% sur le vélo (Zéro portage)* · *Barrière infranchissable VTTAE* · *Terrain gras (éviter mode Boost)* · *Recharge possible au refuge/resto*.
-   - **Règles Compas Voyage** : Boucles en trèfle autour d'un gîte/station avec recharge à midi permettant d'enchaîner `2 500 à 3 500 m D+` dans la journée avec une deuxième boucle l'après-midi !
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** [Trailforks Pro](https://www.trailforks.com/pro/) déverrouille les cartes régionales hors ligne et la navigation étendue. Le [Store français](https://apps.apple.com/fr/app/id987986743) liste l’achat Pro à 29,90 €. Trois retours du Store US portent sur des sentiers différents sur place et à l’écran, la construction de parcours jugée défaillante, des libellés difficiles à lire au zoom. Rendre visibles le caractère autorisé motorisation comprise, les obstacles de portage et les marges en batterie au pied du dernier raidillon. [3★ · 2026-10-24 · 14706412267](https://itunes.apple.com/us/rss/customerreviews/page=1/id=987986743/sortby=mostrecent/json) · [2★ · 2026-10-17 · 14677732560](https://itunes.apple.com/us/rss/customerreviews/page=1/id=987986743/sortby=mostrecent/json) · [3★ · 2026-08-26 · 14475691241](https://itunes.apple.com/us/rss/customerreviews/page=1/id=987986743/sortby=mostrecent/json).
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Sec & Joueur · Zéro portage épaule · Batterie estimée arrivée 18%`
-    - `LiveEyePreview` : `Carte Singles + Montées techniques (Uphill S2-S3) + Obstacles portage`
-    - `GearOfTheDayPill` : `750 Wh @ 100% · Pneus 2.5" (1,5/1,7 bar) · Dérive-chaîne + Maillon`
-    - `SessionPrimaryKpis` : `Réserve Wh (18% fin) · D+ / D- (m) · Prochaine bifurcation`
-    - `SafetyRedFlagBanner` : `Tourniquet étroit au km 14,2 (contournement piste 200m proposé)`
-    - `CommunitySpotPulse` : `Tout passe à la pédale · Sol sec · Refuge prête une prise`
-    - `ShareTrophyCard` : `46 km VTTAE · +1 890 m D+ · 0 portage · Catégorie e-MTB`
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Pour chaque tronçon comparer Wh restants au 90e percentile des Wh observés sur longueur, dénivelé, mode et masse similaires ; données insuffisantes → afficher intervalle ou inconnu. Indice 1 + quatre conditions : marge restante ≥20 % de capacité, montée dans la cotation choisie, portage évitable, accès VAE confirmé. Boue observée après pluie ou fermeture du secteur → alternative. GFS TMP/APCP/GUST ; pas de conversion fixe « Wh par 100 m de D+ ». [Bosch, facteurs d’autonomie mesurée](https://help.bosch-ebike.com/es-ca/connect/help-center/ebc-chargersbes2/asset-asf-00311) [NOAA, GRIB GFS 0,25°](https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25)
 
----
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Perte d’appui en épingle au-dessus du vide, impossibilité de soulever le vélo, accès interdit aux vélos assistés même là où un VTT est autorisé. Vérifier règles du gestionnaire. Pour secours 112 UE avec piste, entrée et type d’accès ; le poids du matériel ne doit pas retarder la mise en sécurité des personnes.
 
-### `bike_commute` — Vélotaf, Mobilité Douce & Vélo Cargo
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `POCKET_VOICE_LOCKSCREEN`. Display d’origine pour assistance ; téléphone à l’abri des chutes et saisie manuelle du SOC aux pauses. Une ligne d’aide à la marche ne prouve pas qu’un escalier est franchissable.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Vélotaf quotidien toutes saisons, **Vélo Cargo (*Longtail* ou *Biporteur/Triporteur* avec enfants)**, intermodalité vélo pliant (`Brompton`) + train.
-   - **Jargon authentique** : *Piste cyclable séparée (« REV / Voie Lyonnaise / VéloPolis / Coronapiste pérennisée »)* vs *bande peinte meurtrière dans la « door zone » (portières)*, *sas vélo / M12 (cédez-le-feu cycliste)*, *arceau en U inversé* vs *pince-roue (« tord-jante » détesté !)*, *consigne sécurisée (Véligo / Parkings gares)*, *pantalon de pluie + surchaussures*.
-   - **Faux-pas d'amateur à bannir** : Proposer une piste avec des **barrières anti-intrusion en chicane serrée à un parent en Biporteur Cargo de `2,60 m` de long**, ou ignorer qu'une averse violente démarre dans `12 minutes` alors qu'en partant `10 minutes` plus tôt le cycliste arrive sec au bureau !
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : Wh restants ou SOC, D+ avant repli, difficulté du prochain passage. Après : Wh/100 m gagnés sur une montée identifiée=100×ΔWh/Δh_m, avec distance et pente pour contextualiser ; isoler ascensions transportées. Ne pas calculer les watts humains à partir des watts moteur.
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **Geovelo** (très bon en France mais faible hors d'Europe et sans dimension aventure/écosystème complet), **Google Maps Vélo** (célèbre pour jeter des cyclistes sur des départementales à `80 km/h` avec camions sans accotement !).
-   - **Killer Feature LKDV `0 €`** : **Fenêtre Départ « Zéro Pluie 15 min » (RainViewer nowcast)** + **Mode Gabarit Vélo Cargo / Remorque** (évite chicanes serrées, escaliers et pentes extrêmes) + **Protection Vie Privée Domicile/Bureau automatique** (`epzMode: 'dual_home_work'`) + **Compteur CO₂ & Euros économisés** (`computeCommuteCo2Grams` base ADEME `192 g/km`) !
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `mtb:scale:uphill=3`, `highway=steps`, `barrier=stile`, `mtb:scale=2`, `incline=up`. Sens de montée explicite ; marquer « à reconfirmer » si une interdiction locale VAE n’est pas représentée. [OSM, échelles et sens](https://wiki.openstreetmap.org/wiki/Key:mtb:scale). Extrait de requête sur l’emprise visible : `nwr["mtb:scale:uphill"="3"]({{bbox}}); out geom;`.
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Briefing Flash 3 secondes le matin** : Pluie dans les `45 prochaines minutes` (`0 mm` = tenue civile normale ; `> 0,5 mm` = pantalon pluie), vent de face (prévoir `+4 min` sur le trajet), risque de verglas sur les pistes cyclables non salées (`T_sol <= 1 °C`), et rappel d'éclairage si retour prévu après le coucher du soleil !
+8. **Matériel, Quiver & Usure Intelligente** Après chute inspecter fixation batterie et connecteurs sans les ouvrir, puis roues/freins. Si porte-vélo ou navette, comparer charge par rail avec masse réelle. Enregistrer énergie, cycles et épaisseur plaquette/rotor avec limite du modèle, sans recommander systématiquement un diamètre.
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Angle mort poids lourds / bus aux carrefours à droite** (1re cause d'accidents mortels urbains : ne jamais remonter un camion par la droite au feu !), **rails de tramway mouillés pris de biais** (`railway=tram` : les franchir à angle franc `> 45°` !), portières de voitures garées, et vol de vélo mal attaché (toujours prendre cadre + roue arrière sur point fixe avec U certifié `FUB 2 roues / Sold Secure Gold`).
+9. **Check-in Communautaire Live & Planification Voyage** Zéro portage · Barrière bloquante · Montée grasse · Recharge confirmée. Calibrer journée sur mesures du cycliste et retour hors assistance possible ; éviter étape à sens unique sans échappatoire. Réserver navette avec masse et dimensions exactes. [Bosch, transport du VAE et de sa batterie](https://help.bosch-ebike.com/us/help-center/ebw-care/asset-ast-00044)
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` ultra-rapide (zéro friction au départ quotidien) ou `LIVE_PHONE_HUD` lors de la découverte d'un nouveau trajet sûr.
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `ETA Heure d'arrivée exacte` · `% Voies sécurisées séparées` · `Pluie sur le trajet (mm)`.
-   - **Métriques expertes post-session** : Cumul mensuel/annuel de **kg de CO₂ évités**, **économies carburant (€)**, série de jours vélotafés, contribution anonymisée (hors zones privées domicile/travail !) à la qualité cyclable.
-   - **Métriques INTERDITES** : Publier par défaut l'adresse de départ à 08h15 et d'arrivée à 08h42 en public (`defaultVisibility: 'private'` ou double zone d'exclusion EPZ obligatoire !).
+   - `SpotConditionBadge` → Marge Wh et technicité en montée
+   - `LiveEyePreview` → Rapport de portage et pluie récente
+   - `GearOfTheDayPill` → Fixation batterie et freins contrôlés
+   - `SessionPrimaryKpis` → Énergie · D+ repli · cotation
+   - `SafetyRedFlagBanner` → Portage ou accès VAE interdit
+   - `CommunitySpotPulse` → Portage, barrière, sol, recharge
+   - `ShareTrophyCard` → Montées et énergie avec mode déclaré
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `highway=cycleway` ``, `` `cycleway=track` `` (séparée physiquement >> `lane` peinte !), `` `oneway:bicycle=no` `` (double-sens cyclable légal !), `` `amenity=bicycle_parking` `` (`bicycle_parking=stands|shed|lockers` vs `wall_loops` pince-roues !), `` `railway=tram` `` (alerte rails glissants par pluie), `` `barrier=cycle_barrier` `` (`maxwidth:physical=*` pour Cargo !).
+<a id="bike_commute"></a>
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Kit Vélotaf 4 Saisons (`LKDV_GEAR_TAXONOMY`)** : Pneus renforcés anti-crevaison type *Marathon Plus*, garde-boue intégraux + bavette longue, éclairages fixes homologués non clignotants à l'avant (réglementation FR/DE `StVZO`), antivol U `2 roues` + marquage Bicycode enregistré dans sa fiche matériel LKDV en cas de vol !
+### `bike_commute` — Vélotaf et vélo cargo
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Verre brisé sur la piste* · *Véhicule garé sur piste cyclable* · *Travaux déviation vélo* · *Arceaux libres ici*.
-   - **Règles Compas** : Intégrer nativement le vélo en libre-service ou pliant dans les déplacements urbains sans voiture.
+1. **Culture, Codes & Jargon d’Initié** Le temps porte-à-porte inclut sortir le vélo, déposer l’enfant, attacher le cadre et marcher jusqu’au bâtiment. Longtail, biporteur et triporteur n’ont ni le même rayon de braquage ni la même largeur. Prendre masse totale, gabarit chargé et accessibilité de la chicane avant de conseiller un raccourci. [Cycling UK, chargement et stabilité du cargo](https://www.cyclinguk.org/article/just-how-much-can-you-carry-e-bike)
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `Départ au sec (0 pluie sur 45 min) · 89% Piste séparée · ETA 08:38`
-    - `LiveEyePreview` : `Radar pluie minute + Parking Arceaux couverts à 40m de l'arrivée`
-    - `GearOfTheDayPill` : `Veste légère respirante + Éclairages retour soir (Nuit à 17h18) + U`
-    - `SessionPrimaryKpis` : `ETA Arrivée · Distance (7,8 km) · CO₂ évité aujourd'hui (1,5 kg)`
-    - `SafetyRedFlagBanner` : `Chaussée humide : vigilance rails de tramway place République`
-    - `CommunitySpotPulse` : `Piste dégagée · Consigne gare avec places dispo`
-    - `ShareTrophyCard` : `Mois Vélotaf : 312 km · 59,9 kg CO₂ évités · 100% ponctuel`
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Ride with GPS annonce Premium à 6,67 USD/mois facturés à l’année sur le Web US. Les régions hors ligne sont Premium. [Prix](https://ridewithgps.com/pricing/) · [Droits hors ligne](https://support.ridewithgps.com/hc/en-us/articles/44701751904027-Offline-Maps). Trois retours du Store US portent sur le sens de marche difficile à lire, des alertes de sortie de piste alors que le vélo y roulait, la difficulté de commande vocale accessible. Deux itinéraires enregistrés sur le téléphone, heure réelle d’arrivée et variante compatible avec le gabarit du jour, utilisables sans intervention en roulant. [3★ · 2026-10-10 · 14651395740](https://itunes.apple.com/us/rss/customerreviews/page=1/id=893687399/sortby=mostrecent/json) · [3★ · 2026-09-29 · 14608657330](https://itunes.apple.com/us/rss/customerreviews/page=1/id=893687399/sortby=mostrecent/json) · [3★ · 2026-09-19 · 14568276221](https://itunes.apple.com/us/rss/customerreviews/page=1/id=893687399/sortby=mostrecent/json).
 
----
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** 1 + quatre conditions : arrivée à l’heure avec marge personnelle, continuité cyclable légale, largeur minimale mesurée ≥gabarit+10 cm (marge LKDV), absence de travaux bloquants ou de verglas observé. Si gabarit incompatible, changer de trajet. APCP/GUST GFS sur fenêtre du trajet, observations de voirie et statut travaux. Une prévision de précipitations à la maille ne donne pas une minute exacte d’averse. [NOAA, GRIB GFS 0,25°](https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25)
 
-### `skate_roller_longboard` — Longboard LDP, Skate, Surfskate & Roller Randonnée
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** L’angle mort d’un poids lourd qui tourne, des rails de tram mouillés et une charge mal arrimée peuvent transformer un trajet familier. Adopter la variante protégée et éviter la manœuvre si l’espace manque. Vérifier siège, retenue et limite de masse fabricant ; en accident 112 UE avec intersection exacte. Masquer domicile, école et répétition horaire.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : **Longboard LDP (*Long Distance Pushing / Pumping* : `20 à 100+ km` sur voies vertes !)**, **Roller randonnée / Vitesse (`Fitness / Marathon 42 km` en roues `100–125 mm`)**, **Cruising urbain / Surfskate** (entraînement surf sur bitume plat lisse / bowl), **Downhill Freeride** (gants à *pucks* de slide, cuir).
-   - **Jargon authentique** : *Duromètre des roues (`75A–80A` tendres absorbantes vs `85A–99A` dures)*, *roulements céramique / étanches (l'eau rouille l'acier en 24h !)*, *gratton / chicanes / pavés / plaques podotactiles / gravillons* (ennemis mortels des petites roues polyuréthane `60–110 mm` !), *footbrake / Coleman slide*, *switch push / mongo*, *pump track*.
-   - **Faux-pas d'amateur à bannir absolument** : Utiliser un routage « Vélo » standard pour un roller ou un longboard ! Un vélo passe sans broncher sur `200 m` de gravier compacté, de pavés ou une descente à `9 %` avec stop en bas — alors qu'en **roller ou longboard sans frein mécanique, une descente à `9 %` finissant sur un carrefour ou `10 m` de gravillons est un piège mortel** !
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `POCKET_VOICE_LOCKSCREEN` avec consignes anticipées ou compteur sur cintre. Une fois la cargaison chargée, l’utilisateur valide le gabarit à l’arrêt ; aucune demande d’interaction aux feux ou en dépassement.
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Vide mondial total (`r/longboarding`, `r/rollerblading`)** : Il n'existe **quasiment aucune grande app mondiale vivante** capable de router selon **la finesse réelle du bitume (`smoothness=excellent`) ET le plafond de pente descendante freinable (`incline < 4–5 %`)** ! Les patineurs/longboardeurs sont obligés d'inspecter Google Street View mètre par mètre avant de partir !
-   - **Killer Feature LKDV `0 €` (Monopole mondial immédiat !)** : **Routage « Billard d'Asphalte & Pente Maîtrisée »** filtrant strictement `surface=asphalt|concrete` + `smoothness=excellent|good` + alerte rouge sur toute pente descendante `> 4 %` (débutant) ou `> 7 %` (confirmé), plus la carte mondiale de tous les **Pump Tracks, Bowls et Skateparks éclairés** !
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : heure d’arrivée porte-à-porte, prochaine bifurcation sécurisée, retard par rapport à l’heure cible. Après : p50/p90 des temps sur ce trajet et ce créneau, part protégée=distance séparée physiquement/distance totale. Une bande peinte et une piste séparée ne sont pas interchangeables ; bannir classement public du trajet d’école.
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Règle Absolue Sol Sec (`1 à 5★`)** : Le polyuréthane sur bitume mouillé, peinture blanche de passage piéton humide ou feuilles mortes d'automne perd **`70 %` d'adhérence latérale** (glissade instantanée à la poussée + destruction des roulements acier). Dès `precipitation > 0` ou route encore mouillée (`evapotranspiration` faible après averse) = **1★ Verglas Uréthane (attendre séchage ou bowl couvert)** !
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `highway=cycleway`, `cycleway=track`, `cycleway=lane`, `barrier=cycle_barrier`, `amenity=bicycle_parking`, `railway=tram`. Lire sens et accès pays par pays et évaluer les portières le long d’une bande. Un arceau ne garantit pas la place d’un cargo. Extrait de requête sur l’emprise visible : `nwr["highway"="cycleway"]({{bbox}}); out geom;`.
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Prise de vitesse incontrôlable (*Speed wobble* + absence de freins sur route mouillée)** en descente débouchant sur un carrefour routier.
-   - **Blocage net de roue avant (*wheelbite / pebble stop*)** sur fissure transversale, rail de portail ou gravillon : casque bol certifié **EN 1078 / ASTM F1492** + protège-poignets (fracture du scaphoïde = blessure n°1 en roller/skate !).
-   - **Statut juridique piéton vs EDPM/cycle** variable par pays (en France, rollers/skates assimilés aux piétons avec tolérance voies vertes : prudence aux débouchés).
+8. **Matériel, Quiver & Usure Intelligente** Si charge ou passager, confronter masse réelle aux limites du vélo, des sièges et du système de freinage ; arrimer bas et central quand possible. Pour retour de nuit contrôler feu avant/arrière. Suivre contrôles freins et sangles par trajet chargé, usure et chocs. [Cycling UK, chargement et stabilité du cargo](https://www.cyclinguk.org/article/just-how-much-can-you-carry-e-bike)
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` (mains libres pour l'équilibre, le *pumping* ou les gants de protection ; annonces vocales prévenant **200 m à l'avance** de toute descente raide, pavés ou fin d'asphalte !).
+9. **Check-in Communautaire Live & Planification Voyage** Verre brisé · Véhicule sur piste · Déviation · Arceaux libres. Pour domicile→école→travail additionner arrêts et stationnement. Un rabattement ferroviaire nécessite acceptation explicite du cargo, place et ascenseur compatible ; repli par itinéraire cyclable continu.
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vitesse (km/h)` · `Qualité bitume & Pente max à venir (%)` · `Distance (km)`.
-   - **Métriques expertes post-session** : Vitesse de croisière sur plat lisse, symétrie/rappel d'alternance jambe de poussée en LDP (*Regular vs Switch* toutes les 10 min pour sauver le genou d'appui !), spots / pump tracks ridés.
-   - **Métriques INTERDITES** : Compter de la cadence de course à pied ou proposer un chemin en terre battue.
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `route=inline_skates` `` (Waymarked Skating !), `` `highway=cycleway|footway|pedestrian` `` **UNIQUEMENT SI** `` `surface=asphalt|concrete:plates|paved` `` ET `` `smoothness=excellent|good` `` ; **bannissement radical** de `` `surface=cobblestone|sett|paving_stones|gravel|unpaved|wood` `` ; spots : `` `leisure=pitch` `` + `` `sport=skateboard|roller_skating|bmx` `` et `` `cycleway=pumptrack` `` / `` `pumptrack=yes` `` !
+   - `SpotConditionBadge` → Arrivée p90 et gabarit
+   - `LiveEyePreview` → Travaux locaux et dernières observations
+   - `GearOfTheDayPill` → Éclairage et charge arrimée
+   - `SessionPrimaryKpis` → ETA · bifurcation · retard
+   - `SafetyRedFlagBanner` → Chicane trop étroite ou route fermée
+   - `CommunitySpotPulse` → Verre, obstacle, déviation, arceaux
+   - `ShareTrophyCard` → Temps porte-à-porte privé et part protégée
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Suivi spécifique (`LKDV_GEAR_TAXONOMY`)** : Rappel de **rotation/inversion des roues de roller en croix toutes les `8–10 sorties`** (car le patinage use l'intérieur des roues en biseau !), nettoyage/lubrification des roulements si pluie subie, semelle de chaussure de *footbrake* en longboard, casque bol + protège-poignets.
+<a id="skate_roller_longboard"></a>
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Enrobé neuf billard (5★ !)* · *Gravillons / Brindilles / Feuilles* · *Sol sec dans le bowl* · *Descente dangereuse finissant sur stop*.
-   - **Règles Compas Voyage** : Grands itinéraires de **Voies Vertes bitumées sur anciennes voies ferrées** (pente ferroviaire garantie `< 2,5 %` et enrobé continu sur `50–150 km` : le paradis mondial du Roller & Longboard LDP !).
+### `skate_roller_longboard` — Longboard, skate, surfskate et roller randonnée
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Enrobé Sec & Lisse (98% Smoothness Excellent · Pente max 2,4%)`
-    - `LiveEyePreview` : `Carte Billard Asphalte + Pump Tracks/Bowls autour + Alertes Pente`
-    - `GearOfTheDayPill` : `Roues 85mm 78A · Protège-poignets + Casque · Roulements au sec`
-    - `SessionPrimaryKpis` : `Vitesse (km/h) · Distance (km) · Pente devant (+1,2% / -2,1%)`
-    - `SafetyRedFlagBanner` : `Zéro pavé sur la trace · Attention descente -4,5% au km 8,3`
-    - `CommunitySpotPulse` : `Voie verte balayée · Bowl sec & éclairé jusqu'à 22h`
-    - `ShareTrophyCard` : `Raid Longboard LDP · 42,2 km · 100% Enrobé lisse · 19,4 km/h moy`
+1. **Culture, Codes & Jargon d’Initié** Long-distance pushing/pumping, cruising, bowl et roller fitness ne demandent pas le même sol. Shore A exprime une dureté, pas l’adhérence sur une plaque métallique mouillée. Un marathon roller sur route mesure 42,195 km. Un débutant peut nécessiter un plat sans intersection alors qu’un pratiquant averti recherche un module de park. [World Skate, compétitions sur route](https://www.worldskate.org/speed/about/regulations.html?download=7554%3Awsk-speed-rulebook+2025)
 
----
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Footpath Basic conserve cinq parcours. Elite (24 USD/an sur le Web US) ajoute le guidage audio et l’export vers montre. [Offre Footpath](https://footpathapp.com/pricing/). Trois retours du Store US portent sur une fausse sortie d’itinéraire sur le trottoir parallèle, le sens à suivre difficile à lire, une courbe remplacée par une corde droite. Suivre en audio un parcours labellisé par revêtement continu, avec alerte avant fin d’enrobé et accès localement autorisé. [1★ · 2026-09-20 · 14571501032](https://itunes.apple.com/us/rss/customerreviews/page=1/id=634845718/sortby=mostrecent/json) · [3★ · 2026-07-10 · 14287621611](https://itunes.apple.com/us/rss/customerreviews/page=1/id=634845718/sortby=mostrecent/json) · [3★ · 2026-03-27 · 13893148325](https://itunes.apple.com/us/rss/customerreviews/page=2/id=634845718/sortby=mostrecent/json).
 
-### `indoor_cycling` — Home-Trainer Connecté (FTMS ERG, Simulation Cols & Piste)
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Indice surface 1 + quatre confirmations : sol sec constaté, surface lisse continue sur la variante, pente dans la limite de freinage choisie, absence d’intersection aveugle en bas de pente. Une pluie cessée ne signifie pas que le bois a séché. GFS APCP sert d’indicateur de pluie possible, observation sur place prioritaire ; en zone non décrite, ne pas qualifier le trajet de « roulant ». [NOAA, GRIB GFS 0,25°](https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25)
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Séances structurées en **mode ERG** (le home-trainer *Direct Drive* impose la puissance cible exacte en Watts quelle que soit la cadence !), simulation de pente libre (*SIM mode*), échauffement contre-la-montre, maintien hivernal.
-   - **Jargon authentique** : *Direct Drive* vs *Wheel-on*, *mode ERG* vs *spirale de la mort ERG* (quand la cadence chute sous `60 rpm` de fatigue, le trainer durcit le couple pour maintenir les Watts jusqu'à bloquer net les jambes !), *protocole BLE FTMS `0x1826` Indoor Bike (`0x2AD2`) & Target Power (`0x2AD9`)*, *Sweet Spot (`88–94 % FTP`)*, *Over-Unders*, *ventilateur soufflant industriel*, *tapis de sueur*.
-   - **Faux-pas d'amateur à bannir** : Facturer `20 €/mois` juste pour afficher 4 barres de puissance en mode ERG alors que le cycliste regarde une série ou écoute un podcast (révolte majeure sur `r/Velo` et `r/Zwift` après la hausse de Zwift à `19,99 €/mois` !).
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Une brindille ou un joint profond peut bloquer brutalement une petite roue. Refuser les segments dont sortie et freinage ne sont pas maîtrisés. En France roller ou skateboard non motorisé relève des règles piétonnes sur voie publique ; vérifier prescriptions locales dans chaque pays. Après chute sérieuse, indiquer nom du park et accès secours au 112 UE. [Service public, rollers et skateboard en France](https://www.service-public.gouv.fr/particuliers/vosdroits/F308)
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Paywalls** : **Zwift** (`~20 €/mois`), **TrainerRoad** (`~22 €/mois`), **Rouvy** (`~15 €/mois`) ; alternatives gratuites comme MyWhoosh lourdes de `15 Go` qui font brûler les petits ordinateurs/téléphones !
-   - **Killer Feature LKDV `0 €`** : **Contrôleur Bluetooth FTMS ERG / Pente ultra-léger 100 % gratuit (`0 Mo` de jeu 3D lourd, tourne sur n'importe quel téléphone !)** capable soit de piloter une **séance structurée en `% FTP`**, soit de **rejouer la vraie pente `%` de n'importe quel col ou futur voyage Compas LKDV** pour s'entraîner spécifiquement sur le profil exact de son été !
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `POCKET_VOICE_LOCKSCREEN` ; porter le téléphone protégé, ne pas le tenir en roulant. Les alertes s’annoncent avant la descente à une distance compatible avec vitesse et visibilité. Inspection visuelle au départ de la section si doute.
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Bascule Météo Intelligente** : Proposé automatiquement quand l'extérieur affiche pluie glaciale `< 3 °C`, nuit hivernale ou rafales `> 65 km/h`, avec calcul du besoin hydrique accru en intérieur.
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : prochain changement de surface, pente de la section, distance au repli. Après : pourcentage d’enrobé confirmé, longueur des sections continues et temps réellement roulé. En bowl journaliser session ou séries ; bannir kilomètres GNSS de figures sur place et top vitesse incitant à une descente ouverte.
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Surchauffe corporelle & perte de puissance de `-10 à -15 %` sans gros ventilateur** + corrosion galvanique de la sueur salée qui ronge le cintre aluminium sous la guidoline jusqu'à la rupture brutale du guidon en danseuse dehors au printemps (piège mécanique ultra-connu des mécanos cycle → protéger le cintre par une serviette absorbante !).
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `leisure=skate_park` doit être vérifié contre le schéma local : rechercher prioritairement `leisure=pitch` + `sport=skateboard`, complétés par `surface=asphalt`, `smoothness=excellent`, `highway=steps`. Vérifier autorisation avant de suggérer une piste cyclable ou piétonne. La qualité d’enrobé varie sur quelques mètres. Extrait de requête sur l’emprise visible : `nwr["leisure"="skate_park"]({{bbox}}); out geom;`.
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `LIVE_PHONE_HUD` posé sur pupitre ou support cintre, GPS désactivé (`indoor=yes`), connexion BLE FTMS `0x1826` + Cycling Power `0x1818` + Heart Rate `0x180D`.
+8. **Matériel, Quiver & Usure Intelligente** Si sol humide ou gravillonné, changer de lieu ou attendre, même avec roues plus tendres. Choisir roues et protections pour la pratique, contrôler usure en cône, rotation, serrage et roulements après pluie. Une dureté nominale ne justifie pas une pente sans échappatoire.
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Puissance 3s / Cible ERG (W)` · `Cadence (rpm)` · `Chrono intervalle restant & FC`.
-   - **Métriques expertes post-session** : `NP`, `IF`, `TSS`, respect des cibles de puissance par bloc (`Compliance %`), découplage cardiaque `Pw:Hr`, mise à jour directe de la courbe `MMP / FTP` dans le profil athlète LKDV.
-   - **Métriques INTERDITES** : Simuler une vitesse descendante à `85 km/h` en roue libre pour gonfler artificiellement son kilométrage annuel !
+9. **Check-in Communautaire Live & Planification Voyage** Enrobé lisse · Gravillons · Bowl sec · Descente sur stop. Construire une boucle d’essai courte avec échappatoire en transport et un point de repos ; confirmer droit d’accès, transport de la planche et chaussures pour rentrer à pied.
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tag indoor & Rejeu de cols réels** : Session marquée `` `indoor=yes` `` (aucune pollution des segments routiers extérieurs), mais possibilité de charger le profil d'un vrai col OSM `` `mountain_pass=yes` `` (Galibier, Tourmalet, Stelvio) en vue 3D légère !
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Suivi spécifique (`LKDV_GEAR_TAXONOMY`)** : Compteur séparé d'heures Home-Trainer (n'use ni les pneus ni les plaquettes de frein sur Direct Drive, mais use la **chaîne**, la **cassette dédiée** et exige le **changement préventif de la guidoline anti-corrosion sueur** une fois par hiver !).
+   - `SpotConditionBadge` → Continuité du revêtement
+   - `LiveEyePreview` → Photo datée de l’enrobé ou du bowl
+   - `GearOfTheDayPill` → Protections et roues contrôlées
+   - `SessionPrimaryKpis` → Surface · pente · repli
+   - `SafetyRedFlagBanner` → Fin de descente sans arrêt sûr
+   - `CommunitySpotPulse` → Enrobé, gravillons, bowl, stop
+   - `ShareTrophyCard` → Distance réellement roulée ou journal de park
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap (Séance Club groupe)** : *Partant pour séance Club 18h30* · *Test FTP validé* · *Reconnaissance Col été bouclée* · *Séance récup Z2*.
-   - **Règles Compas** : À `J-60` d'un voyage vélo Compas en montagne, générer des séances Home-Trainer reproduisant la pente moyenne et la durée du col clé du futur séjour !
+<a id="indoor_cycling"></a>
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `FTMS Prêt (ERG actif) · FTP actuelle : 265 W · Dehors : Pluie 4°C`
-    - `LiveEyePreview` : `Graphique Blocs Sweet Spot (4×10 min @ 240 W) ou Profil Col simulé`
-    - `GearOfTheDayPill` : `Ventilateur MAX + Serviette protège-cintre + 2 Bidons 750ml`
-    - `SessionPrimaryKpis` : `Puissance 3s / Cible (240 W) · Cadence (92 rpm) · Fin bloc (04:18)`
-    - `SafetyRedFlagBanner` : `Anti-Spirale ERG actif (<55 rpm relâche auto) · Rincer sueur cadre`
-    - `CommunitySpotPulse` : `6 membres du Club en séance Z2/Seuil ce soir`
-    - `ShareTrophyCard` : `1h00 Home-Trainer · Sweet Spot · NP 228 W (IF 0.86 · 74 TSS)`
+### `indoor_cycling` — Home-trainer FTMS, ERG et simulation
+
+1. **Culture, Codes & Jargon d’Initié** ERG vise une puissance en ajustant la résistance ; simulation reproduit une charge liée au profil virtuel. Une cadence qui s’effondre peut rendre le couple demandé difficile à tenir. FTMS 0x1826, Indoor Bike Data 0x2AD2 et Control Point 0x2AD9 ont des fonctions différentes ; vérifier capacités annoncées à la connexion. Physiquement P=τ×2π×rpm/60. [Bluetooth SIG, caractéristiques de Fitness Machine Service](https://files.bluetooth.com/wp-content/uploads/dlm_uploads/2024/10/FTMS.ICS.p5.pdf) [Garmin, couple et puissance cycliste](https://support.garmin.com/en-IN/?faq=QkAWdUFs8j2xhreTGrZQc7)
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Zwift facture le vélo sur abonnement. La course à pied reste gratuite, sauf le pilotage automatique de l’inclinaison du KICKR RUN. [Conditions de course](https://support.zwift.com/fr/running-faq-BJuPPqzwH) · [Tarifs par pays](https://support.zwift.com/fr/pricing-and-billing-faq-HygeG0ybH7). Trois retours du Store US portent sur des capteurs appairés qui ne transmettent aucune mesure, des intervalles ou séances perdus lors d’une coupure, un seul utilisateur par abonnement. Le mode local restitue séance et intervalles à partir du trainer existant même si Internet tombe. Exporter le fichier sans rendre obligatoire la télémétrie d’un autre membre du foyer. [1★ · 2026-11-29 · 14850594617](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1134655040/sortby=mostrecent/json) · [3★ · 2026-10-04 · 14627804822](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1134655040/sortby=mostrecent/json) · [3★ · 2026-09-19 · 14569152202](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1134655040/sortby=mostrecent/json).
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Indice disponibilité 1 + quatre validations : axe et montage contrôlés, ventilation opérationnelle, capteur de puissance choisi, mode demandé pris en charge. Montage instable ou résistance imprévisible bloque la séance. Fallback mondial : chrono, cadence manuelle et perception de l’effort sans prétendre mesurer les watts. Aucun radar, webcam ou MNT n’est requis pour une séance fixe. [Bluetooth SIG, caractéristiques de Fitness Machine Service](https://files.bluetooth.com/wp-content/uploads/dlm_uploads/2024/10/FTMS.ICS.p5.pdf)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Vérifier axe/adaptateur et serrage, dégagement de la roue et de la transmission vis-à-vis des enfants et animaux. Annuler l’ERG si la résistance devient incontrôlable, utiliser le mécanisme de l’appareil. Ventilation même en hiver ; en malaise arrêter et appeler secours de salle ou 112 UE avec l’adresse.
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `STATIONARY_SPOT_LOGGER` sur pupitre, affichage large et mains au cintre. Désigner une seule application pour piloter la résistance et un capteur de référence ; à la reconnexion, ne pas renvoyer automatiquement une consigne haute. Journaliser les trous de données.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Pendant : watts mesurés et cible, cadence, temps de bloc. Après : travail=ΣPΔt/1 000 kJ et conformité=% du temps valide dans ±5 % de la cible (tolérance produit ajustable), taux de couverture distinct. Par exemple 200 W × 600 s = 120 kJ mécaniques. Bannir D+ physique ou calories égales aux kJ et ne pas traiter trou BLE comme zéro watt.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `N/A_INDOOR`. `leisure=fitness_centre`, `indoor=yes` situent une salle ; demander son matériel ou l’identifier sur place. Un col virtuel doit porter « simulé », avec profil GPX de l’utilisateur et droit de réemploi si publié. Extrait de requête sur l’emprise visible : `nwr["leisure"="fitness_centre"]({{bbox}}); out geom;`.
+
+8. **Matériel, Quiver & Usure Intelligente** Si home-trainer à roue, pression et calibrage selon fabricant ; sur direct drive, vérifier axes, cassette et compatibilité du cadre. Ventilateur si charge soutenue, serviette et nettoyage de la sueur. Enregistrer heures de trainer et km de transmission, respecter notices de service.
+
+9. **Check-in Communautaire Live & Planification Voyage** Trainer libre · ERG disponible · Ventilation disponible · Capteur en panne. En voyage confirmer réservation, pédales/chaussures compatibles et possibilités d’appairage en salle. Pour un bloc de 4×8 min, ajouter les récupérations et échauffement au créneau total.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → Disponibilité trainer et capteur
+   - `LiveEyePreview` → Dernière trame locale horodatée
+   - `GearOfTheDayPill` → Ventilation et adaptateur compatible
+   - `SessionPrimaryKpis` → Puissance · cadence · temps bloc
+   - `SafetyRedFlagBanner` → Montage instable ou résistance incontrôlable
+   - `CommunitySpotPulse` → Disponibilité, ERG, ventilation, capteur
+   - `ShareTrophyCard` → Travail mesuré et couverture des intervalles

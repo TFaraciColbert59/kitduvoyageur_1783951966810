@@ -1,67 +1,165 @@
-# ACTIVITY_INTELLIGENCE_BIBLE — Encyclopédie Mondiale des 88 Activités LKDV (« Opération Caméléon »)
-<!-- Budget strict : < 249 lignes | Progressive Disclosure : charger cet index + uniquement le volume 01..12 concerné -->
+# Opération Caméléon · Atlas métier des activités LKDV
 
-> **Source de vérité métier unique** issue de l'infiltration OSINT éthique des communautés d'experts, fédérations, papiers scientifiques et avis 1★–3★ des applications concurrentes payantes, sous contrainte stricte **`0 €` Open-Data & Calcul Local**.
-> - **Catalogue technique APIs `0 €`** : [`activities/00-open-data-zero-euro-catalog.md`](activities/00-open-data-zero-euro-catalog.md)
-> - **Contrat JSON & Validateur TDD** : [`activities/activity-intelligence.schema.json`](activities/activity-intelligence.schema.json) + `node scripts/verify-activity-bible.mjs`
+Les 88 activités du brief et quatre disciplines complémentaires disposent chacune de dix rubriques. Choisir une fiche ci-dessous pour retrouver son vocabulaire, ses trois retours utilisateurs, sa décision avant départ, ses capteurs, ses métriques et ses sept blocs d’interface.
 
----
+**[Catalogue des sources et replis à 0 €](activities/00-open-data-zero-euro-catalog.md)** · **[Contrat des identifiants](activities/activity-intelligence.schema.json)**
 
-## 1. Table de Routage des 12 Escouades & 88 Activités Canoniques (+1 Bonus)
+## Comment interpréter une fiche
 
-Chaque activité possède une fiche standardisée à **10 rubriques** (*1. Culture/Jargon · 2. Apps à détrôner · 3. Formule Go/No-Go & Œil Live · 4. Tueurs silencieux · 5. Réalité physique téléphone/montre · 6. Métriques vraies & interdits · 7. Carto 3D & OSM · 8. Matériel/Usure · 9. Check-in 1-tap & Compas · 10. Slots polymorphes*).
+Les tarifs sont des relevés datés par pays, devise et canal de vente. Trois avis publics de 1 à 3 étoiles illustrent trois difficultés rapportées. Cet échantillon qualitatif ne mesure ni leur fréquence ni la fiabilité actuelle de l’application. Les identifiants et dates permettent de retrouver les témoignages quand un flux récent change de page.
 
-| # | Volume Modulaire | Nb | `slugId` Canoniques Couverts | Concurrents Majeurs Ciblés (`0 €`) |
-| :-: | :--- | :-: | :--- | :--- |
-| **01** | [`activities/01-running-trail.md`](activities/01-running-trail.md) | 8 (+1) | `running`, `track_athletics`, `trail_running`, `ultra_trail`, `skyrunning_kv`, `treadmill_running`, `cani_trail_run`, `course_orientation` *(+ `backyard_ultra` bonus)* | Strava, Runna, TraceDeTrail, LiveTrail, Livelox |
-| **02** | [`activities/02-hiking-trek-pilgrimage.md`](activities/02-hiking-trek-pilgrimage.md) | 8 | `hiking`, `trekking_bivouac`, `fastpacking`, `pilgrimage`, `walking`, `nordic_walking`, `cani_rando`, `family_stroller_hike` | AllTrails+, Visorando, FarOut (Guthook), LighterPack, Gronze |
-| **03** | [`activities/03-cycling-gravel-mtb-urban-glide.md`](activities/03-cycling-gravel-mtb-urban-glide.md) | 10 | `road_cycling`, `gravel_cycling`, `bikepacking_touring`, `mtb_xc_trail`, `mtb_enduro_dh`, `ebike_road_trek`, `emtb`, `bike_commute`, `skate_roller_longboard`, `indoor_cycling` | Strava, Komoot, Trailforks, myWindsock, Geovelo, Zwift |
-| **04** | [`activities/04-ocean-surf-wind-foil.md`](activities/04-ocean-surf-wind-foil.md) | 7 | `surf_shortboard_longboard` *(alias `surf_bodyboard`)*, `bodyboard_bodysurf`, `surf_foil_downwind`, `kitesurf` *(alias `kite_wind_wing`)*, `wingfoil`, `windsurf`, `land_sand_yachting` | Surfline / ex-Magicseaweed, Dawn Patrol, Waterspeed, WOO, Windguru |
-| **05** | [`activities/05-water-paddle-sail-underwater.md`](activities/05-water-paddle-sail-underwater.md) | 13 | `kayak_sea_lake`, `kayak_whitewater`, `packraft`, `canoe_bivouac`, `stand_up_paddle`, `rowing_outdoor`, `indoor_rowing`, `sailing`, `swim_pool`, `swim_open_water`, `ice_cold_swimming`, `scuba_diving` *(alias `diving_freediving`)*, `freediving_snorkeling_spear` | RiverApp, Navily, Savvy Navvy, NK SpeedCoach, MySwimPro, Subsurface |
-| **06** | [`activities/06-mountain-alpinism-climbing-canyon-cave.md`](activities/06-mountain-alpinism-climbing-canyon-cave.md) | 8 | `mountaineering`, `ice_climbing`, `rock_climbing_outdoor`, `bouldering`, `indoor_climbing`, `via_ferrata`, `canyoning`, `speleologie` | Whympr, ex-Fatmap, Iphigénie, 27crags, Boolder, Descente-Canyon |
-| **07** | [`activities/07-snow-ski-backcountry-polar.md`](activities/07-snow-ski-backcountry-polar.md) | 8 | `ski_touring`, `splitboard`, `alpine_ski`, `snowboard`, `nordic_ski`, `snowshoeing`, `snowkite_speedriding`, `polar_pulka_mushing` | Whympr, Skitourenguru, Slopes, Swix, ut.no |
-| **08** | [`activities/08-air-freeflight-drone.md`](activities/08-air-freeflight-drone.md) | 4 | `paragliding_hike_fly`, `hang_gliding_sailplane`, `skydiving_wingsuit`, `fpv_drone_outdoor` | XCTrack (Android only), Burnair, Flyskyhy, SkySight, FlySight, UAV Forecast |
-| **09** | [`activities/09-equestrian-vanlife-overland-moto.md`](activities/09-equestrian-vanlife-overland-moto.md) | 5 | `equestrian_trail`, `vanlife_camper`, `overlanding_4x4`, `moto_trail_adv`, `roadtrip_scenic` | Equilab, Park4Night, iOverlander, Gaia GPS, Calimoto, OsmAnd, Roadtrippers |
-| **10** | [`activities/10-nature-sky-wildlife-foraging-fishing.md`](activities/10-nature-sky-wildlife-foraging-fishing.md) | 7 | `astrophotography_stargazing`, `landscape_golden_photo`, `wildlife_birdwatching`, `foraging_mycology`, `angling_fishing`, `bushcraft_survival`, `wild_swimming_hot_springs` | PhotoPills, TPE, Merlin/eBird, PictureMushroom, Fishbrain |
-| **11** | [`activities/11-strength-multisport-indoor.md`](activities/11-strength-multisport-indoor.md) | 5 | `multisport_enchainement`, `strength_weights`, `hiit_cardio`, `yoga_pilates`, `manual_generic_import` | TrainingPeaks, Best Bike Split, Hevy, Strong, SmartWOD, Pliability |
-| **12** | [`activities/12-accessibility-handisport-rehab.md`](activities/12-accessibility-handisport-rehab.md) | 5 | `wheelchair_handbike`, `visually_impaired_guiding`, `rehab_physio_mobility`, `rehab_physio_walk`, `senior_gentle_longevity` | Wheelmap (urbain), protocoles Kiné papier isolés |
+Une grandeur physique, une règle fédérale et un seuil de préférence LKDV ont des usages différents. Une fermeture officielle prime. Une observation indispensable sans source fiable donne « indéterminé ». Les indices de préparation ou de convenance n’autorisent aucun départ. Les informations de secours sont territoriales et les prix, règles, alertes et avis opérateur doivent être actualisés au moment du voyage.
 
----
+Le [registre des avis publics](activities/avis-publics.csv) donne les 172 identifiants distincts, leur note, leur date, leur magasin et les activités concernées. Les 276 citations incluent les réemplois du même témoignage quand plusieurs disciplines utilisent la même application.
 
-## 2. Les 6 Archétypes Physiques de Capture (Fini le « Tout-GPS Téléphone » Aveugle)
+## Accès direct par activité
 
-L'infiltration démontre qu'imposer un tracker GPS téléphone classique échoue sur plus de 40 % des pratiques humaines :
+### 01 · Course, Trail & Athlétisme
 
-1. **`LIVE_PHONE_HUD`** : Écran lisible en direct devant soi (cintre vélo amorti OIS, porte-instruments parapente vario `20 Hz`, pontet d'aviron `/500m`, pupitre tapis/home-trainer, tableau de bord 4×4/van, promenade haute lisibilité senior).
-2. **`POCKET_VOICE_LOCKSCREEN`** : Téléphone rangé (poche gilet trail, cuisse **à `> 30 cm` du DVA** en ski/alpi, gilet cavalier en équitation, pochette pectorale gilet eau vive) → guidage vocal, haptique, Dynamic Island et mode ultra-éco offline.
-3. **`WATCH_FIRST_NO_PHONE`** : **Pas de téléphone dans l'eau** (`surf_shortboard_longboard`, `bodyboard_bodysurf`, `swim_pool`, `swim_open_water`, `ice_cold_swimming`, `scuba_diving`, `freediving_snorkeling_spear`) → 90 % se joue au **Check Parking Avant** (étoiles kJ, webcam, marée, néoprène, MOD) + sync montre/ordi `.FIT/.UDDF` ou **Journal Post-Session 15 s pré-rempli par la météo de l'heure exacte** !
-4. **`STATIONARY_SPOT_LOGGER`** : On ne parcourt pas des kilomètres, on loggue des voies/blocs/séries/prises/poses sur un spot fixe (`rock_climbing_outdoor`, `bouldering`, `indoor_climbing`, `strength_weights`, `astrophotography_stargazing` en **écran rouge scotopique `#990000`**, `angling_fishing`, `fpv_drone_outdoor`, `rehab_physio_mobility`).
-5. **`UNDERGROUND_NO_GPS`** : Zéro satellite ni réseau (`speleologie`, encaissements `canyoning`) → ancrage GPS du porche d'entrée, fiche d'équipement des puits/cascades 100 % offline, `TPST` et **Gardien Automatique d'Heure d'Alerte Surface (`SSF 0 800 121 123`)**.
-6. **`ITINERANT_BASECAMP`** : Expédition multi-jours au long cours (`trekking_bivouac`, `fastpacking`, `pilgrimage`, `bikepacking_touring`, `packraft` bi-modal Terre↔Eau, `canoe_bivouac`, `polar_pulka_mushing`, `vanlife_camper`, `roadtrip_scenic`).
+- [Course sur route, du 5 km au marathon](activities/01-running-trail.md#running) · `running`
+- [Piste de 400 m et fractionné VMA](activities/01-running-trail.md#track_athletics) · `track_athletics`
+- [Trail court et moyen](activities/01-running-trail.md#trail_running) · `trail_running`
+- [Ultra-trail et très longue distance](activities/01-running-trail.md#ultra_trail) · `ultra_trail`
+- [Kilomètre vertical et skyrunning](activities/01-running-trail.md#skyrunning_kv) · `skyrunning_kv`
+- [Course sur tapis connecté FTMS](activities/01-running-trail.md#treadmill_running) · `treadmill_running`
+- [Canicross et cani-trail](activities/01-running-trail.md#cani_trail_run) · `cani_trail_run`
+- [Course d’orientation et rogaining](activities/01-running-trail.md#course_orientation) · `course_orientation`
+- [Backyard ultra, départ à l’heure (bonus)](activities/01-running-trail.md#backyard_ultra) · `backyard_ultra`
 
----
+### 02 · Rando, Trek, Pèlerinage & Marche
 
-## 3. Pont vers le Chantier 2 : Les 7 Slots Polymorphes dans les Blocs Canoniques LKDV
+- [Randonnée à la journée](activities/02-hiking-trek-pilgrimage.md#hiking) · `hiking`
+- [Grande itinérance, trek et bivouac](activities/02-hiking-trek-pilgrimage.md#trekking_bivouac) · `trekking_bivouac`
+- [Fastpacking et marche ultralégère](activities/02-hiking-trek-pilgrimage.md#fastpacking) · `fastpacking`
+- [Compostelle, Via Francigena et Kumano Kodō](activities/02-hiking-trek-pilgrimage.md#pilgrimage) · `pilgrimage`
+- [Marche active et balade urbaine](activities/02-hiking-trek-pilgrimage.md#walking) · `walking`
+- [Marche nordique](activities/02-hiking-trek-pilgrimage.md#nordic_walking) · `nordic_walking`
+- [Randonnée avec chien](activities/02-hiking-trek-pilgrimage.md#cani_rando) · `cani_rando`
+- [Balade famille en poussette ou porte-bébé](activities/02-hiking-trek-pilgrimage.md#family_stroller_hike) · `family_stroller_hike`
 
-Au Chantier 2, **on ne crée PAS 88 interfaces différentes** : on injecte les données propres à chaque activité dans **7 slots polymorphes standardisés** logés dans les blocs Liquid Glass existants (`DESIGN_SYSTEM.md` / `CANONICAL_BLOCKS.md`) :
+### 03 · Vélo, Gravel, VTT & Glisse Urbaine
 
-| Slot Polymorphe | Rôle Métier Universel | Exemple Surf (`surf_shortboard_longboard`) | Exemple Escalade (`rock_climbing_outdoor`) | Exemple Vanlife (`vanlife_camper`) |
-| :--- | :--- | :--- | :--- | :--- |
-| **`SpotConditionBadge`** | Score `1–5★` + facteur décisif | `4★ Clean · 1,6m @ 13s (790 kJ) · Offshore` | `5★ Collante (11°C) · Calcaire sec · Ombre 13h20` | `5★ Accès H2 (0 barre) · Pente 1,5° · Calme` |
-| **`LiveEyePreview`** | L'œil avant de partir (`0 €`) | `Webcam Live + Courbe Marée (coeff 74) + Bouée` | `Raycasting Soleil/Ombre Paroi + Approche 18'` | `Niveau à Bulle 4 Roues (AV-G +3cm) + Solaire` |
-| **`GearOfTheDayPill`** | Matos calculé (`LKDV_GEAR_TAXONOMY`) | `Eau 14,5°C → Combi 4/3 + Wax Cold + Shortboard` | `Corde 80m (reste 78m) + 15 Dégaines + Casque` | `Gabarit 2,68m × 5,99m · Eau/Vidange à 4 km` |
-| **`SessionPrimaryKpis`** | 3 vrais KPIs (zéro `km/h` absurde) | `Vagues prises · Plus longue (m) · Vmax` | `Longueurs (m) · Top Croix (7a OS) · Pyramide` | `Niveau 0,1° · Gain Solaire +480 Wh · Rando 50m` |
-| **`SafetyRedFlagBanner`** | Le « Tueur Silencieux » vital | `Baïnes mi-marée · Vérifier émerillon leash` | `Voie 38m : Corde 80m + Nœud bout corde requis !` | `Gel +1°C nuit : Chauffage doux (FrostControl)` |
-| **`CommunitySpotPulse`** | Report terrain 1-tap d'initié | `Glassy · Bancs calés · ~12 pers. au pic` | `Secteur sec sauf 2 colonnettes · Zéro rapace` | `Aucune nouvelle barre · Robinet hors-gel actif` |
-| **`ShareTrophyCard`** | Carte post/carnet parlant vrai | `1h45 · 14 vagues (165m) · 4★ Offshore` | `8 longueurs (210m) · 7a Onsight & 7b Redpoint` | `12 nuits (10 à 0 €) · 1 420 km hors péage` |
+- [Vélo de route et cyclosportive](activities/03-cycling-gravel-mtb-urban-glide.md#road_cycling) · `road_cycling`
+- [Gravel, chemins blancs et all-road](activities/03-cycling-gravel-mtb-urban-glide.md#gravel_cycling) · `gravel_cycling`
+- [Bikepacking et cyclotourisme en sacoches](activities/03-cycling-gravel-mtb-urban-glide.md#bikepacking_touring) · `bikepacking_touring`
+- [VTT XC et trail](activities/03-cycling-gravel-mtb-urban-glide.md#mtb_xc_trail) · `mtb_xc_trail`
+- [Enduro, descente et bike park](activities/03-cycling-gravel-mtb-urban-glide.md#mtb_enduro_dh) · `mtb_enduro_dh`
+- [VAE route, VTC et voyage](activities/03-cycling-gravel-mtb-urban-glide.md#ebike_road_trek) · `ebike_road_trek`
+- [VTT à assistance électrique](activities/03-cycling-gravel-mtb-urban-glide.md#emtb) · `emtb`
+- [Vélotaf et vélo cargo](activities/03-cycling-gravel-mtb-urban-glide.md#bike_commute) · `bike_commute`
+- [Longboard, skate, surfskate et roller randonnée](activities/03-cycling-gravel-mtb-urban-glide.md#skate_roller_longboard) · `skate_roller_longboard`
+- [Home-trainer FTMS, ERG et simulation](activities/03-cycling-gravel-mtb-urban-glide.md#indoor_cycling) · `indoor_cycling`
 
----
+### 04 · Surf, Vagues, Vent & Foil Océanique
 
-## 4. Diagnostic d'Écart Synthétique avec les 6 Silos Actuels de LKDV (Feuille de Route Chantier 2)
+- [Surf shortboard, mid-length et longboard](activities/04-ocean-surf-wind-foil.md#surf_shortboard_longboard) · `surf_shortboard_longboard`
+- [Bodyboard prone, drop-knee et bodysurf](activities/04-ocean-surf-wind-foil.md#bodyboard_bodysurf) · `bodyboard_bodysurf`
+- [Surf foil, SUP foil, pump foil et downwind](activities/04-ocean-surf-wind-foil.md#surf_foil_downwind) · `surf_foil_downwind`
+- [Kitesurf twin-tip, vagues strapless et big air](activities/04-ocean-surf-wind-foil.md#kitesurf) · `kitesurf`
+- [Wingfoil freeride, vague et freefly](activities/04-ocean-surf-wind-foil.md#wingfoil) · `wingfoil`
+- [Windsurf vague, freeride, slalom et vitesse](activities/04-ocean-surf-wind-foil.md#windsurf) · `windsurf`
+- [Char à voile, kite buggy et mountainboard](activities/04-ocean-surf-wind-foil.md#land_sand_yachting) · `land_sand_yachting`
 
-1. **`Explorer` (`src/features/explorer-v2/specs/`)** : Passer de `49` profils (dont `46` coquilles héritées de `BASE_HIKE` / `BASE_ALPI`) aux **88 profils canoniques** pilotant réellement les 6 archétypes de capture (dont `WATCH_FIRST_NO_PHONE`, `STATIONARY_SPOT_LOGGER`, `UNDERGROUND_NO_GPS`, Track-Snap 400m OSM, détection auto runs/télésièges/jibes foil, et filtre écran rouge astro).
-2. **`LKDV_GEAR_TAXONOMY` (`src/lib/materiel/taxonomy/`)** : Enrichir les 200 items actuels avec les **~28 items spécialisés révélés par l'infiltration** (`chaussures_route_carbone`, `chaussures_pointes_piste`, `chaussures_co_picots`, `credenciale_pelerin`, `batons_marche_nordique_carbone`, `quiver_planche_surf_volume`, `planche_bodyboard_pp_pe`, `foil_modulaire_mat_frontwing`, `aile_kitesurf_m2`, `wing_gonflable_m2`, `packraft_ultraleger`, `combinaison_natation_eau_libre`, `bouee_nage_seche`, `crashpad_escalade`, `longe_via_ferrata_en958`, `poulie_tandem_cable_acier`, `corde_statique_en1891`, `couteaux_splitboard`, `pulka_expédition`, `parachute_secours_vol_libre`, `batteries_lipo_safe_bag`, `cales_niveau_van`, `plaques_desensablage_manilles`, `bague_chauffante_astro`, `panier_osier_mycologie`, `cordelette_guidage_dv`, `joelette_ftt`, `anneaux_gym_bois`).
-3. **`Compas` (`src/features/compas/engine/activityProfile.ts`)** : Remplacer les 7 profils basiques par des règles métier complètes (routage hybride `Sentier + Rivière` en Packraft, étapes coulissantes anti-foule sur Compostelle, verrou **No-Fly 24h après plongée bouteille**, verrou **Nouvelle Lune ±4j en astrophoto**, alerte douane drones Maroc/Égypte, gabarit `maxheight` van, frais boardbag/carton vélo/batterie VAE interdite IATA).
-4. **`Hub` (`src/features/hub/engine/activityTypes.ts`)** : Sortir du binaire `hiking | travel` pour brancher les widgets Go/No-Go métier (étoiles kJ surf, IFSS thermique chien, pousse champignons, BERA/regel, niveau à bulle van).
-5. **`Discovery` & `Communauté`** : Aligner les types de spots collaboratifs, imposer le **floutage/privé par défaut** sur les coins à champignons, fosses de pêche, espèces menacées IUCN et données santé **RGPD Art. 9**, et brancher le **Live Spot Snap** (webcam communautaire `0 €`).
-6. **`LKDV Cortex` (`src/brains/`)** : Distiller les formules déterministes (kJ/Iribarren, NPF, Bühlmann MOD/RMV, Munter 3×3, Windchill, IFSS, raycasting DEM soleil/pentes/RF-LOS) en règles **Système 0 (`0 ms`, `0 €`, 100 % offline)** dans les Agents `01-Geographer`, `02-Weather-Hazards`, `06-Body-Biomechanics`, `07-Gear-Kit` et `08-Safety-SOS`.
+### 05 · Eau Calme, Eau Vive, Voile & Monde Sous-Marin
+
+- [Kayak de mer et de lac](activities/05-water-paddle-sail-underwater.md#kayak_sea_lake) · `kayak_sea_lake`
+- [Kayak d’eau vive et rafting](activities/05-water-paddle-sail-underwater.md#kayak_whitewater) · `kayak_whitewater`
+- [Packraft, itinérance marche–rivière](activities/05-water-paddle-sail-underwater.md#packraft) · `packraft`
+- [Canoë-camping, lacs et rivières en autonomie](activities/05-water-paddle-sail-underwater.md#canoe_bivouac) · `canoe_bivouac`
+- [Stand-up paddle de randonnée et de course](activities/05-water-paddle-sail-underwater.md#stand_up_paddle) · `stand_up_paddle`
+- [Aviron de couple, de pointe et de mer](activities/05-water-paddle-sail-underwater.md#rowing_outdoor) · `rowing_outdoor`
+- [Ergomètre d’aviron, RowErg et rameur FTMS](activities/05-water-paddle-sail-underwater.md#indoor_rowing) · `indoor_rowing`
+- [Voile légère, catamaran, croisière et mouillages](activities/05-water-paddle-sail-underwater.md#sailing) · `sailing`
+- [Natation en piscine, bassin court et grand bassin](activities/05-water-paddle-sail-underwater.md#swim_pool) · `swim_pool`
+- [Natation en eau libre, lac et mer](activities/05-water-paddle-sail-underwater.md#swim_open_water) · `swim_open_water`
+- [Nage froide, ice swimming et Ice Mile](activities/05-water-paddle-sail-underwater.md#ice_cold_swimming) · `ice_cold_swimming`
+- [Plongée bouteille, carnet loisir et technique](activities/05-water-paddle-sail-underwater.md#scuba_diving) · `scuba_diving`
+- [Apnée, snorkeling récifal et observation des zones de pêche sous-marine](activities/05-water-paddle-sail-underwater.md#freediving_snorkeling_spear) · `freediving_snorkeling_spear`
+- [Surfski de mer et Ocean Racing (bonus)](activities/05-water-paddle-sail-underwater.md#surfski_ocean_racing) · `surfski_ocean_racing`
+
+### 06 · Montagne, Alpinisme, Escalade, Canyon & Sous-Terre
+
+- [Alpinisme neige, glace, mixte et arêtes](activities/06-mountain-alpinism-climbing-canyon-cave.md#mountaineering) · `mountaineering`
+- [Cascade de glace et dry-tooling](activities/06-mountain-alpinism-climbing-canyon-cave.md#ice_climbing) · `ice_climbing`
+- [Escalade sportive, terrain d’aventure et grandes voies](activities/06-mountain-alpinism-climbing-canyon-cave.md#rock_climbing_outdoor) · `rock_climbing_outdoor`
+- [Bloc extérieur](activities/06-mountain-alpinism-climbing-canyon-cave.md#bouldering) · `bouldering`
+- [Escalade en salle, bloc et voie](activities/06-mountain-alpinism-climbing-canyon-cave.md#indoor_climbing) · `indoor_climbing`
+- [Via ferrata](activities/06-mountain-alpinism-climbing-canyon-cave.md#via_ferrata) · `via_ferrata`
+- [Canyoning](activities/06-mountain-alpinism-climbing-canyon-cave.md#canyoning) · `canyoning`
+- [Spéléologie d’exploration et de topographie](activities/06-mountain-alpinism-climbing-canyon-cave.md#speleologie) · `speleologie`
+
+### 07 · Neige, Ski, Backcountry & Polaire
+
+- [Ski de randonnée, raids à skis et ski-alpinisme](activities/07-snow-ski-backcountry-polar.md#ski_touring) · `ski_touring`
+- [Splitboard de randonnée](activities/07-snow-ski-backcountry-polar.md#splitboard) · `splitboard`
+- [Ski alpin de piste et freeride de station](activities/07-snow-ski-backcountry-polar.md#alpine_ski) · `alpine_ski`
+- [Snowboard de piste, park et freeride](activities/07-snow-ski-backcountry-polar.md#snowboard) · `snowboard`
+- [Ski de fond classique et skating](activities/07-snow-ski-backcountry-polar.md#nordic_ski) · `nordic_ski`
+- [Raquettes à neige, du circuit balisé à la randonnée alpine](activities/07-snow-ski-backcountry-polar.md#snowshoeing) · `snowshoeing`
+- [Snowkite et speedriding](activities/07-snow-ski-backcountry-polar.md#snowkite_speedriding) · `snowkite_speedriding`
+- [Raid polaire à pulka et attelage de chiens](activities/07-snow-ski-backcountry-polar.md#polar_pulka_mushing) · `polar_pulka_mushing`
+- [Patinage nordique sur glace naturelle (bonus)](activities/07-snow-ski-backcountry-polar.md#nordic_ice_skating) · `nordic_ice_skating`
+
+### 08 · Air, Vol Libre & Vent
+
+- [Parapente, marche et vol, cross et vol-bivouac](activities/08-air-freeflight-drone.md#paragliding_hike_fly) · `paragliding_hike_fly`
+- [Deltaplane et vol à voile](activities/08-air-freeflight-drone.md#hang_gliding_sailplane) · `hang_gliding_sailplane`
+- [Parachutisme, wingsuit et journal BASE](activities/08-air-freeflight-drone.md#skydiving_wingsuit) · `skydiving_wingsuit`
+- [Drone FPV et prise de vue cinématique](activities/08-air-freeflight-drone.md#fpv_drone_outdoor) · `fpv_drone_outdoor`
+
+### 09 · Cheval, Vanlife, Overlanding & Route Mythique
+
+- [Randonnée équestre, TREC et endurance](activities/09-equestrian-vanlife-overland-moto.md#equestrian_trail) · `equestrian_trail`
+- [Van, fourgon aménagé et camping-car](activities/09-equestrian-vanlife-overland-moto.md#vanlife_camper) · `vanlife_camper`
+- [Overlanding, piste et raid en véhicule 4×4](activities/09-equestrian-vanlife-overland-moto.md#overlanding_4x4) · `overlanding_4x4`
+- [Moto trail, voyage Adventure et pistes du TET](activities/09-equestrian-vanlife-overland-moto.md#moto_trail_adv) · `moto_trail_adv`
+- [Route panoramique, cols et trains de légende](activities/09-equestrian-vanlife-overland-moto.md#roadtrip_scenic) · `roadtrip_scenic`
+
+### 10 · Nature, Ciel Étoilé, Faune, Pêche & Cueillette
+
+- [Astrophotographie, Voie lactée et aurores](activities/10-nature-sky-wildlife-foraging-fishing.md#astrophotography_stargazing) · `astrophotography_stargazing`
+- [Paysage, heure dorée, alignements et mer de nuages](activities/10-nature-sky-wildlife-foraging-fishing.md#landscape_golden_photo) · `landscape_golden_photo`
+- [Ornithologie, affût et safari d’observation](activities/10-nature-sky-wildlife-foraging-fishing.md#wildlife_birdwatching) · `wildlife_birdwatching`
+- [Cueillette, mycologie et botanique](activities/10-nature-sky-wildlife-foraging-fishing.md#foraging_mycology) · `foraging_mycology`
+- [Pêche à la ligne, mouche, leurres, carpe et mer](activities/10-nature-sky-wildlife-foraging-fishing.md#angling_fishing) · `angling_fishing`
+- [Bushcraft et vie au camp](activities/10-nature-sky-wildlife-foraging-fishing.md#bushcraft_survival) · `bushcraft_survival`
+- [Baignade sauvage et sources chaudes](activities/10-nature-sky-wildlife-foraging-fishing.md#wild_swimming_hot_springs) · `wild_swimming_hot_springs`
+- [Observation et photographie d’éclipse solaire (bonus)](activities/10-nature-sky-wildlife-foraging-fishing.md#solar_eclipse_observing) · `solar_eclipse_observing`
+
+### 11 · Force, Prépa Physique, Multisport & Import
+
+- [Triathlon, swimrun, duathlon et raid](activities/11-strength-multisport-indoor.md#multisport_enchainement) · `multisport_enchainement`
+- [Musculation, calisthénie et préparation spécifique](activities/11-strength-multisport-indoor.md#strength_weights) · `strength_weights`
+- [Intervalles, cross-training et HYROX](activities/11-strength-multisport-indoor.md#hiit_cardio) · `hiit_cardio`
+- [Yoga, Pilates, mobilité et respiration](activities/11-strength-multisport-indoor.md#yoga_pilates) · `yoga_pilates`
+- [Import de montres, compteurs et ordinateurs](activities/11-strength-multisport-indoor.md#manual_generic_import) · `manual_generic_import`
+
+### 12 · Accessibilité Universelle, Handisport & Rééducation
+
+- [FTT, Joëlette, Cimgo et handbike](activities/12-accessibility-handisport-rehab.md#wheelchair_handbike) · `wheelchair_handbike`
+- [Course et randonnée guidées en binôme](activities/12-accessibility-handisport-rehab.md#visually_impaired_guiding) · `visually_impaired_guiding`
+- [Mobilité et rééducation confidentielle](activities/12-accessibility-handisport-rehab.md#rehab_physio_mobility) · `rehab_physio_mobility`
+- [Reprise thérapeutique de la marche](activities/12-accessibility-handisport-rehab.md#rehab_physio_walk) · `rehab_physio_walk`
+- [Marche douce, fraîcheur, bancs et forêt](activities/12-accessibility-handisport-rehab.md#senior_gentle_longevity) · `senior_gentle_longevity`
+
+## Du terrain aux écrans LKDV
+
+| Clé | Valeur à transmettre |
+|---|---|
+| SpotConditionBadge | Statut, principale cause, lieu, horizon et niveau de connaissance. |
+| LiveEyePreview | Mesure, image autorisée ou source officielle datée, avec état périmé ou indisponible. |
+| GearOfTheDayPill | Objet du kit réellement possédé, taille ou réglage applicable et motif. |
+| SessionPrimaryKpis | Trois indicateurs de pratique avec unité, fenêtre et provenance. |
+| SafetyRedFlagBanner | Événement ou restriction, territoire, consigne applicable et contact local. |
+| CommunitySpotPulse | Quatre observations propres à la fiche, avec lieu, heure et visibilité choisie. |
+| ShareTrophyCard | Résultat choisi par la personne, localisation et données sensibles expurgées. |
+
+Le mode de capture figure dans la rubrique 5. LIVE_PHONE_HUD suppose un support et une consultation compatibles avec la pratique. POCKET_VOICE_LOCKSCREEN privilégie audio ou vibration. WATCH_FIRST_NO_PHONE autorise le journal au retour même sans montre. STATIONARY_SPOT_LOGGER réserve la saisie aux arrêts. UNDERGROUND_NO_GPS conserve le plan local et l’alerte de surface. ITINERANT_BASECAMP regroupe étapes, stocks, replis et lots hors ligne.
+
+## Raccordement au projet
+
+Explorer possède désormais des profils spécialisés et des résolveurs de blocs. Comparer les règles proposées ici aux fonctions réellement en service avant intégration, notamment les porteuses de risque (houle, plongée, avalanche, chaleur canine). Une formule documentée dans cet atlas ne constitue pas un test de comportement en production. [Profils](../../src/features/explorer-v2/specs/) · [Calculs et blocs](../../src/lib/activity-intelligence/)
+
+Pour le matériel, résoudre d’abord le type dans LKDV_GEAR_TAXONOMY, puis conserver modèle, taille et notice du pratiquant. Pour Compas et Hub, relier heure limite et décision à l’étape concernée. Pour Discovery et Cortex, séparer signalement, mesure et décision de l’autorité, en conservant la date. Les données de rééducation et les positions sensibles exigent une visibilité choisie avant tout partage. [Taxonomie](GEAR_TAXONOMY.md)
+
+Le validateur du dépôt contrôle les identifiants et la structure. Les sources et limitations métier se trouvent dans chaque rubrique correspondante.

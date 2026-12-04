@@ -1,415 +1,296 @@
-# Escouade 07 — Neige, Ski, Backcountry & Expédition Polaire (`07-snow-ski-backcountry-polar.md`)
-
-> **Couverture** : 8 activités canoniques (`ski_touring`, `splitboard`, `alpine_ski`, `snowboard`, `nordic_ski`, `snowshoeing`, `snowkite_speedriding`, `polar_pulka_mushing`).
-> **Sources d'infiltration croisées** : *Skitour.fr*, *Camptocamp*, `r/Backcountry`, `r/Spliddit` (communauté mondiale Splitboard), `r/xcountryskiing`, standards EAWS CAAMLv6 & Météo-France BERA, méthode 3×3 & méthode de réduction élémentaire de Werner Munter (SLF Davos), campagnes Zones de Quiétude Faune Sauvage (*Be Part of the Mountain* / LPO Tétras-lyre), avis 1★–3★ Whympr / Iphigénie / Skitourenguru / Slopes.
-
----
-
-### `ski_touring` — Ski de Randonnée (Backcountry, Raids à Skis & Ski-Alpinisme)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Rando poudreuse hivernale, **Ski de printemps (*Moquette / Transfo*)**, **Ski de pente raide**, **Ski-Alpinisme (*Skimo* ISMF olympique : skis `65 mm / 700 g`)**, Grands Raids multi-jours (*Chamonix-Zermatt Haute Route, Silvretta*).
-   - **Systèmes de cotation mondiaux (Toponeige Volodia Shahshahani)** :
-     - **Difficulté de ski descente (`1.1` à `5.6`)** : `2.x` pentes `< 35°` ; `3.x` passages `35–40°` ; `4.x` couloirs `40–45°` constants ; `5.x` pente raide extrême `> 45°` où **la chute est interdite**.
-     - **Exposition aux barres rocheuses (`E1` à `E4`)** : `E1` obstacle mineur → `E4` saut de falaise vertical fatal en cas de chute !
-     - **Cotation globale montagne (`F` à `ED`)**.
-   - **Jargon authentique** : *Triptyque vital **DVA (`457 kHz` norme EN 300718) + Pelle godet métal + Sonde `>= 240 cm`***, *Double check DVA de groupe au parking*, *Peaux de phoque (mohair/mixte)*, *Conversion (`kick turn`)*, *Couteaux à neige*, *Plaque à vent / Couche fragile persistante (gobelets, givre de surface enfoui)*, *Woum / Fissure de propagation*, *Moquette 5 étoiles* (regel nocturne parfait décaillé sur `2 cm` par le soleil à `11h00` !), *Distances de délestage (`10 m` montée, Descente `1 par 1` de point sûr en point sûr)*.
-   - **Faux-pas d'amateur CRIMINEL à bannir absolument** :
-     1. Donner un feu vert algorithmique absolu « Sans Risque 100 % » sur un manteau neigeux (fausse précision dénoncée sur Skitourenguru : une **couche fragile persistante enfouie** déclenchable à distance sous **Indice `3 Marqué`** tue chaque hiver sur des pentes de `32°` !).
-     2. **Laisser un téléphone à moins de `20 cm` en émission ou `50 cm` en recherche d'un DVA (`457 kHz`)** : l'aimant MagSafe d'un iPhone et les ondes GSM/Bluetooth **brouillent ou basculent accidentellement certains DVA hors mode émission** ! (**Alerte d'écartement physique `>= 20 cm / 50 cm` obligatoire au lancement de l'activité !**).
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations (*Skitour*, `r/Backcountry`)** : Depuis la **mort de Fatmap** tué par Strava, **Whympr** et **Iphigénie** facturent les calques de pentes `> 30°`, l'ombrage 3D et le mode hors-ligne derrière un abonnement annuel.
-   - **Killer Feature LKDV `0 €`** :
-     1. **Calque 3D Pentes Avalanche (`30–35°` Jaune · `35–40°` Orange · `40–45°` Rouge · `>45°` Violet) 100 % GRATUIT & HORS-LIGNE** calculé localement depuis AWS Terrarium DEM !
-     2. **Superposition directe de la Rose des Pentes Dangereuses du BERA / EAWS CAAMLv6 sur le MNT** (colorie les versants N/NE/NW au-dessus de `2 200 m` cités dans le bulletin du jour) + détection des **Pièges de Terrain (*Terrain Traps* : goulets/ravins/barres en aval d'une pente >30°)** !
-     3. **Horloge « Moquette de Printemps »** (prédit par orientation E → SE → S → SW l'heure exacte où la neige béton décaille en moquette `2 cm` avant de tourner à la soupe lourde !).
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Grille Décisionnelle 3×3 & Réduction Élémentaire de Werner Munter (Aide à la décision transparente, jamais boîte noire)** :
-     - **Indice `2 Limité`** : éviter les pentes **`>= 40°`** (et orientées dans le secteur noir du BERA).
-     - **Indice `3 Marqué`** *(60 % des décès annuels !)* : **plafond strict `< 35°`** (y compris les pentes dominantes au-dessus de la trace de montée !).
-     - **Indice `4 Fort` / `5 Très Fort`** : **plafond strict `< 30°`** hors de toute zone d'écoulement amont, ou renoncement !
-   - **Sources `0 €`** : Bulletins officiels **Météo-France BERA / EAWS ALBINA JSON CAAMLv6 / Avalanche.org**, nivôses haute altitude temps réel, tuiles AWS Terrarium DEM, Webcams massifs.
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Effet de groupe / Heuristique de la trace déjà faite** (*« Il y a 10 traces devant nous donc ça craint rien »* — faux : la 11e personne casse le point faible d'une plaque à vent !), **interférence électromagnétique MagSafe ↔ DVA**, **pelle plastique qui casse net dans le dépôt de béton d'avalanche** (exiger godet aluminium UIAA 156 !), et **dérangement hivernal fatal du Tétras-lyre et du Lagopède alpin** → afficher en vert hachuré toutes les **Zones de Quiétude de la Faune Sauvage (Biodiv'Sports / LPO)** à contourner absolument ! Secours : `112` / `1414` Rega / PGHM.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` dans une **poche de pantalon sur la cuisse opposée au DVA pectoral (`distance > 30–50 cm` respectée !)**, mode avion économie batterie grand froid, utilisable avec moufles via gros crans lors des transitions peaux ! **Auto-pause verrouillée sur `OFF` en zone avalancheuse** pour garder l'horodatage exact en cas d'accident.
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Altitude Baro+DEM (m) & VAM montée (m/h)` · `Inclinaison de la pente sous et au-dessus de soi (°)` · `D+ cumulé / Nombre de transitions (recommandation peaux)`.
-   - **Métriques expertes post-session** : Temps de transition montée → descente (*peautage/dépeautage*), profil d'exposition traversé (`minutes passées dans ou sous du >30°`), cotation Toponeige archivée.
-   - **Métriques INTERDITES** : Allure `min/km` ! Un skieur de rando ne compte qu'en **`m/h` de montée (`350 m/h` tranquille, `500 m/h` soutenu, `800+ m/h` skimo)** !
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM & MNT exacts** : `` `piste:type=skitour` ``, `` `route=ski` ``, pentes DEM colorées `> 30°`, barres rocheuses `` `natural=cliff` ``, cabanes ouvertes `` `tourism=alpine_hut|wilderness_hut` `` (`winter_room=yes` !), zones faune protégées Biodiv'Sports.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Checklist Pré-Départ Vitale (`LKDV_GEAR_TAXONOMY`, `epiControlMandatory: true`)** :
-     - **DVA 3 antennes (`piles alcalines >= 70 %` — jamais de piles rechargeables NiMH dont la tension chute brutalement à froid sans prévenir !)** + **Pelle métal télescopique** + **Sonde `>= 240 cm`** + sac Airbag (cartouche gaz/supercondensateur autorisée IATA `cabinAllowed: 'reglemente'` fiche PDF compagnie prête dans LKDV !).
-     - État d'encollage des **peaux de phoque** + fartage à froid + couteaux à la bonne largeur patin (`ex. 95 mm`).
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap (*Skitour-style* au retour parking)** : *Poudreuse 5★ légère* · *Moquette revenue à point* · *Croûtée / Soufflée / Béton (couteaux requis !)* · *⚠️ Activité avalancheuse vue (Woum / Purge / Plaque)*.
-   - **Règles Compas Raid à Skis** : Enchaînement de refuges d'hiver gardés ou avec local d'hiver ouvert (`winter_room=yes`), étapes de `1 000 à 1 600 m D+/j`, plan B de repli vallée automatique si BERA passe à `4`.
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `BERA 2 Limité (Attention N/NE >2200m) · Moquette SE idéale 10h30–12h00`
-    - `LiveEyePreview` : `Carte 3D Pentes >30° + Rose BERA + Zones Quiétude Tétras-lyre`
-    - `GearOfTheDayPill` : `Check DVA (Piles >70%, éloigné 30cm du tel !) + Pelle Métal + Couteaux`
-    - `SessionPrimaryKpis` : `Altitude (2 410 m) · VAM (485 m/h) · Pente actuelle (27°)`
-    - `SafetyRedFlagBanner` : `ÉLOIGNER TÉLÉPHONE MagSafe À >30 CM DU DVA · Double-check groupe départ`
-    - `CommunitySpotPulse` : `Ce matin : Bon regel · Couteaux utiles sous le col · 20 cm poudre N`
-    - `ShareTrophyCard` : `Combe Nord · +1 340 m D+ · Cotation 3.2 E2 · Poudre froide 5★`
-
----
-
-### `splitboard` — Splitboard (Backcountry Snowboard)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Pourquoi un Splitboarder déteste être traité comme un Skieur de Rando (`r/Spliddit`)** :
-     À la montée, la planche est coupée en deux « skis » très larges (`~130 mm` au patin !) avec une carre droite interne et des boots souples (*softboots* — sauf adeptes *hardboots Phantom/Spark*). Conséquence mécanique majeure :
-     1. **Le cauchemar des replats et faux-plats descendants (*Flat Exits / Rolling Traverses*)** : là où un skieur patine ou glisse talon libre avec ses bâtons sur `3 km` de piste de fond plate au retour dans la vallée, un splitboarder en *mode ride* (pieds attachés de travers sans bâtons en main !) est **bloqué net à pied dans la neige profonde**, ou doit refaire une transition complète de `6 minutes` dans le froid !
-     2. **Le piège des dévers glacés (*Icy Side-Hilling*)** : la largeur énorme sous la boot crée un bras de levier qui tord la cheville et fait décrocher les peaux bien avant des skis de `85 mm` !
-   - **Jargon authentique** : *Mode Tour vs Mode Ride*, *Pucks + Clips Karakoram/Spark/Plum*, *Crampons de split (couteaux larges obligatoires tôt sur neige dure !)*, *Bâtons télescopiques 3 brins repliables DANS ou SUR le sac à la descente* (jamais des bâtons monobrins fixes de skieur !), *Stance Regular / Goofy*.
-   - **Faux-pas d'amateur à bannir absolument** : Recommander à un splitboarder un itinéraire de ski de rando comportant **`4 km` de plat de fond de vallon à `1 %` de pente ou une longue traversée descendante bosselée** sans l'avertir d'une bannière orange **`Piège Plat Splitboard ("Splitboard Trap")`** !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Frustration mondiale n°1 sur `r/Spliddit`** : Skitour, Camptocamp et Whympr sont écrits à 95 % par des skieurs — un topo noté « retour rapide et ludique par le chemin du lac » s'avère être `45 minutes` de torture à un pied déchaussé (*one-footing*) pour un snowboarder !
-   - **Killer Feature LKDV `0 €` (Unique au monde !)** : **Détecteur Automatique de « Pièges à Splitboard » sur n'importe quelle trace GPX/MNT** : scanne la pente de descente et surligne en orange toute section de retour `> 300 m` dont la pente est comprise entre **`-3 %` et `+4 %`** (zone morte où ça ne glisse plus en snowboard et oblige à déchausser ou repeauter !) + alerte dévers glacés !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Splitboard (`1 à 5★`)** : Identique au risque d'avalanche BERA/Munter de `ski_touring`, **pondéré par la continuité de pente descendante (`>= 8–10 %` jusqu'au parking = `5★ Splitboard Friendly`)** et par la qualité de neige (la poudreuse et la moquette pardonnent tout ; le *devers glacé en montée matinale* exige les couteaux dès le bas !).
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - Mêmes risques majeurs d'avalanche et MagSafe/DVA qu'en ski de rando, **PLUS le risque spécifique des Puits d'Arbres (*Tree Wells* / `SIS — Snow Immersion Suffocation`)** en forêt profonde (tomber tête en bas dans le trou meuble sous un sapin avec les **deux pieds attachés à la même planche impossible à déchausser** = asphyxie en `5 minutes` sans un équipier à portée de vue immédiate ! **Règle vitale : toujours rider à vue + sifflet au col en forêt de poudreuse !**).
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` sur cuisse opposée au DVA ; suivi chronométré des **transitions au sommet** (gants fins gardés aux mains pour manipuler les clips gelés sans se geler les doigts !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Altitude & VAM (m/h)` · `Alerte Plat à venir (pour garder la vitesse d'élan !)` · `Durée des transitions Tour ↔ Ride`.
-   - **Métriques expertes post-session** : Temps moyen de transition sommet (objectif expert `< 3 min 30 s` sans poser les peaux dans la neige qui détruit la colle !), `D+` / `D-` purs.
-   - **Métriques INTERDITES** : `min/km` ou proposer des bâtons non pliables dans le kit.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Analyse MNT Spéciale Splitboard** : Pentes avalanche `> 30°` en montée/descente **ET calque de pente faible `< 4 %` en bleu clair sur l'itinéraire de descente** pour visualiser d'un coup d'œil où garder un maximum de vitesse (*speed check interdit avant le plat !*) ! Tags : `` `piste:type=skitour|freeride` ``, `` `natural=wood|cliff` ``.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Kit Spécifique Split (`LKDV_GEAR_TAXONOMY`)** : DVA/Pelle/Sonde, **Bâtons 3 brins pliables Z-pole (`<= 40 cm` repliés)**, **Couteaux spécifiques largeur split (`crampons Spark Ibex / Plum`)**, **grattoir plastique + petite brosse pour dégivrer la glace coincée dans les rails/pucks au sommet** (indispensable sinon impossible de réassembler les deux moitiés par `-10 °C` !), et **straps Voile (`Voile straps` TPU) de secours** (sauvent une fixation cassée loin en montagne !).
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *100% Glissant jusqu'à la voiture (0 plat !)* · *⚠️ Long plat pénible au retour* · *Trace de montée verglacée (couteaux obligatoires)* · *Poudreuse sapins (attention Tree Wells)*.
-   - **Règles Compas** : Sélectionner en priorité les combes continues sans long chemin forestier plat d'approche (ex. Japon *Japow* Hokkaido, Arlberg, Lauzière, Maurienne, Colombie-Britannique).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Split-Friendly (Descente continue >9% sans plat) · BERA 2 · Poudre`
-    - `LiveEyePreview` : `Carte 3D Pentes >30° + Zones Plates (<4% : 0 piège détecté)`
-    - `GearOfTheDayPill` : `DVA (>30cm tel) + Bâtons 3 brins + Couteaux Split + Grattoir pucks + Voile strap`
-    - `SessionPrimaryKpis` : `Altitude (2 280 m) · VAM (430 m/h) · Transition sommet (03m15s)`
-    - `SafetyRedFlagBanner` : `Forêt profonde : Rider à vue par binôme (Risque Tree Wells pieds liés)`
-    - `CommunitySpotPulse` : `Sortie vallon passe d'une traite en gardant de la vitesse au pont !`
-    - `ShareTrophyCard` : `Session Splitboard · +1 180 m D+ · 0 déchaussage retour · Transition 3'15"`
-
----
-
-### `alpine_ski` — Ski Alpin (Piste, Carving & Freeride Station)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : *Carving piste damée* (`angle de prise de carre °`), *All-Mountain*, *Freeride de proximité gravitaire* (hors-piste accessible par remontées mécaniques).
-   - **Couleurs de pistes mondiales** : **Europe** (`Verte → Bleue → Rouge → Noire` + *Itinéraire sécurisé non damé Jaune/Orange*) vs **Amérique du Nord** (`Cercle Vert → Carré Bleu → Losange Noir ◆ → Double Losange Noir ◆◆ Extreme` — pas de piste Rouge aux USA !).
-   - **Jargon authentique** : *Première benne (`First tracks` sur le velours damé *corduroy* à `08h45` !)*, *jour blanc (*whiteout* : brouillard sur neige blanche = perte totale du sens de l'équilibre vestibulaire, se réfugier sur les pistes bordées de mélèzes/sapins qui redonnent du contraste visuel !)*, *neige canon artificielle dure vs neige naturelle froide*, *rotation / runs*, *D- net descendu*.
-   - **Faux-pas d'amateur à bannir absolument** : Additionner le dénivelé positif des télésièges dans le `D+` sportif de l'utilisateur ! En ski alpin, seule compte la **séparation chirurgicale `Descentes (Runs + km descendus + D-)` vs `Remontées mécaniques` vs `Queue d'attente`** !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Paywalls** : **Slopes** (excellente app mais **cartes 3D interactives et analyses détaillées verrouillées derrière l'abonnement Slopes Premium `~30–35 €/an`** !), apps officielles de stations lourdes à réinstaller à chaque station différente (Paradiski Yuge, 3 Vallées, Chamonix…).
-   - **Killer Feature LKDV `0 €` (« Slopes Premium Gratuit Universel dans Toutes les Stations du Monde »)** : **Détection Automatique `Run vs Télésiège vs Restaurant` (`liftDetectionEnabled: true`)**, **Plan 3D Universel de TOUTES les pistes et remontées du monde entier via OpenSnowMap / OSM (`piste:type=downhill`) sans changer d'app**, **Localisation Live des Amis sur le Domaine (« T'es à quel télésiège ? »)**, et **Sélecteur automatique des Pistes en Forêt par Jour Blanc** !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Journée Station (`1 à 5★`)** : Cumul neige fraîche `24h / 72h`, vent aux sommets `2 500–3 200 m` (`> 70 km/h` = **fermeture des liaisons inter-vallées par télécabine**, risque de rester coincé dans la mauvaise vallée à `16h15` et payer `250 €` de taxi !), visibilité (**Alerte Jour Blanc** si `cloud_cover_low > 90 %` à l'altitude du domaine → basculer sur secteur boisé `< 2 000 m` + écran de masque jaune/rose haute définition !).
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Rupture du Ligament Croisé Antérieur (LCA du genou)** : réglage DIN des fixations conforme norme **ISO 11088** (poids, taille, longueur coque `mm`, âge, niveau) — explosion des blessures entre **`15h00 et 16h30`** sur neige transformée lourde jambes fatiguées !
-   - **Faux sentiment de sécurité en hors-piste « juste entre deux pistes balisées »** : en Europe, **dès qu'on franchit les jalons de bord de piste, le manteau n'est NI purgé NI sécurisé comme aux USA** → DVA/Pelle/Sonde obligatoires dès `1 m` hors des jalons !
-   - **Collision à grande vitesse** (le skieur amont doit toujours maîtriser sa vitesse — 10 règles FIS) + **Heure de fermeture du dernier télésiège de liaison retour vallée (`16h15` alerte sonore !)**. Secours : **Numéro direct du Service des Pistes de la station** (gratuit ou couvert assurance *Carré Neige*, intervention motoneige/traîneau en 8 min !).
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` au chaud (batterie préservée de `-15 °C`, zéro manipulation gant retiré sur le télésiège au-dessus du vide où tombent des milliers d'iPhones chaque hiver !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Dénivelé Négatif skié (D- en m)` · `Nombre de Runs & Km skiés nets` · `Vitesse max contrôlée & % Temps skié vs Télésiège`.
-   - **Métriques expertes post-session** : Replay 3D de toute la journée piste par piste nommée (`ex. Face de Bellevarde × 2, Combe du Vallon × 3`), remontées empruntées, groupe d'amis synchronisé.
-   - **Métriques INTERDITES** : Compter les kilomètres de télécabine dans la distance skiée ou inciter aux records de vitesse maximale imprudents sur piste bleue familiale !
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OpenSnowMap / OSM exacts** : `` `piste:type=downhill` ``, `` `piste:difficulty=novice|easy|intermediate|advanced|expert|freeride` ``, `` `piste:grooming=*` ``, `` `aerialway=cable_car|gondola|chair_lift|drag_lift|magic_carpet` `` (`aerialway:occupancy=*`, `aerialway:heating=yes`), pistes boisées repérées par intersection `` `natural=wood` `` (refuge Jour Blanc !).
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Choix Masque & Fart du Jour (`LKDV_GEAR_TAXONOMY`)** :
-     - Grand soleil glacier : **Écran Catégorie `S3 / S4` miroir** + crème solaire SPF 50+ (réverbération neige `85 %` d'UV par en dessous du menton/nez !).
-     - Jour blanc / Neige : **Écran `S1` Jaune / Rose / Persimmon haute visibilité relief** !
-     - Affûtage carres (`88°/89°`) toutes les `6–8 journées` de neige dure canon + fartage semelle. Casque norme **EN 1077** + dorsale souple.
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap dans la benne** : *Dameuse velours parfait* · *Plaque de verglas / Cailloux apparents* · *Grosse queue à ce télésiège (>15 min)* · *Liaison fermée pour vent*.
-   - **Règles Compas Ski Trip** : Accès train + funiculaire zéro voiture quand possible (*Bourg-Saint-Maurice → Les Arcs, Saint-Gervais, Zermatt, Wengen*), garantie neige altitude `> 1 800 m` en début/fin de saison.
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ +25 cm Neige Fraîche · Grand Beau (-6°C) · Liaisons 100% ouvertes`
-    - `LiveEyePreview` : `Domaine 3D + Position Live des 4 amis du groupe + Webcams Sommets`
-    - `GearOfTheDayPill` : `Masque S3 Soleil + Crème SPF50 · Skis All-Mountain · Hors-piste = DVA`
-    - `SessionPrimaryKpis` : `16 Runs · -7 420 m D- skiés (48,5 km nets) · Dernière liaison retour 16h20`
-    - `SafetyRedFlagBanner` : `Alerte 15h45 : Prendre TSD Marmottes avant 16h15 pour basculer dans votre vallée !`
-    - `CommunitySpotPulse` : `Piste Noire excellente au nord · Bas de station soupe après 14h · Attente 3 min`
-    - `ShareTrophyCard` : `Journée Domaine · 16 Runs · -7 420 m D- · 48,5 km skiés · 0 m remontée compté`
-
----
-
-### `snowboard` — Snowboard (Piste, Snowpark Freestyle & Freeride)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : *All-Mountain / Carving Eurocarve*, **Freestyle / Snowpark** (*Kickers XS→XL, Rails, Box, Half-pipe, Buttering*), **Freeride Poudreuse** (*Swallowtail / Fish directionnel reculé*).
-   - **Jargon authentique** : *Regular (pied gauche devant) vs Goofy (pied droit devant)*, *Angles de fixations (`+15°/-12° Duck` freestyle vs `+24°/+9° Posi-Posi` carving/freeride !)* + *Setback* (reculer les fixations de `2–4 cm` vers l'arrière les jours de grosse poudreuse pour que le *nose* déjauge sans brûler la cuisse arrière !), *Carre frontside vs backside*, *faute de carre (« Catching an edge » sur chemin plat = K.O. occipital ou poignet cassé !)*, *déchausser le pied arrière pour les téléskis à perche (cauchemar !) et les chemins plats de liaison* !
-   - **Faux-pas d'amateur à bannir** : Proposer un itinéraire de liaison inter-vallées passant par **un téléski à perche difficile (`drag_lift / platter`) suivi de `1,5 km` de route verte plate** quand un télésiège débrayable arrive plus haut avec de la pente !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Frustrations des snowboarders en station** : Aucun plan de pistes interactif ne propose un **Routage Station « Spécial Snowboard : Éviter les Chemins Verts Plats & les Téléskis à Perche »** !
-   - **Killer Feature LKDV `0 €`** : **Navigateur Inter-Pistes « 100 % Snowboard-Flow »** pénalisant dans le calcul de liaison station tous les téléskis difficiles (`aerialway=drag_lift|t-bar|platter`) et signalant à l'avance sur les pistes bleues/vertes les **zones plates où il faut garder toute sa vitesse sans freiner (*Speed Zone Ahead !*)** !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Snowboard & Snowpark (`1 à 5★`)** : Neige souple ou poudreuse = `5★` ; **neige verglacée béton après pluie/regel** = exigeant sur une seule carre (et dangereux à la réception des kickers du Snowpark : on n'envoie jamais sur une table XL glacée le matin à 9h avant qu'elle ne décaille légèrement à 11h !).
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Fracture du poignet (radius distal : blessure n°1 du snowboarder débutant/intermédiaire !)** + **traumatisme crânien occipital sur faute de carre *heel-side* sur plat verglacé**, **collision dans l'angle mort *backside*** (toujours jeter un regard par-dessus l'épaule avant un grand virage *backside* traversant toute la piste !), **s'asseoir au milieu de la piste juste sous une rupture de pente invisible d'en haut** (faute mortelle !), et *Tree Wells* en forêt profonde.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` (jamais dans la poche fessière arrière ni sur le coccyx où l'on s'assoit 20 fois par jour pour chausser ses straps ! Toujours poche poitrine latérale).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Runs & D- skié (m)` · `Laps Snowpark` · `Alertes Liaisons Plates / Dernière Benne`.
-   - **Métriques expertes post-session** : Réglage personnel mémorisé du *Stance* (`largeur cm`, angles `AV° / AR°`, *setback* poudreuse) par planche du quiver !
-   - **Métriques INTERDITES** : Compter les remontées en `D+` ou ignorer les liaisons plates bloquantes.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `piste:type=downhill|snow_park` ``, distinction critique `` `aerialway=gondola|chair_lift` `` (confort snowboard `5★`) vs `` `aerialway=platter|t-bar|rope_tow` `` (éviter si possible !), détection MNT des sections plates `< 4 %` sur pistes de liaison.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Kit Snowboard (`LKDV_GEAR_TAXONOMY`)** : Casque MIPS, **protège-poignets intégrés aux moufles** (type *Level Biomex*) ou sous-gants, *short crash-pad coccyx* sur neige dure/park, mini-outil tournevis **Cruciforme `#3` (`PH3` — pas `PH2` qui foire les vis M6 de fixations !)** dans la poche pour resserrer une vis de *strap* desserrée par le froid, fart adapté et recul des inserts de `-2 cm` les lendemains de chute de neige `> 30 cm` !
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Snowpark shapé & réceptions douces* · *Park verglacé (attendre 11h)* · *Attention long plat déchaussage sur cette piste !* · *Poudreuse sapins top*.
-   - **Règles Compas** : Stations réputées *Snowboard-friendly* tout télésièges/télécabines et snowparks majeurs (Avoriaz *The Stash*, Laax, Tignes, Mayrhofen, Mammoth, Niseko).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Poudre 30 cm → Reculer fixations Setback -2 cm ! · 100% Télésièges`
-    - `LiveEyePreview` : `Domaine 3D Sans Tire-Fesses + Zones "Garder Vitesse" avant plats`
-    - `GearOfTheDayPill` : `Board Freeride (+21°/+6°) · Casque MIPS + Moufles renfort + Outil PH3`
-    - `SessionPrimaryKpis` : `14 Runs (-6 180 m D-) · 4 Laps Snowpark · Retour sans déchausser`
-    - `SafetyRedFlagBanner` : `Angle mort Backside : contrôler l'amont · Ne jamais s'asseoir sous une bosse`
-    - `CommunitySpotPulse` : `Ligne M du Park impeccable · Éviter la Verte du bas (soupe collante = stop)`
-    - `ShareTrophyCard` : `Session Snowboard · 14 Runs · -6 180 m D- · Poudre & Stash`
-
----
-
-### `nordic_ski` — Ski de Fond (Alternatif Classique, Skating & Backcountry Nordique)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **2 disciplines distinctes (matériel et geste différents !)** :
-     1. **Classique (Alternatif)** : dans les **2 rails parallèles tracés**, skis à zone de retenue centrale (*écailles, peaux intégrées Mohair *Skin* modernes, ou fart de retenue *Kick wax* poussette/klister*), bâtons longueur $\approx 0,83 \times \text{taille}$ (règlement FIS `<= 83 %` chaussures aux pieds).
-     2. **Skating (Pas de patineur)** : sur le **plateau damé large central**, skis plus courts rigides lisses 100 % glisse (*pas d'un temps, pas de deux temps, décalé / offset en bosse*), bâtons plus longs $\approx 0,89 \times \text{taille}$.
-   - **Couleurs pistes nordiques** : Verte → Bleue → Rouge → Noire (basées à la fois sur le km ET sur la raideur/virages techniques des descentes avec des skis fins de `44 mm` **sans carres métalliques** !).
-   - **Faux-pas d'amateur SACRILÈGE à bannir absolument** : Marcher à pied ou en raquettes sur le domaine nordique damé, ou **patiner en Skating par-dessus les rails de Classique** ! Et côté technique, ignorer **la science du Fartage selon la température et l'humidité de la neige** !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations (`r/xcountryskiing`)** : **Nordic Pulse / Espaces Nordiques** (couverture locale fragmentée par vallée), **Swix Wax App** (isolée pour le fartage), **Strava** (ne sépare même pas proprement Classique et Skating dans ses analyses de vitesse alors que le Skating va `20 à 30 %` plus vite !).
-   - **Killer Feature LKDV `0 €`** : **Conseiller Fartage Automatique du Jour (Glisse LF/Paraffine sans fluor écologique + Retenue Poussette vs Klister)** calculé depuis la **température de la neige, l'humidité et l'âge de la dernière chute Open-Meteo** + **Carte Mondiale des Pistes Nordiques (`piste:type=nordic` : rails Classique vs Skating + Éclairage nocturne *Night-loop*)** !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Arbre Expert Fartage & Glisse Neige (`1 à 5★`)** :
-     - **Neige froide sèche fraîche (`-12 °C à -3 °C`)** : Glisse **Fart Bleu**, Retenue **Poussette Bleue (`V40`)** — glisse rapide et rails fermes `5★`.
-     - **Point critique redouté `0 °C` sous chute de neige humide fraîche (`-1 °C à +1 °C`, HR `> 90 %`)** : **Zone de Bottage** (la neige colle en sabots de 10 cm sous les skis à farts ou même sous les peaux *Skin* non imprégnées !) → alerte **Spray Anti-Glace silicone/paraffine liquide sur les peaux *Skin* ou skis Zéro/Rub** !
-     - **Neige transformée à gros grains regelée/mouillée (`Klister`)** : Retenue **Klister Universel/Rouge** uniquement.
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Descente noire verglacée au printemps sans carres métalliques** (`45 km/h` dans un virage en épingle forestier sur neige béton matinale : un ski de fond ne dérape pas comme un ski alpin → chasse-neige anticipé dès le haut !).
-   - **Asthme d'effort à l'air froid et sec (`Bronchospasme induit par le froid < -10 °C` à `175 bpm` !)** : masque échangeur thermique buccal type *AirTrim / Lungplus* utilisé par tous les fondeurs scandinaves par grand froid !
-   - **Redevance Nordique (Nordic Pass)** : contrairement à la raquette hors piste, les pistes damées nordiques sont soumises à un forfait légal d'entretien du damage en France/Suisse/Québec → le rappeler honnêtement avec le point d'achat !
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` (gantelets de bâtons fermés aux poignets, cardio très haut — le ski de fond produit les plus hauts `VO2max` du règne sportif humain jusqu'à `90+ ml/kg/min` !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vitesse (km/h)` · `Distance & D+ (m)` · `Zone FC & Style (Skating vs Classique)`.
-   - **Métriques expertes post-session** : Vitesse corrigée du profil vallonné et de la glisse neige du jour (neige froide lente `-18 °C` qui crisse vs neige transformée ultra-rapide !), distinction stricte des records personnels Skating vs Classique.
-   - **Métriques INTERDITES** : Mélanger ses sorties Classique et Skating sur une même courbe de progression de vitesse !
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OpenSnowMap exacts** : `` `piste:type=nordic` ``, `` `piste:grooming=classic|skating|classic+skating|backcountry` ``, `` `piste:difficulty=easy|intermediate|advanced` ``, `` `piste:oneway=yes` `` (**sens unique des boucles nordiques crucial pour éviter les collisions frontales en descente !**), `` `piste:lit=yes` `` (pistes nocturnes éclairées après le travail !).
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Conformité FIS Sans Fluor & Entretien (`LKDV_GEAR_TAXONOMY`)** : Farts **100 % Fluor-Free** (le fluor `C8/C6` est désormais banni pour toxicité environnementale PFAS !), nettoyage et **imprégnation anti-givrage des peluches *Skin* mohair** toutes les `10 sorties`, paraffine de stockage été sur les semelles pour éviter qu'elles blanchissent/s'oxydent.
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Damé frais de cette nuit (Billard !)* · *Rails verglacés rapides* · *Aiguilles de sapin / Terre sur la piste* · *Ça botte à 0°C (imprégner les Skins !)*.
-   - **Règles Compas** : Grandes traversées mythiques (*GTJ Grande Traversée du Jura `180 km`, Vercors, Engadine, Vasaloppet Suède `90 km`, Birken Norvège*).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Damé Skating + Rails · Neige sèche -5°C (Glisse Fart Bleu optimale)`
-    - `LiveEyePreview` : `Plan Boucles Nordiques (Sens unique fléché) + Webcam Foyer`
-    - `GearOfTheDayPill` : `Skating : Bâtons 160 cm + Fart Bleu sans fluor (ou Skin imprégné)`
-    - `SessionPrimaryKpis` : `Vitesse (18,6 km/h) · Distance (24,5 km) · D+ (+460 m) · FC Z3`
-    - `SafetyRedFlagBanner` : `Respecter le sens unique des boucles · Descente Rouge verglacée à l'ombre`
-    - `CommunitySpotPulse` : `Damage neuf 07h00 · Glisse fabuleuse en forêt · Pass requis au foyer`
-    - `ShareTrophyCard` : `24,5 km Skating · +460 m D+ · 18,6 km/h moy · Neige froide -5°C`
-
----
-
-### `snowshoeing` — Raquettes à Neige (Randonnée Hivernale)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Balade sur itinéraires raquettes balisés/damés violets (sécurisés hors avalanches par les stations), **Randonnée alpine hivernale hors-trace** (soumise exactement aux **mêmes lois d'avalanches que le ski de randonnée** !).
-   - **Cotation officielle CAS Raquettes (`WT1` à `WT6` — *Winter Trail*)** : `WT1` promenade plate sécurisée → `WT2` randonnée raquettes `< 25°` → `WT3` exigeante pentes `25–30°` connaissances avalanches requises → `WT4–WT6` alpine raide !
-   - **Jargon authentique** : *Cale de montée* (soulage les mollets dès pente `> 15 %`, à rabattre impérativement à plat et en descente !), *griffe avant + crampons latéraux acier (type TSL Symbioz / MSR Lightning Ascent pour les dévers durs !)*, *rotation libre du tamis (à verrouiller pour reculer ou franchir un obstacle sans se prendre la queue de raquette dans la neige !)*, *rondelles larges hiver (`>= 85 mm`) sur les bâtons* (avec des petites rondelles d'été, le bâton s'enfonce de `60 cm` à chaque appui !), *faire la trace (relais en tête toutes les 10 min dans `40 cm` de fraîche car le 1er dépense `+40 %` d'énergie par rapport au 2e !)* !
-   - **Faux-pas d'amateur MORTEL à bannir absolument** : Croire que « faire de la raquette, c'est juste de la marche, pas un sport de glisse, donc pas besoin de DVA/BERA » ! Chaque hiver, des randonneurs en raquettes meurent sous une coulée parce qu'ils ont suivi un **sentier de randonnée d'été `GR` qui traverse un couloir d'avalanche à `38°` en hiver** ! (**En hiver, un sentier d'été sur la carte peut être un piège mortel !**).
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Danger majeur des apps généralistes (AllTrails / Visorando)** : En janvier, des débutants téléchargent une fiche de randonnée faite en juillet et s'engagent en raquettes sous des barres à `40°` !
-   - **Killer Feature LKDV `0 €`** : **Filtre de Sécurité Hivernale « Itinéraire d'Hiver `WT1–WT3` Certifié vs Piège Sentier d'Été sous Couloir >30° »** : si un utilisateur sélectionne *Raquettes* sur une trace passant sous ou dans une pente `> 30°`, LKDV affiche immédiatement le **calque d'avalanche + l'exigence DVA/Pelle/Sonde (`WT3+`)** ou lui propose la **boucle officielle raquettes balisée (`WT1/WT2`)** sécurisée à côté !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Calcul du Temps Hivernal Réel** : Contrairement au ski qui descend en `15 minutes` ce qu'il a monté en `2h`, **en raquettes la descente prend encore `60 à 75 %` du temps de montée** et les journées de décembre ferment à **`16h45`** ! LKDV ajuste Naismith avec un facteur d'enfoncement neige poudreuse (`×1,3 à ×1,6` si trace non faite) !
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Suivre le tracé d'été sous les pentes raides**, **ponts de neige fragiles au-dessus des torrents cachés** (entendre l'eau couler sous ses pieds = s'écarter immédiatement !), **corniches de crête** (rupture `3 à 5 m` en retrait du bord visible !), **marcher sur les pistes de ski de fond damées** (conflit n°1 en montagne nordique : l'afficher clairement !), et **Zones de Quiétude Hivernale de la Faune (`Biodiv'Sports`)**. Secours : `112` / PGHM.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` au chaud (éloigné du DVA si sortie `WT3+` hors domaine balisé).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `ETA Retour avant Nuit Hivernale` · `Altitude & D+ restant` · `Exposition Pentes >30° & Cotation WT1-WT4`.
-   - **Métriques expertes post-session** : Dépense énergétique corrigée neige (`MET 6,0 à 9,5` en poudreuse profonde !), sommets/cabanes d'hiver atteints.
-   - **Métriques INTERDITES** : Estimer l'heure d'arrivée avec la vitesse d'une descente à ski ou d'un sentier sec d'août !
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OpenSnowMap exacts** : `` `piste:type=hike` `` (itinéraires piétons/raquettes balisés violets !), `` `route=snowshoe` ``, **avertissement visuel de croisement avec `` `piste:type=nordic` ``** (*« Ne pas marcher sur les rails de ski de fond ! »*), pentes DEM `> 30°`, zones quiétude faune.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Équipement Raquettes (`LKDV_GEAR_TAXONOMY`)** : Raquettes adaptées au **poids total (marcheur + sac : tamis plus grand `25–30"` si `> 80 kg` en poudreuse !)**, **guêtres montantes imperméables** (indispensables sinon la neige rentre par le col de la chaussure et fond en chaussettes glacées !), bâtons avec **larges rondelles panier neige**, chaussures montagne chaudes imperméables, thermos chaud, frontale + **triptyque DVA/Pelle/Sonde dès sortie hors jalons violets (`WT2+/WT3`)** !
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Trace déjà faite (confortable)* · *40 cm à brasser (physique !)* · *Neige béton (bonnes griffes acier requises)* · *Peu de neige en bas (porter les raquettes 20 min)*.
-   - **Règles Compas** : Plateaux nordiques féeriques hors avalanches pour débutants/familles (Vercors, Jura, Aubrac, Cerdagne, Dolomites Alpe di Siusi, Laponie).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Circuit Balisé WT2 (Zéro pente >30° au-dessus) · Trace faite · -3°C`
-    - `LiveEyePreview` : `Tracé Violet Hiver Certifié + Zones Quiétude Faune + Nuit à 17h05`
-    - `GearOfTheDayPill` : `Raquettes + Guêtres + Bâtons rondelles larges + Thermos + Frontale`
-    - `SessionPrimaryKpis` : `ETA Parking 15h35 (1h30 avant nuit) · Reste 4,2 km (+210m) · WT2`
-    - `SafetyRedFlagBanner` : `Ne pas emprunter la piste de ski de fond parallèle · Hors-balisage = DVA`
-    - `CommunitySpotPulse` : `Bonne trace portante dès le parking · Cabane pastorale ouverte`
-    - `ShareTrophyCard` : `Rando Raquettes Hivernale · 9,4 km · +480 m D+ (WT2) · Grand Blanc`
-
----
-
-### `snowkite_speedriding` — Snowkite (Cols & Plateaux) & Speedriding
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **2 disciplines hybrides Neige × Vent/Air** :
-     1. **Snowkite** (Col du Lautaret, Semnoz, Aubrac, Hardangervidda Norvège) : remonter des pentes et cols enneigés de `1 000 m D+` tracté par une aile à caissons ouverts/fermés (`Peak, Ozone Explore/Subzero`) skis ou snowboard aux pieds dès `8–10 nœuds` de vent (car le frottement skis sur neige est **5× plus faible** que dans l'eau !).
-     2. **Speedriding / Speedflying** (FFVL) : mini-voile nerveuse (`8 à 14 m²`) skis aux pieds alternant virages dans la poudre et vols rasants à `80–110 km/h` le long du relief hors-piste !
-   - **Jargon authentique** : *Effet Venturi de col* (le vent accélère du double au sommet d'un col alpin !), *Rotor sous le vent d'une crête* (turbulence descendante mortelle qui ferme l'aile et plaque au sol : **ne jamais passer sous le vent d'une arête rocheuse !**), *aile monopeau / caissons ouverts à système d'étouffement sur les arrières (`5e ligne / Re-Ride`) pour poser seul en 2 secondes au sommet*, *finesse variable au frein (Speedriding)*.
-   - **Faux-pas d'amateur à bannir** : Prendre la même taille d'aile qu'en kitesurf sur l'eau ! Sur neige dure damée/croûtée, on est **surtoilé avec 30 à 40 % de surface en moins** qu'en mer (et un vol de pente involontaire *involuntary liftoff* en tirant l'aile en montant face à une pente emporte le rider à `20 m` de haut !) !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Vide d'outil unifié** : Le snowkiter ouvre simultanément les balises vent FFVL/ROMMA (Col du Lautaret), la webcam route, le BERA avalanche ET OpenSnowMap pour les lignes haute tension/téléskis !
-   - **Killer Feature LKDV `0 €`** : **Cockpit Unifié « Vent de Col + Obstacles Câbles/Lignes HT + Pentes Avalanche »** mettant en rouge fluo sur la carte 3D **tous les câbles de téléskis fermés, lignes électriques et clôtures barbelées sous la neige** (`power=line`, `aerialway=*`) invisibles à contre-jour blanc !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Snowkite (`1 à 5★`)** : Vent laminaire dans l'axe du vallon/col (`10–22 nds`), **visibilité impérative hors Jour Blanc** (en snowkite à `40 km/h` dans le brouillard blanc, on ne voit ni les ruptures de pente ni les barres ni les câbles : **Jour Blanc = 0★ NO-GO ABSOLU** !), et manteau neigeux stable (`BERA <= 2–3`).
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Câbles métalliques invisibles (lignes moyennes tensions, câbles paravalanches *Catex*, vieux téléskis)**, **décollage involontaire en remontant une pente vent de face**, **panne brutale de vent à `8 km` du parking** (**toujours emporter des peaux de phoque ou raquettes de secours au fond du sac** si on s'éloigne loin sur un haut plateau comme le Hardangervidda !), et **interdiction absolue du Speedriding sur ou au-dessus des pistes ouvertes** (zones dédiées / respect arrêté station + licence RC aérienne FFVL obligatoire !).
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` haute fréquence (`1 Hz` GPS + baromètre `clActivityType: 'airborne'` pour le Speedriding, éloigné de `> 30 cm` du DVA !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vitesse (km/h)` · `D+ tracté / D- volé-skié (m)` · `Distance totale & Cap retour voiture`.
-   - **Métriques expertes post-session** : Isolation stricte hors classements ski de rando à peaux (`motorAssistIsolatedCategory: true` : remonter `1 200 m D+` en 14 minutes grâce au vent ne doit jamais écraser les KOM des randonneurs à peaux !).
-   - **Métriques INTERDITES** : Estimer des calories de montée à pied sur du `D+` tracté par l'aile !
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Calque Vital « Obstacles Aériens Bas »** : `` `power=line|minor_line` ``, `` `aerialway=*` ``, `` `man_made=mast` ``, `` `barrier=fence|wire_fence` ``, `` `highway=pass` ``, balises vent temps réel `data.ffvl.fr`.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Kit Snowkite / Speed (`LKDV_GEAR_TAXONOMY`, `epiControlMandatory: true`)** : Casque intégral/ski + dorsale, DVA/Pelle/Sonde, harnais cuissard sous-cutales (ne remonte pas sous la veste !), **aile monopeau compacte (`4 à 9 m²`)** + piquet à neige (*ice screw / snow stake*) pour sécuriser l'aile posée pendant la pause, **peaux de secours** sur raid éloigné !
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Vent laminaire propre au col* · *Turbulent / Rotors dangereux* · *Jour blanc (visibilité nulle)* · *Neige soufflée / Sastrugi durs*.
-   - **Règles Compas** : Spots légendaires mondiaux (Col du Lautaret, Petit-Saint-Bernard, Simplon, Bernina, Hardangervidda Finse/Haugastøl en train sans voiture !).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Vent Sud régulier 15 nds · Grand soleil (Visi 20 km) · BERA 2`
-    - `LiveEyePreview` : `Balise FFVL Col Live + Carte Rouge des Lignes HT & Téléskis + Webcam`
-    - `GearOfTheDayPill` : `Aile Caissons 8m² + DVA/Pelle/Sonde + Casque/Dorsale + Peaux secours`
-    - `SessionPrimaryKpis` : `Vmax (54 km/h) · Distance (46 km) · Amplitude (+2 100 m tractés)`
-    - `SafetyRedFlagBanner` : `Ligne moyenne tension au Sud du parking · Ne pas passer sous le vent de la crête`
-    - `CommunitySpotPulse` : `En 8m² crème sur le plateau · 15 cm poudre soufflée · Parking déneigé`
-    - `ShareTrophyCard` : `Session Snowkite Col · 46 km · Vmax 54 km/h · Catégorie Traction Vent`
-
----
-
-### `polar_pulka_mushing` — Raid Nordique à Pulka & Expédition Chiens de Traîneau (Mushing)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : **Raid Arctique à Skis de Randonnée Nordique (*SRN* : skis larges à carres acier + écailles/peaux) tirant une Pulka (`30 à 70 kg` en brancards rigides croisés)** en autonomie par `-15 °C à -35 °C` (*Sarek, Kungsleden hiver, Finnmarksvidda, Svalbard*), et **Mushing sur neige (Traîneau à chiens)**.
-   - **Jargon authentique** : *Pulka + Brancards croisés fibre de verre/alu* (les brancards rigides empêchent la pulka de `50 kg` de te rattraper et te faucher les chevilles dans les descentes !), *Parois coupe-vent à neige / Mur de briques de neige autour de la tente tunnel 4-saisons (Hilleberg Keron/Nammatj)*, *fosse à froid dans l'abside* (creuser `40 cm` dans la neige sous l'auvent : l'air glacial plus lourd descend dans la fosse et garde le plancher de couchage plus doux, tout en permettant de s'asseoir jambes pendantes !), *réchaud multifuel essence blanche (`Coleman Fuel / Primus OmniFuel` — car le gaz butane ne sort plus sous `-15 °C` !)*, *pare-vapeur (`VBL — Vapor Barrier Liner`)* dans les chaussures/duvet pour que la transpiration corporelle ne gèle pas dans l'isolant après 5 jours !, *jalons en croix rouges suédois (`Kryssleder`)*, *glace vive / eau de surglace (`Overflow` sur lacs gelés !)*, *ancre à neige (`Snow hook`) & patin frein* en traîneau !
-   - **Faux-pas d'amateur MORTEL à bannir absolument** : Recommander un **réchaud à cartouche de gaz standard** par `-25 °C` (sans réchaud fonctionnel pour **fondre la neige = zéro eau potable** = déshydratation et hypothermie en `24h` !), ou faire traverser un lac arctique près d'un **exutoire/embouchure de rivière** où le courant amincit la glace à `3 cm` sous la neige !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Manque d'outil polaire francophone/international unifié** : Les expéditeurs jonglent entre `ut.no` (Norvège), `Naturvårdsverket` (cabanes STF Suède), *Windchill* manuel et `services.swpc.noaa.gov` pour les aurores boréales !
-   - **Killer Feature LKDV `0 €`** : **Mode Expédition Polaire `100 % Offline Grand Froid`** combinant :
-     1. **Calculateur Windchill Gelures (`Temps avant gelure de la peau nue : < 10 min sous -28 °C éolien !`)**,
-     2. **Carte des Pistes Hivernales Balisées sur Lacs Gelés (`winter_road / Kryssleder`) & Abris Arctiques Ouverts (`wilderness_hut` + poêle à bois)**,
-     3. **Bilan Carburant Essence Blanche (`ml/jour` pour fondre `4 L` de neige/pers !)**,
-     4. **Alerte Aurores Boréales Nocturne (`Kp >= 3` + ciel clair)** au bivouac !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Formule Officielle Windchill (Environnement Canada / NWS)** :
-     $$T_{\text{wc}} = 13,12 + 0,6215 T_a - 11,37 V^{0,16} + 0,3965 T_a V^{0,16} \quad (T_a \text{ en °C},\; V \text{ en km/h})$$
-     - $T_{\text{wc}} \le -27\text{ °C}$ : Risque de **gelure peau nue en `10–30 min`** → masque néoprène + masque ski intégral zéro millimètre de joue exposée !
-     - $T_{\text{wc}} \le -40\text{ °C}$ ou tempête arctique `> 20 m/s` (*Whiteout*) : **Rester sous tente / en cabane (`Weather day` obligatoire dans le budget vivres !)**.
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Intoxication mortelle au Monoxyde de Carbone (`CO` inodore !)** en faisant fondre de la neige au réchaud essence dans une tente fermée bouchée par la poudrerie → **aération haute et basse dégagée en permanence** !
-   - **Rupture de glace fine aux embouchures de rivières/barrages hydroélectriques régulés** (**pics à glace autour du cou `Ispik / Ice claws` obligatoires** pour se hisser hors du trou d'eau glacée !) + au Svalbard : risque **Ours polaire** (périmètre d'alarme / fusil obligatoire selon gouverneur *Sysselmesteren*).
-   - **Jamais lâcher le traîneau en mushing** ! Si le musher tombe et lâche la poignée, l'attelage léger détale seul sur `30 km` dans le désert blanc et abandonne l'humain sans vivres ni abri ! Secours : Balise satellite **InReach / PLB Cospas-Sarsat `406 MHz`** (au-dessus de `75°N` l'orbite géostationnaire passe bas → privilégier constellations polaires Iridium / Cospas-Sarsat !).
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `ITINERANT_BASECAMP` + `POCKET_VOICE_LOCKSCREEN` **collé contre la peau sous 3 couches avec chaufferette chimique ou câble relié à une batterie gardée au chaud** (par `-30 °C`, l'écran OLED se fige et le téléphone s'éteint en `90 secondes` à l'air libre → **toujours garder une boussole à aiguille magnétique + carte papier `1:50 000` autour du cou** en redondance absolue !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Azimut & Distance vers prochaine Cabane / Jalon` · `Windchill (°C) & Lumière du jour restante` · `Autonomie Carburant & Jours de tempête tampon`.
-   - **Métriques expertes post-session** : Étapes polaires `J1..Jn` (`15 à 28 km/jour` à pulka), journal des températures nocturnes sous tente et aurores observées.
-   - **Métriques INTERDITES** : Dépendre d'un réseau cellulaire inexistant ou oublier de compter `1 à 2 jours tampon tempête` sur un raid de 8 jours !
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags Nordiques exacts** : `` `ice_road=yes` ``, `` `winter_road=yes` ``, `` `route=ski|snowmobile` `` (traces motoneige/jalons hivernaux sur marais et lacs gelés !), `` `tourism=wilderness_hut|alpine_hut` `` (`heating=wood_stove`), `` `waterway=dam` `` (lacs de barrage régulés = glace fracturée très dangereuse sur les bords !).
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Logistique Grand Froid (`LKDV_GEAR_TAXONOMY`)** : Tente tunnel 4 saisons montée skis/sardines neige larges (`snow pegs 30 cm`) + **double jeu d'arceaux ou manchon de réparation**, **2 réchauds essence blanche redondants** (`~180–220 ml d'essence / personne / jour` pour fondre la neige !), **2 bouteilles thermos inox + Nalgene PEHD dans chaussette isolante rangée GOUJON VERS LE BAS** (car l'eau gèle toujours par le haut : goujon en bas, le pas de vis reste liquide et ouvrable le matin !), moufles grand froid attachées par dragonnes *idiot cords* (une moufle envolée par `60 km/h` de vent à `-25 °C` = amputation des doigts !), **pelletier à neige** pour bâtir le mur coupe-vent.
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap (en cabane / retour réseau)** : *Lac gelé sûr & balisé (0 surglace)* · *⚠️ Eau de surglace (Overflow / Slush) sous la neige !* · *Réserve bois cabane pleine* · *Aurore boréale KP5 visible ce soir*.
-   - **Règles Compas Raid Polaire** : Période royale **mars – fin avril** (la nuit polaire de décembre-janvier est finie : `10 à 16h` de lumière rasante dorée ET manteau froid encore stable + aurores nocturnes !), + **`+20 %` de jours tampon météo obligatoires** avant le vol/train retour !
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `Étape J4 Arctique · -14°C (Windchill -23°C) · Ciel clair (Aurores Kp 4 ce soir !)`
-    - `LiveEyePreview` : `Tracé Hivernal Kryssleder sur Lac Gelé + Cabane à 16 km + Windchill`
-    - `GearOfTheDayPill` : `Pulka 42 kg · Essence restante : 1,8L (8j) · Moufles dragonnées + Pics glace`
-    - `SessionPrimaryKpis` : `Azimut Cabane (034° · 9,2 km) · Jour restant (04h50) · Windchill (-23°C)`
-    - `SafetyRedFlagBanner` : `Aérer la tente pendant fonte neige (Danger mortel CO) · Nalgene tête en bas`
-    - `CommunitySpotPulse` : `Hier : Légère surglace rive Sud du lac · Bois sec coupé à la cabane`
-    - `ShareTrophyCard` : `Traversée Arctique Pulka · 142 km en 7 jours · Min -28°C · 3 nuits d'aurores`
+# Neige, ski, arrière-pays et expédition polaire
+
+**Mode de lecture.** Relevé du 3 décembre 2026. Les trois irritants sont des témoignages identifiables (pays du magasin, date et identifiant Apple), choisis pour leur conséquence terrain. Ils ne constituent ni un classement statistique ni un diagnostic de la version actuelle. Les tarifs dépendent du pays et de l’offre.
+
+**Lire un badge.** Les poids et fenêtres portant la mention LKDV sont des propositions de conception à tester avec des pratiquants. Dans une somme pondérée, une condition vraie vaut 1, fausse 0. Un champ requis inconnu, une observation périmée ou un bulletin hors zone produit « indéterminé », jamais 0 par défaut. Une fermeture ou un danger identifié prime sur le score. Horodater toute donnée en UTC et afficher heure locale, source, altitude et distance au lieu visé. Aucune note ne certifie la sécurité.
+
+**Données et repli.** MET Norway Locationforecast 2.0 fournit un modèle mondial gratuit sous conditions d’attribution et d’usage. Lire `properties.timeseries[].data.instant.details` et les cumuls de `next_1_hours.details` quand ils existent. Les rafales, couches nuageuses et autres champs optionnels ont une couverture variable. Conserver l’échéance, l’émission et l’expiration HTTP. Un modèle à la maille ne voit ni une vire, ni un ravin, ni un verrou rocheux. Une webcam se consulte sur la page du gestionnaire dès que les droits d’intégration manquent. Sans flux public en règle, utiliser une observation volontaire et datée, puis « sans observation ». Les extraits Overpass ci-dessous s’insèrent dans `[out:json][timeout:15]; … out geom;` avec une petite emprise `{{bbox}}` (macro Overpass Turbo). En mobilité, préparer un extrait OSM attribué en amont et le lire localement. Kit correspond à un type réellement présent dans la taxonomie LKDV. Le matériel spécialisé hors nomenclature garde son libellé et sa notice. [Modèle MET](https://docs.api.met.no/doc/locationforecast/datamodel.html) · [Conditions MET](https://api.met.no/doc/TermsOfService) · [Catalogue des sources et repli mondial](00-open-data-zero-euro-catalog.md) · [Numéro 112 dans l’UE](https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/index_en.htm).
+
+
+<a id="ski_touring"></a>
+
+### `ski_touring` — Ski de randonnée, raids à skis et ski-alpinisme
+
+1. **Culture, Codes & Jargon d’Initié** Poudre, neige croûtée, soufflée ou « moquette » décrivent le ski, tandis que stabilité, exposition et degré de danger décrivent d’autres phénomènes. En Toponeige, conserver séparément difficulté de descente (par exemple 3.2), exposition de la chute (E1 à E4) et cotation alpine de la course. Une conversion est un demi-tour en montée, le dépeautage une transition. Conserver l’altitude et l’orientation d’un report de regel. [Exemple Skitour, face est](https://skitour.fr/sorties/187830) · [Cotation CAS](https://www.sac-cas.ch/fr/formation-et-securite/planification-de-la-course/echelles-de-difficulte/)
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Whympr Premium, cartes et itinéraires enregistrés hors connexion, 24,99 €/an sur la FAQ française. Les Topos Pro se vendent aussi à l’unité. [Offre de l’éditeur](https://get.whympr.com/questions-frequentes). Trois retours publics individuels rapportent synchronisation ordinateur/mobile manquante (3★, 2026-11-11, #14777155745), impossibilité de lancer l’app en montagne (1★, 2026-10-03, #14622171039), traces de ski introuvables dans les filtres (2★, 2026-02-14, #13747614743). [Fiche et achats intégrés](https://apps.apple.com/us/app/id1131231365) · [Avis FR](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=1131231365/sortby=mostrecent/json). Télécharger ensemble la carte de pente, le profil montant, les variantes et la rose du bulletin avec sa période de validité. Montrer quand le téléphone ouvre une copie ancienne en mode avion.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Lecture LKDV en quatre vérifications : édition du bulletin valide, problème avalancheux et versants/altitudes identifiés, relief au-dessus et aval examiné, échappatoire + horaire de retour confirmés. Compter 0–4 cases ; danger observé, fermeture ou incohérence de terrain l’emportent. Les travaux suisses sur traces de randonneurs et accidents examinent les différences de risque selon danger annoncé, altitude et exposition à l’échelle d’une population ; ils ne permettent pas d’attribuer une probabilité au prochain virage. [Winkler et al., SLF](https://www.slf.ch/fileadmin/user_upload/SLF/Lawinen/Unfaelle_Schadenlawinen/Unfallberichte_Publikationen/Englisch/2021_Winkler.pdf) La rose est régionale et le MNT lisse les ruptures ; même un replat peut être traversé depuis l’amont. Afficher XML/PDF BRA français par massif et période, alternative service d’alerte local, ailleurs « bulletin indisponible ». Stations IMIS (CH), nivosité actuelle et relevé de regel au départ. [BRA](https://www.data.gouv.fr/dataservices/api-bulletin-avalanche) · [Méthode EAWS](https://avalanche.report/education/workflow) · [SLF](https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/en-savoir-plus-sur-le-bulletin-davalanches/degres-de-danger/)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Woum, fissures, avalanches récentes et réchauffement documentés pèsent plus que la trace des autres. Respecter zones de quiétude et fermetures de déclenchement préventif, par exemple à Rogers Pass. Accident en UE : 112, lieu, heure, nombre d’emportés, dernière position vue ; suivre le protocole appris et les consignes des secours. [Fermetures de Parcs Canada](https://parks.canada.ca/pn-np/bc/glacier/visit/hiver-winter/ski) · [LPO](https://www.lpo.fr/la-lpo-en-actions/mobilisation-citoyenne/sports-et-tourisme-de-nature/sports-et-nature/biodiv-sports)
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `POCKET_VOICE_LOCKSCREEN`. Téléphone protégé du froid et éloigné du DVA. Recommandations de séparation des objets électroniques : au moins 20 cm en émission et 50 cm en recherche avec appareils concernés éteints suivant les consignes. Vérifier la distance réelle, y compris si l’on change de veste ; le mode avion seul ne supprime pas toute interférence. [Avalanche Canada](https://avalanche.ca/transceiver-interference)
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Trois KPI : vitesse verticale barométrique en montée m/h, heure de repli, transitions réalisées. Après, VAM = D+ filtré/(secondes de montée/3600), séparer chaussage, portage et descente ; cartographier les tronçons proches d’une rupture avec résolution indiquée. Bannir « minutes en sécurité », heure de décaillage à la minute et score de vitesse en couloir.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `way["piste:type"="skitour"]({{bbox}});` sélectionne `piste:type=skitour`. Superposer refuges, courbes et pentes par bandes de 5° à partir de 30°, avec départs amont, ravines et dépôts possibles. L’absence de couleur ne certifie pas l’absence d’avalanche. Le tag `winter_room=yes` signale un local ; son ouverture doit être confirmée par le refuge.
+
+8. **Matériel, Quiver & Usure Intelligente** Kit `dva_3_antennes`, `pelle_sonde_avalanche`, `skis_rando_peaux_couteaux_chaussures`. Piles, autotest, mise à jour et contrôle du groupe selon fabricant ; vérifier largeur des couteaux et adhérence des peaux. Suivre heures de DVA et interventions fabricant ; les conditions de transport de l’airbag dépendent de son dispositif et du transporteur.
+
+9. **Check-in Communautaire Live & Planification Voyage** « Bon regel / Neige croûtée / Plaques ou woums / Accès refuge fermé ». Temps montant fondé sur la VAM médiane du groupe sur terrain comparable, augmenté des transitions, de la marge météo et du retour avant dernière remontée. Confirmer hébergement et possibilité d’annuler une étape de raid.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → bulletin et dossier 0–4
+   - `LiveEyePreview` → rose par altitude + station datée
+   - `GearOfTheDayPill` → DVA, pelle, sonde, couteaux compatibles
+   - `SessionPrimaryKpis` → VAM, repli, transitions
+   - `SafetyRedFlagBanner` → danger observé ou bulletin périmé
+   - `CommunitySpotPulse` → 4 états par altitude et exposition
+   - `ShareTrophyCard` → course et cotation avec retour choisi
+
+<a id="splitboard"></a>
+
+### `splitboard` — Splitboard de randonnée
+
+1. **Culture, Codes & Jargon d’Initié** Les deux demi-planches deviennent skis d’approche, puis se remontent sur les interfaces (« pucks ») pour la descente. Un retour presque plat ou un repeautage mal placé peut compter davantage que le D+. Distinguer dévers gelé à la montée, traversée à flanc en descente, perte d’altitude et temps réel de transition. Le profil de descente garde ses cotations ski/engagement d’origine.
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** onX Backcountry, Premium hors ligne et topo à 29,99 $US/an sur iOS US. Trois retours publics individuels rapportent connexion externe bloquante (1★, 2026-11-28, #14847895792), profil distance/altitude inaccessible hors ligne (2★, 2026-11-06, #14758401803), recherche de lieux et de rivières trop limitée (2★, 2026-08-28, #14483722605). [Fiche et achats intégrés](https://apps.apple.com/us/app/id1529165366) · [Avis US](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1529165366/sortby=mostrecent/json). LKDV conserve le profil hors ligne, signale les faux-plats et les remontées, et permet au rider de prévoir ses propres temps de montage avec gants.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Adéquation de glisse LKDV pour une descente déjà évaluée avec le bulletin et le terrain : P = fraction de longueur nécessitant poussée, marche ou repeautage annotée ; S = arrondi(100 × (1 − P)). Une pente faible repérée par MNT est une hypothèse à vérifier, pas une consigne d’accélérer. Si variante hors-piste, appliquer bulletin + lecture de tout le bassin amont, état d’ouverture et neige à l’altitude de sortie. MET `air_temperature`, `wind_speed` ; relevés du service nivo local, en Norvège observations Regobs. [SLF](https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/en-savoir-plus-sur-le-bulletin-davalanches/degres-de-danger/) · [Regobs](https://www.varsom.no/en/about/regobs/)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Glissade en traversée sur carres, casse de l’interface loin d’un retour à pied, trou d’arbre en neige profonde. Fermeture de zone de contrôle avalanche applicable également en split. UE 112 : nom du vallon et versant, groupe et matériel de secours ; reprendre les distances téléphone/DVA pendant les transitions. [Immersion en neige profonde](https://nsaa.org/NSAA/Safety/Tree_Well_Deep_Snow_Safety/NSAA/Safety/Tree_Well_Deep_Snow_Safety.aspx) · [Rogers Pass](https://parks.canada.ca/pn-np/bc/glacier/visit/hiver-winter/ski)
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `POCKET_VOICE_LOCKSCREEN`. Bâtons en main à la montée, moufles et matériel au sol à la transition ; bouton « monté » accessible une fois la planche assemblée. Altimètre enregistre même sans réseau et permet de corriger les transitions au retour.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Trois KPI : D+ montant, prochain plat/repeautage, minutes de transition. Après, séparer temps de peautage, remontée à pied et glisse ; Δz positif sur la « descente » et longueur réellement poussée améliorent la prévision. Proscrire objectif de vitesse pour franchir un plat et podium de montage.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `way["piste:type"="skitour"]({{bbox}});` pour `piste:type=skitour` ; profil agrandi des 2 derniers kilomètres, courbes et barres, pentes dominantes au-dessus des traversées. Proposer variantes de sortie et horaires de navette distincts de la ligne de descente.
+
+8. **Matériel, Quiver & Usure Intelligente** DVA/pelle/sonde, bâtons repliables, peaux de la bonne forme, couteaux compatibles avec fixation split et grattoir des interfaces en cas de givre. Cycles d’assemblage, vis et jeux de pucks suivis par modèle ; contrôle après choc. Ne pas substituer automatiquement un couteau de ski au modèle split.
+
+9. **Check-in Communautaire Live & Planification Voyage** « Retour roulant / Repeautage requis / Dévers verglacé / Pucks givrés ». Si deux sorties A→B, comparer marche finale, correspondance et temps d’assemblage plutôt que choisir la plus courte. Dimensionner la journée avec le splitboarder le plus lent aux transitions.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → continuité glissée estimée
+   - `LiveEyePreview` → profil de sortie + observations nivo
+   - `GearOfTheDayPill` → couteaux et interfaces compatibles
+   - `SessionPrimaryKpis` → D+, plat, transition
+   - `SafetyRedFlagBanner` → fermeture ou avalanche signalée
+   - `CommunitySpotPulse` → 4 reports spécifiques split
+   - `ShareTrophyCard` → temps monté, glissé et porté
+
+<a id="alpine_ski"></a>
+
+### `alpine_ski` — Ski alpin de piste et freeride de station
+
+1. **Culture, Codes & Jargon d’Initié** Carving, bosses, piste damée, neige trafolée et itinéraire non damé décrivent des expériences distinctes. Les couleurs locales (Europe) et symboles (cercle, carré, losange en Amérique du Nord) sont relatifs au domaine ; garder la légende de la station. Séparer « piste ouverte » et « hors-piste accessible par remontée ». [Règles FIS](https://assets.fis-ski.com/f/252177/49280306c8/fis-code-of-conduct-for-skiers-and-snowboarders-en.pdf)
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Slopes, enregistrement gratuit et offre Plus affichée à 34,99 $US sur iOS US. Les cartes et statistiques dépendent du forfait. [Évolution des offres](https://news.getslopes.com/slopes-goes-beyond-ski-tracking-with-new-ways-to-plan-navigate-and-explore-the-mountain-2/). Trois retours publics individuels rapportent descentes manquantes au bilan malgré leur affichage sur montre (1★, 2026-04-26, #14000019635), carte hors connexion absente du pass choisi (3★, 2026-01-06, #13603172642), orientation et planification de plusieurs pistes jugées insuffisantes (2★, 2025-03-01, #12371075692). [Fiche et achats intégrés](https://apps.apple.com/us/app/id643351983) · [Avis FR](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=643351983/sortby=mostrecent/json). Présenter le dernier retour possible en vallée et conserver toutes les descentes en local, avec correction manuelle si la montre a fusionné deux rotations.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Indice d’accès LKDV 0–100 = 100 × nombre de pistes ouvertes du niveau recherché / nombre de pistes planifiées de ce niveau, dénominateur affiché. Une liaison fermée coupe le graphe avant le calcul ; en absence de donnée officielle, heures et ouverture sont indéterminées. Page et webcams de la station en lien si droits réservés ; données de préparation MET `wind_speed` et station du col pour le vent traversier. Le hors-piste bascule sur problème, altitude et exposition du bulletin. [Bulletin BRA français](https://www.data.gouv.fr/dataservices/api-bulletin-avalanche)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Plaque de glace à la rupture de pente, collision en aval d’une bosse, câble de treuil des dameuses après fermeture. Respecter pistes barrées, contrôle de vitesse et priorité à l’aval. En station, numéro des pisteurs affiché sur le forfait/plan, sinon 112 en UE ; donner nom et numéro de balise, côté de piste. [Code FIS](https://assets.fis-ski.com/f/252177/49280306c8/fis-code-of-conduct-for-skiers-and-snowboarders-en.pdf)
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `WATCH_FIRST_NO_PHONE`. Téléphone zippé ; enregistrement depuis montre sous manche, lecture à l’arrêt ou dans la remontée. Carte et numéro des pisteurs préchargés, démarrage/fin corrigibles hors réseau.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Trois KPI : nombre de descentes, D− skié, dernière liaison. Après, séparer remontées par proximité de la ligne OSM + montée régulière ; file et pauses restent distinctes. D− = somme des différences d’altitude négatives filtrées sur segments skiés. Le découpage est une estimation à valider sur tours annotés par les skieurs. [Arondel et al., détection GNSS en ski alpin](https://hal.science/hal-05191718v1/file/MBJ_2-2025_Sport_636073.pdf) Les pics GPS isolés et classements de vitesse en piste ouverte sont à exclure.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `way["piste:type"="downhill"]({{bbox}});` donne `piste:type=downhill`, compléter `aerialway=chair_lift`, `piste:difficulty` et connexions dans le bon sens. Carte de pistes schématique et relief orientable ; raccordement par proximité insuffisant entre deux secteurs dénivelés.
+
+8. **Matériel, Quiver & Usure Intelligente** Jour blanc → `masque_ski_jour_blanc` selon la transmission du verre, conserver masque adapté au soleil. Skis préparés pour neige abrasive et carres contrôlées après passage caillouteux ; réglage des fixations par personne compétente selon matériel, pas d’algorithme de « DIN du jour ».
+
+9. **Check-in Communautaire Live & Planification Voyage** « Damé frais / Plaque glacée / File de plus de 15 min / Liaison fermée ». Recalculer boucle selon temps réels et dernière benne de la station. Prévoir retour alternatif en bus explicitement confirmé si la liaison entre vallées ferme au vent.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → fraction du plan ouvert
+   - `LiveEyePreview` → état officiel et webcam de station
+   - `GearOfTheDayPill` → verre selon lumière
+   - `SessionPrimaryKpis` → runs, D−, dernière liaison
+   - `SafetyRedFlagBanner` → piste ou retour fermé
+   - `CommunitySpotPulse` → 4 reports par piste
+   - `ShareTrophyCard` → descentes validées et temps skié
+
+<a id="snowboard"></a>
+
+### `snowboard` — Snowboard de piste, park et freeride
+
+1. **Culture, Codes & Jargon d’Initié** Regular/goofy est la position naturelle, « switch » le sens inverse, « butter » une figure en appui sur la planche. En park, nommer ligne, box, rail, kicker et réception. Un module XS→XL est une catégorie locale ; aucun parallèle universel avec les couleurs de piste. Une traverse en faux-plat peut imposer de déchausser un pied.
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Slopes, enregistrement gratuit et offre Plus affichée à 34,99 $US sur iOS US. Les cartes et statistiques dépendent du forfait. [Évolution des offres](https://news.getslopes.com/slopes-goes-beyond-ski-tracking-with-new-ways-to-plan-navigate-and-explore-the-mountain-2/). Trois retours publics individuels rapportent descentes manquantes au bilan malgré leur affichage sur montre (1★, 2026-04-26, #14000019635), carte hors connexion absente du pass choisi (3★, 2026-01-06, #13603172642), orientation et planification de plusieurs pistes jugées insuffisantes (2★, 2025-03-01, #12371075692). [Fiche et achats intégrés](https://apps.apple.com/us/app/id643351983) · [Avis FR](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=643351983/sortby=mostrecent/json). Le rideur choisit son secteur et son sens de retour ; la carte montre run-out et faux-plats, garde les laps corrigibles sans transformer le park en concours de vitesse.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Indice LKDV de service du park : nombre de lignes ouvertes correspondant au niveau choisi / nombre de lignes affichées pour ce niveau × 100. Si démontage, réception fermée ou statut du jour absent : ligne indisponible ou indéterminée. Ajouter direction et vitesse du vent au plateau, neige fraîche observée, lien webcam officielle du park. Pour le freeride, la carte de station ne remplace pas le bulletin régional. [Code FIS ski et snowboard](https://assets.fis-ski.com/f/252177/49280306c8/fis-code-of-conduct-for-skiers-and-snowboarders-en.pdf)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Réception invisible et rider arrêté en aval, trous d’arbre et suffocation en neige profonde. Rester en contact visuel avec son binôme en terrain concerné. Sur site, respecter fermeture d’un module pour damage ; ne publier aucune localisation de passage dans une zone de quiétude. Pisteurs locaux puis 112 en UE avec repère de piste. [NSAA, neige profonde et arbres](https://nsaa.org/NSAA/Safety/Tree_Well_Deep_Snow_Safety/NSAA/Safety/Tree_Well_Deep_Snow_Safety.aspx)
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `WATCH_FIRST_NO_PHONE`. Smartphone dans la veste et écran inactif pendant le run. Clipper un passage voulu après avoir dégagé la réception, possibilité d’indiquer switch à la fin de la rotation.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Trois KPI : laps valides, D− glissé, temps restant à la liaison. Après, marquer une rotation par entrée/sortie de la zone + retour via remontée. Les IMU grand public ne prouvent ni un trick réussi ni l’amplitude d’un saut ; distinguer mesures et figures déclarées. Bannir trophée de vitesse en park.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `way["piste:type"="snow_park"]({{bbox}});` cible `piste:type=snow_park`, compléter lignes du gestionnaire, pentes, liaisons et zones plates, accès à pied en sortie. OSM peut décrire l’aire du park alors que les modules changent en cours de saison.
+
+8. **Matériel, Quiver & Usure Intelligente** Vérifier serrage des fixations et embout de vis exact du modèle ; après choc, contrôler carre et semelle. Pour débutant ou park, proposer protections adaptées et casque ; en poudreuse hors domaine ouvert, dossier avalanche et équipement de secours du groupe. Suivre jours de ride et dégâts constatés au lieu d’un seuil kilométrique de réforme.
+
+9. **Check-in Communautaire Live & Planification Voyage** « Ligne ouverte / Réception glacée / Liaison à pied / Module en entretien ». Garder dans le plan de séjour les jours de shape annoncés, horaires de navette et longueur de la housse admise. Une boucle moins longue mais avec plusieurs plats peut allonger le retour en snowboard.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → lignes ouvertes selon niveau
+   - `LiveEyePreview` → bulletin de shape et webcam opérateur
+   - `GearOfTheDayPill` → fixations, casque, protection choisie
+   - `SessionPrimaryKpis` → laps, D−, temps de liaison
+   - `SafetyRedFlagBanner` → module fermé ou réception occupée
+   - `CommunitySpotPulse` → 4 reports du park et des liaisons
+   - `ShareTrophyCard` → laps et figures déclarées
+
+<a id="nordic_ski"></a>
+
+### `nordic_ski` — Ski de fond classique et skating
+
+1. **Culture, Codes & Jargon d’Initié** En classique, pas alternatif ou poussée simultanée et zone de retenue ; en skating, pas de patineur et préparation de glisse sur toute la semelle. Ne pas router le skating dans les deux rails de classique. Distinguer piste classique damée, skating, mixte et ski de randonnée nordique non tracé. [Code FIS nordique](https://www.fis-ski.com/inside-fis/news/2023-24/fis-release-cross-country-code-of-conduct)
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Ski Tracks, Premium affiché à 4,99 $US/semaine ou 49,99 $US/an sur iOS US. Trois retours publics individuels rapportent import Santé et trace de montre perdue (2★, 2026-03-11, #13837817902), relecture des statistiques et de la carte jugée verrouillée (3★, 2026-03-04, #13812934937), utilisation dégradée avec une réception intermittente (1★, 2026-04-02, #13915051067). [Fiche et achats intégrés](https://apps.apple.com/us/app/id365724094) · [Avis FR](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=365724094/sortby=mostrecent/json) · [Avis US](https://itunes.apple.com/us/rss/customerreviews/page=1/id=365724094/sortby=mostrecent/json). Afficher l’heure du dernier damage pour le style choisi et rendre disponibles les tours et l’historique de fart en mode avion.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Adéquation LKDV : 50 × I(style disponible sur tout le tour) + 30 × I(damage horodaté il y a ≤ 12 h) + 20 × I(neige continue observée). Cette fenêtre est une préférence configurable. Horaires de damage annoncés sans confirmation restent « prévus ». MET `air_temperature`, pluie/neige locale, température de la neige au départ et bulletin pisteur ; la température de l’air seule ne choisit pas le fart. [Swix, choix selon type de neige](https://swixsport.com/us/article/wax/four-simple-steps-to-prep-your-skis)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Respecter sens unique, usagers aval et zones damées pour chaque technique. Plaques de glace dans une descente ou rails se terminant dans un virage changent le freinage ; demander le point kilométrique pour appeler pisteurs locaux ou 112 en UE. Vérifier traversées de route ou de lacs auprès du gestionnaire, même si la boucle est présente sur OSM. [FIS, règles de conduite](https://assets.fis-ski.com/f/252177/782f99bfc6/fis-code-of-conduct-for-cross-country-skiers.pdf)
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `WATCH_FIRST_NO_PHONE`. Poignets pris par les dragonnes, tour automatique ou bouton de montre à l’arrêt ; téléphone au foyer nordique ou dans la ceinture. Prévoir synchronisation différée des segments.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Trois KPI : temps au tour, distance de boucle, cadence de cycles si identifiée par capteur. Calcul post : vitesse moyenne = 3,6 × distance(m)/temps(s), séparer par style, neige et parcours. Pour la glisse, chronométrer le même tronçon depuis le même départ avec même procédure, afficher dispersion. Bannir le nombre de remontées et la conversion de chaque mouvement de bâton en pas.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `way["piste:type"="nordic"]({{bbox}});` sélectionne `piste:type=nordic`, conserver `piste:grooming=classic`, `piste:grooming=skating` et valeurs combinées telles que cartographiées. Intersections avec pistes alpines, sens et repli au foyer. [Attributs OSM de damage](https://wiki.openstreetmap.org/wiki/Key:piste:grooming)
+
+8. **Matériel, Quiver & Usure Intelligente** Neige transformée humide et skis classiques à farter → envisager klister selon la fiche fabricant ; neige fraîche sèche → poussette adéquate ; skis à peaux → entretien compatible plutôt qu’application de retenue sur la peluche. Au voisinage de 0 °C, nouvelle neige humide ou vieille neige donnent des réponses différentes. Suivre km de semelles/peaux et accroches perdues. [Cas du zéro degré](https://swixsport.com/eu/article/wax-manual/zero-conditions-in-ski-waxing)
+
+9. **Check-in Communautaire Live & Planification Voyage** « Rails frais / Rail glacé / Plateau skating meuble / Terre apparente ». Proposer tours selon distance, temps maximal avant le dernier bus et style, avec jour d’initiation sur boucle courte. Prévoir longueur du sac à skis et plage de fartage au foyer.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → adéquation du tour au style
+   - `LiveEyePreview` → heure du damage, température neige
+   - `GearOfTheDayPill` → poussette, klister ou peaux
+   - `SessionPrimaryKpis` → tour, distance, cadence
+   - `SafetyRedFlagBanner` → boucle fermée ou traversée à risque
+   - `CommunitySpotPulse` → 4 états différenciés rails/plateau
+   - `ShareTrophyCard` → tours par style et neige
+
+<a id="snowshoeing"></a>
+
+### `snowshoeing` — Raquettes à neige, du circuit balisé à la randonnée alpine
+
+1. **Culture, Codes & Jargon d’Initié** Une trace de raquettes, une piste piétonne hivernale et un itinéraire alpin non balisé correspondent à trois efforts différents. L’échelle suisse va de WT1 à WT6 ; afficher WT, pente, orientation et exposition en toutes lettres. Une trace faite le matin peut être effacée par le vent ou traversée par une avalanche venue de plus haut. [CAS, randonnée à raquettes](https://www.sac-cas.ch/fr/formation-et-securite/securite-en-chemin/securite-en-randonnee-a-raquettes/)
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** onX Backcountry, Premium hors ligne et topo à 29,99 $US/an sur iOS US. Trois retours publics individuels rapportent connexion externe bloquante (1★, 2026-11-28, #14847895792), profil distance/altitude inaccessible hors ligne (2★, 2026-11-06, #14758401803), recherche de lieux et de rivières trop limitée (2★, 2026-08-28, #14483722605). [Fiche et achats intégrés](https://apps.apple.com/us/app/id1529165366) · [Avis US](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1529165366/sortby=mostrecent/json). Exporter le profil, l’état de traçage, les courts portages sans neige et le repli avant nuit. Une boucle d’été n’est pas automatiquement une boucle d’hiver.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Comparer m = minutes de jour restantes − durée de retour estimée sur neige analogue. Badge LKDV ≥ 90 min « marge large », 30–89 « marge réduite », 0–29 « retour serré », négatif « revoir le parcours ». Indiquer si le temps se fonde sur trace tassée ou neige à brasser. Hors secteur sécurisé, lire bulletin applicable, terrain amont, avalanche et restrictions ; aucune distance de marche ne fixe le risque. [Bulletin France](https://www.data.gouv.fr/dataservices/api-bulletin-avalanche) · [SLF](https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/en-savoir-plus-sur-le-bulletin-davalanches/degres-de-danger/)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Talus glacé et court passage exposé, avalanches jusque sur des replats ; éviter zones de tranquillité hivernale et piétinement des rails de fond. En UE 112 : nom du circuit, balise et position utilisable. Ne pas s’aventurer sur un lac gelé parce que les traces y passent. La nuit précoce en forêt affecte l’horaire de repli.
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `POCKET_VOICE_LOCKSCREEN`. Mains gantées sur les bâtons, instructions courtes et cartes consultées uniquement à l’arrêt. Emporter topo et éclairage ; aucun geste d’acquittement obligatoire sur traversée exposée.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Trois KPI : temps jusqu’au repli, D+ restant, état de trace daté. Après, comparer temps/km sur segments de pente similaire selon neige portée ou profonde ; isoler arrêts pour resserrer fixation. Bannir calories et ETA calibrées sur sentier sec.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `way["piste:type"~"^(hike|snowshoe)$"]({{bbox}});` pour `piste:type=hike` (clé recommandée) et l’ancienne valeur `piste:type=snowshoe`. Une piste hivernale balisée pour piétons n’est retenue en raquettes que si les usages locaux le permettent. [Wiki OSM](https://wiki.openstreetmap.org/wiki/Tag:piste:type%3Dhike) Ajouter courbes, rupture de pente dominant la boucle, zones de quiétude et refuges effectivement accessibles en hiver. Afficher couverture lacunaire ; traces officielles prioritaires.
+
+8. **Matériel, Quiver & Usure Intelligente** Kit `raquettes_a_neige_pulka` avec portance choisie d’après poids total et tableau fabricant ; neige dure → vérifier accroche et capacité sur terrain avant de conserver le parcours. Inspecter dents, tamis et sangles ; suivre heures et réparations. Guêtres utiles dans neige profonde, matériel avalanche adapté dès terrain concerné.
+
+9. **Check-in Communautaire Live & Planification Voyage** « Trace faite / Neige à brasser / Dévers verglacé / Portage au départ ». Construire boucle et demi-tour avec le dernier bus et allure du moins rapide sur neige comparable. Si le départ est nu et le haut enneigé, intégrer portage et temps de chaussage.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → marge avant nuit + type de trace
+   - `LiveEyePreview` → poste de neige et report d’enfoncement
+   - `GearOfTheDayPill` → portance au poids chargé
+   - `SessionPrimaryKpis` → temps de repli, D+, trace
+   - `SafetyRedFlagBanner` → exposition amont ou verglas engagé
+   - `CommunitySpotPulse` → 4 reports d’état
+   - `ShareTrophyCard` → boucle et neige rencontrée
+
+<a id="snowkite_speedriding"></a>
+
+### `snowkite_speedriding` — Snowkite et speedriding
+
+1. **Culture, Codes & Jargon d’Initié** En snowkite, une aile de traction permet de parcourir plateau ou col sur skis/planche. En speedriding, le pilote à skis alterne parcours au sol et vol sous une voile dédiée. Saisir le mode dès le départ ; spot, règles, préparation et métriques ne sont pas interchangeables. Au Grand-Bornand, la fiche fédérale signale l’interdiction sur pistes des deux pratiques. [Terrain FFVL](https://intranet.ffvl.fr/terrain/1186) · [Speedriding aux Arcs](https://www.lesarcs.com/fr/que-faire-aux-arcs/activites-dhiver-aux-arcs/speedriding-aux-arcs)
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** Whympr Premium, cartes et itinéraires enregistrés hors connexion, 24,99 €/an sur la FAQ française. Les Topos Pro se vendent aussi à l’unité. [Offre de l’éditeur](https://get.whympr.com/questions-frequentes). Trois retours publics individuels rapportent synchronisation ordinateur/mobile manquante (3★, 2026-11-11, #14777155745), impossibilité de lancer l’app en montagne (1★, 2026-10-03, #14622171039), traces de ski introuvables dans les filtres (2★, 2026-02-14, #13747614743). [Fiche et achats intégrés](https://apps.apple.com/us/app/id1131231365) · [Avis FR](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=1131231365/sortby=mostrecent/json). Le compagnon montagne paie le hors-ligne. LKDV conserve la fiche locale de pratique, la consigne spécifique du gestionnaire et l’horodatage de la balise ; pour le vol il ajoute les références de briefing aéronautique.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Préparation documentée LKDV sur 4 : règle applicable à la pratique choisie, secteur effectivement ouvert, balise représentative horodatée, bulletin nivo valide sur les pentes concernées. Pour le vol ajouter vérification des restrictions temporaires avant d’afficher le dossier complet. Entrée fermée, rotor observé ou plage d’emploi du matériel/professionnel dépassée → exclure ; sans vent au site → indéterminé. Nombre de nœuds = m/s × 1,94384. Tracer vent moyen, rafales et direction de provenance avec altitude, durée de moyenne et heure ; MET `wind_speed`, `wind_from_direction`, `wind_speed_of_gust` si disponible. [Site fédéral avec restrictions](https://intranet.ffvl.fr/terrain/1656) · [SIA, AIP et NOTAM](https://www.sia.aviation-civile.gouv.fr/nousconnaitre)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Le vent accélère et change près des cols ; un rotor sous le vent d’un relief peut être invisible depuis l’aire de départ. Lignes électriques, remontées et autres usagers, avalanche sur terrain enneigé et aire d’atterrissage indisponible sont des motifs de repli. Aucun choix automatique d’aile selon seul poids et vent. UE 112 : dernier point observé, sens de déplacement, couleur de voile, nombre de personnes et obstacles.
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `WATCH_FIRST_NO_PHONE`. Téléphone sécurisé, prêt à l’arrêt ; aucune commande écran lorsqu’on tient aile ou commandes. Briefing et numéro local téléchargés, traces privées par défaut au voisinage d’un site sensible.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Trois KPI : vent au poste avec âge, temps de session, D+ tracté (kite) ou D− de la ligne (speed). Examiner après le vol seulement les segments sol/air validés par le pilote ; un saut barométrique ne prouve pas une phase de vol. Bannir score de « big air » à partir du GPS téléphone et trophées de traversée d’espace réglementé.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `nwr["power"="line"]({{bbox}});` signale `power=line`, à compléter avec `aerialway=chair_lift`, pente, aspect et périmètre du site fourni par le gestionnaire. OSM ne constitue pas un inventaire exhaustif des câbles ni une carte aéronautique réglementaire. Repli hors zone de données vers la fiche du site ou absence d’information.
+
+8. **Matériel, Quiver & Usure Intelligente** Harnais, lignes et dispositif de largage compatibles avec l’ensemble de snowkite ; pour le speedriding, voile, sellette et équipement vérifiés selon les consignes du fabricant et de l’encadrement. Tracer heures et incidents (abrasion sur carre, choc, réparation), faire contrôler tout ensemble endommagé avant réemploi. `dva_3_antennes` selon terrain de montagne.
+
+9. **Check-in Communautaire Live & Planification Voyage** « Rafales irrégulières / Jour blanc / Site fermé / Balise muette ». Choisir le site selon école ou club, créneau officiellement autorisé et alternative sans vol. Séparer transport de voile sèche, skis et navette de récupération, sans diriger un pratiquant vers une zone interdite de station.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → préparation du mode choisi
+   - `LiveEyePreview` → balise réelle et statut du terrain
+   - `GearOfTheDayPill` → aile et harnais identifiés par modèle
+   - `SessionPrimaryKpis` → vent daté, durée, dénivelé du mode
+   - `SafetyRedFlagBanner` → restriction, rafales ou aire indisponible
+   - `CommunitySpotPulse` → 4 états du site
+   - `ShareTrophyCard` → session et observations sans classement de hauteur
+
+<a id="polar_pulka_mushing"></a>
+
+### `polar_pulka_mushing` — Raid polaire à pulka et attelage de chiens
+
+1. **Culture, Codes & Jargon d’Initié** Une pulka est un traîneau tracté par le voyageur ou un équipage. En mushing distinguer conducteur (musher), chiens de tête, ligne de trait, checkpoints, contrôle des coussinets et récupération. La progression d’une pulka humaine sur sastrugi, neige fraîche ou surglace ne se modélise pas avec la vitesse d’un attelage. Personnaliser charge et consommation pour chaque groupe. [Règlement IFSS 2026–2028, disciplines et bien-être](https://sleddogsport.net/library/Documents/Regulations/Race%20Rules/IFSS_Race_Rules_2026-2028_ver2.pdf)
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** onX Backcountry, Premium hors ligne et topo à 29,99 $US/an sur iOS US. Trois retours publics individuels rapportent connexion externe bloquante (1★, 2026-11-28, #14847895792), profil distance/altitude inaccessible hors ligne (2★, 2026-11-06, #14758401803), recherche de lieux et de rivières trop limitée (2★, 2026-08-28, #14483722605). [Fiche et achats intégrés](https://apps.apple.com/us/app/id1529165366) · [Avis US](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1529165366/sortby=mostrecent/json). Mettre les jours de réserve, le point de contact et le ravitaillement des chiens sur la même fiche locale que le cap de repli. L’app de carte sert de comparatif ergonomique ; les avis n’évaluent pas un traîneau.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Autonomie LKDV = minimum, en jours, des ratios nourriture humaine/consommation mesurée, combustible/consommation mesurée, nourriture attelage/consommation si chiens, batteries/usage. Marge = autonomie − durée restante − jours tampon choisis au départ. Si marge ≤ 0, replanifier. Vent à 10 m et T à 2 m du modèle ne renseignent pas la portance de la glace. Pour T ≤ 0 °C et v ≥ 5 km/h, indice canadien de refroidissement = 13,12 + 0,6215T − 11,37v^0,16 + 0,3965T v^0,16. Pas de transposition à la température corporelle des chiens. [Environnement Canada](https://climate.weather.gc.ca/glossary_e.html) · [NVE Regobs](https://www.varsom.no/en/about/regobs/)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Eau de surglace sous la neige, glace mobile, jour blanc, perte du traîneau, intoxication au CO et atteinte des extrémités. Surveillance individuelle des chiens, arrêt et assistance vétérinaire en cas d’atteinte ; respecter zones réglementées et consignes de faune locales. Au Svalbard, 112 depuis mobile couvert ; le guide du Gouverneur indique **+47 79 02 12 22** depuis un téléphone satellite. Vérifier ce contact dans le dossier officiel de l’expédition avant le départ. [Contacts du Gouverneur](https://www.sysselmesteren.no/en/contact/) · [Coordonnées locales publiées en 2026](https://en.visitsvalbard.com/dbimgs/EnglishApril2026.pdf)
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `ITINERANT_BASECAMP`. Électronique au chaud et mode économie, topo imprimé/boussole, gros boutons au camp, autonomie de la liaison de détresse indépendante du smartphone. Distinguer « message saisi » et « reçu/acquitté » ; un check-in non envoyé est affiché localement.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Trois KPI : temps estimé jusqu’à l’abri, marge en jours, état de chaque chien ou du système de traction humain. Après, distance en mouvement par heure de lumière, consommation réelle en g ou mL par journée-camp et charge transportée par étape. Bannir « lac gelé sûr », kilométrage imposé à chaque chien et moyenne de vitesse comme aptitude au froid.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `nwr["tourism"="wilderness_hut"]({{bbox}});` cible `tourism=wilderness_hut`, accès hivernal à confirmer. Boucle préchargée, cabanes, sorties à terre, délestage, limites du secteur autorisé. Carte d’observation locale (NVE en Norvège) avec date et type de glace ; ailleurs repli carte topo+guidage local, geler la proposition automatique de traversée.
+
+8. **Matériel, Quiver & Usure Intelligente** Kit `raquettes_a_neige_pulka`, manchon d’arceau, pièces de brancard, conditionnement étanche ; si attelage → harnais individuels, bottines selon terrain et contrôle quotidien des pattes. User patins en km, batteries en cycles et combustible en consommation réelle. Pas de valeur universelle de carburant ou de température acceptable pour l’animal.
+
+9. **Check-in Communautaire Live & Planification Voyage** « Surglace visible / Cabanon inaccessible / Sastrugi marqués / Liaison interrompue ». Affecter jours de tempête et de retour, préavis et formalités territoriales, vétérinaire et transporteur pour les chiens. Un vol décalé ne fixe pas une obligation de continuer. Cartouches et combustible achetés ou obtenus suivant transport autorisé sur place.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → autonomie et marge jours
+   - `LiveEyePreview` → observations glace/neige et météo de camp
+   - `GearOfTheDayPill` → pièces pulka ou soins d’attelage
+   - `SessionPrimaryKpis` → abri, marge, traction
+   - `SafetyRedFlagBanner` → glace inconnue ou contact manqué
+   - `CommunitySpotPulse` → 4 reports depuis le camp
+   - `ShareTrophyCard` → étapes, charges et jours tampon utilisés
+
+<a id="nordic_ice_skating"></a>
+
+### `nordic_ice_skating` — Patinage nordique sur glace naturelle [BONUS_EXPERT]
+
+1. **Culture, Codes & Jargon d’Initié** Le långfärdsskridsko suit les lacs/préparations locales sur longues lames ; la géométrie de la glace, les chenaux et les portages sur rive en font une fiche distincte du ski nordique. Glace noire, neige regelée, glace de printemps, souffle de vent, changement de couleur et arrivées d’eau n’ont pas la même signification. Les passages d’autres personnes ne valident pas le lac. [Association suédoise Friluftsfrämjandet](https://www.friluftsframjandet.se/lat-aventyret-borja/hitta-aventyr/skridskor/)
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** onX Backcountry, Premium hors ligne et topo à 29,99 $US/an sur iOS US. Trois retours publics individuels rapportent connexion externe bloquante (1★, 2026-11-28, #14847895792), profil distance/altitude inaccessible hors ligne (2★, 2026-11-06, #14758401803), recherche de lieux et de rivières trop limitée (2★, 2026-08-28, #14483722605). [Fiche et achats intégrés](https://apps.apple.com/us/app/id1529165366) · [Avis US](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1529165366/sortby=mostrecent/json). Compagnon de cartographie généraliste comparé. L’app spécialisée norvégienne Varsom fournit déjà gratuitement les reports de glace en Norvège. LKDV conserve un carnet privé « mesure ponctuelle, endroit, heure » et des sorties de rive, sans couleur de traversée sûre. [Varsom](https://www.varsom.no/en/about/regobs/)
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** Indice LKDV de préparation 0–4 : +1 groupe expérimenté constitué, +1 sorties de rive repérées, +1 bulletin/gestionnaire consulté pour la zone, +1 équipement vérifié en groupe. Si le parcours dépend de glace sans information actuelle ni compétence locale pour l’évaluer, suspendre la proposition. Noter par observation l’épaisseur en cm, la qualité, l’heure et le point précis ; aucune interpolation entre deux trous. En Norvège Regobs V5 donne des observations ponctuelles, repli mondial vers club/gestionnaire ou aucune mesure. [API officielle](https://api.regobs.no/v5/swagger/ui/index)
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** Courant sous un pont, entrée d’affluent, fissure recouverte de neige, vent sur la glace mobile, immersion en eau froide. Le club suédois recommande un groupe d’au moins trois personnes capables de s’aider, le matériel de secours et la compétence de l’utiliser ; suivre une sortie encadrée en cas de doute. UE 112 avec rive la plus accessible et dernier point vu. [Conseils de Friluftsfrämjandet](https://www.friluftsframjandet.se/skridsko)
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** `WATCH_FIRST_NO_PHONE`. Téléphone étanche accessible par le pratiquant, sans interaction pendant la glisse ; validation des observations depuis un point stable et carnet d’urgence hors réseau.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** Trois KPI : distance glissée, nombre de portages, heure de retour prévue. Après, calculer distance et temps par segment glace/terre marqué puis corriger manuellement. Aucun record d’épaisseur minimale ni « probabilité de résistance au poids » à partir de la trace.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** `nwr["natural"="water"]({{bbox}});` pour `natural=water`, affluents, ponts, sorties praticables et sections terrestres. L’imagerie, les isothermes ou une surface bleue sur carte ne renseignent pas la résistance de la glace. Afficher la portée spatiale de chaque observation par un point, jamais un polygone vert.
+
+8. **Matériel, Quiver & Usure Intelligente** Pic de sondage adapté, griffes de secours accessibles, ligne de lancer, vêtements secs étanchés et sac porté conformément aux consignes locales. Suivre état des lames, fixation et corrosion des accessoires. Ajouter contrôles de flottabilité selon équipement réellement porté. [Liste du club](https://www.friluftsframjandet.se/lat-aventyret-borja/kunskap--guider/skridskor/utrustning-langfardsskridsko/)
+
+9. **Check-in Communautaire Live & Planification Voyage** « Eau libre / Fissure nouvelle / Neige masquante / Portage en rive ». Planifier des tronçons continuellement repliables avec portages et transport à terre. Retenir la période de glace locale et l’avis du jour ; aucune date de saison garantie.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → dossier de préparation
+   - `LiveEyePreview` → observations ponctuelles et heure
+   - `GearOfTheDayPill` → griffes, corde et rechange sec
+   - `SessionPrimaryKpis` → distance, portages, retour
+   - `SafetyRedFlagBanner` → glace non évaluée ou courant
+   - `CommunitySpotPulse` → 4 reports sans promesse de portance
+   - `ShareTrophyCard` → parcours mixte glace et terre

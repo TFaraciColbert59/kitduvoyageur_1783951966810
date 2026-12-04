@@ -1,656 +1,453 @@
-# Escouade 05 — Eau Calme, Eau Vive, Voile & Monde Sous-Marin (`05-water-paddle-sail-underwater.md`)
-
-> **Couverture** : 13 activités canoniques (`kayak_sea_lake`, `kayak_whitewater`, `packraft`, `canoe_bivouac`, `stand_up_paddle`, `rowing_outdoor`, `indoor_rowing`, `sailing`, `swim_pool`, `swim_open_water`, `ice_cold_swimming`, `scuba_diving`, `freediving_snorkeling_spear`).
-> **Sources d'infiltration croisées** : Forums *Hisse Et Oh*, *EauxVives.org*, `r/Kayaking`, `r/packrafting`, `r/Rowing`, `r/Swimming`, `r/OpenWaterSwimming`, `r/scuba`, `r/freediving`, algorithme de décompression Bühlmann `ZHL-16C + Gradient Factors`, logiciel open-source *Subsurface* (Linus Torvalds), règles International Ice Swimming Association (IISA), Division 240 maritime française, avis 1★–3★ Navily / Savvy Navvy / RiverApp / SwimSmooth / Garmin Dive.
+# 05 · Pagaie, voile, nage et immersion
 
----
+Marchés et prix relevés le 3 décembre 2026. Les trois irritants de chaque fiche sont des témoignages identifiables, parfois sur des versions antérieures. L’échantillon ne mesure pas leur fréquence. Les indices LKDV proposés ici servent à comparer des créneaux dans une pratique et une enveloppe déjà définies. Une fermeture, une alerte applicable ou une condition de sécurité non renseignée prime sur toute note. Pour chaque observation, afficher source, lieu, heure UTC et vieillissement. Voir les [licences, limites et replis par pays](00-open-data-zero-euro-catalog.md). Pour OSM, interroger les tags dans une emprise locale, par exemple `[out:json][timeout:15];nwr["natural"="beach"]({{bbox}});out center;` dans Overpass Turbo. Respecter les quotas ou lire un extrait local.
 
-### `kayak_sea_lake` — Kayak de Mer & Grands Lacs
+**Choisir le bon référentiel.** Un débit en m³/s s’applique à une station et à un tronçon. Une cote en mètres dépend de son zéro. Une hauteur d’eau prédite au port ne donne pas l’heure de l’étale du courant dans la passe. Les modèles mondiaux donnent du contexte au large ; les sondes, crues, lâchers, fermetures et consignes sanitaires exigent une source locale. Pour les sources terrestres, couvertures et secours, voir aussi [Hub’Eau](https://hubeau.eaufrance.fr/page/api-hydrometrie), [NOAA](https://api.tidesandcurrents.noaa.gov/api/prod/) et [112 dans l’UE](https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/index_en.htm).
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Randonnée côtière journée, expédition mer/archipels en autonomie dans les caissons étanches (`Bretagne, Lofoten, Sardaigne, Johnstone Strait`), *Surfski* hauturier downwind, grands lacs alpins.
-   - **Jargon authentique** : *Jupe néoprène (`spraydeck`) + Hiloire*, *Esquimautage (`roll`)* vs *rembarquement *paddle float* (flotteur de pagaie)*, *ligne de vie périphérique*, *dérive rétractable (`skeg`) vs gouvernail*, *règle des douzièmes* (courant de marée maximal aux heures `3` et `4` !), *vent contre courant = mer cassante (clapot pyramidal dangereux dans les raz : Raz de Sein, Golfe du Morbihan !)*, *Division 240 (`< 2 milles` d'un abri vs `2 à 6 milles`)*, *alignement / bac (ferry glide)* face au courant traversier.
-   - **Faux-pas d'amateur à bannir** : Calculer un temps de traversée entre une île et le continent à `3,5 nœuds` constants sans intégrer le **vecteur courant de marée** (un courant de `4 nœuds` au Goulet de Brest ou à Quiberon fait littéralement **reculer** un kayakiste !).
+<a id="kayak_sea_lake"></a>
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **Navionics Boating** (`~50 €/an`), **Savvy Navvy** (`~80 €/an`, orienté voiliers à quille et non kayaks rasant les cailloux avec `15 cm` de tirant d'eau !).
-   - **Killer Feature LKDV `0 €`** : **Planificateur de Renverse & Dérive Kayak** croisant la **Règle des Douzièmes locale + Vent contre Courant** (alerte rouge immédiate sur les passes où le vent s'oppose au jusant/flot !) + carte de toutes les **cales et plages d'atterrissage d'abri tous les `2 milles` réglementaires** !
+### `kayak_sea_lake` — Kayak de mer et de lac
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Kayak Mer (`1 à 5★`)** : Vent `< 12 nds` (`Force 3 Beaufort` max débutant, `Force 4–5` pagayeur mer confirmé), détection du piège **Vent opposé au Courant ($\Delta\theta \in [135°, 225°]$ avec courant `> 1,5 nds` : double la cambrure des vagues !)**, visibilité brouillard de mer (`visibility > 2 000 m`), et température d'eau (`choc froid < 15 °C`).
-   - **Sources `0 €`** : Open-Meteo Marine (`wave_height`, `wave_period`, `ocean_current_velocity`, `sea_surface_temperature`), moteur harmonique marées local, bouées CANDHIS/NOAA, webcams ports/phares.
+1. **Culture, Codes & Jargon d’Initié** — Kayak ponté avec caissons, kayak sit-on-top et biplace. Distinguer cap à la boussole et route fond COG, vitesse surface et SOG. Le fetch est la distance d’eau libre où le vent forme les vagues. Renverse du courant et pleine mer ne sont pas synonymes. [NOAA CO-OPS, hauteurs et courants](https://api.tidesandcurrents.noaa.gov/api/prod/) · [Échange entre kayakistes sur les marées](https://www.ukriversguidebook.co.uk/forum/viewtopic.php?t=94082).
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Choc thermique (*Cold Water Shock* : réflexe inspiratoire involontaire sous l'eau dans la 1re minute sous `15 °C` !)** → on s'habille **toujours pour la température de l'EAU, jamais pour celle de l'AIR** (par `22 °C` d'air en avril mais `11 °C` d'eau en Manche, un chavirage sans néoprène/combinaison sèche tue en `20 minutes` !).
-   - **Interdiction légale de naviguer de nuit en kayak non immatriculé `> 2 milles`** et respect absolu d'une distance de **`> 100 m` des colonies d'oiseaux marins et reposoirs de phoques** (chavirage de panique des phoques sur leurs petits). Secours : **`196` CROSS** + VHF portable étanche `ASN Canal 16` !
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Paddle Logger. Pro existe en plusieurs offres. Sur le store US, un an est affiché notamment à 39,99 $ et le mois à 6,99 $. Le suivi des proches fait partie de la proposition Pro. [Tarifs US](https://apps.apple.com/us/app/id955311911). Trois irritants rapportés dans les avis FR (note, date, identifiant Apple) — message aux proches non traduit (2★, 26-04-25, 12589606211), capteur Polar Verity Sense inutilisable pour le surfski (3★, 14-07-23, 10140218780), pause introuvable et accès à la FC jugé payant dans cette version (2★, 15-04-23, 9825091616). [Fiche et achats intégrés](https://apps.apple.com/fr/app/id955311911) · [Avis publics](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=955311911/sortby=mostrecent/json). **Bascule LKDV.** Afficher le courant au passage exposé, puis remettre au proche une fiche autonome de retour avec heures locales et point de rendez-vous.
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `LIVE_PHONE_HUD` dans une pochette étanche `IPX8` clipsée sur les élastiques du pont avant (jamais libre !), tactile utilisable mouillé ou lecture passive grand contraste + montre poignet.
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Calculer v_fond projetée=v_surface estimée + courant projeté sur la direction du tronçon (en kn, 1 NM=1 852 m). Pour la traversée, construire la somme vectorielle complète. Durée=d/v_fond si positive. Indice temps=100×min(1,temps disponible/temps de route avec pauses). Si retour non calculable, courant traversier supérieur à la capacité renseignée, rive de repli fermée ou groupe hors enveloppe : bloquer la suggestion. Lac : absence de marée, prendre vent + fetch et sortie sous le vent. Consulter `currents_predictions`, mesure, bouée, webcam du port. [NOAA CO-OPS, hauteurs et courants](https://api.tidesandcurrents.noaa.gov/api/prod/) · [Bouées NDBC, définition des mesures](https://www.ndbc.noaa.gov/faq/measdes.shtml).
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vitesse fond SOG (Nœuds & km/h)` · `Cap suivi COG vs Dérive latérale (°)` · `Heure de Renverse de Marée (PM/BM)`.
-   - **Métriques expertes post-session** : Distance en **Milles Nautiques (`NM`) et `km`**, cadence de coups de pagaie (`spm`), gain/perte net lié au courant sur la sortie.
-   - **Métriques INTERDITES** : `D+ / D-` sur la mer !
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Vent contre courant aux caps, clapot court, hypothermie après dessalage, visibilité faible d’un kayak pour les navires. Donner plan de route à terre et observer les fermetures de colonies. France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OpenSeaMap & OSM exacts** : `` `seamark:type=beacon_cardinal|beacon_lateral|buoy_lateral|light_major|rock|wreck|Restricted_area` ``, `` `leisure=slipway` ``, `` `natural=beach|coastline|bay|strait` ``, `` `man_made=lighthouse` ``.
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `POCKET_VOICE_LOCKSCREEN`. Téléphone étanche accessible sur soi en conditions compatibles ; un téléphone dans un caisson fermé ne sert pas au dessalage. Boussole de pont et carte hors ligne, balises vocales discrètes au repos.
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Checklist Division 240 Kayak (`LKDV_GEAR_TAXONOMY`)** : Kayak ponté `>= 4,0 m` homologué (ou SOT autovideur par paire), Gilet d'aide à la flottabilité `50–70 N` porté en permanence (`epiControlMandatory: true`), bout de remorquage *towline* à largage rapide, pompe d'assèchement + écope, pagaie de secours démontable sur le pont avant, moyen lumineux étanche / feux à main, VHF étanche.
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **SOG en kn, écart à la route en m, heure prévue au prochain abri.** Dérive latérale = composante de la vitesse perpendiculaire au trajet. Après session, partager temps pagayé/temps à terre et comparer passage réel à l’heure de courant prévu. Aucune conversion automatique SOG→vitesse de pagayage.
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Cale accessible à marée basse* · *Clapot cassant dans la passe* · *Phoques présents (garder 100m !)* · *Bivouac côtier abrité*.
-   - **Règles Compas** : Caler impérativement l'heure de départ quotidienne sur le **sens favorable du courant de marée** (`+2 nds` gratuits à l'aller, renverse au pique-nique sur l'île, `+2 nds` gratuits au retour !).
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Caps, anse de repli, laminaires, ferries, côte d’accostage. `leisure=slipway`, `seamark:type=harbour`, `natural=beach` ; topographie et bathymétrie locales séparées. Exclure les débarquements interdits.
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Mer belle (0,4m) · Vent 8 nds · Flot favorable +1,8 nds jusqu'à 13h40`
-    - `LiveEyePreview` : `Carte Balisage OpenSeaMap + Courbe Renverse Marée + Webcam Port`
-    - `GearOfTheDayPill` : `Eau 12°C → Long John Néoprène + Coupe-vent étanche · Gilet + VHF Ch.16`
-    - `SessionPrimaryKpis` : `Vitesse SOG (3,8 nds) · Renverse dans 02h15 · Abri le plus proche (0,9 NM)`
-    - `SafetyRedFlagBanner` : `Attention 15h30 : Jusant contre vent d'Ouest dans la passe (rentrer avant)`
-    - `CommunitySpotPulse` : `Cale dégagée d'algues · Plan d'eau lisse · Colonie sternes îlot Nord`
-    - `ShareTrophyCard` : `Traversée Archipel · 14,2 NM (26,3 km) · Vmoy 3,9 nds · 0 chavirage`
+8. **Matériel, Quiver & Usure Intelligente** — Si risque d’immersion froide, consulter tenue d’immersion et gilet adaptés au milieu, vérifier accès aux moyens d’alerte, caissons, pagaie de secours et matériel de vidage. Contrôle des trappes/jupes avant départ ; tracer dommages après choc.
 
----
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Clapot au cap / Courant contraire / Cale ouverte / Brouillard. Comparer heures de passage dans les deux sens et arrêt du plus lent. Prévoir taxi ou remorque si groupe termine en B, pas de traversée imposée par la réservation.
 
-### `kayak_whitewater` — Kayak d'Eau Vive & Rafting (Classes I à VI)
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : *Creeking / Haute rivière* (gorges engagées, seuils/chutes, bateau *Creek* gros volume `300–360 L`), *River Running* (*Half-slice*), *Freestyle / Playboating* (vague/rouleau statique), *Slalom*, **Rafting / Hot-dog**.
-   - **Échelle Internationale des Rivières** : **Classe I** (eau mouvante facile) → **Classe II** (veines franches, petits trains de vagues) → **Classe III** (rapides manœuvriers, rouleaux évitables) → **Classe IV** (rapides puissants, reconnaissance obligatoire, passage précis) → **Classe V** (extrême, rappels mortels, engagement total) → **Classe VI** (limite de la navigabilité humaine) + lettre **`X` ou `(5)`** pour un infranchissable (*portage obligatoire*) !
-   - **Jargon authentique** : *Embarquement (`Put-in`) & Débarquement (`Take-out`)*, *navette voiture*, *contre-courant (`eddy`) & reprise de contre*, *stop tête*, *bac*, *gîte aval (toujours gîter SON BATEAU VERS LE ROCHER/COURANT pour ne pas se faire retourner par la carre amont !)*, *rappel / drossage / siphon / cravate / arbre en travers (`strainer` = danger mortel n°1 !)*, *corde de sécurité (`throwbag`)*, *nage en position sécurité pieds devant en surface (jamais poser les pieds au fond sous le courant : coincement de cheville mortel `foot entrapment` !)* !
-   - **Faux-pas d'amateur à bannir absolument** : Indiquer qu'une rivière est « Classe III » sans lier **le niveau d'eau temps réel en $\text{m}^3/\text{s}$ ou cm à l'échelle** ! Une gorge Classe III à `12 m³/s` devient un gratte-cailloux impraticable à `3 m³/s` et un **piège mortel Classe V+ en crue à `60 m³/s`** !
+   - `SpotConditionBadge` → marge de temps au cap
+   - `LiveEyePreview` → bouée + station de courant
+   - `GearOfTheDayPill` → gilet et tenue d’immersion
+   - `SessionPrimaryKpis` → SOG · écart · ETA abri
+   - `SafetyRedFlagBanner` → retour contre courant impossible
+   - `CommunitySpotPulse` → clapot, cale, brouillard
+   - `ShareTrophyCard` → traversée en milles nautiques
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **RiverApp** (référence eau vive, mais **calibres Mini/Optimum/Maxi et prévisions de débit verrouillés derrière l'abonnement RiverApp Pro** !), *EauxVives.org* (base précieuse mais vieillissante sur mobile).
-   - **Killer Feature LKDV `0 €`** : **Jauge Temps Réel Gratuite « Bas / Moyen / Haut / Crue »** branchée sur **Hub'Eau Vigicrues (FR), OFEV (CH), USGS (US) et Open-Meteo Flood GloFAS (Monde)**, couplée au **planificateur double-trace de Navette (Route voiture/vélo A↔B + Descente rivière A→B)** et aux alertes **Arbres en travers (`strainers`)** !
+<a id="kayak_whitewater"></a>
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Calibrage Hydrologique du Tronçon (`Sec / Gratte-cailloux / Optimal 5★ / Gros Volume / Crue Interdite`)** :
-     Compare le débit temps réel $Q(t)$ ($\text{m}^3/\text{s}$) de la station hydrométrique de référence aux seuils $[Q_{\text{min}}, Q_{\text{opt}}, Q_{\text{max}}]$ du parcours ET vérifie la **dérivée horaire $\Delta Q / \Delta t$** (si l'orage ou la fonte des neiges en amont fait grimper l'échelle de `+20 cm/h`, alerte crue en cours !).
+### `kayak_whitewater` — Kayak d’eau vive et rafting
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Seuils artificiels / Barrages à rappel noyé (*Low-head dams / Weirs* : « The Drowning Machine »)** : un petit barrage bétonné lisse de `1 m` de haut crée un rouleau hydraulique recirculant parfait dont même un champion olympique ne sort pas vivant → **portage systématique signalé en rouge sur tout `waterway=weir|dam`** !
-   - **Arbres couchés en travers (`Strainers`)** : l'eau traverse les branches et plaque le kayakiste comme une passoire.
-   - **Coincement de pied (`Foot entrapment`)** : interdiction absolue de se mettre debout dans un courant arrivant au-dessus du genou ! Secours : `112` + groupe minimum de **3 bateaux** (règle d'or sécurité eau vive).
+1. **Culture, Codes & Jargon d’Initié** — Bac, stop dans un contre, reprise, veine, rouleau, rappel, siphon, arbre en travers. Classes I à VI et subdivisions de V selon American Whitewater ; une difficulté ponctuelle et l’engagement continu sont deux axes distincts. En raft, la composition de l’équipage et le guide changent la lecture. [American Whitewater, échelle internationale I–VI](https://www.americanwhitewater.org/explore/safety/international-scale-of-river-difficulty/).
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `POCKET_VOICE_LOCKSCREEN` scellé en pochette étanche **DANS la poche pectorale du gilet de sauvetage** (règle vitale : **ne jamais laisser son téléphone uniquement dans le bateau** ! Si tu nages et que ton kayak part sans toi dans les gorges du Verdon ou de l'Ardèche, ton seul moyen d'appeler les secours doit être **sur ton corps** !).
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Paddle Logger. Pro existe en plusieurs offres. Sur le store US, un an est affiché notamment à 39,99 $ et le mois à 6,99 $. Le suivi des proches fait partie de la proposition Pro. [Tarifs US](https://apps.apple.com/us/app/id955311911). Trois irritants rapportés dans les avis FR (note, date, identifiant Apple) — message aux proches non traduit (2★, 26-04-25, 12589606211), capteur Polar Verity Sense inutilisable pour le surfski (3★, 14-07-23, 10140218780), pause introuvable et accès à la FC jugé payant dans cette version (2★, 15-04-23, 9825091616). [Fiche et achats intégrés](https://apps.apple.com/fr/app/id955311911) · [Avis publics](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=955311911/sortby=mostrecent/json). **Bascule LKDV.** Associer le limnigraphe exact et les obstacles déclarés à une section nommée, avec embarquement, débarquement et navette hors ligne.
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Débit station au départ (ex. 18,4 m³/s — Niveau Moyen)` · `Distance avant le prochain Rapide clé / Barrage à porter` · `Reste jusqu'au Débarquement (Take-out)`.
-   - **Métriques expertes post-session** : Pente moyenne de la rivière en **`m/km` (`‰`)** (ex. `15 m/km` = torrent soutenu !), classe internationale cotée avec le débit exact archivé automatiquement dans le Carnet !
-   - **Métriques INTERDITES** : Compter le trajet retour en voiture de la navette dans la descente kayak (`auto_crop_vehicle` indispensable !).
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Lire la station rattachée au topo : Hub’Eau `code_station`, `grandeur_hydro=Q`, `resultat_obs`, `date_obs`, convertir les L/s en m³/s (/1000). USGS débit 00060 en ft³/s (×0,02831685 en m³/s). Filtre = Q_min≤Q≤Q_max du topo à cette station + absence de lâcher imprévu + dernière mesure valide + reconnaissance du passage modifié. Afficher la progression dans la fenêtre en %=100×(Q−Qmin)/(Qmax−Qmin) avec sens de variation ; 100 % ne vaut pas « meilleur ». Hors couverture, repère de rive local documenté, autrement inconnu. [Hub’Eau, hydrométrie](https://hubeau.eaufrance.fr/page/api-hydrometrie) · [USGS, paramètres des stations](https://waterservices.resolve.usgs.gov/docs/dv-service/daily-values-service-details/) · [Ministère, lâchers et eau vive](https://www.mer.gouv.fr/gestes-et-conseils-pour-les-loisirs-nautiques-en-eau-douce).
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags Whitewater OSM exacts** : `` `waterway=river|stream` ``, `` `whitewater:section_grade=1..6` ``, `` `whitewater=put_in|egress|rapid|hazard|portage_way` ``, `` `whitewater:rapid_grade=*` ``, **détection rouge automatique** de `` `waterway=weir|dam` `` !
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Rappel de déversoir, branche qui filtre l’eau, pied coincé dans un bloc, lâcher en amont et étage de bassin mal sélectionné. Ne jamais présenter un déversoir comme franchissable par défaut. Toute obstruction récente ou fermeture suspend le routage du tronçon. [American Whitewater, échelle internationale I–VI](https://www.americanwhitewater.org/explore/safety/international-scale-of-river-difficulty/). En France et dans l’UE, 112. Donner rive, accès routier, dernier point vu et nombre de personnes. Ailleurs charger le numéro local hors ligne.
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **EPI Eau Vive (`LKDV_GEAR_TAXONOMY`, `epiControlMandatory: true`)** : Casque eau vive certifié **CE EN 1385** (jamais un casque vélo trop aéré sur les tempes/nuque !), gilet haute flottabilité `70 N` à **sangle pectorale de largage rapide (harnais de remorquage *quick-release*)** + couteau coupe-sangle accessible d'une main + **corde à lancer `15–20 m` flottante** + chaussons néoprène à semelle adhérente (pour les portages sur rochers glissants).
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `POCKET_VOICE_LOCKSCREEN`. Écran au sec dans un contenant adapté, consignes consultées aux contres ou en portage. La reconnaissance à pied crée un segment distinct.
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap (Crucial en eau vive !)** : *⚠️ ARBRE EN TRAVERS (indiquer rive G/D !)* · *Niveau d'eau idéal* · *Portage barrage dégagé* · *Lâcher d'eau en cours*.
-   - **Règles Compas** : Saisonnalité hydrologique stricte (Cévennes/Corse = pluies automne/printemps ; Alpes = fonte mai–juillet ; rivières sur lâcher EDF = créneaux précis).
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Débit de référence, temps jusqu’au débarquement, passages portés.** Journal par rapide, débit et cote ; pente moyenne de section=100×perte altitude/longueur horizontale si topo fiable. Ne pas dériver une classe de la pente ou du débit. Exclure FC comme mesure du risque hydraulique.
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Niveau Moyen Optimal · 22,5 m³/s (Stable) · Classe III-IV (12‰)`
-    - `LiveEyePreview` : `Courbe Vigicrues/Hub'Eau 72h + Carte Put-in / Rapides / Barrages`
-    - `GearOfTheDayPill` : `Casque EN1385 + Gilet Harnais + Couteau + Corde 20m + Combi sèche`
-    - `SessionPrimaryKpis` : `Reste Take-out (6,4 km) · Seuil à porter à 850m · Pente moy 11 m/km`
-    - `SafetyRedFlagBanner` : `ALERTE ARBRE signalé km 4,1 (Passer rive droite) · Seuil béton km 7,0`
-    - `CommunitySpotPulse` : `Échelle visuelle pont : 115 cm · Eau claire · Navette vélo 25 min`
-    - `ShareTrophyCard` : `Haute-Rivière Cl. IV · 11,2 km (-134 m / 12‰) @ 22,5 m³/s`
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Carte de section orientée aval, rive gauche/droite dans le sens du courant. `waterway=rapids`, `waterway=weir`, `waterway=dam`, `leisure=slipway`. Projeter zone d’échappatoire hors du courant avec accès autorisé.
 
----
+8. **Matériel, Quiver & Usure Intelligente** — Casque et gilet conçus pour l’eau vive, rien de libre pouvant accrocher. Si choc de casque ou gilet endommagé, isoler pour contrôle fabricant. Sac de sécurité pour équipe formée ; distinct de la longe ou du leash de lac. Usure en impacts et inspections, fond et tubes de raft en abrasions.
 
-### `packraft` — Packraft (Aventure Hybride Marche Montagne + Descente Rivière)
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Arbre en travers / Niveau monte / Portage ouvert / Accès condamné. Faire confirmer navette à l’arrivée et heure de lâcher ; conserver du temps de reconnaissance et portage pour chaque passage au-delà de l’expérience du groupe.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **L'art ultime de la liberté amphibie (`r/packrafting`)** : Un kayak gonflable ultra-robuste en **TPU `210D/420D` pesant seulement `1,8 à 3,5 kg`** (type Alpacka Raft / MRS / Kokopelli) roulé dans le sac à dos avec une pagaie démontable en `4 brins` : on remonte une vallée sauvage ou un col à pied sur `20 km`, on gonfle le bateau en `4 minutes` au lac glaciaire, et on redescend `35 km` par la rivière sans jamais avoir besoin de 2 voitures de navette !
-   - **Jargon authentique** : *Bikerafting* (vélo démonté sanglé sur l'étrave du packraft !), *zip étanche Tizip / TiZip MasterSeal* (permet de ranger tout son bivouac et son sac à dos **À L'INTÉRIEUR des boudins gonflés** du bateau pour abaisser le centre de gravité !), *sac de gonflage (`inflation bag`)*, *transition Terre ↔ Eau*.
-   - **Faux-pas d'amateur à bannir** : Obliger le pratiquant à couper son activité randonnée et en recréer une deuxième en kayak ! Toute la beauté d'une boucle Packraft est **l'itinéraire multimodal continu Sentier + Rivière** !
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Vide total sur le marché mondial** : Aucun planificateur grand public (ni Komoot, ni AllTrails, ni Strava, ni RiverApp) ne permet de tracer **une boucle fermée unique dont la moitié aller emprunte les sentiers pédestres (`highway=path`) et la moitié retour descend le cours d'eau (`waterway=river`)** !
-   - **Killer Feature LKDV `0 €` (Exclusivité mondiale !)** : **Routage Hybride Amphibie « Sentier + Rivière » dans Compas & Explorer** permettant de poser un point de transition `Gonflage (Put-in)` et un point `Dégonflage (Take-out)` pour boucler des aventures sans voiture !
+   - `SpotConditionBadge` → Q et tendance du tronçon
+   - `LiveEyePreview` → limnigraphe + observation amont
+   - `GearOfTheDayPill` → casque et gilet eau vive
+   - `SessionPrimaryKpis` → débit · ETA sortie · portages
+   - `SafetyRedFlagBanner` → siphon, rappel ou obstacle nouveau
+   - `CommunitySpotPulse` → embâcle et sentier de portage
+   - `ShareTrophyCard` → sections naviguées et portées
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Double validation Terre + Eau (`1 à 5★`)** : Vérifie simultanément la météo montagne du col d'approche ET le débit navigable (`river_discharge` Hub'Eau / GloFAS) de la rivière de retour + vent de face sur les lacs traversés (un packraft très léger sans quille a beaucoup de fardage au vent !).
+<a id="packraft"></a>
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Contraction thermique de l'air des boudins (`Loi des gaz parfaits $PV = nRT$`)** : on gonfle au soleil à `25 °C` avec son souffle chaud, on pose le packraft sur une rivière de fonte glaciaire à **`4 °C`** → la pression chute de **`15 %` en 3 minutes**, rendant le bateau mou et pliable dans le premier rapide ! **Règle d'initié obligatoire : regonfler à bloc après `3 minutes` sur l'eau froide !**
-   - **Sable ou sapin dans le zip étanche Tizip** = noyade du bateau et du duvet stocké dans les boudins !
+### `packraft` — Packraft, itinérance marche–rivière
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `ITINERANT_BASECAMP` + `POCKET_VOICE_LOCKSCREEN` avec bouton **`Transition Terre ↔ Eau` en 1 tap** (change automatiquement les KPIs de `min/km & D+` en `km/h eau & rapides` sans couper la session !).
+1. **Culture, Codes & Jargon d’Initié** — Le portage fait partie du voyage : mise à l’eau, transition de gonflage, débarquement, dégonflage puis retour sur sentier. Distinguer version pontée, auto-videuse et eau calme, charge utile et masse du bateau plié. La classe de rivière reste attachée au tronçon. [American Packrafting Association, code de sécurité](https://www.packraft.org/pages/education/packraft-safety-code) · [American Whitewater, échelle internationale I–VI](https://www.americanwhitewater.org/explore/safety/international-scale-of-river-difficulty/).
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Segment actif (Marche vs Navigation)` · `Distance & Temps restant vers Transition / Bivouac` · `Débit rivière aval`.
-   - **Métriques expertes post-session** : Décomposition bi-modale sur la carte (Tracé **Vert forêt = Marche avec bateau sur le dos** ; Tracé **Bleu torrent = Descente pagayée**), gain de temps par rapport au retour à pied.
-   - **Métriques INTERDITES** : Signaler la section rivière à `14 km/h` comme une « triche course à pied ».
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Paddle Logger. Pro existe en plusieurs offres. Sur le store US, un an est affiché notamment à 39,99 $ et le mois à 6,99 $. Le suivi des proches fait partie de la proposition Pro. [Tarifs US](https://apps.apple.com/us/app/id955311911). Trois irritants rapportés dans les avis FR (note, date, identifiant Apple) — message aux proches non traduit (2★, 26-04-25, 12589606211), capteur Polar Verity Sense inutilisable pour le surfski (3★, 14-07-23, 10140218780), pause introuvable et accès à la FC jugé payant dans cette version (2★, 15-04-23, 9825091616). [Fiche et achats intégrés](https://apps.apple.com/fr/app/id955311911) · [Avis publics](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=955311911/sortby=mostrecent/json). **Bascule LKDV.** Une trace et un horaire départ/arrivée séparant portage, temps de transition et phase nautique, avec option marche intégrale.
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Graphe combiné** : Connexion topologique entre `` `highway=path|track` `` et `` `waterway=river` `` aux points d'accès berges doux (pente DEM berge `< 25°`, hors gorges verticales infranchissables `` `natural=cliff` `` !), `` `whitewater:section_grade=1..3` ``, `` `waterway=weir|dam` ``.
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Budget journalier T=Σ d_marche/v_marche chargée + Σ d_eau/v_fond locale + temps de gonflage/portages/arrêts. Score marge=100×(T_jour−T)/T_jour, négatif si trop long. Débit hors intervalle local ou non mesuré, charge supérieure à la notice ou sortie absente → proposer variante à pied. Vérifier Q et tendance, pluies amont, route de sortie, temps de jour. [Hub’Eau, hydrométrie](https://hubeau.eaufrance.fr/page/api-hydrometrie) · [American Packrafting Association, code de sécurité](https://www.packraft.org/pages/education/packraft-safety-code).
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Kit Packraft (`LKDV_GEAR_TAXONOMY`)** : Packraft TPU (`packraft_ultraleger` à ajouter au Chantier 2), pagaie carbone `4 brins`, gilet gonflable/mousse ultraléger certifié, **graisse silicone dédiée au zip Tizip** (rappel avant chaque sortie !), patchs **Tyvek + colle Aquasure / alcool isopropylique** (réparation terrain d'une déchirure rocher en 10 min !).
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — La faible masse rend l’embarcation sensible au vent. Charge mal fixée, fermeture de caisson, crue entre approche et embarquement, absence de sortie avant un obstacle. Vérifier à nouveau la rivière à la mise à l’eau. En France et dans l’UE, 112. Donner rive, accès routier, dernier point vu et nombre de personnes. Ailleurs charger le numéro local hors ligne.
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Berge d'embarquement facile* · *Assez d'eau pour flotter sans gratter* · *Arbre/barrage à porter facile à pied* · *Réglementation navigation parc OK*.
-   - **Règles Compas** : Identifier les parcs où la navigation est autorisée vs interdite (ex. certains lacs de cœurs de Parcs Nationaux français interdisent toute embarcation gonflable !).
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `ITINERANT_BASECAMP`. Écran poche sur sentier puis protégé sur la rivière. Boutons « gonflage » et « débarqué » au sec, plan A/B sur carte papier ou locale.
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `Boucle Amphibie OK · Marche 11 km (+680m) → Rivière Cl.II 16 km (14 m³/s)`
-    - `LiveEyePreview` : `Carte Bi-Modale (Sentier + Rivière) + Point de Gonflage optimal`
-    - `GearOfTheDayPill` : `Packraft 2,6 kg + Pagaie 4 brins + Graisse Tizip + Kit Tyvek/Aquasure`
-    - `SessionPrimaryKpis` : `Mode actif (Marche / Eau) · Prochaine transition · Reste boucle`
-    - `SafetyRedFlagBanner` : `Rappel Eau 6°C : Regonfler les boudins après 3 min de refroidissement !`
-    - `CommunitySpotPulse` : `Niveau d'eau top · Berge gravier parfaite km 11 · Zéro arbre`
-    - `ShareTrophyCard` : `Boucle Packraft · 11,4 km à pied (+680m) + 16,8 km sur l'eau · 0 voiture`
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Temps de portage, temps sur l’eau, marge de jour.** Affecter GNSS à des modes avec événements manuels et suggestion par proximité de la rive. Compter le D+ de marche séparément. Ne pas classer tout le circuit en kilomètres de kayak.
 
----
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Superposer sentiers, profils de charge, accès à l’eau et replis avant obstacles. `highway=path`, `waterway=river`, `canoe=portage` si renseigné. Une rive privée ne devient pas un accès par proximité géométrique.
 
-### `canoe_bivouac` — Canoë-Camping & Descente de Rivière Itinérante
+8. **Matériel, Quiver & Usure Intelligente** — Peser charge embarquée réelle, comparer au modèle `embarcation_pagaie_packraft`, adapter thermique à immersion et non à marche chaude. Lister pagaie démontable, gilet et kit réparation compatible tissu/valve. Contrôler coutures après raclage, zip selon notice.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Esprit (*Allier, Loire sauvage, Dordogne, Tarn, Ardèche, Algonquin, Yukon*)** : Voyage lent au fil de l'eau en canoë ouvert (*Open Canoe* canadien `15–17 pieds`) sur `2 à 15 jours` avec bidons/sacs étanches sanglés au plat-bord et bivouac sur les îles de sable ou berges.
-   - **Jargon authentique** : *Équipier avant (`Bow`) & Barreur arrière (`Stern`)*, *Coup en J (`J-stroke`)* ou *appel débordé* pour filer droit sans changer sa pagaie simple de côté !, *cordelle (`lining`)* pour descendre un seuil à pied depuis la berge avec deux cordes de `15 m` attachées aux pointes, *passe à canoës / glissière*, *bidon étanche `55 L`*, *îlot de nidification sternes*.
-   - **Faux-pas d'amateur à bannir** : Envoyer camper sur une **île de galets basse quand un orage tombe à `40 km` en amont** (l'eau monte de `1,50 m` à `02h00` du matin sous un ciel localement étoilé et emporte tentes et canoës !) ou sur une **île protégée de nidification des Sternes naines et Gravelots (avril–août sur la Loire/Allier)** !
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Gonflage possible / Débarquement invisible / Rive privée / Eau trouble en hausse. Simuler portage aux deux extrémités, accès transports avec sac mouillé, séchage et heure de dernier bus. Réserver une seconde sortie amont de l’obstacle.
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Frustrations** : Guides PDF figés des loueurs ; aucune app ne combine **Vigicrues amont + Glissières/Portages barrages + Îles interdites arrêté biotope Sternes + Ravitaillement villages à `< 500 m` à pied de la berge** !
-   - **Killer Feature LKDV `0 €`** : **Alerte Crue Nocturne Amont (« Garde-Bivouac Berge »)** surveillant la station hydrométrique située `30–60 km` en amont + **Carte des Passes à Canoës vs Portages Chariot** + **Zones Arrêtés Biotope Oiseaux de Grèves** !
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Descente Douce (`1 à 5★`)** : Vent de face dans la vallée fluviale (`> 20 km/h` sur la Loire large transforme un canoë ouvert à franc-bord haut en voile ingouvernable !), débit ni en étiage sévère ni en crue trouble, et absence d'orage sur le bassin versant amont.
+   - `SpotConditionBadge` → marge de jour marche + eau
+   - `LiveEyePreview` → Q et photo de mise à l’eau
+   - `GearOfTheDayPill` → embarcation et charge vérifiées
+   - `SessionPrimaryKpis` → portage · eau · lumière
+   - `SafetyRedFlagBanner` → sortie introuvable
+   - `CommunitySpotPulse` → état des transitions
+   - `ShareTrophyCard` → itinérance en deux modes
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Montée des eaux nocturne différée**, **seuils de moulins à rappel** (toujours reconnaître du haut de la berge si la passe à canoës n'est pas clairement balisée !), **attacher le canoë à un arbre haut le soir** (jamais juste tiré de `50 cm` sur le sable), et **interdiction stricte des feux de bois sauvages en été / protection des sternes**.
+<a id="canoe_bivouac"></a>
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `ITINERANT_BASECAMP` (téléphone au sec dans pochette étanche attachée au gilet ou au banc, recharge solaire sur le dessus des bidons pendant la journée !).
+### `canoe_bivouac` — Canoë-camping, lacs et rivières en autonomie
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Km fluviaux jusqu'au Bivouac/Camping` · `Prochain Barrage (Passe glissière vs Portage G/D)` · `Point d'eau potable village à pied`.
-   - **Métriques expertes post-session** : Étapes fluviales `J1..Jn` (typiquement `18 à 30 km/jour`), espèces de rivière observées au Pokédex (*Castor, Martin-pêcheur, Balbuzard, Héron*).
-   - **Métriques INTERDITES** : `D+` ou allure course.
+1. **Culture, Codes & Jargon d’Initié** — Canot ouvert en tandem, équipier d’étrave et barreur arrière. Un portage simple, double ou triple change les kilomètres réellement parcourus. Le fetch d’un grand lac compte davantage que son seul périmètre. Une île de graviers n’est pas automatiquement un bivouac. [Parcs Canada, pagayer à Kejimkujik](https://parks.canada.ca/pn-np/ns/kejimkujik/securite-safety/pagayer-paddling).
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `waterway=river|canal|canoe_pass|weir|dam|lock_gate` ``, `` `whitewater=portage_way|egress` ``, `` `amenity=drinking_water` `` dans un buffer de `600 m` des berges, `` `boundary=protected_area` `` (arrêtés de protection de biotope îles ligériennes).
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Paddle Logger. Pro existe en plusieurs offres. Sur le store US, un an est affiché notamment à 39,99 $ et le mois à 6,99 $. Le suivi des proches fait partie de la proposition Pro. [Tarifs US](https://apps.apple.com/us/app/id955311911). Trois irritants rapportés dans les avis FR (note, date, identifiant Apple) — message aux proches non traduit (2★, 26-04-25, 12589606211), capteur Polar Verity Sense inutilisable pour le surfski (3★, 14-07-23, 10140218780), pause introuvable et accès à la FC jugé payant dans cette version (2★, 15-04-23, 9825091616). [Fiche et achats intégrés](https://apps.apple.com/fr/app/id955311911) · [Avis publics](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=955311911/sortby=mostrecent/json). **Bascule LKDV.** Afficher le temps de portage chargé et le dernier camp autorisé avant la traversée exposée.
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Kit Canoë-Bivouac (`LKDV_GEAR_TAXONOMY`)** : Bidons étanches sanglés (avec réserve de flottabilité !), **chariot pliable à roues larges** si portages longs (canaux/barrages), **deux cordes de pointe flottantes de `10–15 m`** (cordelle + amarrage nuit), chaussures d'eau fermées obligatoires (verre brisé/moules coupantes au fond), crème solaire réverbération eau + chapeau large bord.
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Pour p transports en relais le long d’un portage de longueur L, distance à pied=(2p−1)L par personne réalisant tous les retours. Exemple p=2, L=1,2 km → 3,6 km. Tétape=temps d’eau + temps de portage chargé/vide mesurés + pauses. Fenêtre restante < Tétape ou camp non disponible → raccourcir. Croiser vent de lac, niveau, disponibilité et règlement du parc. En rivière surveiller Q. [Parcs Canada, pagayer à Kejimkujik](https://parks.canada.ca/pn-np/ns/kejimkujik/securite-safety/pagayer-paddling) · [Hub’Eau, hydrométrie](https://hubeau.eaufrance.fr/page/api-hydrometrie).
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Passe à canoë praticable* · *Banc de sable émergé (hors biotope)* · *Gravier trop bas (faut tirer le bateau)* · *Robinet eau potable près du pont*.
-   - **Règles Compas Voyage** : `dayKm: [15, 22, 32]`, retour au point de départ en **train TER longeant la vallée fluviale** (Loire, Allier, Dordogne, Tarn ont presque toutes une ligne ferroviaire parallèle !) ou navette locale.
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Vent de travers sur eau libre, eau froide, île inondable la nuit, bois noyé, contamination interbassins. Choisir camp autorisé au-dessus des niveaux attendus et vérifier nettoyage/séchage ou inspection obligatoire locale. [Parcs Canada, pagayer à Kejimkujik](https://parks.canada.ca/pn-np/ns/kejimkujik/securite-safety/pagayer-paddling). En France et dans l’UE, 112. Donner rive, accès routier, dernier point vu et nombre de personnes. Ailleurs charger le numéro local hors ligne.
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Fil de l'eau paisible · Vent faible 7 km/h · Station amont stable`
-    - `LiveEyePreview` : `Carte Fluviale : 2 Glissières OK · 1 Portage rive D (80m) · Eau village`
-    - `GearOfTheDayPill` : `Bidons sanglés + Cordes d'amarrage 15m + Chaussures d'eau + Chapeau UV`
-    - `SessionPrimaryKpis` : `Vers Bivouac (11,4 km) · Prochain Seuil (2,3 km : Glissière centre)`
-    - `SafetyRedFlagBanner` : `Îlot km 9 interdit (Nidification Sternes) · Amarrer le canoë haut ce soir`
-    - `CommunitySpotPulse` : `Passe du moulin fluide · Fontaine sous l'église à 200m de la cale`
-    - `ShareTrophyCard` : `Descente Sauvage 4 jours · 86 km au fil de l'eau · Castor & Balbuzard vus`
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `ITINERANT_BASECAMP`. Dans le bidon étanche sur l’eau, carte papier à portée et moyen d’alerte sur soi. Synchronisation des étapes au camp, batterie réservée au trajet restant.
 
----
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Temps avant camp, kilomètres de portage réellement marchés, volume de charge.** Mesurer vitesse d’eau avec équipage chargé, la médiane des étapes similaires donne l’estimation du lendemain. Séparer portages et haltes ; vitesse moyenne globale et D+ du lac masqués.
 
-### `stand_up_paddle` — Stand-Up Paddle (Balade, Touring & SUP Race)
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Carte des portages et camps officiels, rives exposées selon vent, points de ravitaillement. `tourism=camp_site`, `highway=path`, `waterway=weir`. La présence du tag camping ne réserve pas un emplacement.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Balade côtière/criques (*All-round `10'0–10'8`* gonflable ou rigide), *Touring / Expédition* (`11'6–12'6` étrave pointue), **SUP Race** (`14'0 × 21"–24"` carbone ultra-étroit : *Beach Race, Technical Race, Longue Distance*), *SUP Yoga*.
-   - **Jargon authentique** : *Leash cheville ou genou torsadé (`coiled leash` en eau plate/mer, MAIS **leash ceinture à largage rapide obligatoire si rivière à courant** pour ne jamais rester retenu sous un arbre/pont !)*, *pression `15 à 20 PSI`* (gonflable *Dropstitch* : à `10 PSI` la planche plie en banane et n'avance pas !), *changement de main tous les `6–12 coups`*, *prise en T (`T-grip`)*, *drafting* (suivre le sillage en SUP Race = `-25 %` d'effort !), *buoy turn / pivot turn* (reculer sur le *kickpad* arrière pour lever le nez et tourner sur place !).
-   - **Faux-pas d'amateur à bannir absolument** : Sous-estimer le **vent de terre (*offshore*) sur un SUP gonflable** ! Debout à `1,80 m` de haut sur une planche épaisse de `15 cm` posée sur l'eau, le pagayeur est une **voile humaine** : dès **`12 à 15 nœuds` de vent de terre (ex. Tramontane/Mistral en Méditerranée par grand soleil trompeur !)**, un débutant même sportif ne peut plus rentrer à la plage même à genoux ! (1re cause d'interventions SNSM l'été en France !).
+8. **Matériel, Quiver & Usure Intelligente** — Deux gilets pour deux occupants, bidons/Sacs arrimés selon milieu sans boucles exposées. Si p>1, répartir les sacs en charges portables et garder eau/abri accessibles au premier trajet. Inspection des pointes, siège, pagaie de rechange, bandes d’étrave après portage.
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **Paddle Logger** (abonnement payant sur iOS pour les cartes/sécurité), **Strava** (aucune alerte vent de terre ni calcul de longueur de pagaie/PSI).
-   - **Killer Feature LKDV `0 €`** : **Bouclier Anti-Dérive Offshore SUP** (alerte rouge dès vent de terre `> 10–12 nds` !) + **Règle d'Or « Toujours partir FACE au vent/courant à l'aller pour rentrer poussé au retour »** tracée directement en flèche sur le plan d'eau !
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Camp occupé / Portage boueux / Lac moutonne / Eau potable fermée. Limiter l’étape à la vitesse chargée réelle, prévoir journée de vent et portage avant barrage. Saisir règles feu, quotas de parc, retour du loueur et place du canoë sur remorque.
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score SUP Glassy (`1 à 5★`)** :
-     - **`5★ Miroir (Glassy)`** : Vent **`< 6 nds`**, clapot `< 0,25 m` (créneau magique `06h30–09h30` avant que la brise thermique marine ne se lève à `11h` !).
-     - **`3★`** : `7–11 nds` side-shore.
-     - **`1★ Danger dérive / Lutte`** : `> 14 nds` (ou `> 10 nds` offshore pur pour loisir !).
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Dérive au large par vent de terre**, **noyade par leash cheville fixe sur rivière** (utiliser *Quick-Release Waist Belt* dès qu'il y a du courant !), **explosion de chambre / délaminage colle** d'un SUP gonflable laissé à `18 PSI` en plein soleil sur le sable brûlant à midi (dégonfler à `10 PSI` pendant la pause déjeuner !), et **limite légale française des `300 m` pour tout SUP gonflable `< 3,50 m` à une seule chambre à air** (seuls les SUP rigides `> 3,50 m` ou gonflables **double chambre** équipés Division 240 ont le droit d'aller jusqu'à `2 milles` !). Secours : `196` CROSS.
+   - `SpotConditionBadge` → étape faisable avant camp
+   - `LiveEyePreview` → vent lac et niveau
+   - `GearOfTheDayPill` → bidons et gilets équipage
+   - `SessionPrimaryKpis` → ETA camp · portage · volume
+   - `SafetyRedFlagBanner` → camp inondable ou fermé
+   - `CommunitySpotPulse` → occupation et portages
+   - `ShareTrophyCard` → journal du camp et de l’étape
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `WATCH_FIRST_NO_PHONE` + téléphone en pochette étanche sécurisée dans le gilet (indispensable pour appeler le `196` en cas de dérive !).
+<a id="stand_up_paddle"></a>
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Vitesse (km/h & Nœuds)` · `Cadence de coups de pagaie (spm)` · `Distance par coup de pagaie ("Distance per Stroke" en m — juge de paix technique !)`.
-   - **Métriques expertes post-session** : Symétrie et efficacité de glisse, alerte de levée de brise thermique si la vitesse retour chute anormalement.
-   - **Métriques INTERDITES** : `D+` ou pas de marche.
+### `stand_up_paddle` — Stand-up paddle de randonnée et de course
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `natural=bay|beach|cave_entrance` `` (grottes marines accessibles uniquement en SUP/kayak par mer calme !), `` `leisure=slipway` ``, `` `seamark:type=swimming_zone|rock` ``, herbiers de posidonie limpides pour voir les fonds comme à travers une vitre !
+1. **Culture, Codes & Jargon d’Initié** — All-round, touring, 14 pieds de race, beach race avec virages de bouées. Cadence d’un seul pagayeur qui change de côté, rapport longueur/largeur, tenue de cap et row (écart latéral). Une planche gonflable peut être une planche de course. [Starboard, caractéristiques et pression](https://star-board.com/pages/frequently-asked-questions-sup).
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Réglage Pagaie & Pression (`LKDV_GEAR_TAXONOMY`)** : Longueur de pagaie automatique selon sous-discipline : **`Taille + 15 à 20 cm` en Balade**, **`Taille + 10 à 15 cm` en SUP Race**, **`Taille + 5 à 10 cm` en SUP Surf** ! Rappel **pression `15–18 PSI`** avant mise à l'eau, resserrage clé de valve tous les 6 mois, et dégonflage partiel au soleil.
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Paddle Logger. Pro existe en plusieurs offres. Sur le store US, un an est affiché notamment à 39,99 $ et le mois à 6,99 $. Le suivi des proches fait partie de la proposition Pro. [Tarifs US](https://apps.apple.com/us/app/id955311911). Trois irritants rapportés dans les avis FR (note, date, identifiant Apple) — message aux proches non traduit (2★, 26-04-25, 12589606211), capteur Polar Verity Sense inutilisable pour le surfski (3★, 14-07-23, 10140218780), pause introuvable et accès à la FC jugé payant dans cette version (2★, 15-04-23, 9825091616). [Fiche et achats intégrés](https://apps.apple.com/fr/app/id955311911) · [Avis publics](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=955311911/sortby=mostrecent/json). **Bascule LKDV.** Conseil de leash par milieu et sortie de repli sous le vent, avec chronos de bouées en course.
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Plan d'eau miroir (Glassy !)* · *Eau cristalline (visibilité fond 10m)* · *Thermique qui se lève (clapot)* · *Méduses*.
-   - **Règles Compas** : Programmer systématiquement les sorties SUP sur le **créneau matinal `07h–10h` ou coup du soir `18h30–coucher`** avant/après le thermique de mi-journée !
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Calculer temps aller-retour à partir des vitesses du pratiquant au vent et sous le vent. Score=100×min(1,fenêtre/temps prévu). En parallèle, bloquer la suggestion si dérive vers le large sans repli, débit non reconnu ou absence de l’équipement du milieu. Vent `wind_speed_10m` et rafales, marégraphe/limnigraphe, station locale, contrôle visuel des moutons. [Bouées NDBC, définition des mesures](https://www.ndbc.noaa.gov/faq/measdes.shtml) · [Hub’Eau, hydrométrie](https://hubeau.eaufrance.fr/page/api-hydrometrie).
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Miroir Glassy jusqu'à 10h30 (Vent 4 nds → Thermique 13 nds à 11h30)`
-    - `LiveEyePreview` : `Sens conseillé : Partir vers l'Est d'abord · Webcam Crique`
-    - `GearOfTheDayPill` : `Gonflage 16 PSI · Pagaie réglée 193 cm · Leash + Gilet 50N + Tel étanche`
-    - `SessionPrimaryKpis` : `Vitesse (7,4 km/h) · Cadence (46 spm) · Glisse/coup (2,68 m)`
-    - `SafetyRedFlagBanner` : `SUP simple chambre = Limite légale 300m · Dégonfler à l'ombre à midi`
-    - `CommunitySpotPulse` : `Lisse comme de l'huile · Eau translucide · Pas de méduses`
-    - `ShareTrophyCard` : `SUP Criques à l'aube · 8,6 km · Glisse moy 2,7 m/coup · Eau cristal`
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Un leash cheville/piéd accroché en rivière peut maintenir le pagayeur sous l’eau. Choix du leash selon courant, obstacles et compétence ; une ceinture à largage rapide requiert formation et vérification, certains sites imposent de naviguer sans leash. Bouée de flottabilité adaptée. [Paddle UK, choix selon milieu](https://paddleuk.org.uk/wp-content/uploads/shared-files/british-canoeing-central-documents/Information-Sheet-2020-SUP-Safety-Choosing-the-right-leash.pdf). France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
 
----
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. La pagaie occupe les deux mains, téléphone de secours étanche accessible sur la personne. Pas de suivi d’écran debout dans le clapot.
 
-### `rowing_outdoor` — Aviron Outdoor (Bassin, Rivière & Aviron de Mer)
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Cadence (coups/min), temps par bouée, vitesse fond.** Distance par coup=d/n_coups dans un tronçon sans dérive significative ; signaler courant si on ne l’a pas retiré. En balade remplacer les splits de course par le temps vers la rive. Exclure D+ du plan d’eau.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Couple (*Sculling* : 2 rames : *Skiff `1x`, Double `2x`, Quatre `4x`*) vs Pointe (*Sweep* : 1 aviron : `2-`, `4-`, **Huit barré `8+`**), bassin olympique `2 000 m` vs **Aviron de Mer (*Coastal Rowing / Beach Sprint* olympique LA 2028 !)**.
-   - **Unité sacrée universelle (`r/Rowing`)** : **L'allure aux `500 mètres` (`/500m`, ex. `1:52.4 /500m`)** couplée à la **Cadence (`coups/min` ou `s/m` : `18–22 spm` en endurance *B1/UT2*, `32–40+ spm` en course `2 000 m`)** !
-   - **Jargon authentique** : *On rame DOS À LA MARCHE (sans rétroviseur, on se retourne tous les 5–7 coups ou on suit un alignement arrière !)*, *pelle / coulisse / dame de nage / fausse pelle (crab)*, *ratio attaque explosive / retour lent sur la coulisse (`1:2` ou `1:3`)*, *distance par coup (`Check / Boat run`)*.
-   - **Faux-pas d'amateur à bannir absolument** : Afficher des `km/h` ou des `min/km` à un rameur d'aviron ! Tout rameur sur Terre raisonne exclusivement en **`/500m` + `spm`** !
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — En balade afficher rive sous le vent, zones interdites et accès autorisés. `leisure=slipway`, `waterway=weir`, `natural=beach`. Parcours race à bouées temporaires fourni par l’organisateur.
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : Compteur matériel **Nielsen-Kellerman (NK) SpeedCoach GPS** (`~450 à 600 €` la boîte !), apps mobiles CrewNerd (`~50 €/an`).
-   - **Killer Feature LKDV `0 €` (« Le SpeedCoach Gratuit Fixé sur la Barre de Pieds »)** : Affichage géant antireflet **`Allure /500m` + `Cadence accéléromètre coque (spm)` + `Distance par coup (m)`** + **Alerte Vocale/Sonore d'Obstacle ou de Pont dans le dos du rameur sans barreur (`Skiff 1x`)** grâce au géorepérage OSM des piles de ponts, bouées et barrages !
+8. **Matériel, Quiver & Usure Intelligente** — Une planche Starboard concernée par sa FAQ indique 15–18 PSI ; lire la valeur de la plaque pour chaque autre modèle. Adapter fixation/pagaie à stabilité, bateau et milieu. Inspecter valve, boîtier de dérive, collages et leash après traction anormale. [Notice Starboard](https://star-board.com/pages/frequently-asked-questions-sup).
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Score Plan d'Eau Aviron (`1 à 5★`)** : Une coque fine olympique de `28 cm` de large n'a que `10 cm` de franc-bord : dès **`> 10–12 nds` de vent dans l'axe du bassin**, les vagues embarquent dans le bateau et coulent un skiff ! Débit rivière (interdiction club fréquente au-delà d'un seuil Vigicrues précis) et brouillard matinal (collision frontale aveugle entre deux bateaux ramant dos à dos !).
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Vent de terre / Clapot de bateaux / Végétation accrochante / Accès libre. Prévoir circuit avec retour au vent vérifié et observer la direction réelle au départ. Gonflable en sac et rigide de 14 pieds demandent deux solutions de transfert distinctes.
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Collision aveugle avec pile de pont, péniche, nageur ou autre skiff à contre-sens** → respect strict du **plan de circulation du bassin** (souvent montée le long d'une rive, descente le long de l'autre !) + éclairage blanc/rouge à l'aube.
-   - **Barrage aval** + chavirage en eau hivernale `< 10 °C` (jamais lâcher sa coque insubmersible !).
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `LIVE_PHONE_HUD` fixé par ventouse/support étanche sur le **pontet / planche de pieds (*footstretcher*)** pile dans l'axe naturel du regard du rameur (qui regarde devant lui — donc vers l'arrière du bateau !), captant directement l'accélération longitudinale de la coque à chaque coup de pelle pour mesurer la cadence exacte `0,5 spm` près !
+   - `SpotConditionBadge` → marge retour et dérive
+   - `LiveEyePreview` → balise et vue du plan d’eau
+   - `GearOfTheDayPill` → gilet et attache adaptés
+   - `SessionPrimaryKpis` → cadence · temps bouée · vitesse fond
+   - `SafetyRedFlagBanner` → attache inadaptée au courant
+   - `CommunitySpotPulse` → vent et accès
+   - `ShareTrophyCard` → parcours et coups de pagaie
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Split /500m (ex. 1:58.5)` · `Cadence (20 spm)` · `Distance par coup (ex. 11,4 m)`.
-   - **Métriques expertes post-session** : Courbe d'accélération de coque intra-coup (*Boat check* au passage des mains avant l'attaque), correction courant aller vs retour sur rivière, splits sur `500 m / 1 000 m / 2 000 m`.
-   - **Métriques INTERDITES** : `min/km` ou `D+`.
+<a id="rowing_outdoor"></a>
 
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `club=sport` `` + `` `sport=rowing` ``, `` `waterway=river|canal|weir|dam|lock_gate` ``, `` `man_made=bridge` `` + `` `seamark:type=bridge` `` (piles de ponts pour alerte collision arrière à `100 m` !).
+### `rowing_outdoor` — Aviron de couple, de pointe et de mer
 
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Réglages millimétrés de Rigger (`LKDV_GEAR_TAXONOMY`)** : Mémoriser ses cotes personnelles de réglage (*Entraxe / Span, Levier intérieur / Inboard, Longueur totale pelle, Hauteur dames de nage, Pitch `4°`*) pour régler un bateau de club en 2 minutes !
+1. **Culture, Codes & Jargon d’Initié** — En couple, deux avirons par rameur (1x, 2x, 4x). En pointe, un aviron par personne (2−, 4−, 8+). Le + indique un barreur. Différencier bassin de ligne, tête de rivière au temps et coastal/beach sprint avec départ à terre. Faux-pas : traiter le coup comme deux coups en couple. [British Rowing, RowSafe](https://www.britishrowing.org/wp-content/uploads/2024/06/British_Rowing_2024_RowSafe.pdf).
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Bassin miroir (0 clapot)* · *Tronc flottant dérivant (danger coque carbone !)* · *Drapeau rouge débit club* · *Péniches / Régate en cours*.
-   - **Règles Compas** : Randonnées d'aviron (*Rando-Aviron FFA* : Venise *Vogalonga*, Loch Ness, Canal du Midi, Lagunes).
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — CrewNerd. Accès 1,99 $/mois, 15,99 $/an ou 49,99 $ à vie. Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — split 500 m instable (2★, 05-03-26, 13816863535), acquisition GNSS quasi absente pendant une séance (1★, 27-11-25, 13448339497), écran d’accueil trop peu configurable (1★, 04-03-25, 12381448796). [Fiche et achats intégrés](https://apps.apple.com/us/app/id307935199) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=307935199/sortby=mostrecent/json). **Bascule LKDV.** Garder le split lisible lorsqu’un virage ou le courant modifie brutalement la vitesse et séparer les deux bords du bassin.
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Bassin Miroir (Vent 3 km/h · Débit bas · Visibilité 10 km)`
-    - `LiveEyePreview` : `Plan de circulation Rive D/G + Débit station + Webcam Ponton`
-    - `GearOfTheDayPill` : `Skiff 1x (Entraxe 159,5 cm · Pelle 288 / 88) · Pochette Footstretcher`
-    - `SessionPrimaryKpis` : `Allure (1:56.2 /500m) · Cadence (21 spm) · Glisse/coup (12,3 m)`
-    - `SafetyRedFlagBanner` : `Alerte sonore active : Pile du Pont Neuf à 120 m dans votre dos !`
-    - `CommunitySpotPulse` : `Plan d'eau d'huile à 07h30 · Attention branche rive gauche km 3`
-    - `ShareTrophyCard` : `Sortie B1 Skiff · 16,0 km · Moy 1:57.8 /500m @ 20 spm (12,7 m/coup)`
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Choisir programme club : autorisation du responsable, sens de circulation, visibilité acceptable, courant/vent dans les limites écrites pour le bateau et l’équipage. Indice pratique=25×nombre de ces 4 points confirmés, et afficher « briefing incomplet » tant que le total <100. Une fermeture bloque indépendamment. Mer : hauteur/période au débarquement et heure de marée ; rivière : station Q et repère au ponton. [Hub’Eau, hydrométrie](https://hubeau.eaufrance.fr/page/api-hydrometrie) · [Bouées NDBC, définition des mesures](https://www.ndbc.noaa.gov/faq/measdes.shtml).
 
----
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Le rameur tourne le dos au déplacement : collision avec ponton, pile, trafic. Les talons des chaussures doivent se libérer au chavirage. Inspecter les retenues sur chaque poste avant mise à l’eau. [Alerte retenues de talon](https://www.britishrowing.org/wp-content/uploads/2022/05/Safety-Alert-Heel-Restraints.pdf). France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
 
-### `indoor_rowing` — Rameur / Ergomètre Connecté (Concept2 PM5 & FTMS `/500m`)
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `LIVE_PHONE_HUD`. Console fixée au bateau et lisible depuis la coulisse, protections anti-chute, consultation sans lâcher les avirons. Ramure de mer : priorité à la veille du barreur.
 
-1. **Culture, Codes & Jargon d'Initié** :
-   - **La référence mondiale unique (`r/Rowing`)** : L'ergomètre **Concept2 RowErg (moniteur PM5)** — le seul appareil indoor au monde où un score réalisé dans un garage en Norvège est officiellement homologué face à un champion olympique en Nouvelle-Zélande !
-   - **Formule physique officielle Concept2 (Pace ↔ Watts)** :
-     $$\text{Watts} = \frac{2,80}{\text{pace}^3} \quad \Longleftrightarrow \quad \text{Split (/500m en s)} = 500 \times \left(\frac{2,80}{\text{Watts}}\right)^{1/3}$$
-     *(Ex. `2:00.0 /500m` = exactement **`202,5 W`** ; `1:45.0 /500m` = `302,2 W` ; passer sous `7:00` puis `6:20` au **test mythique du `2k` (`2 000 m`)** !)*
-   - **Jargon authentique** : *Drag Factor* (facteur de résistance aérodynamique réel mesuré par la décélération du volant : **`110–115` femmes / poids légers, `120–130` hommes toutes catégories** — JAMAIS « je rame sur le cran 10 du volet », erreur n°1 des débutants CrossFit qui se cassent les lombaires sur un volet encrassé ou trop lourd !), *Force Curve* (courbe de force en cloche lisse vs double bosse jambe/dos décousue), *Steady State UT2*.
-   - **Faux-pas d'amateur à bannir** : Demander le « cran 1 à 10 » au lieu du **Drag Factor**, ou convertir les mètres ergomètre avec une formule vélo fantaisiste au lieu de la loi cubique exacte $2,80 / v^3$ !
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Cadence en coups/min, temps aux 500 m, distance par coup.** Δt500=500/v_fond(m/s). Mètres/coup=60v/cadence. Après, comparer deux manches inversées ou courant mesuré, en indiquant vent et équipage. Exclure les watts calculés avec la loi du RowErg sur eau réelle.
 
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : **ErgData** (fonctionnel mais austère et isolé du reste de l'entraînement outdoor), **EXR** (`~12 €/mois`).
-   - **Killer Feature LKDV `0 €`** : Connexion directe **BLE FTMS `0x1826` Rowing Machine Data (`0x2AD1`) / PM5** affichant la **Courbe de Force coup par coup**, la vérification du **Drag Factor sain (`115–130`)**, et l'intégration directe de la séance dans la charge aérobie globale (`Banister CTL/ATL`) du coureur/rameur/montagnard !
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Bassin, sens de circulation, arches du pont, chenal commercial et pontons. `sport=rowing`, `man_made=pier`, `waterway=river`. Référentiel mer : marée et marques de parcours temporaire du club.
 
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Check pré-séance en 5 secondes** : Vérifier le **Drag Factor** réel (poussière dans la cage du volant fausse le cran !), hydratation et ventilation pièce.
+8. **Matériel, Quiver & Usure Intelligente** — Si nouvelle coque de club, restaurer entraxe, inboard et hauteurs réellement enregistrés pour l’équipage. Compter km coque et heures de coulisse, rechercher jeux de dames de nage après choc. Retenue endommagée → embarcation indisponible.
 
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Hernie discale L4-L5 / lombalgie aiguë** causée par un *Drag Factor* réglé à `200` (cran 10) avec ouverture prématurée du dos avant la poussée des jambes (*séquence sacrée : Jambes → Dos → Bras à l'aller ; Bras → Dos → Jambes au retour !*).
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Bassin encombré / Débris flottants / Ponton glissant / Couloir fermé. Planifier autour du créneau du club, de la présence du barreur, des sens de circulation et du chariot de mise à l’eau. Réserver rack ou remorque pour la coque la plus longue.
 
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `LIVE_PHONE_HUD` posé directement dans le berceau smartphone intégré au-dessus du moniteur PM5 ! (`gpsRequired: false`, `indoor=yes`).
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
 
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Split /500m & Watts ($2,80/v^3$)` · `Cadence (spm)` · `Mètres restants / Temps bloc & FC`.
-   - **Métriques expertes post-session** : *Drive Length* (longueur de tirage en m), *Drive to Recovery Ratio*, records certifiés sur distances officielles (`500 m`, `1 000 m`, **`2 000 m`**, `5 000 m`, `6 000 m`, `30 min`, `Half-Marathon 21 097 m`).
-   - **Métriques INTERDITES** : `min/km` ou trace GPS.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Usage** : Localisation de box/clubs équipés Concept2 en voyage (`` `leisure=fitness_centre` ``, `` `indoor=yes` ``) + défi virtuel traversée de la Manche (`34 000 m`) cumulée en club !
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Entretien Ergo (`LKDV_GEAR_TAXONOMY`)** : Huilage de la chaîne nickelée à l'huile minérale légère toutes les `50 heures` (`~500–600 km`), dépoussiérage grille volant, chaussures plates stables (pas de semelles running maximalistes molles de `40 mm` qui absorbent la poussée sur la planche de pieds !).
+   - `SpotConditionBadge` → briefing de bassin renseigné
+   - `LiveEyePreview` → mesure de débit et vue du ponton
+   - `GearOfTheDayPill` → réglage coque et retenues
+   - `SessionPrimaryKpis` → cadence · split 500 · m/coup
+   - `SafetyRedFlagBanner` → trafic ou retenue défectueuse
+   - `CommunitySpotPulse` → couloirs et débris
+   - `ShareTrophyCard` → 500 m contextualisé par courant
 
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Séance UT2 2×20 min* · *Test 2 000 m RP !* · *Intervalles 8×500m* · *Défi mètres d'hiver Club*.
-   - **Règles Compas** : Séance reine de maintien cardio zéro impact articulaire en cas de blessure course à pied ou tempête dehors.
+<a id="indoor_rowing"></a>
 
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `Connecté BLE FTMS / PM5 · Drag Factor optimal : 122`
-    - `LiveEyePreview` : `Courbe de Force temps réel + Séquence 4×2000m r=2'`
-    - `GearOfTheDayPill` : `Chaussures semelle plate · Serviette rail · Bidon 750ml`
-    - `SessionPrimaryKpis` : `Split (1:54.0 /500m · 236 W) · Cadence (22 spm) · FC (148 bpm)`
-    - `SafetyRedFlagBanner` : `Alerte Drag Factor >145 détecté : baisser le volet à ~4-5 (protection dos)`
-    - `CommunitySpotPulse` : `Classement Club 2k & Défi Hiver actifs`
-    - `ShareTrophyCard` : `10 000 m Rameur · 38'12.4" (1:54.6 /500m · 232 W moy) @ 21 spm`
-
----
-
-### `sailing` — Voile Légère, Catamaran & Croisière Habitable (Mouillages)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Voile légère (*Dériveur Laser/ILCA, 470, Catamaran de sport Hobie/Nacra*), Croisière côtière & hauturière sur voilier habitable monocoque/catamaran (*mouillages forains*).
-   - **Jargon authentique** : *Allures (Près serré ~40–45° du vent réel, Bon plein, Travers, Grand largue, Vent arrière)*, *VMG (`Velocity Made Good` vers la bouée au vent ou vers le waypoint !)*, *Polaires de vitesse du bateau*, *Prendre 1 / 2 / 3 ris*, *Empannage (`gybe` — attention à la bôme !) vs Virement de bord (`tack`)*, *Mouillage : nature du fond (Sable = tenue ancre `5★` ; Vase molle ou Herbier de Posidonie = ça chasse ET interdit écologique ; Roche = risque d'orins/ancre coincée !)*, *Longueur de chaîne mouillée (`3 à 5× la hauteur d'eau PM + franc-bord` par beau temps, `5 à 7×` dès `> 20 nds` !)*, *cercle d'évitage & alarme de mouillage*.
-   - **Faux-pas d'amateur à bannir absolument** : Tracer une route droite face au vent à un voilier (zone morte d'angle mort $\pm 42°$ : il faut tirer des bords !) ou oublier le **tirant d'eau de la quille** à marée basse !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations (*Hisse Et Oh*, `r/sailing`)** : **Navily Premium** (`~20 €/an` pour la prévision de tenue de mouillage à 72h et filtres hors-ligne), **Savvy Navvy** (`~80–130 €/an`, critiqué pour son routage boîte noire et son alarme de mouillage parfois tuée en arrière-plan), **Navionics** (`~50 €/an`).
-   - **Killer Feature LKDV `0 €` (« Navily-Killer + Alarme de Mouillage Fiable Gratuit »)** :
-     1. **Score de Protection des Mouillages Nuit `1 à 5★` calculé physiquement sur `360°`** : raycasting côtier OSM vérifiant si la crique est fermée face au **vent de la nuit ET à la houle résiduelle qui contourne les caps (réfraction)** !
-     2. **Alarme de Chasse au Mouillage Offline native Capacitor** (rayon du cercle d'évitage calculé depuis `longueur de chaîne + profondeur`, alarme sirène même écran éteint !).
-     3. **Carte des Herbiers de Posidonie protégés (Méditerranée : application Donia / arrêtés préfectoraux)** pour ne jamais jeter l'ancre sur un herbier millénaire (amende jusqu'à `150 000 €` pour gros yachts et saisie !).
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Indice Navigation & Mouillage (`1 à 5★`)** : Échelle de Beaufort (`Force 3–5` = `10–20 nds` plaisir optimal ; `Force 7+ > 28 nds` ou avis de Grand Frais = rester au port / prendre 2 ris + trinquette), bascule de vent à `02h00` du matin transformant un mouillage abrité en côte sous le vent dangereuse (*Lee shore* !), et hauteur d'eau minimale sous quille (*Pied de pilote*).
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Homme à la mer (`MOB — Man Overboard`)** : **Bouton Rouge Géant `MOB` en 1 tap** enregistrant instantanément le point GPS exact de chute et guidant le bateau en cap + distance retour vers la personne dans l'eau !
-   - **Choc de bôme sur empannage involontaire** (retenue de bôme / *preventer*), **grain blanc / orage**, et **arrachage des herbiers de Posidonie** (mouiller uniquement sur taches de sable clair ou coffres écologiques !). Secours : **Canal VHF `16` ASN** + **`196` CROSS**.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype principal** : `LIVE_PHONE_HUD` à la table à cartes / barre en coque étanche + `ITINERANT_BASECAMP` la nuit en veille d'alarme de mouillage.
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `SOG (Nœuds)` · `VMG vers Waypoint / au Vent (Nœuds)` · `Cap COG (°) & Heure marée/renverse`.
-   - **Métriques expertes post-session** : Journal de bord maritime réglementaire horodaté (météo, voilure portée, heures moteur vs voile), polaire réelle observée du bateau (`Vitesse = f(TWA, TWS)`), milles nautiques cumulés sur le passeport marin.
-   - **Métriques INTERDITES** : `km/h` en unité primaire (toujours **Nœuds `nds` + Milles `NM`** !) ou `D+`.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OpenSeaMap exacts** : `` `seamark:type=anchorage|harbour|mooring|buoy_cardinal|buoy_lateral|light_major|light_minor|rock|wreck|cable_submarine|marine_farm` ``, `` `seamark:anchorage:category=*` ``, `` `waterway=fuel` `` (stations gasoil port), VHF capitainerie. *(Note légale explicite affichée : aide à la préparation et au mouillage — ne remplace pas les cartes officielles SHOM à jour exigées par la Division 240 au-delà de 2/6 milles).*
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Sécurité Hauturière & Armement (`LKDV_GEAR_TAXONOMY`)** : Gilets autogonflants `150–170 N` avec harnais longe + **date de péremption de la cartouche `CO2` et de la pastille de sel hydrosoluble UML** (`alerte annuelle critique !`), dates de péremption des **fusées parachutes / feux à main** et révision du **radeau de survie BIB**, balise **EPIRB / PLB**.
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap au mouillage** : *Bonne tenue sable (Ancre plantée 1er coup)* · *Houle rouleuse qui rentre* · *Bouées d'amarrage dispo* · *Méduses dans la crique*.
-   - **Règles Compas Croisière** : Étapes de `15 à 35 NM/jour` (`4–7h` à `5,5 nds`), sélection automatique de la crique de ce soir **abritée du vent prévu à `03h00` du matin** !
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `Mouillage 5★ Nuit Calme · Abrité Vent NNW 14 nds · Fond Sable 6m`
-    - `LiveEyePreview` : `Rose de Protection 360° de la Crique + Herbiers Posidonie + Marée`
-    - `GearOfTheDayPill` : `Mouiller 28m de chaîne (4,5×) · Gilets 150N (Pastilles OK) · 1 Ris à 18 nds`
-    - `SessionPrimaryKpis` : `SOG (6,2 nds) · VMG (4,9 nds) · Bouton MOB 1-tap + Alarme Mouillage`
-    - `SafetyRedFlagBanner` : `Bascule vent Est prévue demain 07h → Déplacer mouillage avant l'aube`
-    - `CommunitySpotPulse` : `4 voiliers au mouillage · Sable franc · Eau à 23°C sans méduses`
-    - `ShareTrophyCard` : `Navigation Croisière · 28,4 NM (88% sous voiles) · Vmax 8,7 nds`
-
----
-
-### `swim_pool` — Natation en Piscine (Bassins 25 m, 50 m & Nordique)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Crawl, Brasse, Dos crawlé, Papillon, 4 Nages (`IM`), éducatifs techniques, séries de vitesse critique (**CSS — Critical Swim Speed**, le seuil lactique du nageur !).
-   - **Unité sacrée** : **Allure aux `100 mètres` (`/100m`, ex. `1:32 /100m`)** + **Départ au chrono mural (*Send-off / Interval*, ex. `10×100m départ 1'45"`)** + **SWOLF (`Temps de la longueur en s + Nombre de coups de bras` : plus bas = plus efficient, ex. `< 35–40` en bassin 25 m)** !
-   - **Jargon authentique** : *Bassin petit bain (`25 m`) vs grand bain olympique (`50 m` — environ `+2 à +4 s/100m` car moitié moins de coulées de virages !)* vs *25 yards (`SCY` USA)*, *virage culbute (`flip turn`)*, *coulée ondulations*, *pull-buoy + plaquettes* (les jambes sans battement ne font pas tourner le gyroscope de certaines montres en éducatif battements planche `Kick` !).
-   - **Faux-pas d'amateur à bannir absolument** : Allumer le GPS dans une piscine couverte (erreur catastrophique !) ou perdre les mètres faits en **battements de jambes avec planche (*Kickboard*)** où les poignets ne bougent pas !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations (`r/Swimming`)** : **MySwimPro** (`~120–180 €/an` — prix exorbitant détesté des nageurs juste pour envoyer une séance à sa montre !), **SwimSmooth Guru** (payant), erreurs de comptage de longueurs quand un nageur lent devant oblige à freiner au milieu de la ligne d'eau !
-   - **Killer Feature LKDV `0 €`** : **Constructeur et Exportateur Gratuit de Séances Piscine (`Échauffement + Éducatifs + Corps de séance départ X'XX + Souple` + mode `Drill Log` jambes planche)** + **Test & Calculateur CSS gratuit** ($V_{\text{CSS}} = \frac{400 - 200}{T_{400} - T_{200}}$) + **Horaires temps réel des lignes nageurs publiques** !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Disponibilité Bassin (`1 à 5★`)** : Le cauchemar n°1 du nageur urbain n'est pas la météo (sauf bassin nordique extérieur chauffé `27 °C` sous le soleil !), c'est d'arriver à la piscine et découvrir qu'elle est **réquisitionnée par les scolaires ou l'aquagym avec 8 personnes par ligne d'eau** ! Horaires publics OSM + affluence communautaire par créneau.
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **INTERDICTION VITALE D'APnée HYPOXIQUE PROLONGÉE SEUL OU APRÈS HYPERVENTILATION EN LIGNE NAGEUR (*Shallow Water Blackout*)** : cause n°1 de noyade mortelle de très bons nageurs athlétiques au fond d'une piscine surveillée sans un bruit !
-   - **Épaule du nageur (conflit sous-acromial)** en abusant de grandes plaquettes (*paddles*) avec entrée du pouce en rotation interne.
-   - **Règles locales françaises** : **bonnet de bain obligatoire + short de bain large interdit (boxer/maillot moulant uniquement)** dans `95 %` des piscines françaises (piège numéro 1 pour les voyageurs étrangers !).
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype OBLIGATOIRE** : `WATCH_FIRST_NO_PHONE` (téléphone enfermé au casier vestiaire ; détection accéléromètre + gyroscope des poussées au mur à chaque virage `25 m / 50 m` + reconnaissance du type de nage `Crawl / Dos / Brasse / Pap` via HealthKit `HKMetadataKeyLapLength` & `HKMetadataKeySWOLFScore`, ou saisie rapide de ses séries au vestiaire).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Distance totale (m) & Longueurs` · `Allure moyenne (/100m)` · `Score SWOLF & CSS`.
-   - **Formule exacte CSS (Critical Swim Speed)** : Sur test `400 m` à fond suivi après repos d'un `200 m` à fond :
-     $$\text{Allure CSS (/100m en s)} = \frac{T_{400\text{ (s)}} - T_{200\text{ (s)}}}{2}$$
-     *(Donne instantanément au dixième de seconde près l'allure seuil de ses séries de `10×100 m` !)*
-   - **Métriques INTERDITES** : GPS actif, `D+`, ou `km/h`.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `leisure=swimming_pool|sports_centre` `` + `` `sport=swimming` ``, `` `length=25|50|33.3` ``, `` `indoor=yes|no` `` (bassins nordiques plein air `50 m` chauffés toute l'année !), `` `opening_hours=*` ``.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Sac Piscine (`LKDV_GEAR_TAXONOMY`)** : Lunettes antibuée (verres clairs indoor vs verres fumés/miroir bassin nordique extérieur !), bonnet silicone, maillot **100 % PBT / Polyester résistant au chlore** (un Lycra/Élasthanne classique se détend et devient transparent en `25 séances` d'eau chlorée !), pull-buoy, petites plaquettes doigts, planche, spray antibuée / bouchons d'oreilles.
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Lignes fluides (<= 3 nageurs/ligne)* · *Bondé (heures de pointe)* · *Bassin 50m configuré en 2×25m aujourd'hui !* · *Bonnet & Boxer stricts*.
-   - **Règles Compas Voyage** : Indiquer aux triathlètes/nageurs en voyage les bassins `50 m` publics accessibles au ticket unitaire et la règle locale du maillot/bonnet !
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `Bassin Olympique 50m Ouvert · Créneau fluide (12h-14h) · Eau 27°C`
-    - `LiveEyePreview` : `Séance du jour : 3 200 m (Corps : 10×100m @ CSS 1:34 départ 1:50)`
-    - `GearOfTheDayPill` : `Maillot PBT anti-chlore + Bonnet + Lunettes + Pull-buoy/Plaquettes`
-    - `SessionPrimaryKpis` : `Mode Montre (50m) : Distance (3 200m) · Allure (1:36/100m) · SWOLF 38`
-    - `SafetyRedFlagBanner` : `Zéro apnée hypoxique solitaire · France : Boxer moulant + Bonnet requis`
-    - `CommunitySpotPulse` : `En 50m intégral ce midi · 3 par ligne · Douches chaudes OK`
-    - `ShareTrophyCard` : `3 200 m Piscine (50m) · Moy 1:35/100m · SWOLF moy 37 · CSS 1:32`
-
----
-
-### `swim_open_water` — Natation en Eau Libre (Mer, Lacs & Swimathons)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Sous-disciplines** : Traversées de lacs/baies (*Défi de Monte-Cristo, Traversée du Lac d'Annecy, Oceanman*), entraînement triathlon eau libre, nage côtière le long des bouées des `300 m`.
-   - **Jargon authentique** : *Sighting (« Visée crocodile » : sortir juste les yeux devant la vague tous les `6–10 coups` sans lever le menton haut qui fait couler les jambes !)*, *bouée de sécurité orange fluo attachée à la taille (`tow float`)*, *respiration bilatérale (ou côté opposé au clapot/soleil rasant !)*, *drafting aux pieds ou à la hanche*, *combinaison néoprène nage (`épaules souples Yamamoto #39/#40 1,5 mm` — RIEN À VOIR avec une combi de surf `4/3` qui tétanise les deltoïdes en 200 m de crawl !)*, *vaseline / crème anti-frottements cou* (*neck chafing* à sang dans l'eau salée !).
-   - **Faux-pas d'amateur à bannir absolument** : Conseiller une combinaison de surf pour nager `3 km` en crawl, ou ignorer que la puce GPS d'une montre au poignet **perd les satellites à chaque fois que la main plonge sous l'eau** si elle n'utilise pas un algorithme de réacquisition aérienne Eau Libre dédié !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Frustrations (`r/OpenWaterSwimming`)** : Traces GPS en dents de scie surestimant la distance de `+20 %` sur les apps génériques ; aucune app unique ne rassemble **Température de l'eau + Qualité bactériologique officielle EEA (`E. coli`) + Méduses + Clapot de vent + Trafic bateaux** !
-   - **Killer Feature LKDV `0 €`** : **Check complet « Eau Propre & Sans Méduses »** croisant l'API européenne **EEA Bathing Water Quality** + `sea_surface_temperature` Open-Meteo + alertes pluie d'orage récente (`< 24h` près d'un exutoire = risque pollution entérocoques !) + signalements communautaires de **Méduses Pelagia / Physalies**, et **astuce précision GPS 100 % parfaite : glisser le téléphone ou la montre DANS la bouée sèche flottante hors de l'eau** (trace lisse au mètre près !) !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Règles Réglementaires FINA / World Triathlon Température Eau → Néoprène** :
-     - `< 14 °C` : Bascule en protocole *Eau Froide* (`ice_cold_swimming`).
-     - `14,0 – 15,9 °C` : **Combinaison néoprène OBLIGATOIRE**.
-     - `16,0 – 21,9 °C` : Combinaison autorisée & idéale (`5★`).
-     - `> 24,5 °C` : Combinaison **interdite en course** (risque d'hyperthermie dans le néoprène !).
-     - Clapot `wind_wave_height < 0,4 m` pour une nage plaisir fluide.
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Collision avec bateau à moteur / jet-ski qui ne voit pas un bonnet sombre dans le clapot à contre-jour** : **Bonnet fluo (orange/rose/jaune vif, JAMAIS bleu/noir/blanc écume !) + Bouée de nage orange vif obligatoires** hors chenal protégé, et ne jamais couper à travers un chenal traversier de bateaux/ports !
-   - **Œdème pulmonaire d'immersion (SIPE)** en partant trop fort en eau fraîche avec combinaison trop serrée au thorax. Secours : `196` CROSS / `112`.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype OBLIGATOIRE** : `WATCH_FIRST_NO_PHONE` (montre mode *Open Water Swim* au poignet) OU **Mode « Dans la Bouée Flottante »** (`POCKET_VOICE_LOCKSCREEN` dans le compartiment sec de la bouée *tow-float* qui reste **100 % au-dessus de la surface de l'eau**, offrant une trace GPS continue chirurgicale ET un Live Tracking de sécurité pour les proches à la plage !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Distance nette (m)` · `Allure (/100m)` · `Indice de rectitude ("Straightness %" = Vol d'oiseau entre bouées ÷ Distance zigzaguée !)`.
-   - **Métriques expertes post-session** : *Indice de Visée (Sighting Efficiency)* : si le nageur a nagé `1 680 m` pour relier deux caps distants de `1 500 m` (`+12 %` de dérive/zigzag), LKDV lui montre visuellement où le courant ou sa respiration unilatérale l'a déporté !
-   - **Métriques INTERDITES** : `D+` ou `min/km`.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `seamark:type=swimming_zone|buoy_special_purpose|recommended_track` `` (lignes de bouées des 300 m et couloirs de nage balisés permanents type Marseille Catalans, Barcelone *Vies Braves*, Annecy, Genève !), `` `amenity=shower|drinking_water` ``.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Kit Eau Libre (`LKDV_GEAR_TAXONOMY`)** : Combinaison **spécifique natation néoprène lisse SCS** (`combinaison_natation_eau_libre` distincte de surf : fragile aux ongles → gants coton d'enfilage !), **bouée de sécurité sèche `15–28 L`**, lunettes grand champ polarisées/miroir (soleil rasant à la surface), stick **anti-frottement lanoline/vaseline nuque & aisselles** (jamais d'huile minérale/vaseline pétrole pure sur le col néoprène Yamamoto qu'elle dissout → utiliser un stick silicone/lanoline compatible néoprène !).
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Zéro méduse vu ce matin !* · *⚠️ Banc de méduses (Pelagia)* · *Eau claire & calme* · *Courant latéral sensible*.
-   - **Règles Compas** : Repérer les parcours d'eau libre permanents balisés (*Vies Braves* Costa Brava, anses abritées, lacs alpins purs).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Eau 19,5°C · Qualité EEA "Excellente" · Clapot 0,15m · 0 Méduse`
-    - `LiveEyePreview` : `Couloir des bouées 300m + Sens du courant + Webcam Anse`
-    - `GearOfTheDayPill` : `Combi Nage souple + Bouée fluo (glisser tel dedans = GPS parfait !) + Stick cou`
-    - `SessionPrimaryKpis` : `Distance (2 450 m) · Allure (1:41/100m) · Rectitude visée (96%)`
-    - `SafetyRedFlagBanner` : `Bonnet vif + Bouée obligatoires hors zone surveillée · Éviter chenal port`
-    - `CommunitySpotPulse` : `Aucune méduse à 08h30 · Visibilité sous l'eau 8m · Douche plage OK`
-    - `ShareTrophyCard` : `Traversée Baie · 2 450 m · 1:41/100m · Rectitude 96% · Eau 19,5°C`
-
----
-
-### `ice_cold_swimming` — Nage en Eau Froide, Eau Glacée & Bain Hivernal (IISA)
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Catégories officielles IISA / IWSA** : *Eau fraîche* (`10–15 °C`), *Eau très froide* (`5–9,9 °C`), et **Ice Swimming officiel (`< 5,0 °C`, dont *Ice Mile* = `1 609 m` sous `5 °C` uniquement en maillot standard, bonnet simple et lunettes — ZÉRO néoprène !)**, plus les bains d'immersion hivernale nordiques (*Avanto* finlandais, *Wim Hof / Winter dipping*).
-   - **Jargon authentique** : *Cold Shock Response* (`60–90 premières secondes` : calmer sa respiration par de longues expirations avant de mettre la tête sous l'eau !), **Afterdrop** (chute différée de la température centrale `10 à 30 minutes APRÈS` être sorti de l'eau !), *Claw hands* (doigts raides en griffe : s'habiller avec des vêtements amples sans boutons ni lacets !), *Shivering thermogenesis* (frisson salvateur), *gâteau + tisane tiède sucrée*.
-   - **Faux-pas d'amateur MORTEL à bannir absolument** : **Conseiller « une bonne douche bien chaude tout de suite en sortant » !** Une douche brûlante sur une peau glacée provoque une **vasodilatation périphérique brutale** : tout le sang glacé stagné dans les membres fonce d'un coup vers le cœur (aggravation massive de l'*Afterdrop* → chute de tension, syncope dans la douche et fibrillation ventriculaire !). On se réchauffe **de l'intérieur vers l'extérieur, au sec dans des couches chaudes** !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Vide d'outil de sécurité physiologique dédié** : Les apps de natation classiques traitent un bain de `4 minutes` à `3,5 °C` comme « une séance ratée de 120 mètres » au lieu d'y voir une exposition physiologique intense nécessitant un chronomètre de sécurité et un protocole post-bain !
-   - **Killer Feature LKDV `0 €`** : **Calculateur de Plafond Temporel Sécuritaire (« Règle 1 Minute par °C » ajustée à l'acclimatation personnelle)** + **Timer de Surveillance Post-Bain « Garde Afterdrop 30 min »** guidant étape par étape le rhabillage et le réchauffement !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Formule Durée Max de Sécurité** :
-     $$t_{\text{max (min)}} = \min\Bigl(T_{\text{eau (°C)}} \times k_{\text{acclim}},\; t_{\text{plafond}}\Bigr) \quad \text{où } k_{\text{acclim}} \in [0,5\text{ (débutant)},\; 1,0\text{ (acclimaté régulier)}]$$
-     *(Ex. Eau à `4 °C` : `2 min` débutant acclimaté progressif, `4 min` nageur d'hiver aguerri — hors athlètes Ice Mile encadrés médicalement avec ECG préalable !)* + Calcul du **Windchill à la sortie de l'eau** (sortir mouillé par `2 °C` et `35 km/h` de bise = `-6 °C` ressenti qui gèle les doigts en 40 secondes !).
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Ne JAMAIS se baigner en eau glacée seul**, **ne JAMAIS plonger la tête la première** (entrée progressive jusqu'à maîtrise du réflexe d'halètement), **ne JAMAIS nager sous la glace d'un lac gelé** (perte d'orientation du trou de sortie = noyade garantie en 60 s !), **zéro alcool** (vasodilatateur trompeur), et **zéro douche chaude immédiate**. Secours : `112`.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype OBLIGATOIRE** : `WATCH_FIRST_NO_PHONE` dans l'eau + **Interface « Mains Engourdies (Claw Hands) »** sur le téléphone resté au sec dans le sac : **1 seul bouton géant plein écran `SORTI DE L'EAU` activable avec le poignet ou l'avant-bras** quand les doigts gelés ne peuvent plus taper un petit bouton !
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Température de l'eau (°C — thermomètre manuel ou sonde montre)` · `Durée d'immersion (min:sec)` · `Degré-minutes & Timer Afterdrop post-sortie`.
-   - **Métriques expertes post-session** : Courbe d'acclimatation saisonnière automne → hiver (fréquence hebdomadaire pour conserver la réponse brune thermogénique sans coupure > 10 jours), FC de récupération.
-   - **Métriques INTERDITES** : Juger la séance au nombre de kilomètres parcourus !
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : Entrées d'eau à pente douce ou échelle solide `` `leisure=bathing_place|swimming_area` ``, `` `amenity=sauna|shelter` `` (cabanes à l'abri du vent pour se changer au sec !), absence de courant fort ou de berge vaseuse glissante.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Kit Survie Confort Eau Glacée (`LKDV_GEAR_TAXONOMY`)** : **Poncho/peignoir polaire imperméable coupe-vent type *Dryrobe*** (à enfiler en 3 secondes sans fermeture fine), **tapis isolant mousse sous les pieds nus** sur la neige/cailloux glacés en se changeant !, bonnet en laine sec immédiat, **thermos de boisson chaude sucrée** (préparée AVANT d'entrer dans l'eau car impossible de dévisser un bouchon serré avec les doigts gourds !), chaussons/gants néoprène `3–5 mm` (en pratique loisir hors règle IISA pure), thermomètre flottant à ficelle.
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *T° eau mesurée au thermomètre (ex. 4,8°C)* · *Trou dans la glace ouvert / Échelle dégivrée* · *Spot abrité du vent pour se changer* · *Groupe bain du matin présent*.
-   - **Règles Compas** : Spots mythiques nordiques et alpins (lacs finlandais/norvégiens *Avanto*, Léman Bains des Pâquis, Serpentine Londres, plages bretonnes/irlandaises).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `Eau 5,2°C · Air 3°C (Sans vent : 5★ pour se changer) · Plafond conseillé 5 min`
-    - `LiveEyePreview` : `Relevé T° Eau + Checklist Préparation Vêtements Empilés dans l'Ordre`
-    - `GearOfTheDayPill` : `Tapis mousse pieds + Bonnet laine + Dryrobe ouvert prêt + Thermos sucré`
-    - `SessionPrimaryKpis` : `Durée Bain (04:30) · T° Eau (5,2°C) · Timer Réchauffement Afterdrop`
-    - `SafetyRedFlagBanner` : `JAMAIS SEUL · Entrée calme sans plonger · PAS DE DOUCHE CHAUDE IMMÉDIATE`
-    - `CommunitySpotPulse` : `Mesuré 5,2°C à 08h00 · Échelle non gelée · Groupe Club dimanche 9h30`
-    - `ShareTrophyCard` : `Bain d'Hiver · 4 min 30 s dans une eau à 5,2°C · 14e bain de la saison`
-
----
-
-### `scuba_diving` — Plongée Bouteille (Exploration, Nitrox, Épaves & Tech)
-
-*(Scindé proprement de `diving_freediving`, avec maintien de l'alias rétrocompatible `diving_freediving`.)*
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **Certifications mondiales** : **FFESSM / CMAS (`PE20, PA20/N2, PA40, N3/PA60, N4`)**, **PADI / SSI (`Open Water 18m, Advanced 30m, Deep 40m, Rescue, Divemaster`)**, **GUE / TDI** (Tech Trimix / Sidemount / Recycleur CCR).
-   - **Jargon authentique** : *Profondeur max (`m`) & Temps fond (`min`)*, *Courbe de sécurité (`NDL — No-Decompression Limit`)* vs *Paliers obligatoires (`3m / 6m / 9m`)* + *Palier de sécurité `3 min à 5 m`*, **Algorithme Bühlmann `ZHL-16C` + Gradient Factors (`GF 30/70` ou `GF 40/85`)**, **Nitrox `EAN32 / EAN36`** + **MOD** (*Maximum Operating Depth* à $PpO_2 = 1,4\text{ bar}$, ex. `33,7 m` max à l'EAN32 — au-delà : crise hyperoxique convulsive sous l'eau = noyade immédiate !), **SAC / RMV** (*Surface Air Consumption* en **`L/min`**, typiquement `12–18 L/min` calme), *lestage kg*, *intervalle de surface* & **Temps d'interdiction d'avion / col montagne (`No-Fly Time : 12h plongée simple, 18–24h plongées successives/déco` DAN !)** !
-   - **Faux-pas d'amateur CRIMINEL à bannir absolument** : Prétendre transformer un smartphone en ordinateur de décompression principal (sauf coque certifiée type Oceanic+ et toujours en backup !) ou oublier l'alerte **`NO-FLY / NO-ALTITUDE > 600 m`** dans Compas quand le plongeur reprend la route d'un col alpin ou un vol retour le lendemain matin !
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations (`r/scuba`)** : **Subsurface** (le chef-d'œuvre open-source créé par Linus Torvalds : moteur parfait mais interface très ingénieur, séparée du reste de ses voyages et de l'observation des poissons), **SSI / PADI App** (silos propriétaires lents poussant leurs cartes payantes), **Garmin Dive / Shearwater Cloud** (isolés par marque).
-   - **Killer Feature LKDV `0 €`** : **Carnet de Plongée Universel Compatible Import `.UDDF / .FIT / Subsurface XML` (Shearwater, Suunto, Mares, Aqualung, Garmin, Apple Watch Ultra)** relié directement :
-     1. Au **Pokédex Marin LKDV** (`iNaturalist / GBIF` : cocher mérou, nudibranche, raie manta, murène vus sur le site !),
-     2. Au **Calculateur Nitrox MOD & Consommation SAC (`L/min`)**,
-     3. Au **Garde-Fou Automatique `No-Fly / Col Montagne 24h` dans Compas** !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Formule exacte Nitrox MOD ($PpO_2 \le 1,4\text{ bar}$ exploration / $1,6\text{ bar}$ déco)** :
-     $$\text{MOD (m)} = 10 \times \left(\frac{PpO_{2,\text{max}}}{FO_2} - 1\right) \quad (\text{ex. } FO_2 = 0,32,\; PpO_2 = 1,4 \implies \mathbf{33,7\text{ m max}})$$
-   - **Conditions Site (`1 à 5★`)** : Houle au mouillage du bateau (`< 0,8 m` pour remonter à l'échelle perroquet avec `25 kg` de bloc sur le dos sans se faire assommer !), courant de marée (**étale de pleine mer ou basse mer indispensable** sur épaves de Manche/Bretagne !), et turbidité post-pluie/houle (visibilité sous-marine).
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Surpression pulmonaire** (ne JAMAIS bloquer sa respiration en remontant !), **Accident de Désaturation (ADD)** : remontée `<= 10 m/min`, hydratation, pas d'effort violent ni d'apnée dans les `6h` APRES une plongée bouteille, et **No-Fly / No-Mountain Pass `18–24h`** !
-   - **Localisation hors-ligne du Caisson Hyperbare le plus proche + Oxygénothérapie normobare `15 L/min` + Canal VHF `16` / CROSS `196` / DAN Urgence**.
-   - **Éthique récifale** : flottabilité neutre (*trim* horizontal sans labourer les gorgones/coraux avec les palmes) + crème solaire minérale sans oxybenzone.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype OBLIGATOIRE** : `WATCH_FIRST_NO_PHONE` (ordinateur de plongée dédié au poignet — Shearwater Perdix/Teric, Garmin Descent, Suunto, AW Ultra — synchronisé en BLE/import au bateau, avec tampon/signature numérique du binôme ou directeur de plongée DP dans le Carnet !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires (Carnet & Courbe)** : `Profondeur Max (m) & Temps total (min)` · `Consommation SAC / RMV (L/min)` · `Gaz respiré (Air / EAN32) & Paliers effectués`.
-   - **Formule exacte Consommation Surface `SAC / RMV`** :
-     $$\text{RMV (L/min)} = \frac{(P_{\text{début}} - P_{\text{fin}}) \times V_{\text{bloc (L)}}}{t_{\text{min}} \times \left(\frac{\overline{D}_{\text{moy (m)}}}{10} + 1\right)}$$
-     *(Permet au plongeur de suivre ses progrès de calme et de palmage d'année en année, quel que soit le bloc `12 L` acier ou `S80 11,1 L` alu loué en voyage !)*
-   - **Métriques INTERDITES** : Distance GPS parcourue sous l'eau (les ondes radio GPS `1,5 GHz` sont stoppées par **`5 centimètres` d'eau salée** ! Seuls le point GPS de mise à l'eau *Entry* et de sortie *Exit* existent !).
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM & OpenSeaMap exacts** : `` `sport=scuba_diving` ``, `` `scuba_diving:type=wreck|reef|wall|cave|shore` ``, `` `seamark:type=wreck|rock|marine_reserve` ``, `` `shop=scuba_diving` `` (gonflage air/nitrox), `` `healthcare:speciality=hyperbaric_medicine` `` / hôpitaux caissons.
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Révisions Réglementaires Vitales (`LKDV_GEAR_TAXONOMY`, `epiControlMandatory: true`)** :
-     - **Détendeur (`1er + 2e étage + Octopus`)** : alerte révision tous les **`2 ans` ou `100 plongées`** !
-     - **Bloc personnel** : inspection visuelle TIV annuelle + réépreuve hydraulique légale.
-     - **Aide-mémoire Lestage par Configuration** (ex. *« Mer Rouge Alu S80 + 5mm = 6 kg ; Méditerranée Acier 15L + Humide 7mm = 5 kg ; Étanche trilaminée = 10 kg »* — l'info que TOUS les plongeurs oublient d'un voyage à l'autre !).
-     - **Règle cabine avion (`cabinAllowed`)** : Ordinateur + Phare plongée Li-Ion (`sécurité interrupteur verrouillé`) **en cabine uniquement** ; Couteau/cisaille en **soute uniquement**.
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap retour bateau** : *Visibilité (>20m / 10m / <5m)* · *Thermocline (ex. 16°C à -22m)* · *Courant sur le sec* · *Espèce majeure vue (Pokédex)*.
-   - **Règles Compas Dive Trip** : **Bloquer automatiquement toute étape avion ou passage de col `> 800 m` dans les `24 heures` suivant la dernière plongée prévue du séjour** (journée tampon terrestre obligatoire la veille du vol retour !).
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Étale PM 10h45 · Houle 0,3m · EAN32 MOD = 33,7 m (PpO2 1.4)`
-    - `LiveEyePreview` : `Profil de l'Épave (-18 à -34 m) + Courbe Étale de Marée + Espèces site`
-    - `GearOfTheDayPill` : `Mémo Lestage : 15L Acier + Semi-étanche 7mm = 6 kg · Parachute palier`
-    - `SessionPrimaryKpis` : `Import Ordi : Max 32,4 m · 46 min · RMV 13,8 L/min · Palier 5m OK`
-    - `SafetyRedFlagBanner` : `COMPTEUR NO-FLY ACTIF : Vol / Col >800m interdit pendant encore 19h20`
-    - `CommunitySpotPulse` : `Visibilité 18m · Thermocline 15°C à -24m · 3 Mérous bruns au sec`
-    - `ShareTrophyCard` : `Plongée #142 · Épave Le Donator · -32,4 m / 46 min · RMV 13,8 L/min`
-
----
-
-### `freediving_snorkeling_spear` — Apnée, Snorkeling Récifs & Chasse Sous-Marine
-
-1. **Culture, Codes & Jargon d'Initié** :
-   - **3 univers frères sans bouteille** :
-     1. **Apnée sportive (AIDA / CMAS)** : Poids constant (`CWT / Bi-palmes CWTB`), Immersion libre sur câble (`FIM`), Sans palmes (`CNF`), Statique (`STA`) & Dynamique (`DYN`), *compensation Frenzel / Mouthfill*.
-     2. **Randonnée palmée / Snorkeling récifs** : Exploration surface PMT (*Palmes-Masque-Tuba*) et Pokédex corallien/méditerranéen.
-     3. **Chasse sous-marine (*Spearfishing*, FCSMP / FNPSA)** : *Agachon* (immobile caché au fond), *Indienne*, *Coulée*, *À trou*.
-   - **Règle n°1 sacrée mondiale de l'apnée** : **« NEVER DIVE ALONE — ONE UP, ONE DOWN »** (un apnéiste descend, le binôme reste en surface les yeux rivés sur lui et l'accueille dans les **30 secondes critiques post-émersion** où survient `90 %` des syncopes hypoxiques *Samba / Blackout* !).
-   - **Faux-pas d'amateur à bannir** : Encourager l'hyperventilation forcée avant une apnée (qui fait chuter le $\text{CO}_2$ déclencheur de l'envie de respirer sans ajouter 1 % d'$\text{O}_2$, provoquant la syncope sans aucun signe d'alerte !).
-
-2. **Apps Concurrentes & Angle de Détrônement (`0 €`)** :
-   - **Leaders & Frustrations** : Apps de tables **STAmina** payantes, réglementations de chasse sous-marine (zones interdites, jachères hivernales mérou/corb/homard/bar, mailles légales de capture en cm) dispersées dans des dizaines d'arrêtés préfectoraux illisibles !
-   - **Killer Feature LKDV `0 €`** :
-     1. **Générateur Vocal Gratuit de Tables $\text{CO}_2$ (réduction repos) & $\text{O}_2$ (allongement apnée)** à sec pour s'entraîner sur son canapé (strictement à sec hors de l'eau en solo !).
-     2. **Mode Snorkeling Pokédex Marin** (espèces probables sur la crique à `0–5 m` via `iNaturalist`).
-     3. **Réglette Légale & Éthique Chasse Sous-Marine** : réserves marines interdites sur la carte + mailles minimales officielles + moratoires espèces protégées (**Mérou brun, Corb, Grande Nacre, Dattes de mer : interdiction stricte !**) + rappel **bouée à pavillon Croix de Saint-André / Alpha obligatoire** !
-
-3. **Le « Go / No-Go » Avant Départ & L'Œil sur le Spot** :
-   - **Indice Eau Cristalline (`1 à 5★`)** : Absence de houle de bord sur les rochers (`< 0,5 m`), absence de crue boueuse d'embouchure les 48h précédentes, soleil haut pénétrant l'eau (`10h–15h`) et faible courant.
-
-4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** :
-   - **Syncope de remontée dans les `7 derniers mètres` (*Shallow Water Blackout*)** due à la chute par deux de la pression partielle alvéolaire d'$O_2$ entre `-10 m` ($2\text{ bar}$) et la surface ($1\text{ bar}$) + **Surlestage mortel** (l'apnéiste doit être **positivement flottant dans les `10 premiers mètres`** afin de remonter passivement vers l'air s'il perd connaissance vers la surface ! Ceinture caoutchouc à boucle largable Marseille obligatoire + **tuba retiré de la bouche avant la descente** pour ne pas créer de voie d'eau vers les poumons en cas de syncope !).
-   - **Hélice de bateau hors-bord** : bouée de signalisation rouge à pavillon visible à `300 m` obligatoire en France (plus marquage de coupe de la nageoire caudale inférieure des prises contre la revente illégale + **interdiction absolue du fusil avec bouteille et de la chasse de nuit** !). Secours : `196` CROSS.
-
-5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** :
-   - **Archétype OBLIGATOIRE** : `WATCH_FIRST_NO_PHONE` (montre apnée *Freedive mode* sampling `1 s` : nombre de descentes, profondeur max, durée d'apnée vs **ratio de récupération surface `>= 2× à 3× le temps d'apnée`** pour prévenir les accidents de décompression de l'apnéiste type *Taravana* !).
-
-6. **Métriques Vraies Pendant & Après (Formules & Interdits)** :
-   - **3 KPIs prioritaires** : `Nombre d'apnées` · `Apnée max (Profondeur m & Durée min:sec)` · `Respect du Ratio de Récupération Surface (ex. >= 3× temps fond)`.
-   - **Alarme vitale anti-Taravana** : En chasse ou apnée répétée `> 15–20 m`, si l'intervalle de surface est `< 2× temps d'immersion` (ou `< Profondeur / 5` en minutes au-delà de `30 m`), l'analyse signale le risque neurologique de **Taravana** !
-   - **Métriques INTERDITES** : Inciter aux records d'apnée en piscine ou en mer sans binôme certifié coché au préalable.
-
-7. **Cartographie 2D/3D & Requêtes OpenStreetMap (`Overpass`)** :
-   - **Tags OSM exacts** : `` `seamark:type=marine_reserve|restricted_area|rock|wreck` ``, `` `natural=reef|cape|bay` ``, sentiers sous-marins balisés (`` `route=canoe` `` / bouées pédagogiques Parcs Marins).
-
-8. **Matériel, Quiver & Usure Intelligente** :
-   - **Équipement Apnée/Chasse (`LKDV_GEAR_TAXONOMY`)** : Combinaison **néoprène refendu intérieur (*Open-cell*) deux-pièces sans zip** (`3 mm`, `5 mm`, `7 mm` — s'enfile à l'eau savonneuse tiède !), masque petit volume interne, ceinture marseillaise élastique caoutchouc, palmes longues carbone/fibre, **longe (*lanyard*) câble en apnée verticale**, planche/bouée pavillon + dague sécurité coupe-fil. Contrôle d'usure des **sandows caoutchouc et obus Dyneema** d'arbalète (un obus usé qui lâche à l'armement tranche les doigts !).
-
-9. **Check-in Communautaire Live & Planification Voyage** :
-   - **4 boutons 1-tap** : *Visibilité cristal (>15m)* · *Eau laiteuse / Thermocline haute* · *Trafic bateaux rapide (rester groupés bouée)* · *Observation Tortue / Raie / Poulpe (Pokédex)*.
-   - **Règles Compas** : Flouter les pierres secrètes des chasseurs/apnéistes (`250–500 m`) tout en partageant la visibilité générale de la baie et les espèces protégées au Pokédex !
-
-10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)** :
-    - `SpotConditionBadge` : `5★ Eau claire · Houle 0,2m · Hors Réserve Marine vérifié · Eau 21°C`
-    - `LiveEyePreview` : `Limites exactes Zone Interdite Parc Marin + Visibilité signalée`
-    - `GearOfTheDayPill` : `Refendu 5mm + Lestage neutre à -10m (4 kg) + Bouée Pavillon + Binôme`
-    - `SessionPrimaryKpis` : `34 Apnées · Max -18,4 m (1'42") · Récup surface respectée (moy 3,4×)`
-    - `SafetyRedFlagBanner` : `JAMAIS SEUL (One Up, One Down) · Retirer tuba sous l'eau · Zéro hyperventilation`
-    - `CommunitySpotPulse` : `Visi 15m sur le tombant · Zéro méduse · Banc de sars & poulpe`
-    - `ShareTrophyCard` : `Session Apnée & Récif · 34 descentes (Max -18,4 m) · 6 espèces Pokédex`
+### `indoor_rowing` — Ergomètre d’aviron, RowErg et rameur FTMS
+
+1. **Culture, Codes & Jargon d’Initié** — Split en min:s/500 m, stroke rate en coups/min, damper et drag factor différents. Le volet règle l’arrivée d’air, le moniteur estime le ralentissement du volant. Un même chiffre de volet sur deux machines ne garantit pas la même résistance. [Concept2, calcul de l’allure](https://www.concept2.com/training/pace-calculator).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — ErgData. Application Concept2 gratuite. Le verrou est la compatibilité avec le moniteur et son protocole. Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — intervalles trop longs à programmer (1★, 02-11-26, 14741885846), dialogue FC bloquant l’affichage en plein effort (2★, 18-10-26, 14683317337), retour au menu entre deux séances historiques (2★, 15-09-26, 14554636189). [Fiche et achats intégrés](https://apps.apple.com/us/app/id561716382) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=561716382/sortby=mostrecent/json). **Bascule LKDV.** Session locale sans compte, compatible aussi avec un rameur Rower Data. Signaler chaque champ absent plutôt que le remplir par un zéro.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Disponibilité technique=25×(machine sélectionnée + métrique de cadence reçue + split ou puissance reçu + plan d’intervalle chargé), booléens 0/1. Deux notifications manquées de suite déclenchent un état de liaison à confirmer selon fréquence négociée. Repli universel : temps et distance saisis sur le moniteur. Un PM5 peut utiliser le protocole Concept2, vérifier ses services BLE ; FTMS 0x1826 et Rower Data 0x2AD1 si exposés. Météo, webcam et marée sans pertinence en salle. [Bluetooth SIG](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Assigned_Numbers/out/en/index-en.html) · [ErgData](https://www.concept2.com/ergdata).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Assurer stabilité de la machine, liberté du siège, pieds correctement ajustés et surface dégagée à l’arrière. Malaise ou douleur inhabituelle : interrompre, appeler le personnel et les secours adaptés. En France et dans l’UE, 112. Donner rive, accès routier, dernier point vu et nombre de personnes. Ailleurs charger le numéro local hors ligne.
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `STATIONARY_SPOT_LOGGER`. Téléphone sur support proche du moniteur, liaison BLE sans dépendance au GPS. Départ/reprise via console ; ne pas effacer l’intervalle pendant une panne de connexion.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Split/500 m, cadence, puissance.** Sur RowErg Concept2 P=2,8/(t500/500)³, temps en s. À 2:00/500 m, environ 203 W. Comparer les moyennes pondérées par durée de travail, isoler les récupérations. Algorithme propriétaire d’une autre marque → conserver ses watts natifs. Exclure D+, allure GPS et équivalence vitesse de coque. [Formule Concept2](https://www.concept2.com/training/pace-calculator).
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Mode `N/A_INDOOR`. Une carte trouve la salle par `leisure=fitness_centre`, `indoor=yes` ; elle ne fabrique pas une trace pour un 2 000 m sur machine.
+
+8. **Matériel, Quiver & Usure Intelligente** — Récupérer drag factor du PM s’il est diffusé. Enregistrer heures par machine, entretien de chaîne, rail, visserie selon son programme constructeur. Un rameur magnétique et un rameur à air ont des révisions différentes.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — PM disponible / BLE en panne / Rail à nettoyer / Salle complète. Planifier durée travail + toutes les récupérations + installation avant fermeture. En déplacement, rechercher la vraie marque du rameur avant de comparer un record.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → liaison et intervalles prêts
+   - `LiveEyePreview` → diagnostic BLE du moniteur
+   - `GearOfTheDayPill` → rameur et drag factor
+   - `SessionPrimaryKpis` → split · cadence · watts
+   - `SafetyRedFlagBanner` → machine instable ou siège bloqué
+   - `CommunitySpotPulse` → disponibilité et état du rail
+   - `ShareTrophyCard` → temps vérifié avec modèle de machine
+
+<a id="sailing"></a>
+
+### `sailing` — Voile légère, catamaran, croisière et mouillages
+
+1. **Culture, Codes & Jargon d’Initié** — Dériveur, catamaran léger et croiseur habitable ne partagent ni tirant d’eau, ni autonomie. Près, travers, largue ; le vent apparent résulte de la différence vectorielle entre vent et vitesse du bateau dans le même référentiel. SOG/COG au fond, STW dans l’eau. VMG au vent ou vers la marque : préciser l’axe. Au mouillage, évitage et qualité de tenue priment sur les étoiles du port. [NOAA CO-OPS, hauteurs et courants](https://api.tidesandcurrents.noaa.gov/api/prod/).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Navily. Le store FR affiche Premium 30 jours à 19,99 €. Les prévisions de protection au mouillage, les filtres et le mode hors connexion figurent dans [Navily Premium](https://www.navily.com/navily-premium). Trois irritants rapportés dans les avis FR (note, date, identifiant Apple) — supplément constaté à la réservation (2★, 02-09-26, 14501232286), difficulté à faire rectifier une information de port (1★, 22-07-26, 14334475477), lenteur du fond de carte (2★, 30-05-26, 14123901612). [Fiche et achats intégrés](https://apps.apple.com/fr/app/id881103205) · [Avis publics](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=881103205/sortby=mostrecent/json). **Bascule LKDV.** Conserver les fiches de mouillage hors ligne et présenter exposition, hauteur au plus bas et sens de rotation attendu du vent avec leurs sources.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Pour une crique, UKC estimée=sonde carte + hauteur prévue au même datum − tirant d’eau. Le chef de bord fixe marge, incertitude et distance aux dangers pour le bateau, la houle et la période. Si UKC ≤ marge ou fond non identifié ou arrêté de mouillage : écarter. Indice confort=100×(heures de nuit dans un secteur abrité renseigné/heures de nuit), avec drapeau de changement de vent. Dériveur : vérifier retour à la cale dans le créneau du club. NOAA `water_level`, `predictions`, `currents_predictions`, cartes à jour, avis aux navigateurs et caméra du port. [NOAA CO-OPS, hauteurs et courants](https://api.tidesandcurrents.noaa.gov/api/prod/) · [Prévisions et limites NOAA](https://marinenavigation.noaa.gov/forecasts.html).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Renverse du vent et évitage sur voisin, chaîne sur herbier, marée qui découvre la cale, zone réglementée, homme à la mer et hélice. Cercle d’alarme du téléphone = signal de déplacement à confirmer, pas preuve de bonne tenue. Consulter réglementation de l’herbier et zones de mouillage organisé. France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `LIVE_PHONE_HUD`. Console étanche utilisable au mouillage ou par équipier, écran limité la nuit. En dériveur poches fermées et montre, aucun toucher pendant virement. Carte et moyens nautiques du bord restent autonomes.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **SOG (kn), VMG vers waypoint (kn), garde sous quille estimée (m).** VMG=SOG×cos(COG−relèvement waypoint), signée ; différencier le long trajet d’un bord de l’approche nette. En croisière après session comparer route prévue/route fond et durée au mouillage ; en dériveur, temps par bord. Exclure D+ et « autonomie réelle » déduite du téléphone.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — ENC officielles et restrictions de mouillage, sondes et datum lisibles à l’échelle de levé. `seamark:type=anchorage`, `leisure=marina`, `leisure=slipway`. OSM localise les services ; consulter instructions du port et cartes du bord pour la navigation.
+
+8. **Matériel, Quiver & Usure Intelligente** — Selon tirant d’eau et type de fond, valider avec le bord l’ensemble chaîne, ancre et marge d’évitage. Contrôler gilet, gonfleur/cartouche selon notice, VHF et batterie. Dériveur : bout de remorquage et système de flottabilité selon la classe. Suivre heures de moteur et sollicitations du gréement séparées.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Mouillage rouleur / Bouée indisponible / Cale découverte / Vent tourne. Journal de quart, autonomie d’eau et date d’arrivée au port ; pour une traversée A→B vérifier marée de la passe à l’heure estimée et place de port réellement confirmée. Un retour de régate compte aussi le dérigage.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → heures abritées et marge UKC
+   - `LiveEyePreview` → marégraphe, vent et avis portuaires
+   - `GearOfTheDayPill` → mouillage et gilets
+   - `SessionPrimaryKpis` → SOG · VMG · garde sous quille
+   - `SafetyRedFlagBanner` → sondes/datum incompatibles
+   - `CommunitySpotPulse` → bouées et mouillage rouleur
+   - `ShareTrophyCard` → milles utiles vers l’escale
+
+<a id="swim_pool"></a>
+
+### `swim_pool` — Natation en piscine, bassin court et grand bassin
+
+1. **Culture, Codes & Jargon d’Initié** — Petit bassin 25 m, grand bassin 50 m, 25 yd aux États-Unis. Une longueur est un aller ; un 100 m en 25 m fait 4 longueurs. Crawl, dos, brasse, papillon, éducatif et 4 nages. Départ « tous les 1:45 » = send-off incluant la récupération. Le CSS est une estimation par tests, pas un dosage médical. [World Aquatics, règlement 2026](https://resources.fina.org/fina/document/2026/02/18/e6815ecc-06d9-4f0b-98e9-4c441cf5e6a3/2026-02-18_World-Aquatics_CR-Final.pdf).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — MySwimPro. Les achats Coach incluent 99 $ et 179,99 $ sur le store US selon l’offre, dont la période n’est pas précisée dans ces lignes. Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — pertes à la synchronisation montre-téléphone (2★, 25-11-26, 14834740495), fin d’enregistrement en cours de séance (1★, 06-09-26, 14518842315), historique devenu inaccessible sans payer selon une nageuse ou un nageur (1★, 14-08-26, 14427802338). [Fiche et achats intégrés](https://apps.apple.com/us/app/id994386450) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=994386450/sortby=mostrecent/json). **Bascule LKDV.** Compter longueurs au mur, corriger une série de jambes et exporter le carnet même après désabonnement d’un service externe.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Score de faisabilité du programme=100×min(1,minutes de ligne disponibles/minutes requises). Piscine fermée ou absence de surveillance requise → créneau écarté. Vérifier longueur/unité, horaires municipaux, fermeture exceptionnelle et ligne réservée ; le dernier affichage à l’accueil prime sur l’horaire OSM. Aucun flux météo nécessaire. Repli hors connexion : longueur et séance saisies par le nageur.
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Collision au départ plongé, ligne saturée, apnée compétitive en accès libre, malaise non vu entre deux longueurs. Suivre le règlement du bassin, appeler le maître-nageur. En urgence en UE, 112 ; partager adresse de la piscine et accès du bassin. [DAN, risques de plongée et de snorkeling](https://dan.org/health-medicine/travelers-medical-guide/travel-related-injuries/water-related-injuries-snorkeling-and-scuba-diving/).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Téléphone au casier. Paramétrer 25 m/50 m/25 yd sur le bord, verrouillage eau, lap au mur. En compétition vérifier si port de montre autorisé par le règlement de l’épreuve.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Allure /100 m ou /100 yd, longueurs, temps de récupération.** Distance=n×longueur ; détecter le virage par décélération, rotation puis poussée IMU. SWOLF=temps en s + mouvements comptés sur une longueur ; distinguer comptage bras/cycles, longueur et nage. Corriger éducatifs, pauses au milieu et changement de bassin ; aucune trace GPS à l’intérieur. [Étude de validité sur montres](https://pubmed.ncbi.nlm.nih.gov/39066072/).
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Carte des équipements et entrée accessible : `leisure=swimming_pool`, `sport=swimming`, `wheelchair=yes`. Vérifier longueur et ouverture auprès de la piscine. Le nombre de lignes libres varie pendant l’entraînement.
+
+8. **Matériel, Quiver & Usure Intelligente** — Choisir verres clairs en intérieur sombre, teintés si bassin extérieur très lumineux. Inspecter joint et élastique, rincer après chlore. Réserver palettes et plaquettes aux séances qui les autorisent, noter taille et type sans comptabiliser leur usage en kilomètres de course.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Ligne rapide pleine / Grand bassin fermé / Palmes autorisées / Horloge en panne. Allouer échauffement, séries, récupération, vestiaire et fermeture. Réserver ligne selon club et horaires publics du pays ; 25 yd ne devient pas 25 m au retour du voyage.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → minutes de ligne disponibles
+   - `LiveEyePreview` → horaire et statut du bassin
+   - `GearOfTheDayPill` → lunettes et matériel autorisé
+   - `SessionPrimaryKpis` → allure/100 · longueurs · récup
+   - `SafetyRedFlagBanner` → absence de surveillance requise
+   - `CommunitySpotPulse` → occupation des lignes
+   - `ShareTrophyCard` → série corrigée et longueur exacte
+
+<a id="swim_open_water"></a>
+
+### `swim_open_water` — Natation en eau libre, lac et mer
+
+1. **Culture, Codes & Jargon d’Initié** — Boucle balisée, traversée, drafting et sighting (lever les yeux pour viser l’amer). Une distance à la bouée et la trajectoire effectivement nagée diffèrent. Fixer la convention de cadence : mouvements de bras individuels ou cycles bilatéraux. En épreuve, appliquer le règlement et la température mesurée du jour. [World Aquatics, règlement 2026](https://resources.fina.org/fina/document/2026/02/18/e6815ecc-06d9-4f0b-98e9-4c441cf5e6a3/2026-02-18_World-Aquatics_CR-Final.pdf).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — MySwimPro. Les achats Coach incluent 99 $ et 179,99 $ sur le store US selon l’offre, dont la période n’est pas précisée dans ces lignes. Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — pertes à la synchronisation montre-téléphone (2★, 25-11-26, 14834740495), fin d’enregistrement en cours de séance (1★, 06-09-26, 14518842315), historique devenu inaccessible sans payer selon une nageuse ou un nageur (1★, 14-08-26, 14427802338). [Fiche et achats intégrés](https://apps.apple.com/us/app/id994386450) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=994386450/sortby=mostrecent/json). **Bascule LKDV.** Carte de boucle avec deux sorties réellement accessibles, bulletin sanitaire daté et traces GNSS dont les trous restent visibles.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Règle produit=25 points chacun pour zone ouverte, sortie de secours reconnue, accompagnement convenu, conditions dans la plage personnelle documentée. Toute interdiction sanitaire ou alerte météo empêche une proposition même à 75. Horaire courant/marée, température mesurée et vent au bord. L’AEE publie la qualité des sites européens sur des saisons ; demander l’avis sanitaire du jour de l’autorité locale et conserver la date du prélèvement. Hors Europe, consulter le gestionnaire ou afficher « qualité actuelle inconnue ». [AEE, eaux de baignade](https://www.eea.europa.eu/en/topics/in-depth/water/bathing-water) · [Bouées NDBC, définition des mesures](https://www.ndbc.noaa.gov/faq/measdes.shtml).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Collision avec bateaux, dérive, surchauffe/froid, orage et contamination parfois invisible. La bouée de visibilité n’est ni gilet homologué ni accompagnateur. Ne pas publier les accès à une roselière protégée. France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Montre en surface de façon intermittente ; en brasse l’antenne peut rester immergée. Téléphone au sec à terre ou contenu fermé avec équipe, aucun tactile à la nage.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Temps d’eau, allure par tronçon validé, cadence bras/min.** Écart trajet=100×(D_GNSS−D_tracé)/D_tracé, interprétable seulement si les points valides couvrent la majorité de la boucle et que les bouées sont relevées. Ne pas interpoler une longue coupure pour attribuer un record. Exclure SWOLF par « longueur » en lac. [Étude montres/triathlon](https://pubmed.ncbi.nlm.nih.gov/39066072/).
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Carte des zones de baignade, chenaux, prises d’eau, sorties et dernier prélèvement. `leisure=swimming_area`, `natural=beach`, `leisure=marina`. Rejeter une traversée de chenal réglementé par simple tracé direct.
+
+8. **Matériel, Quiver & Usure Intelligente** — Choisir combinaison spécifique natation si autorisée par organisateur et température d’eau ; vérifier amplitude des épaules, fermeture et col. Bonnet visible, lunettes adaptées à la lumière, matériel d’équipe. Contrôler coutures, fuite d’air de la bouée et sangle après session.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Bouée déplacée / Bateaux dans la zone / Eau trouble / Sortie ouverte. Planifier en fonction de la fenêtre sanitaire et de surveillance, du courant au retour et du temps de nage mesuré. Navette et vêtements secs au point d’arrivée pour la traversée.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → ouverture et statut sanitaire daté
+   - `LiveEyePreview` → dernier prélèvement + bouée
+   - `GearOfTheDayPill` → bonnet visible et combinaison autorisée
+   - `SessionPrimaryKpis` → temps eau · allure valide · cadence
+   - `SafetyRedFlagBanner` → trafic, fermeture ou eau inconnue
+   - `CommunitySpotPulse` → bouées, visibilité et sorties
+   - `ShareTrophyCard` → boucle et incertitude de distance
+
+<a id="ice_cold_swimming"></a>
+
+### `ice_cold_swimming` — Nage froide, ice swimming et Ice Mile
+
+1. **Culture, Codes & Jargon d’Initié** — Le règlement IISA fixe une température maximale de **5,0 °C inclus** pour une nage Ice reconnue et un protocole de mesure. Ice Mile désigne un mile terrestre d’environ 1 609 m, jamais une cible proposée aux débutants. Une baignade froide de loisir n’est pas une performance homologuée. [IISA, règlement et mesure de température](https://internationaliceswimming.com/wp-content/uploads/2025/12/IISA-Swimming-Rules-and-Regulations-Final-1-Dec-2025.pdf).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — MySwimPro. Les achats Coach incluent 99 $ et 179,99 $ sur le store US selon l’offre, dont la période n’est pas précisée dans ces lignes. Trois irritants rapportés dans les avis US (note, date, identifiant Apple) — pertes à la synchronisation montre-téléphone (2★, 25-11-26, 14834740495), fin d’enregistrement en cours de séance (1★, 06-09-26, 14518842315), historique devenu inaccessible sans payer selon une nageuse ou un nageur (1★, 14-08-26, 14427802338). [Fiche et achats intégrés](https://apps.apple.com/us/app/id994386450) · [Avis publics](https://itunes.apple.com/us/rss/customerreviews/page=1/id=994386450/sortby=mostrecent/json). **Bascule LKDV.** Produire un journal privé d’exposition et d’assistance sans défis de durée, classement de froid ou objectif d’hypoxie.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Score documentaire uniquement=25×nombre de preuves présentes parmi mesure d’eau locale datée, encadrement du site, sortie assistée et lieu abrité de récupération. Seules 4/4 renseignent la logistique ; ne jamais calculer une durée de séjour sûre à partir des °C. Pour une épreuve IISA utiliser la procédure de thermométrie du règlement, pas la température de l’air, d’une montre ou du modèle de lac. Hors réseau, saisie des thermomètres et de l’officiel. [IISA, règlement et mesure de température](https://internationaliceswimming.com/wp-content/uploads/2025/12/IISA-Swimming-Rules-and-Regulations-Final-1-Dec-2025.pdf).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Choc froid à l’entrée, perte de dextérité, incapacité à sortir et poursuite du refroidissement après sortie. L’habituation individuelle est variable. Ne pas entrer seul ; si confusion, difficulté respiratoire ou effondrement, alerter immédiatement l’équipe/les secours. [Étude physiologique de Tipton et coll.](https://pubmed.ncbi.nlm.nih.gov/11072768/). En France et dans l’UE, 112. Donner rive, accès routier, dernier point vu et nombre de personnes. Ailleurs charger le numéro local hors ligne.
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Le bénévole à terre chronomètre entrée et sortie ; pas de manipulation demandée au nageur refroidi. En épreuve de piscine IISA, vérifier l’interdiction des montres. Journal privé après récupération.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Température mesurée, temps entrée–sortie, sortie confirmée par accompagnateur.** Mesurer durée entre événements indépendants et garder précision des sondes. Après sortie, consigner prise en charge observée et heure de fin de supervision selon l’équipe. Pas de « minutes par degré », calories, records de tolérance ni température centrale dérivée de la montre.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Tracer accès sous contrôle, sortie alternative, local chauffé et accès pour ambulance. `leisure=swimming_area`, `amenity=shelter`, `highway=steps`. Une géométrie ne garantit pas accès à travers la glace.
+
+8. **Matériel, Quiver & Usure Intelligente** — Vêtements secs ouverts, abri sans déplacement long, tapis isolant et assistance de sortie. Au loisir, tenue choisie avec encadrement ; au sport homologué appliquer matériel de l’épreuve, y compris les règles spécifiques de sécurité. Gants qui n’accrochent plus à l’échelle ou rambarde glacée → suspendre le créneau.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Sortie glissante / Sonde vérifiée / Abri disponible / Session encadrée fermée. Retenir sessions organisées et durée de surveillance post-sortie prévue par l’équipe. Ne pas enchaîner une immersion avec un transfert immédiatement imposé ; poser la question du transport du nageur et de ses vêtements.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → préparation 0–4 pièces vérifiées
+   - `LiveEyePreview` → sondage d’eau officiel daté
+   - `GearOfTheDayPill` → vestiaire sec et abri
+   - `SessionPrimaryKpis` → T° mesurée · temps · sortie confirmée
+   - `SafetyRedFlagBanner` → sortie ou supervision manquante
+   - `CommunitySpotPulse` → glace et présence du groupe
+   - `ShareTrophyCard` → journal privé sans classement
+
+<a id="scuba_diving"></a>
+
+### `scuba_diving` — Plongée bouteille, carnet loisir et technique
+
+1. **Culture, Codes & Jargon d’Initié** — Palanquée, pression de bloc (bar), temps fond et temps total, surface interval, gaz et paliers consignés par l’ordinateur. Une qualification PADI/SSI, une aptitude française PE/PA et une qualification technique ont des domaines distincts. Garder l’intitulé, l’agence et le cadre local. Le carnet ne convertit pas un brevet en autorisation. [DAN, risques de plongée et de snorkeling](https://dan.org/health-medicine/travelers-medical-guide/travel-related-injuries/water-related-injuries-snorkeling-and-scuba-diving/).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Garmin Dive. Carnet gratuit, import automatique réservé aux ordinateurs compatibles. Trois irritants rapportés dans les avis FR (note, date, identifiant Apple) — profil de remontée trop peu détaillé (1★, 26-05-26, 14110724982), partage limité à une photo peu informative (3★, 03-02-26, 13709091433), Descent Mk2S non détectée après passage sur iPhone (1★, 08-03-25, 12396703328). [Fiche et achats intégrés](https://apps.apple.com/fr/app/id1461262794) · [Avis publics](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=1461262794/sortby=mostrecent/json). **Bascule LKDV.** Importer le profil brut avec ordinateur, unités et gaz, joindre conditions de site puis exporter le journal à la demande du plongeur.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Pas d’étoiles de sécurité physiologique. Préparation=25×quatre validations de l’encadrant : site et conditions autorisés, binôme affecté, matériel/gaz contrôlés par les responsables, solution de secours identifiée. Inconnu ou fermeture → aucune suggestion. Bouée et courant mesurent la surface, pas la visibilité au fond ; observation du centre, état du mouillage, autorité maritime. Mer hors réseau, bulletin du port et fiche d’urgence. [NOAA CO-OPS, hauteurs et courants](https://api.tidesandcurrents.noaa.gov/api/prod/) · [DAN, risques de plongée et de snorkeling](https://dan.org/health-medicine/travelers-medical-guide/travel-related-injuries/water-related-injuries-snorkeling-and-scuba-diving/).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Accident de décompression, essoufflement, surpression, perte palanquée, trafic surface et altitude après plongée. Appeler immédiatement les secours en cas de symptômes, appliquer le plan de la structure. Délais indicatifs DAN après plongée loisir sans symptôme : ≥12 h après une plongée sans palier, ≥18 h après plongées multiples/jours ; après paliers requis, délai sensiblement plus long, suivre avis adapté et ordinateur. Aucun feu vert de vol délivré par l’app. [DAN, avion après plongée](https://world.dan.org/health-medicine/health-resource/health-safety-guidelines/guidelines-for-flying-after-diving/). France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Source au poignet = véritable ordinateur de plongée du profil, ou carnet manuel en surface. Téléphone à bord, synchronisation après l’immersion. GPS uniquement à l’entrée / sortie si effectivement acquis.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Temps de plongée, profondeur maximale mesurée, gaz et pression restante observée.** Profil post-session en fonction du temps, changements de gaz et paliers **enregistrés**. Une estimation de consommation rétrospective si mono-bloc stable : RMV≈Δp_bloc×volume_bloc/(temps×pression_ambiante_moyenne/pression_surface), avec hypothèses d’unités cohérentes et pression ambiante pondérée par durée. Réservé au débrief sans fournir plan gaz/décompression. [DAN, consommation](https://dan.org/alert-diver/article/estimating-your-air-consumption/). Exclure D+ et route GPS sous l’eau.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Carte de surface montrant entrée/sortie, bouée, centre et accès secours ; hydrographie autorisée et profondeur référencée. `sport=scuba_diving`, `leisure=marina`, `seamark:type=mooring`. Masquer épave fragile et espèces signalées. Les paliers ne sont jamais dérivés du relief.
+
+8. **Matériel, Quiver & Usure Intelligente** — Associer `kit_pmt_plongee_ordinateur`, modèle et firmware, dernier contrôle, révisions et échéances fabricant/pays pour détendeur et bloc. Si date légale ou révision applicable expirée, isoler le matériel pour le responsable. Ne pas inventer une inspection universelle « 100 plongées ». Protéger piles, lampes et documents pour le transport.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Visibilité faible / Courant fort / Bouée disponible / Site fermé. Réserver structure et documents selon niveau, météo et accès réel. Vérifier itinéraire routier d’altitude et vols avec le centre avant d’insérer l’étape suivante. Sorties non plongées pour l’accompagnant.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → briefing de palanquée vérifié
+   - `LiveEyePreview` → capitainerie et observation du centre
+   - `GearOfTheDayPill` → ordinateur + matériel contrôlé
+   - `SessionPrimaryKpis` → temps · profondeur · gaz
+   - `SafetyRedFlagBanner` → symptômes ou accès secours manquant
+   - `CommunitySpotPulse` → visibilité, courant, fermeture
+   - `ShareTrophyCard` → profil importé sans position sensible
+
+<a id="freediving_snorkeling_spear"></a>
+
+### `freediving_snorkeling_spear` — Apnée, snorkeling récifal et observation des zones de pêche sous-marine
+
+1. **Culture, Codes & Jargon d’Initié** — En apnée sportive, CWT/CWTB (poids constant), CNF (sans palmes), FIM (immersion libre), DYN (dynamique) et STA (statique) s’identifient séparément. PMT de surface et balade récifale ne supposent aucune descente. En pêche de loisir, réserver le carnet aux conditions, réglementation, espèces protégées et zones d’exclusion. [DAN, spécificités de l’apnée](https://world.dan.org/alert-diver/article/freediving-safety-awareness/).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Garmin Dive. Carnet gratuit, import automatique réservé aux ordinateurs compatibles. Trois irritants rapportés dans les avis FR (note, date, identifiant Apple) — profil de remontée trop peu détaillé (1★, 26-05-26, 14110724982), partage limité à une photo peu informative (3★, 03-02-26, 13709091433), Descent Mk2S non détectée après passage sur iPhone (1★, 08-03-25, 12396703328). [Fiche et achats intégrés](https://apps.apple.com/fr/app/id1461262794) · [Avis publics](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=1461262794/sortby=mostrecent/json). **Bascule LKDV.** Séparer séries apnée mesurées, carnet PMT en surface et vérification réglementaire datée du site. L’export conserve le binôme sans publier un récif.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Indice de préparation=25×(binôme qualifié convenu + sortie libre + conditions confirmées par encadrant + restrictions locales consultées). Absence de binôme pour l’apnée, fermeture ou zone de navigation conflictuelle → aucune suggestion. Comparer courant et heure de renverse au passage, observations de visibilité en mètres et température d’eau ; la turbidité du modèle ne remplace pas l’observation. [NOAA CO-OPS, hauteurs et courants](https://api.tidesandcurrents.noaa.gov/api/prod/) · [DAN, risques de plongée et de snorkeling](https://dan.org/health-medicine/travelers-medical-guide/travel-related-injuries/water-related-injuries-snorkeling-and-scuba-diving/).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Syncope hypoxique possible près de la surface ; hyperventiler réduit le signal d’alerte, ne pas pratiquer l’apnée seul. Aucune incitation à battre son temps, son intervalle ou sa profondeur. Vérifier règles locales de signalisation, réserve, saisons et espèces ; en France consulter le Code rural et les arrêtés maritimes. [Règles françaises](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029978123/) · [DAN](https://world.dan.org/alert-diver/article/freediving-safety-awareness/). France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Ordinateur d’apnée si disponible ; observateur de surface et journal après session. Pour PMT de loisir, noter entrée et sortie depuis la rive ; jamais de navigation sous-marine pilotée par écran.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Nombre d’immersions consignées, profil profondeur–temps, intervalle de surface observé.** Déduire l’intervalle de deux événements de sortie et nouvelle immersion, uniquement si les deux timestamps sont présents. PMT de surface : temps dans l’eau, visibilité et observations ; pas de durée/profondeur simulées. Les alertes et classements d’optimisation de rétention sont exclus.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Récifs, réserves, secteurs de navigation, sorties et signalisation autorisée. `natural=reef`, `boundary=protected_area`, `leisure=swimming_area`. Utiliser périmètres officiels et actualité locale, masquer coordonnées des espèces ou habitats sensibles.
+
+8. **Matériel, Quiver & Usure Intelligente** — Sélection PMT par pointure et température selon notice ; si buée ou fuite, contrôler masque avant départ. Flottabilité/équipement de sécurité décidés avec encadrement, moyen de signalisation selon pays. Inspecter sangle, poche de palme et détérioration après contact rocheux.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Visibilité en baisse / Trafic de bateaux / Récif fermé / Courant traversier. Planifier par marée et restriction d’accès, avec accompagnement et sortie alternative. En voyage, confirmer autorisations et gestionnaire du récif, laisser les observations d’espèces en maille large.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → préparation du binôme et du site
+   - `LiveEyePreview` → mesure de courant + observateur
+   - `GearOfTheDayPill` → PMT et signalisation requise
+   - `SessionPrimaryKpis` → immersions · profil · intervalles
+   - `SafetyRedFlagBanner` → binôme absent ou zone fermée
+   - `CommunitySpotPulse` → trafic, courant et visibilité
+   - `ShareTrophyCard` → carnet privé d’observation
+
+<a id="surfski_ocean_racing"></a>
+
+### `surfski_ocean_racing` — Surfski de mer et Ocean Racing [BONUS_EXPERT]
+
+1. **Culture, Codes & Jargon d’Initié** — Coque ouverte auto-videuse, assise dans un baquet, palonnier au pied, pagaie double. Le surfski relie des runs de houle à la pagaie ; son gouvernail et la capacité de remonter en selle changent le choix du parcours par rapport au kayak ponté. [ICF, règlement Ocean Racing](https://federations.canoeicf.com/sites/default/files/2025_icf_competition_rules_ocean_racing_-_final.pdf).
+
+2. **Apps Concurrentes & Angle de Détrônement (0 €)** — Paddle Logger. Pro existe en plusieurs offres. Sur le store US, un an est affiché notamment à 39,99 $ et le mois à 6,99 $. Le suivi des proches fait partie de la proposition Pro. [Tarifs US](https://apps.apple.com/us/app/id955311911). Trois irritants rapportés dans les avis FR (note, date, identifiant Apple) — message aux proches non traduit (2★, 26-04-25, 12589606211), capteur Polar Verity Sense inutilisable pour le surfski (3★, 14-07-23, 10140218780), pause introuvable et accès à la FC jugé payant dans cette version (2★, 15-04-23, 9825091616). [Fiche et achats intégrés](https://apps.apple.com/fr/app/id955311911) · [Avis publics](https://itunes.apple.com/fr/rss/customerreviews/page=1/id=955311911/sortby=mostrecent/json). **Bascule LKDV.** Comparer la navigation au vent arrière et les appuis techniques, afficher le point d’extraction et le statut du gouvernail.
+
+3. **Le « Go / No-Go » Avant Départ & L’Œil sur le Spot** — Adéquation de parcours=25 points pour 4 observations documentées : secteur de houle cohérent avec le run, vent dans la plage personnelle, débarquement utilisable à l’arrivée, récupération A–B confirmée. Annuler la suggestion si le groupe ou la remise en selle dans ces conditions ne sont pas validés. Mesurer vent au départ ET à l’aval et lire période/hauteur au large. [Bouées NDBC, définition des mesures](https://www.ndbc.noaa.gov/faq/measdes.shtml) · [ICF, règlement Ocean Racing](https://federations.canoeicf.com/sites/default/files/2025_icf_competition_rules_ocean_racing_-_final.pdf).
+
+4. **Les « Tueurs Silencieux » (Sécurité Critique, Légalité & Éthique)** — Un bateau vide peut s’éloigner plus vite que le nageur ; haute mer et courant de rivière exigent des choix d’attaches différents. Appliquer le règlement de l’épreuve, son équipement de flottabilité et de liaison. Perte de gouvernail ou sortie sous le vent impraticable = trajet à revoir. France, en mer VHF 16 vers le CROSS, 196 par téléphone. Donner position, personnes et description du flotteur. Sur lac ou rivière en UE, 112. Ailleurs charger le contact local avant départ. [Alerte maritime](https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer).
+
+5. **Réalité Physique de Capture (Téléphone / Montre / Sans Écran)** — `WATCH_FIRST_NO_PHONE`. Montre ou compteur attaché, téléphone ou radio d’urgence accessible sur soi. L’équipe à terre garde la fiche de dernière position et l’heure de rappel.
+
+6. **Métriques Vraies Pendant & Après (Formules & Interdits)** — **Cadence, progression vers B, temps sur runs confirmés.** Isoler les accélérations dans le secteur de propagation et comparer à la cadence. Un gain de vitesse peut aussi provenir du courant : demander confirmation du run. Analyse de continuité=temps validé sur runs/temps pagayé. Exclure élévation de vague estimée par GNSS.
+
+7. **Cartographie 2D/3D & Requêtes OpenStreetMap (Overpass)** — Overlay des bumps, trajectoire côte à côte des équipiers si consentement, caps de dérive, mise à l’eau et sortie aval. `leisure=slipway`, `natural=beach`, `man_made=breakwater`. Sortie de repli accessible avec une longue coque.
+
+8. **Matériel, Quiver & Usure Intelligente** — Si le câble/palonnier n’est pas opérationnel ou si le gilet est détérioré, rendre le ski indisponible. Consigner matériel du baquet, heures de gouvernail, fin de vie des attaches selon notice. Nettoyage des commandes après sel.
+
+9. **Check-in Communautaire Live & Planification Voyage** — **Quatre boutons** — Runs connectés / Gouvernail encombré / Débarquement cassant / Navette présente. Réserver véhicule avec berceau de coque et confirmer point B avant A. Compter briefing et regroupement du dernier équipier dans le temps de parcours, prévoir une courte boucle abritée en variante.
+
+10. **Résumé des Slots de Données Polymorphes (Clé → Valeur)**
+
+   - `SpotConditionBadge` → quatre conditions de downwind
+   - `LiveEyePreview` → bouée et caméra de la sortie
+   - `GearOfTheDayPill` → surfski, gouvernail, gilet
+   - `SessionPrimaryKpis` → cadence · progrès · temps sur runs
+   - `SafetyRedFlagBanner` → séparation ou issue impraticable
+   - `CommunitySpotPulse` → runs et navette
+   - `ShareTrophyCard` → continuité des glisses confirmées
