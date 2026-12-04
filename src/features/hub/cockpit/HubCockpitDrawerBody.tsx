@@ -1487,28 +1487,145 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
     case 'groupe': {
       const clampedPage = Math.min(groupPage, Math.max(0, memberChunks.length - 1));
       const visibleMembers = memberChunks[clampedPage] ?? [];
+      const memberCount = data.people.length;
+      const sharedKitCount = dayKit.filter((i) => i.shared).length;
       const peopleStatus = data.peopleUnavailable
         ? 'Membres momentanément indisponibles'
         : data.pending > 0
           ? `${data.pending} invitation${data.pending > 1 ? 's' : ''} en attente`
           : 'Aucun membre actif';
 
+      const initialsOf = (name: string) =>
+        name
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() ?? '')
+          .join('') || 'V';
+
+      const handleInviteShare = () => {
+        if (typeof window === 'undefined') return;
+        const shareUrl = window.location.href;
+        if (navigator.share) {
+          void navigator.share({ title: data.title, text: `Rejoins mon voyage « ${data.title} » sur Le Kit du Voyageur`, url: shareUrl }).catch(() => undefined);
+          return;
+        }
+        void navigator.clipboard?.writeText(shareUrl);
+      };
+
       return (
         <div className={ds.drawerRoot}>
+          {/* Hero Équipe du voyage avec pile d'avatars circulaires strictement contraints */}
           <div className={ds.heroCard}>
             <div className={ds.heroTop}>
-              <div>
-                <p className={ds.sectionTitle} style={{ marginBottom: 4 }}>Équipe du voyage</p>
-                <p className={ds.heroFigure}>
-                  {data.people.length} <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--hub-label2)' }}>membres</span>
+              <div style={{ minWidth: 0 }}>
+                <p className={ds.sectionTitle} style={{ marginBottom: 3 }}>
+                  Équipe du voyage
+                </p>
+                <p className={ds.heroValue} style={{ fontSize: 20, margin: 0 }}>
+                  {memberCount}{' '}
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--hub-label2)' }}>
+                    {memberCount > 1 ? 'membres' : 'membre'}
+                  </span>
                 </p>
               </div>
-              {data.pending > 0 && <StatusBadge tone="warn">{data.pending} en attente</StatusBadge>}
+
+              {/* Pile d'avatars 38×38 px */}
+              {data.people.length > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                  {data.people.slice(0, 4).map((p, idx) => (
+                    <span
+                      key={p.id}
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 9999,
+                        overflow: 'hidden',
+                        border: '2px solid #FFFFFF',
+                        marginLeft: idx === 0 ? 0 : -10,
+                        background: '#EAF3E9',
+                        color: '#17402C',
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontSize: 12,
+                        fontWeight: 800,
+                        boxShadow: '0 2px 6px rgba(23, 43, 36, 0.12)',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {p.avatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p.avatar}
+                          alt={p.name ?? 'Membre'}
+                          width={36}
+                          height={36}
+                          style={{ width: 36, height: 36, objectFit: 'cover', display: 'block' }}
+                        />
+                      ) : (
+                        initialsOf(p.name ?? 'Participant')
+                      )}
+                    </span>
+                  ))}
+                  {data.people.length > 4 && (
+                    <span
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 9999,
+                        border: '2px solid #FFFFFF',
+                        marginLeft: -10,
+                        background: '#17402C',
+                        color: '#FFFFFF',
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontSize: 11,
+                        fontWeight: 800,
+                      }}
+                    >
+                      +{data.people.length - 4}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-            {!fixture && onShareAdventure && (
-              <button type="button" className={ds.btnSecondary} onClick={onShareAdventure}>
-                <Icon name="send" size={15} /> Partager dans une discussion
-              </button>
+
+            <div className={ds.kpiGrid3}>
+              <div className={ds.kpiTile}>
+                <span className={ds.kpiLabel}>Actifs</span>
+                <span className={ds.kpiValue}>{memberCount}</span>
+              </div>
+              <div className={ds.kpiTile}>
+                <span className={ds.kpiLabel}>En attente</span>
+                <span className={ds.kpiValue}>{data.pending}</span>
+              </div>
+              <div className={ds.kpiTile}>
+                <span className={ds.kpiLabel}>Partagés</span>
+                <span className={ds.kpiValue}>{sharedKitCount}</span>
+              </div>
+            </div>
+
+            {!fixture && (
+              <div style={{ display: 'grid', gridTemplateColumns: onShareAdventure ? '1fr 1fr' : '1fr', gap: 8 }}>
+                <button
+                  type="button"
+                  className={ds.btnPrimary}
+                  style={{ minHeight: 38, fontSize: 12.5, padding: '0 12px' }}
+                  onClick={handleInviteShare}
+                >
+                  <Icon name="user-plus" size={14} /> Inviter
+                </button>
+                {onShareAdventure && (
+                  <button
+                    type="button"
+                    className={ds.btnSecondary}
+                    style={{ minHeight: 38, fontSize: 12.5, padding: '0 12px' }}
+                    onClick={onShareAdventure}
+                  >
+                    <Icon name="send" size={14} /> Discussion
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
@@ -1517,20 +1634,70 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
               {visibleMembers.length > 0 ? (
                 <DrawerSection
                   title="Membres actifs"
-                  right={memberChunks.length > 1 ? <StatusBadge tone="neutral">Bloc {clampedPage + 1}/{memberChunks.length}</StatusBadge> : undefined}
+                  right={
+                    memberChunks.length > 1 ? (
+                      <StatusBadge tone="neutral">
+                        Bloc {clampedPage + 1}/{memberChunks.length}
+                      </StatusBadge>
+                    ) : (
+                      <StatusBadge tone="good">{memberCount}</StatusBadge>
+                    )
+                  }
                 >
-                  <div className={ds.cardPadded}>
-                    {visibleMembers.map((person) => (
-                      <IdentityPill
+                  {visibleMembers.map((person) => {
+                    const displayName = person.name?.trim() || 'Participant';
+                    const roleLabel = person.role?.trim() || 'Membre';
+                    return (
+                      <button
                         key={person.id}
-                        name={person.name ?? 'Participant'}
-                        avatarUrl={person.avatar}
-                        meta={person.role}
-                        itemId={person.id}
-                        onClick={(element) => onGo('groupe', person.id, element)}
-                      />
-                    ))}
-                  </div>
+                        type="button"
+                        data-hub-item={person.id}
+                        className={`${ds.row} ${ds.rowInteractive}`}
+                        onClick={(e) => onGo('groupe', person.id, e.currentTarget)}
+                      >
+                        <span
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: 9999,
+                            overflow: 'hidden',
+                            background: '#EAF3E9',
+                            color: '#17402C',
+                            display: 'grid',
+                            placeItems: 'center',
+                            fontSize: 13,
+                            fontWeight: 800,
+                            flexShrink: 0,
+                            border: '1px solid rgba(23, 64, 44, 0.12)',
+                          }}
+                          aria-hidden="true"
+                        >
+                          {person.avatar ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={person.avatar}
+                              alt=""
+                              width={40}
+                              height={40}
+                              style={{ width: 40, height: 40, objectFit: 'cover', display: 'block' }}
+                            />
+                          ) : (
+                            initialsOf(displayName)
+                          )}
+                        </span>
+                        <span className={ds.rowBody}>
+                          <span className={ds.rowTitle}>{displayName}</span>
+                          <span className={ds.rowSub}>{roleLabel}</span>
+                        </span>
+                        <span className={ds.rowRight}>
+                          <StatusBadge tone={roleLabel.toLowerCase().includes('orga') ? 'tint' : 'neutral'}>
+                            {roleLabel}
+                          </StatusBadge>
+                          <Icon name="chevron-right" size={15} />
+                        </span>
+                      </button>
+                    );
+                  })}
                 </DrawerSection>
               ) : (
                 <EmptyBox icon="users" message={peopleStatus} />
@@ -1557,16 +1724,54 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
                 </div>
               )}
 
+              {/* Coordination de l'équipe : ponts directs Tricount, Matériel partagé, Sécurité */}
+              <DrawerSection title="Coordination d’équipe">
+                <DrawerRow
+                  icon="wallet"
+                  iconTone="good"
+                  title="Frais partagés (Tricount)"
+                  subtitle="Soldes du groupe et qui doit à qui"
+                  chevron
+                  onClick={() => onGo('budget')}
+                />
+                <DrawerRow
+                  icon="backpack"
+                  iconTone="water"
+                  title="Matériel collectif"
+                  subtitle={
+                    sharedKitCount > 0
+                      ? `${sharedKitCount} équipement${sharedKitCount > 1 ? 's' : ''} partagé${sharedKitCount > 1 ? 's' : ''}`
+                      : 'Répartir tente, réchaud et pharmacie'
+                  }
+                  chevron
+                  onClick={() => onGo('kit')}
+                />
+                <DrawerRow
+                  icon="shield"
+                  iconTone="warn"
+                  title="Contacts & secours"
+                  subtitle="Numéros 112 / 114 et contacts d’urgence"
+                  chevron
+                  onClick={() => onGroupeTabChange('safety')}
+                />
+              </DrawerSection>
             </>
           )}
 
           {groupeTab === 'safety' && (
             <>
               <DrawerSection title="Urgence secours officiels" padded>
-                <a className={ds.btnDanger} href="tel:112">
-                  <Icon name="phone" size={16} /> Urgence secours officiels · 112
-                </a>
-                <p className={ds.heroSub}>Seuls les secours officiels assurent la prise en charge d’urgence.</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <a className={ds.btnDanger} href="tel:112" style={{ minHeight: 42, fontSize: 13 }}>
+                    <Icon name="phone" size={15} /> Appeler 112
+                  </a>
+                  <a className={ds.btnSecondary} href="sms:114" style={{ minHeight: 42, fontSize: 13 }}>
+                    <Icon name="message-circle" size={15} /> SMS 114
+                  </a>
+                </div>
+                <p className={ds.heroSub} style={{ marginTop: 8 }}>
+                  Seuls les secours officiels assurent la prise en charge d’urgence.
+                </p>
               </DrawerSection>
 
               {!fixture && data.trip && (
