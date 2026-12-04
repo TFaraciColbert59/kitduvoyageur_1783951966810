@@ -156,7 +156,7 @@ describe('FloatingLiquidTabBar', () => {
     window.removeEventListener('lkdv:tab-reselect', onReselect);
   });
 
-  it('preserves the exact .lkdv-floating-tabbar-track DOM node from /hub to /explorer and renders collapse button outside the track', () => {
+  it('preserves the exact .lkdv-floating-tabbar-track DOM node from /hub to /explorer without any collapse button', () => {
     navMock.pathname = '/hub';
     const { container, rerender } = render(<FloatingLiquidTabBar />);
 
@@ -169,14 +169,7 @@ describe('FloatingLiquidTabBar', () => {
 
     const trackAfter = container.querySelector('.lkdv-floating-tabbar-track');
     expect(trackAfter).toBe(trackBefore);
-
-    const collapseBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Replier la barre de navigation"]',
-    );
-    expect(collapseBtn).not.toBeNull();
-    expect(trackAfter?.contains(collapseBtn!)).toBe(false);
-    const surface = container.querySelector('.lkdv-floating-tabbar-surface');
-    expect(surface?.contains(collapseBtn!)).toBe(false);
+    expect(container.querySelector('button[aria-label="Replier la barre de navigation"]')).toBeNull();
   });
 
   it('runs idle root-tab prefetch only once per session', () => {

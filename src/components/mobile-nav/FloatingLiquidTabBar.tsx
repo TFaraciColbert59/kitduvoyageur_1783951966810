@@ -3,7 +3,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { X } from 'lucide-react';
 import Icon from '@/components/ui/Icon';
 import { warmFreedomReels } from '@/features/community/reels/freedomReelsService';
 import { triggerNativeHaptic } from '@/lib/native/haptics';
@@ -58,37 +57,13 @@ export function FloatingLiquidTabBar() {
     0,
     DESTINATIONS.findIndex((d) => d.id === activeId),
   );
-  const isExplorerPage = pathname === '/explorer' || Boolean(pathname?.startsWith('/explorer/'));
 
   const [hiddenByOverlay, setHiddenByOverlay] = useState(() => overlayStack.getSnapshot().hidesTabbar);
   const [hiddenByEvent, setHiddenByEvent] = useState(false);
-  const [collapsed, setCollapsed] = useState<boolean>(false);
   const navRef = useRef<HTMLElement | null>(null);
   const lastCommunityClickRef = useRef<number>(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressFiredRef = useRef<boolean>(false);
-
-  // Hors /explorer : toujours dépliée (barre classique 5 onglets)
-  useEffect(() => {
-    if (!isExplorerPage) {
-      setCollapsed(false);
-    }
-  }, [isExplorerPage]);
-
-  const effectiveCollapsed = isExplorerPage && collapsed;
-
-  // Synchronise l'attribut global uniquement lorsque la barre est repliée sur Explorer
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    if (effectiveCollapsed) {
-      document.documentElement.dataset.tabbarCollapsed = 'true';
-    } else {
-      document.documentElement.dataset.tabbarCollapsed = 'false';
-    }
-    return () => {
-      delete document.documentElement.dataset.tabbarCollapsed;
-    };
-  }, [effectiveCollapsed]);
 
   useEffect(() => {
     setHiddenByOverlay(overlayStack.getSnapshot().hidesTabbar);
@@ -287,57 +262,10 @@ export function FloatingLiquidTabBar() {
       <BottomNavReservation hasUpperExtension={false} hasDayPlateau={false} />
       <nav
         ref={navRef}
-        className={`lkdv-floating-tabbar${effectiveCollapsed ? ' is-collapsed' : ''}`}
+        className="lkdv-floating-tabbar"
         aria-label="Navigation principale"
       >
-        {isExplorerPage && effectiveCollapsed ? (
-          <button
-            type="button"
-            className="lkdv-floating-tabbar-orb"
-            aria-label="Ouvrir la barre de navigation"
-            aria-expanded={false}
-            onClick={() => {
-              void triggerNativeHaptic('selection');
-              setCollapsed(false);
-            }}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <line x1="4" y1="7" x2="20" y2="7" />
-              <line x1="4" y1="12" x2="17" y2="12" />
-              <line x1="4" y1="17" x2="20" y2="17" />
-            </svg>
-          </button>
-        ) : null}
-
-        {isExplorerPage && !effectiveCollapsed ? (
-          <button
-            type="button"
-            className="lkdv-floating-collapse-btn"
-            aria-label="Replier la barre de navigation"
-            title="Replier la barre"
-            onClick={(e) => {
-              e.stopPropagation();
-              void triggerNativeHaptic('selection');
-              setCollapsed(true);
-            }}
-          >
-            <X size={18} strokeWidth={2.4} aria-hidden="true" />
-          </button>
-        ) : null}
-
-        <div
-          className="lkdv-floating-tabbar-surface"
-          aria-hidden={effectiveCollapsed ? true : undefined}
-        >
+        <div className="lkdv-floating-tabbar-surface">
           <div className="lkdv-floating-tabbar-track">
             <span
               className="lkdv-floating-lens"
@@ -361,7 +289,6 @@ export function FloatingLiquidTabBar() {
                     aria-current={active ? 'page' : undefined}
                     data-discover={`tab-${destination.id}`}
                     className={`lkdv-floating-tab${active ? ' is-active' : ''}`}
-                    tabIndex={effectiveCollapsed ? -1 : undefined}
                     onPointerEnter={() => {
                       if (!active) {
                         try {

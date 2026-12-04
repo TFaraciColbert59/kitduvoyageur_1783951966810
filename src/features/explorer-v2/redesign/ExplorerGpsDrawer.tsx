@@ -334,25 +334,11 @@ export function ExplorerGpsDrawer({
   const stopHintTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
-  // Garder la bottom bar globale VISIBLE en `peek` et `mid` pour continuer à naviguer
-  // librement dans l'app pendant la sortie (masquée uniquement en `full` plein écran).
+  // La bottom bar globale reste toujours visible et normale dans Explorer.
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const hideBar = drawerDetent === 'full';
-    if (hideBar) {
-      document.documentElement.dataset.explorerSheetOpen = 'true';
-    } else {
-      delete document.documentElement.dataset.explorerSheetOpen;
-    }
-    window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: hideBar } }));
-  }, [drawerDetent]);
-
-  useEffect(() => {
-    return () => {
-      if (typeof window === 'undefined') return;
-      delete document.documentElement.dataset.explorerSheetOpen;
-      window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
-    };
+    delete document.documentElement.dataset.explorerSheetOpen;
+    window.dispatchEvent(new CustomEvent('lkdv-toggle-bottom-bar', { detail: { hide: false } }));
   }, []);
 
   // Freeze-safe 1 Hz ticker for live active duration (handles pause/resume without resetting to 00:00)
@@ -857,12 +843,9 @@ export function ExplorerGpsDrawer({
           position: 'fixed',
           left: 10,
           right: 10,
-          bottom:
-            drawerDetent === 'full'
-              ? 'calc(var(--safe-bottom, 0px) + 10px)'
-              : 'calc(var(--safe-bottom, 0px) + 78px)',
+          bottom: 'calc(var(--safe-bottom, 0px) + 78px)',
           maxWidth: 430,
-          maxHeight: drawerDetent === 'full' ? '78dvh' : undefined,
+          maxHeight: drawerDetent === 'full' ? 'calc(100dvh - 148px)' : undefined,
           display: 'flex',
           flexDirection: 'column',
           overflow: drawerDetent === 'full' ? 'hidden' : 'visible',
