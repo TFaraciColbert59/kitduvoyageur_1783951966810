@@ -116,6 +116,11 @@ export function PostDrawer({ postId, initialPane = 'post', initialCommentId = nu
           user={user}
           initialPanel={initialPane === 'post' ? null : initialPane}
           initialCommentId={initialCommentId}
+          onRequireAuth={() => {
+            if (typeof window !== 'undefined') {
+              window.location.assign('/connexion?redirect=/compte');
+            }
+          }}
           onDeleted={() => { onDeleted?.(); onClose(); }}
           onDismissGesture={onClose}
         />

@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import '@/styles/community-feed.css';
+import '@/styles/community-post-polish.css';
 import '@/styles/account-glass.css';
 import '@/features/posts/ui/post-system.css';
 import { DEFAULT_MOVE_TOLERANCE_PX, shouldDismiss } from '@/hooks/gestures';
