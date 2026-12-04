@@ -840,7 +840,7 @@ function ExplorerV2Inner({
   const state = useExplorerStore();
   const { user } = useAuth();
   const savedPlacesUserKey = user?.id ?? null;
-  const { pendingStart, requestStart, confirmStart, cancelStart } = useTransientStart();
+  const { pendingStart, confirmStart, cancelStart } = useTransientStart();
   const systemTheme = useSystemTheme();
   const reducedMotion = useReducedMotion();
   const online = useOnline();
@@ -1990,18 +1990,6 @@ function ExplorerV2Inner({
     }
   }, []);
 
-  const requestStartSafe = useCallback(
-    (sport: Sport, selection?: SportSelection) => {
-      sanitizeRouteBeforeLaunch();
-      resetLiveSessionMetadata();
-      setOverlayMode('none');
-      setDetentState('peek');
-      useExplorerStore.getState().setDetent('peek');
-      requestStart(sport, selection);
-    },
-    [sanitizeRouteBeforeLaunch, resetLiveSessionMetadata, requestStart],
-  );
-
   const confirmStartImmediate = useCallback(
     (sport: Sport, selection?: SportSelection) => {
       sanitizeRouteBeforeLaunch();
@@ -2015,6 +2003,14 @@ function ExplorerV2Inner({
       speakExplorerCue('Sortie démarrée');
     },
     [sanitizeRouteBeforeLaunch, resetLiveSessionMetadata],
+  );
+
+  // Démarrage instantané sans compte à rebours 3 s sur tout Explorer
+  const requestStartSafe = useCallback(
+    (sport: Sport, selection?: SportSelection) => {
+      confirmStartImmediate(sport, selection);
+    },
+    [confirmStartImmediate],
   );
 
   useEffect(() => {

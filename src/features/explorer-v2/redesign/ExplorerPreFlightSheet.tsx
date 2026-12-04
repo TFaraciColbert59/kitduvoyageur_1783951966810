@@ -542,7 +542,7 @@ export function ExplorerPreFlightSheet({
             className="xp20-tactile"
             onClick={() => {
               haptic('medium');
-              onLaunch({ express: false });
+              onLaunch({ express: true });
             }}
             style={{
               minHeight: 40,
