@@ -251,7 +251,8 @@ export function FloatingLiquidTabBar() {
     pathname === '/kit-studio' ||
     pathname?.startsWith('/kit-studio/') ||
     (typeof document !== 'undefined' &&
-      (document.documentElement.getAttribute('data-kit-studio-open') === 'true' ||
+      (document.documentElement.hasAttribute('data-native-glass-nav') ||
+        document.documentElement.getAttribute('data-kit-studio-open') === 'true' ||
         document.body.getAttribute('data-kit-studio-open') === 'true'))
   ) {
     return null;

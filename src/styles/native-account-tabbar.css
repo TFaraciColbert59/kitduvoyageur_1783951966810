@@ -24,3 +24,9 @@ html[data-native-glass-nav] .lkv-native-community-plateau {
   transition: none;
   will-change: auto;
 }
+
+/* Verrou anti-double bottom bar : lorsque la barre native UIKit est active,
+   la barre web flottante ne peut jamais s'afficher en doublon. */
+html[data-native-glass-nav] .lkdv-floating-tabbar {
+  display: none !important;
+}

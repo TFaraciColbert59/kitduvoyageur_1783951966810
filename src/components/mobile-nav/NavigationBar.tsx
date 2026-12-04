@@ -64,6 +64,8 @@ export default function NavigationBar() {
   const [phase, setPhase] = useState<NativePhase>(() =>
     iosNative && cachedNativePluginPhase ? cachedNativePluginPhase : 'checking',
   );
+  const phaseRef = useRef<NativePhase>(phase);
+  phaseRef.current = phase;
   const [hiddenByOverlay, setHiddenByOverlay] = useState(() => overlayStack.getSnapshot().hidesTabbar);
   const [hiddenByEvent, setHiddenByEvent] = useState(false);
   const isHidden = hiddenByOverlay || hiddenByEvent;
@@ -92,17 +94,25 @@ export default function NavigationBar() {
       const detail = (event as CustomEvent<{ hide?: boolean }>).detail;
       if (typeof detail?.hide === 'boolean') {
         setHiddenByEvent(detail.hide);
-        if (iosNative) {
+        if (iosNative && phaseRef.current !== 'fallback') {
           const shouldHide = detail.hide || overlayStack.getSnapshot().hidesTabbar;
           const revision = ++nativeTabBarRevision;
           revisionRef.current = revision;
-          nativeTabBar.setVisible({ visible: !shouldHide, revision }).catch(() => {});
+          nativeTabBar
+            .setVisible({ visible: !shouldHide, selectedId, revision })
+            .then(({ active }) => {
+              if (active && !shouldHide && revision === revisionRef.current) {
+                cachedNativePluginPhase = 'active';
+                setPhase('active');
+              }
+            })
+            .catch(() => {});
         }
       }
     };
     window.addEventListener('lkdv-toggle-bottom-bar', handler);
     return () => window.removeEventListener('lkdv-toggle-bottom-bar', handler);
-  }, [iosNative]);
+  }, [iosNative, selectedId]);
 
   // Tap feedback and selection are handled synchronously by UIKit.
   // This bridge only changes the Next.js route; never destroy the WebView.
@@ -188,12 +198,16 @@ export default function NavigationBar() {
         setPhase((prev) => {
           if (prev === 'checking') {
             cachedNativePluginPhase = 'fallback';
+            // Garantit que la barre UIKit native reste masquée si la barre web prend le relais
+            const hideRev = ++nativeTabBarRevision;
+            revisionRef.current = hideRev;
+            nativeTabBar.setVisible({ visible: false, revision: hideRev }).catch(() => {});
             return 'fallback';
           }
           return prev;
         });
       }
-    }, 220) : undefined;
+    }, 900) : undefined;
 
     nativeTabBar.setVisible({ visible: nativeVisible, selectedId, revision })
       .then(({ active, height }) => {
