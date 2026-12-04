@@ -274,16 +274,78 @@ function WorkoutsDrawerOwner({
     getProviderAvailability('cts').detail,
   ].join(' ');
 
+  const currentPlan = section === 'velo' ? bikePlan : runPlan;
+  const weekVolumes = currentPlan.weeks.map((w) =>
+    w.sessions.reduce((acc, s) => {
+      const rec = s as unknown as Record<string, unknown>;
+      const mins =
+        typeof rec.totalDurationMin === 'number'
+          ? rec.totalDurationMin
+          : typeof rec.durationMin === 'number'
+            ? rec.durationMin
+            : typeof rec.totalMinutes === 'number'
+              ? rec.totalMinutes
+              : typeof rec.totalDurationSec === 'number'
+                ? rec.totalDurationSec / 60
+                : 45;
+      return acc + (Number.isFinite(mins) ? mins : 45);
+    }, 0),
+  );
+  const maxWeekMin = Math.max(60, ...weekVolumes);
+  const totalSessionsCount = currentPlan.weeks.reduce((acc, w) => acc + w.sessions.length, 0);
+
   return (
     <section className="lkdv-workouts" aria-label="Entraînement">
-      <header className="lkdv-workouts-head">
-        <span className="lkdv-workout-badge">Plan LKDV</span>
-        <h2>Entraînement</h2>
-        <p>
-          Plans progressifs, séances guidées et récupération reliée à ta
-          pratique réelle.
-        </p>
-        <p className="lkdv-workout-availability">{partnerNotice}</p>
+      {/* Hero Liquid Glass avec mini-graphe de progression des semaines */}
+      <header className="lkdv-workouts-head lkdv-workouts-hero">
+        <div className="lkdv-workouts-hero-top">
+          <div>
+            <span className="lkdv-workout-badge">Plan LKDV</span>
+            <h2>Entraînement</h2>
+          </div>
+          <span className="lkdv-workouts-form-pill">
+            {focusContext.formLabel || 'Progression'}
+          </span>
+        </div>
+
+        <div className="lkdv-workouts-kpi-row">
+          <div className="lkdv-workouts-kpi">
+            <span>Durée plan</span>
+            <b>{currentPlan.weeks.length} sem.</b>
+          </div>
+          <div className="lkdv-workouts-kpi">
+            <span>Séances</span>
+            <b>{totalSessionsCount}</b>
+          </div>
+          <div className="lkdv-workouts-kpi">
+            <span>Rythme</span>
+            <b>{availableDays} j/sem</b>
+          </div>
+        </div>
+
+        {/* Mini histogramme SVG de montée en charge par semaine */}
+        {weekVolumes.length > 0 && (
+          <div className="lkdv-workouts-spark" aria-hidden="true">
+            <svg viewBox={`0 0 ${weekVolumes.length * 24} 34`} style={{ width: '100%', height: 34, display: 'block' }}>
+              {weekVolumes.map((min, idx) => {
+                const isRec = currentPlan.weeks[idx]?.recovery;
+                const barH = Math.max(6, Math.round((min / maxWeekMin) * 28));
+                return (
+                  <rect
+                    key={idx}
+                    x={idx * 24 + 3}
+                    y={32 - barH}
+                    width={18}
+                    height={barH}
+                    rx={5}
+                    fill={isRec ? 'rgba(91, 127, 85, 0.36)' : '#17402C'}
+                    opacity={isRec ? 1 : 0.78 + (idx / Math.max(1, weekVolumes.length)) * 0.22}
+                  />
+                );
+              })}
+            </svg>
+          </div>
+        )}
       </header>
 
       {restoreNotice ? (
@@ -409,6 +471,8 @@ function WorkoutsDrawerOwner({
           onSorenessChange={setSoreness}
         />
       </div>
+
+      <p className="lkdv-workout-availability">{partnerNotice}</p>
     </section>
   );
 }

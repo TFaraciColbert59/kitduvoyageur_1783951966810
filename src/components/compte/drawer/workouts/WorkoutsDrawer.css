@@ -2,63 +2,120 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 2px 2px 22px;
-  color: var(--lkv-text-primary);
+  padding: 2px 2px 28px;
+  color: #172b24;
   font-family: var(--sf);
 }
 
-.lkdv-workouts-head {
+.lkdv-workouts-hero {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.9), rgba(235, 242, 236, 0.72));
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 20px rgba(23, 43, 36, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.lkdv-workouts-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .lkdv-workouts-head h2 {
-  margin: 0;
-  font: 700 22px/1.15 var(--sf);
-  letter-spacing: -0.02em;
+  margin: 4px 0 0;
+  font: 800 20px/1.15 var(--sf);
+  letter-spacing: -0.025em;
+  color: #172b24;
 }
 
-.lkdv-workouts-head p {
-  margin: 0;
-  color: var(--lkv-text-secondary);
-  font: 400 12.5px/1.45 var(--sf);
+.lkdv-workouts-form-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eaf3e9;
+  color: #17402c;
+  font: 700 11px/1 var(--sf);
+  border: 0.5px solid rgba(23, 64, 44, 0.18);
+  white-space: nowrap;
+}
+
+.lkdv-workouts-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.lkdv-workouts-kpi {
+  padding: 8px 9px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.76);
+  border: 0.5px solid rgba(23, 64, 44, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lkdv-workouts-kpi span {
+  font: 700 10px/1 var(--sf);
+  color: #56665d;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.lkdv-workouts-kpi b {
+  font: 800 14px/1.15 var(--sf);
+  color: #172b24;
+  font-variant-numeric: tabular-nums;
+}
+
+.lkdv-workouts-spark {
+  padding: 6px 4px 2px;
+  border-radius: 12px;
+  background: rgba(23, 64, 44, 0.04);
 }
 
 .lkdv-workout-availability {
-  color: var(--lkv-text-muted) !important;
-  font-size: 11.5px !important;
+  margin: 4px 2px 0;
+  color: #6e7f76 !important;
+  font-size: 10.5px !important;
+  line-height: 1.4;
 }
 
 .lkdv-workout-badge {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  min-height: 22px;
-  padding: 0 9px;
+  min-height: 20px;
+  padding: 0 8px;
   border-radius: 999px;
-  background: var(--lkv-primary-subtle);
-  color: var(--lkv-text-primary);
-  font: 700 9.5px/1 var(--sf);
-  letter-spacing: 0.12em;
+  background: rgba(23, 64, 44, 0.09);
+  color: #17402c;
+  font: 800 9.5px/1 var(--sf);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
+/* Barre 4 volets Liquid Glass (lentille blanche coulissante canonique LKDV) */
 .lkdv-workout-tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
+  gap: 3px;
+  padding: 3px;
   border-radius: 999px;
-  background: var(--lg-bar-bg, rgba(255, 255, 255, 0.54));
-  -webkit-backdrop-filter: var(--lg-bar-blur, blur(14px) saturate(1.8));
-  backdrop-filter: var(--lg-bar-blur, blur(14px) saturate(1.8));
-  border: 0;
-  box-shadow: var(--lg-bar-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 0 0 0.5px rgba(23, 43, 36, 0.1), 0 4px 14px rgba(16, 32, 25, 0.06));
+  background: rgba(23, 43, 36, 0.065);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 1px 2px rgba(23, 43, 36, 0.06);
 }
 
 .lkdv-workout-tabs button {
-  min-height: 44px;
+  min-height: 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -68,16 +125,16 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #42534a !important;
-  font: 600 10px/1.1 var(--sf);
+  color: #56665d !important;
+  font: 700 10px/1.1 var(--sf);
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .lkdv-workout-tabs button.is-active {
-  background: #17402c !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(23, 64, 44, 0.22);
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #17402c !important;
+  box-shadow: 0 2px 8px rgba(23, 43, 36, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
 .lkdv-workout-panel[hidden] {
@@ -105,9 +162,9 @@
 }
 
 .lkdv-workout-choice-label {
-  color: var(--lkv-text-muted);
-  font: 700 9.5px/1 var(--sf);
-  letter-spacing: 0.12em;
+  color: #56665d;
+  font: 700 10px/1 var(--sf);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -118,22 +175,22 @@
 }
 
 .lkdv-workout-chip {
-  min-height: 36px;
+  min-height: 34px;
   padding: 0 12px;
-  border: 0;
+  border: 0.5px solid rgba(23, 43, 36, 0.12);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.62);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 0 0 0.5px rgba(23, 43, 36, 0.1);
+  background: rgba(255, 255, 255, 0.82);
   color: #172b24 !important;
-  font: 600 12px var(--sf);
+  font: 700 12px var(--sf);
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .lkdv-workout-chip.is-active {
   background: #17402c !important;
+  border-color: #17402c;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(23, 64, 44, 0.22);
+  box-shadow: 0 4px 10px rgba(23, 64, 44, 0.2);
 }
 
 .lkdv-workout-plan-summary,
@@ -142,13 +199,12 @@
 .lkdv-workout-player,
 .lkdv-workout-state,
 .lkdv-workout-alert {
-  border: 0;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.6);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 0 0 0.5px rgba(23, 43, 36, 0.08),
-    0 6px 18px rgba(16, 32, 25, 0.05);
+  border: 0.5px solid rgba(23, 64, 44, 0.11);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 4px 14px rgba(16, 32, 25, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .lkdv-workout-plan-summary,
