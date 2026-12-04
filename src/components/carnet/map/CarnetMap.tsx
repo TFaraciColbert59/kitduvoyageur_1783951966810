@@ -43,7 +43,6 @@ import { CarnetMapAttribution, CarnetMapHud } from './CarnetMapHud';
 import { CarnetMapCallout } from './CarnetMapCallout';
 import { CarnetMapFallback } from './CarnetMapFallback';
 import { CarnetMapState } from './CarnetMapState';
-import { MapDiscoveryPoisOverlay } from '@/features/discovery-activities/map/MapDiscoveryPoisOverlay';
 import './carnet-map.css';
 
 const DEFAULT_CENTER: [number, number] = [2.35, 46.6];
@@ -1062,6 +1061,72 @@ export function CarnetMap({
     };
   }, [map, resolved]);
 
+  /* Recentrage automatique sur le jour actif ou les marqueurs réels du carnet */
+  useEffect(() => {
+    if (!map || !ready || !isCarnet) return;
+    if (activeDay != null && dayTraces && dayTraces.length > 0) {
+      const match = dayTraces.find((d) => d.day === activeDay);
+      if (match && match.coordinates.length >= 2) {
+        const pts = match.coordinates.map(([lng, lat]) => ({ lng, lat }));
+        const dayBounds = boundsOfPoints(pts);
+        if (dayBounds) {
+          fitBoundsSafely(
+            map,
+            [
+              [dayBounds[0], dayBounds[1]],
+              [dayBounds[2], dayBounds[3]],
+            ],
+            {
+              padding: paddingForViewport(map.getContainer().getBoundingClientRect(), {
+                sheetOpen: contextMode === true,
+                mapbig: map.getContainer().clientHeight > 500,
+              }),
+              maxZoom: 13.5,
+              pitch: 36,
+              duration: prefersReducedMotion() ? 0 : 850,
+              essential: true,
+            }
+          );
+          return;
+        }
+      }
+    }
+    if (!traceBounds && markers && markers.length > 0) {
+      const validPts = markers
+        .filter((m) => Number.isFinite(m.lat) && Number.isFinite(m.lng))
+        .map((m) => ({ lng: m.lng, lat: m.lat }));
+      if (validPts.length === 1) {
+        map.flyTo({
+          center: [validPts[0]!.lng, validPts[0]!.lat],
+          zoom: 12,
+          pitch: 30,
+          duration: prefersReducedMotion() ? 0 : 850,
+          essential: true,
+        });
+      } else if (validPts.length >= 2) {
+        const mb = boundsOfPoints(validPts);
+        if (mb) {
+          fitBoundsSafely(
+            map,
+            [
+              [mb[0], mb[1]],
+              [mb[2], mb[3]],
+            ],
+            {
+              padding: paddingForViewport(map.getContainer().getBoundingClientRect(), {
+                sheetOpen: contextMode === true,
+                mapbig: map.getContainer().clientHeight > 500,
+              }),
+              maxZoom: 13,
+              duration: prefersReducedMotion() ? 0 : 850,
+              essential: true,
+            }
+          );
+        }
+      }
+    }
+  }, [map, ready, isCarnet, activeDay, dayTraces, traceBounds, markers, contextMode]);
+
   /* Recentrage demandé de l'extérieur (ligne de lieu de la fiche carnet).
      Une coordonnée absente ou non finie ne déplace rien. */
   useEffect(() => {
@@ -1431,7 +1496,6 @@ export function CarnetMap({
       ) : null}
 
       {ready ? <CarnetMapAttribution /> : null}
-      {ready ? <MapDiscoveryPoisOverlay map={map} enabled={ready} compact minZoom={3} /> : null}
       {!online ? <div className="lkdv-map-offline">Hors ligne</div> : null}
     </div>
   );

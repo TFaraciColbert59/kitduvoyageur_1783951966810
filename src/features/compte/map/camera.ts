@@ -53,14 +53,13 @@ export function fitIntentForMode(
   }
   if (mode === 'prets' || mode === 'compte' || mode === 'reseau') return null;
   if (mode === 'overview' || mode === 'vitrine' || mode === 'entrainement') {
-    // Aperçu large dès l'arrivée : toute l'empreinte (massifs, POI, carnets)
-    // détermine le cadrage. Les marqueurs détaillés n'apparaissent qu'en zoomant.
-    if (data.bounds) return { bounds: data.bounds, maxZoom: 6.2 };
+    // Recadrage précis sur la vraie empreinte de l'utilisateur (sans forcer la vue Europe).
+    if (data.bounds) return { bounds: data.bounds, maxZoom: 10.5 };
   }
   if (mode === 'kit' || mode === 'communaute' || mode === 'souvenirs') {
     const visible = filterTracksForMode(data.tracks, mode, selectedId);
-    const bounds = mergeBounds(visible.map((track) => track.bounds));
-    return bounds ? { bounds, maxZoom: 12 } : null;
+    const bounds = mergeBounds(visible.map((track) => track.bounds)) ?? data.bounds;
+    return bounds ? { bounds, maxZoom: 12.5 } : null;
   }
   if (data.bounds) return { bounds: data.bounds, maxZoom: 11 };
   return null;

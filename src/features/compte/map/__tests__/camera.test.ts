@@ -41,10 +41,10 @@ describe('fitIntentForMode', () => {
     generatedAt: 'x',
   } as never;
 
-  it('overview cadre sur les bornes globales à l’échelle nationale', () => {
+  it('overview cadre sur les bornes réelles du compte sans dézoomer à l’échelle continentale', () => {
     expect(fitIntentForMode('overview', data, null)).toEqual({
       bounds: [-1, 42, 6.9, 46],
-      maxZoom: 6.2,
+      maxZoom: 10.5,
     });
   });
 
