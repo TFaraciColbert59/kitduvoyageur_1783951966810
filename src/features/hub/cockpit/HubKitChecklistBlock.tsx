@@ -102,11 +102,12 @@ export function HubKitChecklistBlock({
     <button
       type="button"
       className={ds.kitAddPill}
+      style={{ width: 32, height: 32, padding: 0, justifyContent: 'center' }}
       onClick={() => setCatalogOpen(true)}
       aria-label="Ajouter un produit à l'équipement du voyage"
+      title="Ajouter un produit"
     >
-      <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
-      <span>Ajouter</span>
+      <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
     </button>
   ) : null;
 
@@ -190,79 +191,86 @@ export function HubKitChecklistBlock({
         </div>
       )}
 
-      {canAdd && catalogOpen && (
-        <KitCatalogDrawerV2
-          open={catalogOpen}
-          inventory={[]}
-          addedKeys={addedKeys}
-          currentKitWeightG={totalWeightGrams}
-          addedCount={items.length}
-          onClose={() => setCatalogOpen(false)}
-          onAddProduct={(product, targetCategory, overrides) => {
-            onAddKitItem?.(product, targetCategory, overrides);
-          }}
-          onRemoveProduct={(product) => {
-            const match = items.find(
-              (it) =>
-                it.id === product.id ||
-                it.shopProductId === product.id ||
-                it.inventoryItemId === product.id ||
-                it.title.trim().toLowerCase() === product.name.trim().toLowerCase(),
-            );
-            if (match) onRemoveKitItem?.(match.id);
-          }}
-          onCreateCustom={(presetName, category) => {
-            const trimmed = presetName.trim();
-            if (!trimmed) return;
-            onAddKitItem?.({
-              key: `custom-${trimmed.toLowerCase()}`,
-              source: 'inventory',
-              id: `custom-${Date.now()}`,
-              name: trimmed,
-              brand: null,
-              category: category ?? 'Divers',
-              weightG: null,
-              image: null,
-              wear: null,
-              priceLabel: null,
-              cartable: null,
-            });
-          }}
-        />
-      )}
+      {canAdd && catalogOpen && typeof document !== 'undefined'
+        ? createPortal(
+            <div style={{ position: 'fixed', inset: 0, zIndex: 550, isolation: 'isolate' }}>
+              <KitCatalogDrawerV2
+                open={catalogOpen}
+                inventory={[]}
+                addedKeys={addedKeys}
+                currentKitWeightG={totalWeightGrams}
+                addedCount={items.length}
+                onClose={() => setCatalogOpen(false)}
+                onAddProduct={(product, targetCategory, overrides) => {
+                  onAddKitItem?.(product, targetCategory, overrides);
+                }}
+                onRemoveProduct={(product) => {
+                  const match = items.find(
+                    (it) =>
+                      it.id === product.id ||
+                      it.shopProductId === product.id ||
+                      it.inventoryItemId === product.id ||
+                      it.title.trim().toLowerCase() === product.name.trim().toLowerCase(),
+                  );
+                  if (match) onRemoveKitItem?.(match.id);
+                }}
+                onCreateCustom={(presetName, category) => {
+                  const trimmed = presetName.trim();
+                  if (!trimmed) return;
+                  onAddKitItem?.({
+                    key: `custom-${trimmed.toLowerCase()}`,
+                    source: 'inventory',
+                    id: `custom-${Date.now()}`,
+                    name: trimmed,
+                    brand: null,
+                    category: category ?? 'Divers',
+                    weightG: null,
+                    image: null,
+                    wear: null,
+                    priceLabel: null,
+                    cartable: null,
+                  });
+                }}
+              />
+            </div>,
+            document.body,
+          )
+        : null}
 
       {activeItem && activeProduct && typeof document !== 'undefined'
         ? createPortal(
-            <KitProductSheetV2
-              product={activeProduct}
-              initialCategory={activeItem.category ?? undefined}
-              currentKitWeightG={totalWeightGrams}
-              alreadyInKit
-              positionLabel={`${(activeIndex ?? 0) + 1} / ${items.length}`}
-              hasPrev={(activeIndex ?? 0) > 0}
-              hasNext={(activeIndex ?? 0) < items.length - 1}
-              onPrev={() =>
-                setActiveIndex((prev) => (prev != null && prev > 0 ? prev - 1 : prev))
-              }
-              onNext={() =>
-                setActiveIndex((prev) =>
-                  prev != null && prev < items.length - 1 ? prev + 1 : prev,
-                )
-              }
-              onClose={() => setActiveIndex(null)}
-              onAdd={(product, overrides, keepOpen) => {
-                onAddKitItem?.(product, overrides.category, overrides);
-                if (!keepOpen) setActiveIndex(null);
-              }}
-              onRemove={
-                canEdit && !fixture && onRemoveKitItem
-                  ? () => {
-                      onRemoveKitItem(activeItem.id);
-                      setActiveIndex(null);
-                    }
-                  : undefined
-              }
-            />,
+            <div style={{ position: 'fixed', inset: 0, zIndex: 600, isolation: 'isolate' }}>
+              <KitProductSheetV2
+                product={activeProduct}
+                initialCategory={activeItem.category ?? undefined}
+                currentKitWeightG={totalWeightGrams}
+                alreadyInKit
+                positionLabel={`${(activeIndex ?? 0) + 1} / ${items.length}`}
+                hasPrev={(activeIndex ?? 0) > 0}
+                hasNext={(activeIndex ?? 0) < items.length - 1}
+                onPrev={() =>
+                  setActiveIndex((prev) => (prev != null && prev > 0 ? prev - 1 : prev))
+                }
+                onNext={() =>
+                  setActiveIndex((prev) =>
+                    prev != null && prev < items.length - 1 ? prev + 1 : prev,
+                  )
+                }
+                onClose={() => setActiveIndex(null)}
+                onAdd={(product, overrides, keepOpen) => {
+                  onAddKitItem?.(product, overrides.category, overrides);
+                  if (!keepOpen) setActiveIndex(null);
+                }}
+                onRemove={
+                  canEdit && !fixture && onRemoveKitItem
+                    ? () => {
+                        onRemoveKitItem(activeItem.id);
+                        setActiveIndex(null);
+                      }
+                    : undefined
+                }
+              />
+            </div>,
             document.body,
           )
         : null}
