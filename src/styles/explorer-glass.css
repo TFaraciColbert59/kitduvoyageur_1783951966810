@@ -412,6 +412,12 @@
   box-sizing: border-box;
 }
 
+.xp20-map-stack:has(> :only-child) {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+}
+
 .xp20-map-stack-btn {
   position: relative;
   width: 44px;

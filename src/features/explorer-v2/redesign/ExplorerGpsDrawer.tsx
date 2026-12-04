@@ -286,6 +286,8 @@ export function ExplorerGpsDrawer({
   } | null>(null);
   const suppressGrabClickRef = useRef(false);
   const [waypointPopoverOpen, setWaypointPopoverOpen] = useState(false);
+  const repereHoldTimerRef = useRef<number | null>(null);
+  const repereLongPressedRef = useRef(false);
   const [holdProgress, setHoldProgress] = useState(0);
   const [stopTapHint, setStopTapHint] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
@@ -709,7 +711,36 @@ export function ExplorerGpsDrawer({
     [onCapturePhoto],
   );
 
+  const cancelRepereHold = useCallback(() => {
+    if (repereHoldTimerRef.current !== null) {
+      window.clearTimeout(repereHoldTimerRef.current);
+      repereHoldTimerRef.current = null;
+    }
+  }, []);
+
+  const startRepereHold = useCallback(() => {
+    cancelRepereHold();
+    repereLongPressedRef.current = false;
+    repereHoldTimerRef.current = window.setTimeout(() => {
+      repereLongPressedRef.current = true;
+      repereHoldTimerRef.current = null;
+      setWaypointPopoverOpen(true);
+    }, 350);
+  }, [cancelRepereHold]);
+
+  const handlePeekRepereClick = useCallback(() => {
+    if (repereLongPressedRef.current) {
+      repereLongPressedRef.current = false;
+      return;
+    }
+    onMarkWaypoint();
+  }, [onMarkWaypoint]);
+
   const handleRepereButtonClick = useCallback(() => {
+    if (repereLongPressedRef.current) {
+      repereLongPressedRef.current = false;
+      return;
+    }
     if (onDropWaypoint) {
       setWaypointPopoverOpen((prev) => !prev);
       return;
@@ -838,7 +869,7 @@ export function ExplorerGpsDrawer({
           margin: '0 auto',
           zIndex: 24,
           borderRadius: 26,
-          padding: drawerDetent === 'peek' ? '4px 12px 10px' : '4px 12px 12px',
+          padding: drawerDetent === 'peek' ? '2px 12px 9px' : '2px 12px 10px',
           background: isNightRed
             ? '#140404'
             : isSunlight
@@ -884,8 +915,8 @@ export function ExplorerGpsDrawer({
             alignItems: 'center',
             justifyContent: 'center',
             width: '100%',
-            height: 22,
-            margin: '0 0 4px',
+            height: 12,
+            margin: '0 0 2px',
             padding: 0,
             border: 0,
             background: 'transparent',
@@ -896,8 +927,8 @@ export function ExplorerGpsDrawer({
           <span
             aria-hidden="true"
             style={{
-              width: dragging ? 52 : 40,
-              height: 4.5,
+              width: dragging ? 48 : 36,
+              height: 3.5,
               borderRadius: 999,
               background: isNightRed
                 ? 'rgba(248, 113, 113, 0.55)'
@@ -913,19 +944,86 @@ export function ExplorerGpsDrawer({
 
         {/* PEEK DETENT: ultra-compact single-row HUD leaving ~88% of map visible */}
         {drawerDetent === 'peek' ? (
-          <motion.div
-            key="gps-peek"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.7 }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <AnimatePresence>
+              {waypointPopoverOpen ? (
+                <motion.div
+                  key="gps-peek-waypoint-popover"
+                  role="menu"
+                  aria-label="Choisir un type de repère"
+                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }}
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 5,
+                    padding: '6px',
+                    borderRadius: 14,
+                    background: isNightRed
+                      ? 'rgba(127, 29, 29, 0.28)'
+                      : isSunlight
+                        ? '#F4F6F4'
+                        : 'rgba(23, 64, 44, 0.07)',
+                    border: isNightRed
+                      ? '1px solid rgba(248, 113, 113, 0.35)'
+                      : '0.5px solid rgba(23, 64, 44, 0.14)',
+                  }}
+                >
+                  {QUICK_WAYPOINT_CHIPS.map((chip) => (
+                    <button
+                      key={chip.kind}
+                      type="button"
+                      role="menuitem"
+                      className="xp20-tactile"
+                      onClick={() => {
+                        if (onDropWaypoint) {
+                          onDropWaypoint({ kind: chip.kind, label: chip.label });
+                        } else {
+                          onMarkWaypoint();
+                        }
+                        setWaypointPopoverOpen(false);
+                      }}
+                      style={{
+                        height: 28,
+                        padding: '0 9px',
+                        borderRadius: 999,
+                        border: isNightRed
+                          ? '1px solid rgba(248, 113, 113, 0.4)'
+                          : '0.5px solid rgba(23, 64, 44, 0.16)',
+                        background: isNightRed ? '#220606' : '#FFFFFF',
+                        color: chip.kind === 'danger' ? (isNightRed ? '#FECACA' : '#991B1B') : inkPrimary,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {chip.icon}
+                      <span>{chip.label}</span>
+                    </button>
+                  ))}
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+            <motion.div
+              key="gps-peek"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.7 }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
             <button
               type="button"
               className="xp20-tactile"
@@ -990,24 +1088,42 @@ export function ExplorerGpsDrawer({
               <button
                 type="button"
                 className="xp20-tactile"
-                onClick={onMarkWaypoint}
+                onPointerDown={startRepereHold}
+                onPointerUp={cancelRepereHold}
+                onPointerLeave={cancelRepereHold}
+                onPointerCancel={cancelRepereHold}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setWaypointPopoverOpen(true);
+                }}
+                onClick={handlePeekRepereClick}
                 aria-label="Poser un repère"
+                aria-expanded={waypointPopoverOpen}
                 style={{
                   width: 36,
                   height: 36,
                   borderRadius: 999,
-                  border: '0.5px solid rgba(23, 64, 44, 0.18)',
-                  background: isNightRed ? '#220606' : '#FFFFFF',
+                  border: waypointPopoverOpen
+                    ? '1px solid #17402C'
+                    : '0.5px solid rgba(23, 64, 44, 0.18)',
+                  background: isNightRed
+                    ? '#220606'
+                    : waypointPopoverOpen
+                      ? 'rgba(23, 64, 44, 0.12)'
+                      : '#FFFFFF',
                   color: inkPrimary,
                   display: 'grid',
                   placeItems: 'center',
                   cursor: 'pointer',
+                  userSelect: 'none',
+                  touchAction: 'manipulation',
                 }}
               >
                 <MapPin size={15} />
               </button>
             </div>
           </motion.div>
+          </div>
         ) : (
           <motion.div
             key="gps-mid-full"
@@ -2028,6 +2144,14 @@ export function ExplorerGpsDrawer({
           <button
             type="button"
             className="xp20-tactile"
+            onPointerDown={startRepereHold}
+            onPointerUp={cancelRepereHold}
+            onPointerLeave={cancelRepereHold}
+            onPointerCancel={cancelRepereHold}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setWaypointPopoverOpen(true);
+            }}
             onClick={handleRepereButtonClick}
             aria-label="Poser un repère"
             aria-expanded={onDropWaypoint ? waypointPopoverOpen : undefined}
