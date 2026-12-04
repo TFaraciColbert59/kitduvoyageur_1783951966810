@@ -422,7 +422,7 @@ export function CarnetDaySwipeView({
         )}
       </div>
 
-      {/* Floating Day Selector (Mini Capsule 44px touch targets), ancré à la carte */}
+      {/* Floating Day Selector (Liquid Glass mini-capsule), flottant en bas à droite par-dessus le scroll */}
       {cardHost
         ? createPortal(
             <div className="lkdv-tabs-float">
@@ -430,13 +430,13 @@ export function CarnetDaySwipeView({
                 className="lkdv-day-capsule"
                 role="tablist"
                 aria-label="Sélection du jour"
-                style={{ width: `${dayOptions.length * 44}px`, maxWidth: '100%' }}
+                style={{ width: `${dayOptions.length * 38 + 6}px`, maxWidth: '100%' }}
               >
                 <span
                   className="lkdv-day-capsule-lens"
                   style={{
-                    width: '44px',
-                    transform: `translateX(${activeDay * 44}px)`,
+                    width: '38px',
+                    transform: `translateX(${activeDay * 38}px)`,
                   }}
                 />
                 {dayOptions.map((opt) => {

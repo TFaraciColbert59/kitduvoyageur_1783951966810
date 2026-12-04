@@ -6,7 +6,7 @@ import type { CarnetDetail, CarnetMomentItem } from '@/features/carnet/detail/ty
 import type { CarnetHighlight } from '@/features/carnet/detail/highlights';
 import { isParticipantRole } from '@/features/carnet/detail/viewerRole';
 import { CarnetDaySwipeView } from './CarnetDaySwipeView';
-import { Check, Radio } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 
 export const HIGHLIGHT_LONG_PRESS_MS = 500;
@@ -85,39 +85,8 @@ export function CarnetCardV2({
       : 0;
   }, [detail.endDate, detail.startDate]);
   const daysCount = Math.max(detail.days.length, detail.etapes.length, dateSpanDays) || 1;
-  const daysLabel = `${daysCount} ${daysCount > 1 ? 'jours' : 'jour'}`;
   const distanceFormatted = detail.distanceKm ? `${Math.round(detail.distanceKm)}` : '—';
   const elevationFormatted = detail.elevationM ? `+${Math.round(detail.elevationM)}` : '—';
-
-  /**
-   * Statut réel du carnet : la date décide, pas une étiquette décorative.
-   * Aucune date inventée ; sans dates, pas de pilule de statut.
-   */
-  const liveStatus = useMemo(() => {
-    const start = detail.startDate ? new Date(`${detail.startDate}T00:00:00`) : null;
-    const end = detail.endDate ? new Date(`${detail.endDate}T23:59:59.999`) : null;
-    if (!start || Number.isNaN(start.getTime())) return null;
-    const now = new Date();
-    const dayMs = 86_400_000;
-    if (!detail.liveSharing) {
-      return end && !Number.isNaN(end.getTime()) && now > end
-        ? { state: 'done' as const, label: `Terminé · ${daysLabel}` }
-        : null;
-    }
-    if (now < start) {
-      return {
-        state: 'upcoming' as const,
-        label: `Départ le ${start.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`,
-      };
-    }
-    const finished = end && !Number.isNaN(end.getTime()) ? now > end : false;
-    if (finished) return { state: 'done' as const, label: `Terminé · ${daysLabel}` };
-    const dayNumber = Math.max(
-      1,
-      Math.min(daysCount, Math.floor((now.getTime() - start.getTime()) / dayMs) + 1)
-    );
-    return { state: 'live' as const, label: `En route · J${dayNumber} sur ${daysCount}` };
-  }, [daysCount, daysLabel, detail.endDate, detail.liveSharing, detail.startDate]);
 
   // Utilisateurs du carnet affichés avec la pilule utilisateur de base (.lkdv-post-author)
   const carnetUsers = useMemo(() => {
@@ -305,29 +274,13 @@ export function CarnetCardV2({
           </span>
         </div>
 
-        {liveStatus || (isEditing && onEndEdit) ? (
+        {isEditing && onEndEdit ? (
           <div className="lkdv-ig-actions">
-            {liveStatus ? (
-              <button
-                type="button"
-                className="lkdv-ig-live"
-                data-state={liveStatus.state}
-                onClick={() => {
-                  haptic('light');
-                  onOpenDrawerSlot('equipage', 0);
-                }}
-              >
-                <Radio size={13} aria-hidden="true" />
-                <span>{liveStatus.label}</span>
-              </button>
-            ) : (
-              <span />
-            )}
-            {isEditing && onEndEdit ? (
-              <button
-                type="button"
-                className="lkdv-ig-open lkdv-ig-end-edit"
-                data-testid="end-edit"
+            <span />
+            <button
+              type="button"
+              className="lkdv-ig-open lkdv-ig-end-edit"
+              data-testid="end-edit"
                 onClick={() => {
                   haptic('light');
                   onEndEdit();
@@ -336,7 +289,6 @@ export function CarnetCardV2({
                 <Check size={15} aria-hidden="true" />
                 <span>Terminer</span>
               </button>
-            ) : null}
           </div>
         ) : null}
 
