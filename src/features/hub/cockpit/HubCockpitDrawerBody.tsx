@@ -1289,8 +1289,52 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
       const docTone = (health: string): BadgeTone =>
         health === 'expired' ? 'bad' : health === 'expiring_soon' ? 'warn' : health === 'valid' ? 'good' : 'neutral';
 
+      const docsList = allDocs ?? [];
+      const essentialCategories = [
+        { key: 'passport', label: 'Identité / Passeport', sub: 'Carte d’identité, passeport ou permis', icon: 'id-card' },
+        { key: 'insurance', label: 'Assurance & Secours', sub: 'Contrat, rapatriement, carte Vitale / CEAM', icon: 'shield' },
+        { key: 'ticket', label: 'Billets & Transport', sub: 'Train, vol, navette, parking', icon: 'ticket' },
+        { key: 'booking', label: 'Hébergement & Refuges', sub: 'Confirmations, acomptes, codes d’accès', icon: 'home' },
+      ] as const;
+
       return (
         <div className={ds.drawerRoot}>
+          {/* Hero Coffre-fort du voyage */}
+          <div className={ds.heroCard}>
+            <div className={ds.heroTop}>
+              <div>
+                <p className={ds.sectionTitle} style={{ marginBottom: 3 }}>
+                  Coffre-fort &amp; Papiers
+                </p>
+                <p className={ds.heroValue} style={{ fontSize: 18, margin: 0 }}>
+                  {docsList.length > 0
+                    ? `${docsList.length} document${docsList.length > 1 ? 's' : ''} prêt${docsList.length > 1 ? 's' : ''}`
+                    : 'Portefeuille prêt'}
+                </p>
+                <p className={ds.heroSub} style={{ marginTop: 2 }}>
+                  Billets, réservations et justificatifs accessibles hors ligne
+                </p>
+              </div>
+              <StatusBadge tone={expiredDocs.length > 0 ? 'bad' : 'good'}>
+                {expiredDocs.length > 0 ? `${expiredDocs.length} expiré(s)` : 'À jour'}
+              </StatusBadge>
+            </div>
+            <div className={ds.kpiGrid3}>
+              <div className={ds.kpiTile}>
+                <span className={ds.kpiLabel}>Documents</span>
+                <span className={ds.kpiValue}>{docsList.length}</span>
+              </div>
+              <div className={ds.kpiTile}>
+                <span className={ds.kpiLabel}>Réservations</span>
+                <span className={ds.kpiValue}>{reservations.length}</span>
+              </div>
+              <div className={ds.kpiTile}>
+                <span className={ds.kpiLabel}>Urgences</span>
+                <span className={ds.kpiValue}>112</span>
+              </div>
+            </div>
+          </div>
+
           {nextDoc && (
             <div className={ds.walletCard}>
               <div className={ds.heroTop}>
@@ -1313,9 +1357,13 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
 
           {paperasseTab === 'wallet' && (
             <>
-              {allDocs && allDocs.length > 0 ? (
-                <DrawerSection title="Portefeuille du voyage">
-                  {allDocs.map((document) => {
+              {!fixture && data.canEdit && data.trip && (
+                <PaperasseQuickAdd tripId={data.key} isOnline={isOnline} onAdded={onDocumentAdded} />
+              )}
+
+              {docsList.length > 0 ? (
+                <DrawerSection title="Portefeuille du voyage" right={<StatusBadge tone="good">{docsList.length}</StatusBadge>}>
+                  {docsList.map((document) => {
                     const expiry = evaluateDocumentExpiry(document.expiration, activeDateIso);
                     const tone = docTone(expiry.health);
                     return (
@@ -1333,13 +1381,27 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
                     );
                   })}
                 </DrawerSection>
-              ) : (
-                <EmptyBox icon="folder" message="Aucun document enregistré pour ce voyage." />
-              )}
+              ) : null}
 
-              {!fixture && data.canEdit && data.trip && (
-                <PaperasseQuickAdd tripId={data.key} isOnline={isOnline} onAdded={onDocumentAdded} />
-              )}
+              <DrawerSection title="Essentiels à rassembler">
+                {essentialCategories.map((cat) => {
+                  const count = docsList.filter((d) => d.category === cat.key).length;
+                  return (
+                    <DrawerRow
+                      key={cat.key}
+                      icon={cat.icon}
+                      iconTone={count > 0 ? 'good' : 'neutral'}
+                      title={cat.label}
+                      subtitle={cat.sub}
+                      right={
+                        <StatusBadge tone={count > 0 ? 'good' : 'neutral'}>
+                          {count > 0 ? `${count} prêt${count > 1 ? 's' : ''}` : 'À ajouter'}
+                        </StatusBadge>
+                      }
+                    />
+                  );
+                })}
+              </DrawerSection>
             </>
           )}
 
