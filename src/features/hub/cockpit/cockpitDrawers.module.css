@@ -35,15 +35,25 @@
   box-sizing: border-box;
 }
 
-/* Barre de sous-volets icônes Liquid Glass ancrée en BAS À DROITE (Bible Design LKDV) */
+/* Barre de sous-volets icônes Liquid Glass ancrée TOUT EN BAS À DROITE du drawer (Bible Design LKDV) */
 .lensDockWrap {
+  --hub-label2: #56665d;
+  --hub-tint: #17402c;
   position: sticky;
-  bottom: 10px;
+  bottom: 12px;
   z-index: 15;
   display: flex;
   justify-content: flex-end;
   pointer-events: none;
   margin-top: 8px;
+}
+
+.lensDockWrap[data-portaled='true'] {
+  position: absolute;
+  right: 14px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  margin-top: 0;
+  z-index: 15;
 }
 
 .lensDock {

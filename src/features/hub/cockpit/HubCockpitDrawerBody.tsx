@@ -2,7 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from '@/components/ui/Icon';
 import { IdentityPill } from '@/features/community/feed/PostAuthorPill';
 import { ElevationStrip } from './ElevationStrip';
@@ -83,7 +84,7 @@ function temperatures({ low, high }: CockpitWeatherDay) {
   return [low, high].filter((v): v is number => v != null).map((v) => `${numberFmt(v)}°`).join(' / ');
 }
 
-/** Barre de sous-volets icônes ancrée en bas à droite (Bible Design DRAWERS_AND_NAVIGATION.md). */
+/** Barre de sous-volets icônes ancrée tout en bas à droite du drawer (Bible Design DRAWERS_AND_NAVIGATION.md). */
 function BottomRightLensDock<T extends string>({
   ariaLabel,
   value,
@@ -95,8 +96,16 @@ function BottomRightLensDock<T extends string>({
   onChange: (next: T) => void;
   lenses: { id: T; label: string; icon: string; badge?: number }[];
 }) {
-  return (
-    <div className={ds.lensDockWrap}>
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const [sheetHost, setSheetHost] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const host = anchorRef.current?.closest<HTMLElement>('.lkdv-cv2-sheet') ?? null;
+    setSheetHost(host);
+  }, []);
+
+  const dock = (
+    <div className={ds.lensDockWrap} data-portaled={sheetHost ? 'true' : undefined}>
       <div className={ds.lensDock} role="tablist" aria-label={ariaLabel}>
         {lenses.map((lens) => {
           const active = value === lens.id;
@@ -121,6 +130,13 @@ function BottomRightLensDock<T extends string>({
         })}
       </div>
     </div>
+  );
+
+  return (
+    <>
+      <span ref={anchorRef} style={{ display: 'none' }} aria-hidden="true" />
+      {sheetHost ? createPortal(dock, sheetHost) : dock}
+    </>
   );
 }
 
