@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { X } from 'lucide-react';
 import Icon from '@/components/ui/Icon';
 import { warmFreedomReels } from '@/features/community/reels/freedomReelsService';
 import { triggerNativeHaptic } from '@/lib/native/haptics';
@@ -38,8 +39,9 @@ export function resetTabBarPrefetchSessionForTest(): void {
  *
  * - Sélection optimiste 0 ms (`optimisticId`) + retour haptique natif.
  * - Re-tap sur l'onglet actif : émet `lkdv:tab-reselect` (ex. retour haut de fil).
- * - Sur `/explorer` uniquement : bouton repli `×` circulaire détaché (44×44 px) à gauche
- *   de la pilule et orbe hamburger Liquid Glass, sans jamais démonter la piste des 5 onglets.
+ * - Sur `/messagerie` uniquement : repliée par défaut en orbe hamburger Liquid Glass (48×48 px)
+ *   en bas à gauche pour libérer toute la largeur au champ de réponse rapide, avec bouton `×`
+ *   pour la replier une fois ouverte. Partout ailleurs : barre classique 5 onglets.
  * - Double-clic sur Communauté -> Freedom Reels ; appui long sur Hub -> sélecteur d'aventures.
  */
 export function FloatingLiquidTabBar() {
@@ -57,13 +59,31 @@ export function FloatingLiquidTabBar() {
     0,
     DESTINATIONS.findIndex((d) => d.id === activeId),
   );
+  const isMessageriePage = pathname === '/messagerie' || Boolean(pathname?.startsWith('/messagerie/'));
 
   const [hiddenByOverlay, setHiddenByOverlay] = useState(() => overlayStack.getSnapshot().hidesTabbar);
   const [hiddenByEvent, setHiddenByEvent] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(() => isMessageriePage);
   const navRef = useRef<HTMLElement | null>(null);
   const lastCommunityClickRef = useRef<number>(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressFiredRef = useRef<boolean>(false);
+
+  // Sur /messagerie : repliée par défaut en orbe hamburger bas-gauche ; ailleurs : toujours dépliée.
+  useEffect(() => {
+    setCollapsed(isMessageriePage);
+  }, [isMessageriePage]);
+
+  const effectiveCollapsed = isMessageriePage && collapsed;
+
+  // Synchronise data-tabbar-collapsed pour faire descendre la barre de réponse rapide sur /messagerie.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.tabbarCollapsed = effectiveCollapsed ? 'true' : 'false';
+    return () => {
+      delete document.documentElement.dataset.tabbarCollapsed;
+    };
+  }, [effectiveCollapsed]);
 
   useEffect(() => {
     setHiddenByOverlay(overlayStack.getSnapshot().hidesTabbar);
@@ -263,10 +283,57 @@ export function FloatingLiquidTabBar() {
       <BottomNavReservation hasUpperExtension={false} hasDayPlateau={false} />
       <nav
         ref={navRef}
-        className="lkdv-floating-tabbar"
+        className={`lkdv-floating-tabbar${effectiveCollapsed ? ' is-collapsed' : ''}`}
         aria-label="Navigation principale"
       >
-        <div className="lkdv-floating-tabbar-surface">
+        {isMessageriePage && effectiveCollapsed ? (
+          <button
+            type="button"
+            className="lkdv-floating-tabbar-orb"
+            aria-label="Ouvrir la barre de navigation"
+            aria-expanded={false}
+            onClick={() => {
+              void triggerNativeHaptic('selection');
+              setCollapsed(false);
+            }}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="17" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
+        ) : null}
+
+        {isMessageriePage && !effectiveCollapsed ? (
+          <button
+            type="button"
+            className="lkdv-floating-collapse-btn"
+            aria-label="Replier la barre de navigation"
+            title="Replier la barre"
+            onClick={(e) => {
+              e.stopPropagation();
+              void triggerNativeHaptic('selection');
+              setCollapsed(true);
+            }}
+          >
+            <X size={18} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        ) : null}
+
+        <div
+          className="lkdv-floating-tabbar-surface"
+          aria-hidden={effectiveCollapsed ? true : undefined}
+        >
           <div className="lkdv-floating-tabbar-track">
             <span
               className="lkdv-floating-lens"
@@ -290,6 +357,7 @@ export function FloatingLiquidTabBar() {
                     aria-current={active ? 'page' : undefined}
                     data-discover={`tab-${destination.id}`}
                     className={`lkdv-floating-tab${active ? ' is-active' : ''}`}
+                    tabIndex={effectiveCollapsed ? -1 : undefined}
                     onPointerEnter={() => {
                       if (!active) {
                         try {
