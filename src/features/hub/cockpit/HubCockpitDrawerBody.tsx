@@ -787,22 +787,199 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
     }
 
     case 'carnet': {
+      const allMoments = carnet?.moments ?? [];
+      const photosCount = allMoments.filter((m) => Boolean(m.media)).length;
+      const audioCount = allMoments.filter((m) => Boolean(m.audio)).length;
       const story = buildTripStoryDraft({
         title: data.title,
         steps: data.steps,
         executions: data.stepExecutions,
-        moments: carnet?.moments ?? [],
+        moments: allMoments,
       });
       return (
         <div className={ds.drawerRoot}>
-          <button
-            className={ds.btnPrimary}
-            type="button"
-            data-hub-item="ajouter"
-            onClick={(event) => onGo('carnet', 'ajouter', event.currentTarget)}
-          >
-            <Icon name="plus" size={18} /> Ajouter un moment
-          </button>
+          {/* Hero Carnet : identité du carnet + compteurs vivants */}
+          <div className={ds.heroCard}>
+            <div className={ds.heroTop}>
+              <div style={{ minWidth: 0 }}>
+                <p className={ds.sectionTitle} style={{ marginBottom: 3 }}>
+                  Carnet du voyage · Jour {day}
+                </p>
+                <p className={ds.heroValue} style={{ fontSize: 18, margin: 0 }}>
+                  {carnet?.title || data.title}
+                </p>
+                <p className={ds.heroSub} style={{ marginTop: 2 }}>
+                  {[
+                    data.location,
+                    data.distance ? `${numberFmt(data.distance)} km` : null,
+                    data.elevation ? `+${numberFmt(data.elevation)} m` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || 'Journal collaboratif du séjour'}
+                </p>
+              </div>
+              <StatusBadge tone={allMoments.length > 0 ? 'good' : 'tint'}>
+                {allMoments.length} moment{allMoments.length > 1 ? 's' : ''}
+              </StatusBadge>
+            </div>
+            <div className={ds.kpiGrid3}>
+              <div className={ds.kpiTile}>
+                <span className={ds.kpiLabel}>Photos</span>
+                <span className={ds.kpiValue}>{photosCount}</span>
+              </div>
+              <div className={ds.kpiTile}>
+                <span className={ds.kpiLabel}>Notes</span>
+                <span className={ds.kpiValue}>{data.notes.length}</span>
+              </div>
+              <div className={ds.kpiTile}>
+                <span className={ds.kpiLabel}>Audio</span>
+                <span className={ds.kpiValue}>{audioCount}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Palette d'actions rapides Carnet (inspirée du drawer d'action /carnets/[id]) */}
+          <DrawerSection title="Actions du carnet" padded>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+              <button
+                type="button"
+                data-hub-item="ajouter"
+                onClick={(event) => onGo('carnet', 'ajouter', event.currentTarget)}
+                style={{
+                  padding: '10px 6px',
+                  borderRadius: 14,
+                  border: '0.5px solid rgba(23, 64, 44, 0.14)',
+                  background: '#EAF3E9',
+                  color: '#17402C',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 5,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Icon name="camera" size={18} />
+                <span>Photo</span>
+              </button>
+              <button
+                type="button"
+                onClick={(event) => onGo('carnet', 'ajouter', event.currentTarget)}
+                style={{
+                  padding: '10px 6px',
+                  borderRadius: 14,
+                  border: '0.5px solid rgba(23, 43, 36, 0.1)',
+                  background: 'rgba(255, 255, 255, 0.85)',
+                  color: '#172B24',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 5,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Icon name="mic" size={18} />
+                <span>Vocal</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onCarnetTabChange('notes')}
+                style={{
+                  padding: '10px 6px',
+                  borderRadius: 14,
+                  border: '0.5px solid rgba(23, 43, 36, 0.1)',
+                  background: 'rgba(255, 255, 255, 0.85)',
+                  color: '#172B24',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 5,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Icon name="file-text" size={18} />
+                <span>Note</span>
+              </button>
+              {!fixture && onPublishStory && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onPublishStory('post', story.markdown)}
+                    style={{
+                      padding: '10px 6px',
+                      borderRadius: 14,
+                      border: '0.5px solid rgba(23, 43, 36, 0.1)',
+                      background: 'rgba(255, 255, 255, 0.85)',
+                      color: '#172B24',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Icon name="pen-line" size={18} />
+                    <span>Post</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onPublishStory('story', story.markdown)}
+                    style={{
+                      padding: '10px 6px',
+                      borderRadius: 14,
+                      border: '0.5px solid rgba(23, 43, 36, 0.1)',
+                      background: 'rgba(255, 255, 255, 0.85)',
+                      color: '#172B24',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Icon name="sparkles" size={18} />
+                    <span>Story</span>
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (onShareAdventure) {
+                    onShareAdventure();
+                  } else {
+                    void navigator.clipboard?.writeText(story.markdown);
+                  }
+                }}
+                style={{
+                  padding: '10px 6px',
+                  borderRadius: 14,
+                  border: '0.5px solid rgba(23, 43, 36, 0.1)',
+                  background: 'rgba(255, 255, 255, 0.85)',
+                  color: '#172B24',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 5,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Icon name="share" size={18} />
+                <span>Partager</span>
+              </button>
+            </div>
+          </DrawerSection>
 
           {carnetDraft && (
             <div className={ds.alertBanner} data-tone="warn" role="region" aria-label="Brouillon local du carnet">
@@ -861,25 +1038,42 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
           )}
 
           {carnetTab === 'moments' && (
-            dayMoments.length > 0 ? (
-              <DrawerSection title={`Journal du jour · J${day}`}>
-                {dayMoments.map((entry) => (
-                  <DrawerRow
-                    key={entry.id}
-                    itemId={entry.id}
-                    icon={entry.audio ? 'mic' : entry.media ? 'camera' : 'book-open'}
-                    iconTone="good"
-                    title={entry.title}
-                    subtitle={`Jour ${day}${entry.time ? ` · ${entry.time}` : ''}`}
-                    right={entry.time ? <StatusBadge tone="good">{entry.time}</StatusBadge> : undefined}
-                    chevron
-                    onClick={(el) => onGo('carnet', entry.id, el)}
-                  />
-                ))}
-              </DrawerSection>
-            ) : (
-              <EmptyBox icon="book-open" message={data.carnetUnavailable ? 'Carnet momentanément indisponible.' : 'Aucun moment enregistré ce jour.'} />
-            )
+            <>
+              {dayMoments.length > 0 ? (
+                <DrawerSection title={`Journal du jour · J${day}`} right={<StatusBadge tone="good">{dayMoments.length}</StatusBadge>}>
+                  {dayMoments.map((entry) => (
+                    <DrawerRow
+                      key={entry.id}
+                      itemId={entry.id}
+                      icon={entry.audio ? 'mic' : entry.media ? 'camera' : 'book-open'}
+                      iconTone="good"
+                      title={entry.title}
+                      subtitle={`Jour ${day}${entry.time ? ` · ${entry.time}` : ''}`}
+                      right={entry.time ? <StatusBadge tone="good">{entry.time}</StatusBadge> : undefined}
+                      chevron
+                      onClick={(el) => onGo('carnet', entry.id, el)}
+                    />
+                  ))}
+                </DrawerSection>
+              ) : daySteps.length > 0 ? (
+                <DrawerSection title={`Chapitres du jour · J${day}`} right={<StatusBadge tone="neutral">{daySteps.length}</StatusBadge>}>
+                  {daySteps.map((step) => (
+                    <DrawerRow
+                      key={step.id}
+                      icon="book-open"
+                      iconTone="good"
+                      title={step.title}
+                      subtitle={step.place || 'Ajouter un moment photo ou une note sur cette étape'}
+                      right={<StatusBadge tone="neutral">Enrichir</StatusBadge>}
+                      chevron
+                      onClick={(el) => onGo('carnet', 'ajouter', el)}
+                    />
+                  ))}
+                </DrawerSection>
+              ) : (
+                <EmptyBox icon="book-open" message={data.carnetUnavailable ? 'Carnet momentanément indisponible.' : 'Aucun moment enregistré ce jour.'} />
+              )}
+            </>
           )}
 
           {carnetTab === 'notes' && (
