@@ -364,15 +364,20 @@ export function CarnetMap({
      une seule ligne, sinon une zone masquée serait recollée à l'écran. */
   const isCarnet = variant === 'carnet';
   /* Garder les lacets lisibles sans relier les sections masquées. */
-  const traceSegments = useMemo(
-    () =>
-      isCarnet
-        ? parseTraceSegments(trace)
-            .map((segment) => simplifyTrack(segment, 4000))
-            .filter((segment) => segment.length >= 2)
-        : [],
-    [isCarnet, trace]
-  );
+  const traceSegments = useMemo(() => {
+    if (!isCarnet) return [];
+    const parsed = parseTraceSegments(trace)
+      .map((segment) => simplifyTrack(segment, 4000))
+      .filter((segment) => segment.length >= 2);
+    if (parsed.length > 0) return parsed;
+    if (markers.length >= 2) {
+      const pts = markers
+        .filter((m) => Number.isFinite(m.lat) && Number.isFinite(m.lng))
+        .map((m) => ({ lat: m.lat, lng: m.lng }));
+      if (pts.length >= 2) return [pts];
+    }
+    return parsed;
+  }, [isCarnet, trace, markers]);
   const tracePoints = useMemo(() => traceSegments.flat(), [traceSegments]);
   const traceBounds = useMemo(
     () => (tracePoints.length >= 2 ? boundsOfPoints(tracePoints) : null),
@@ -387,7 +392,8 @@ export function CarnetMap({
     staleTime: 60_000,
     retry: 1,
   });
-  const data = query.data;
+  // Ne jamais réutiliser le cache React Query de /compte sur une carte Carnet
+  const data = isCarnet ? undefined : query.data;
   const unauthorized = query.error?.message === 'unauthorized';
   const yearTracks = useMemo(
     () => (data ? (year ? data.tracks.filter((track) => track.year === year) : data.tracks) : []),

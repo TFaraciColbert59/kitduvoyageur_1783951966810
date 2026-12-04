@@ -127,7 +127,22 @@ export function ClubRuntimeOverlays({
         aria-label={titles[overlay.kind] || `Superposition ${overlay.kind} — ${activeClub.name}`}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        style={overlay.kind === 'club_search' ? { maxHeight: '78vh', display: 'flex', flexDirection: 'column' } : undefined}
+        style={
+          overlay.kind === 'club_search'
+            ? {
+                width: 'min(calc(100vw - 20px), 420px)',
+                maxWidth: 'calc(100vw - 20px)',
+                maxHeight: '80vh',
+                display: 'flex',
+                flexDirection: 'column',
+              }
+            : overlay.kind === 'club_switcher'
+              ? {
+                  width: 'min(calc(100vw - 20px), 420px)',
+                  maxWidth: 'calc(100vw - 20px)',
+                }
+              : undefined
+        }
       >
         <div
           className="lkdv-peek-menu"

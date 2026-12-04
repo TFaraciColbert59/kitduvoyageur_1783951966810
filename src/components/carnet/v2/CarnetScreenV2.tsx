@@ -1161,13 +1161,18 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
             className="lkdv-ig-open"
             style={{
               position: 'absolute',
-              top: 62,
+              top: 56,
               left: 10,
               zIndex: 5,
               textDecoration: 'none',
+              height: 28,
+              minHeight: 28,
+              padding: '0 10px',
+              fontSize: 11,
+              gap: 5,
             }}
           >
-            <Compass size={14} aria-hidden="true" />
+            <Compass size={12} aria-hidden="true" />
             <span>Ouvrir dans Explorer</span>
           </Link>
         ) : null}

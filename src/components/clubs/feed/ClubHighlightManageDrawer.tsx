@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Archive, Check, Image as ImageIcon, Plus, Trash2, X } from 'lucide-react';
 import type { ArchivedStoryItem } from '@/app/api/stories/archive/route';
 import { StoryArchiveDrawer } from '@/components/stories/StoryArchiveDrawer';
+import { overlayStack } from '@/lib/ui/overlayStack';
 import type { ClubStoryHighlight } from './ClubInlineFeed';
 
 export interface ClubHighlightManageDrawerProps {
@@ -49,6 +50,17 @@ export function ClubHighlightManageDrawer({
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // Masque la bottom bar flottante tant que le drawer Nouvelle story à la une est ouvert
+  useEffect(() => {
+    if (!isOpen) return;
+    return overlayStack.push({
+      id: 'club-highlight-manage-drawer',
+      hidesTabbar: true,
+      locksScroll: true,
+      onDismiss: onClose,
+    });
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
