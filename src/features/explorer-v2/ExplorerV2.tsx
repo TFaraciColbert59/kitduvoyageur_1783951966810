@@ -6835,24 +6835,36 @@ function ExplorerV2Inner({
           userId={user?.id ?? null}
           onLaunch={({ express, settings }) => {
             const proceed = () => {
-              if (settings) {
+              // Le démarrage ne doit JAMAIS dépendre des réglages optionnels : on lance d'abord.
+              if (express) {
+                confirmStartImmediate(preFlightSport, preFlightSelection);
+              } else {
+                requestStartSafe(preFlightSport, preFlightSelection);
+              }
+              if (!settings) return;
+              try {
                 useExplorerStore.getState().patch({
                   autoPauseEnabled: settings.autoPauseEnabled,
                 });
-                const isMuted = navGuidance.guidance.audioPrefs.channel === 'muted';
+              } catch {
+                /* réglage optionnel */
+              }
+              try {
+                const isMuted = navGuidance?.guidance?.audioPrefs?.channel === 'muted';
                 if (settings.voiceGuidanceEnabled && isMuted) {
                   navGuidance.guidance.setAudioChannel('speech');
                 } else if (!settings.voiceGuidanceEnabled && !isMuted) {
                   navGuidance.guidance.setAudioChannel('muted');
                 }
+              } catch {
+                /* guidage vocal optionnel */
+              }
+              try {
                 if (settings.beaconEnabled && !(beaconSessionId || localBeaconActive)) {
                   handleToggleBeacon();
                 }
-              }
-              if (express) {
-                confirmStartImmediate(preFlightSport, preFlightSelection);
-              } else {
-                requestStartSafe(preFlightSport, preFlightSelection);
+              } catch {
+                /* balise optionnelle */
               }
             };
             const routeStart = extractRouteFirstCoord(
