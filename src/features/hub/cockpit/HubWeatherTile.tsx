@@ -153,10 +153,13 @@ export function HubWeatherTile({
             <button
               type="button"
               className={styles.softActionBtn}
+              aria-label="Ma position"
+              title="Ma position"
+              style={{ width: 34, height: 34, padding: 0, borderRadius: 9999, display: 'grid', placeItems: 'center' }}
               disabled={weatherPending}
               onClick={onLocateWeather}
             >
-              <Icon name="locate" size={14} /> Ma position
+              <Icon name="locate" size={15} />
             </button>
           )}
         </div>

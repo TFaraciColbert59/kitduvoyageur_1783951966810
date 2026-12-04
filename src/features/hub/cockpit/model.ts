@@ -32,7 +32,14 @@ export interface CockpitWeatherDay {
   condition: string | null;
   wind?: number | null;
   rain?: number | null;
-  hours?: { time: string; temperature: number | null; wind: number | null; rain: number | null }[];
+  hours?: {
+    time: string;
+    temperature: number | null;
+    wind: number | null;
+    rain: number | null;
+    weatherCode?: number | null;
+    uv?: number | null;
+  }[];
 }
 
 export interface CockpitReservation {

@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Icon from '@/components/ui/Icon';
 import { IdentityPill } from '@/features/community/feed/PostAuthorPill';
 import { ElevationStrip } from './ElevationStrip';
@@ -112,7 +112,7 @@ function BottomRightLensDock<T extends string>({
               data-active={active || undefined}
               onClick={() => onChange(lens.id)}
             >
-              <Icon name={lens.icon} size={18} />
+              <Icon name={lens.icon} size={16} />
               {lens.badge != null && lens.badge > 0 && (
                 <span className={ds.lensDockBadge} aria-hidden="true">{lens.badge}</span>
               )}
@@ -121,6 +121,96 @@ function BottomRightLensDock<T extends string>({
         })}
       </div>
     </div>
+  );
+}
+
+type HourlyMetricMode = 'temp' | 'wind' | 'rain' | 'uv';
+
+function estimateSolarUv(hourStr: string, rainMm: number | null): number {
+  const hr = Number.parseInt(hourStr.slice(11, 13), 10);
+  if (!Number.isFinite(hr) || hr < 7 || hr > 19) return 0;
+  const peak = Math.max(0, Math.round(Math.sin(((hr - 7) / 12) * Math.PI) * 6));
+  if (rainMm != null && rainMm >= 1) return Math.max(1, Math.round(peak * 0.4));
+  return peak;
+}
+
+/** Frise horaire épurée : Heure + Icône météo + Valeur, avec sélecteur icon-only en haut à droite. */
+function HubHourlyForecastBlock({
+  hours,
+  fallbackWeatherCode,
+}: {
+  hours: NonNullable<CockpitWeatherDay['hours']>;
+  fallbackWeatherCode?: number | null;
+}) {
+  const [mode, setMode] = useState<HourlyMetricMode>('temp');
+
+  const modeButtons: Array<{ id: HourlyMetricMode; icon: string; label: string }> = [
+    { id: 'temp', icon: 'thermometer', label: 'Température' },
+    { id: 'wind', icon: 'wind', label: 'Vent' },
+    { id: 'rain', icon: 'cloud-rain', label: 'Précipitations' },
+    { id: 'uv', icon: 'sun', label: 'Indice UV' },
+  ];
+
+  return (
+    <DrawerSection
+      title="Prévisions horaires"
+      right={
+        <div className={ds.metricIconSwitch} role="group" aria-label="Métrique horaire">
+          {modeButtons.map((btn) => (
+            <button
+              key={btn.id}
+              type="button"
+              className={ds.metricIconBtn}
+              aria-pressed={mode === btn.id}
+              aria-label={btn.label}
+              title={btn.label}
+              onClick={() => setMode(btn.id)}
+            >
+              <Icon name={btn.icon} size={14} />
+            </button>
+          ))}
+        </div>
+      }
+      padded
+    >
+      <div className={ds.hourlyRail}>
+        {hours.slice(0, 12).map((h) => {
+          const glyph =
+            mode === 'wind'
+              ? 'wind'
+              : mode === 'rain'
+                ? 'cloud-rain'
+                : mode === 'uv'
+                  ? 'sun'
+                  : weatherGlyph(h.weatherCode ?? fallbackWeatherCode ?? null);
+
+          const displayVal =
+            mode === 'wind'
+              ? h.wind != null
+                ? `${Math.round(h.wind)} km/h`
+                : '—'
+              : mode === 'rain'
+                ? h.rain != null
+                  ? `${numberFmt(h.rain)} mm`
+                  : '0 mm'
+                : mode === 'uv'
+                  ? `UV ${h.uv != null ? Math.round(h.uv) : estimateSolarUv(h.time, h.rain)}`
+                  : h.temperature != null
+                    ? `${numberFmt(h.temperature)}°`
+                    : '—';
+
+          return (
+            <div key={h.time} className={ds.hourlyCard}>
+              <span className={ds.rowSub} style={{ fontSize: 11 }}>{h.time.slice(11, 16)}</span>
+              <span style={{ color: mode === 'rain' ? 'var(--hub-water)' : mode === 'uv' ? 'var(--hub-warn)' : 'var(--hub-tint)', display: 'grid', placeItems: 'center' }} aria-hidden="true">
+                <Icon name={glyph} size={17} />
+              </span>
+              <strong style={{ fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{displayVal}</strong>
+            </div>
+          );
+        })}
+      </div>
+    </DrawerSection>
   );
 }
 
@@ -284,12 +374,13 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
               {!fixture && (
                 <button
                   type="button"
-                  className={ds.btnSecondary}
-                  style={{ minHeight: 36, padding: '0 12px', fontSize: 12 }}
+                  className={ds.iconActionBtn}
+                  aria-label={weatherGps ? 'Actualiser ma position' : 'Ma position'}
+                  title={weatherGps ? 'Actualiser ma position' : 'Ma position'}
                   disabled={weatherPending}
                   onClick={onLocateWeather}
                 >
-                  <Icon name="locate" size={14} /> {weatherGps ? 'Actualiser' : 'Ma position'}
+                  <Icon name="locate" size={16} />
                 </button>
               )}
             </div>
@@ -322,17 +413,10 @@ export function HubCockpitDrawerPane(props: HubDrawerStateProps): ReactNode {
               </div>
 
               {currentForecastDay?.hours && currentForecastDay.hours.length > 0 && (
-                <DrawerSection title="Frise horaire" padded>
-                  <div className={ds.hourlyRail}>
-                    {currentForecastDay.hours.slice(0, 12).map((h) => (
-                      <div key={h.time} className={ds.hourlyCard}>
-                        <span className={ds.rowSub}>{h.time.slice(11, 16)}</span>
-                        <strong style={{ fontSize: 15 }}>{h.temperature != null ? `${numberFmt(h.temperature)}°` : '—'}</strong>
-                        {h.rain != null && h.rain > 0 && <StatusBadge tone="water">{numberFmt(h.rain)}mm</StatusBadge>}
-                      </div>
-                    ))}
-                  </div>
-                </DrawerSection>
+                <HubHourlyForecastBlock
+                  hours={currentForecastDay.hours}
+                  fallbackWeatherCode={currentForecastDay.weatherCode ?? forecast?.weatherCode}
+                />
               )}
 
               {alerts.length > 0 && (
@@ -1393,7 +1477,7 @@ export function renderHubDrawerDetail(
             <div className={ds.heroTop}>
               <div>
                 <p className={ds.heroEyebrow}>{[`J${stepDay}`, time ? `Prévue à ${time}` : null, step?.place].filter(Boolean).join(' · ')}</p>
-                <p className={ds.heroValue} style={{ fontSize: 20 }}>{title}</p>
+                {step?.description && <p className={ds.heroSub} style={{ marginTop: 4 }}>{step.description}</p>}
                 {!step && <p className={ds.heroSub}>Retirée du plan</p>}
               </div>
               <StatusBadge tone={!step ? 'warn' : execStatus === 'completed' ? 'good' : execStatus === 'started' || execStatus === 'arrived' ? 'tint' : 'neutral'}>
@@ -1416,7 +1500,6 @@ export function renderHubDrawerDetail(
                 )}
               </div>
             )}
-            {step?.description && <p className={ds.heroSub}>{step.description}</p>}
           </div>
           {data.stepExecutions === null && <EmptyBox icon="alert-triangle" message="Suivi terrain momentanément indisponible." />}
           {data.stepExecutions && (

@@ -47,11 +47,16 @@ export function toCockpitForecast(payload: WeatherResponse, place: string): Fore
   hourly?.time?.forEach((time, index) => {
     const key = time.slice(0, 10);
     const rows = hoursByDay.get(key) ?? [];
+    const hourlyRec = hourly as Record<string, unknown>;
+    const hourlyCodes = Array.isArray(hourlyRec.weather_code) ? (hourlyRec.weather_code as (number | null)[]) : null;
+    const hourlyUv = Array.isArray(hourlyRec.uv_index) ? (hourlyRec.uv_index as (number | null)[]) : null;
     rows.push({
       time,
       temperature: hourly.temperature_2m[index] ?? null,
       wind: hourly.wind_speed_10m[index] ?? null,
       rain: hourly.precipitation[index] ?? null,
+      weatherCode: hourlyCodes?.[index] ?? null,
+      uv: hourlyUv?.[index] ?? null,
     });
     hoursByDay.set(key, rows);
   });

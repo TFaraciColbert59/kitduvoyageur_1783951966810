@@ -104,17 +104,16 @@ export function StepExecutionDetails({ tripId, stepId, execution, canSave, isOnl
 
   return (
     <div className={ds.drawerRoot} style={{ paddingBottom: 0 }}>
-      <div className={ds.heroTop} role="status">
-        <StatusBadge tone={toneForStatus(status)}>
-          {execution ? stepStatusLabels[execution.status] : 'Prévue'}
-        </StatusBadge>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          {pendingOffline && <StatusBadge tone="warn">En attente de synchronisation</StatusBadge>}
-          {execution && onlyEventTime && (
-            <time className={ds.rowSub} dateTime={execution.occurred_at}>{observedTime(execution.occurred_at)}</time>
-          )}
+      {(pendingOffline || (execution && onlyEventTime)) && (
+        <div className={ds.heroTop} role="status">
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            {pendingOffline && <StatusBadge tone="warn">En attente de synchronisation</StatusBadge>}
+            {execution && onlyEventTime && (
+              <time className={ds.rowSub} dateTime={execution.occurred_at}>{observedTime(execution.occurred_at)}</time>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {execution && (execution.actual_started_at || execution.actual_arrived_at || execution.actual_completed_at) && (
         <DrawerSection title="Horaires réels enregistrés">
@@ -151,14 +150,14 @@ export function StepExecutionDetails({ tripId, stepId, execution, canSave, isOnl
               </div>
             )}
             <label className={ds.fieldGroup}>
-              <span className={ds.fieldLabel}>Note pour les éditeurs (facultative)</span>
+              <span className={ds.fieldLabel}>Note (optionnelle)</span>
               <textarea
                 className={ds.fieldTextarea}
                 value={note}
                 maxLength={500}
-                rows={2}
+                rows={1}
                 disabled={pending}
-                placeholder="Ex. Départ groupé à l’heure, point d’eau vérifié…"
+                placeholder="Ajouter une note de passage…"
                 onChange={(event) => setNote(event.currentTarget.value)}
               />
             </label>
@@ -175,13 +174,14 @@ export function StepExecutionDetails({ tripId, stepId, execution, canSave, isOnl
             )}
 
             {secondaryActions.length > 0 && (
-              <div className={ds.btnRow}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                 {secondaryActions.map((action) => (
                   <button
                     key={action}
                     type="submit"
                     value={action}
                     className={action === 'cancelled' ? ds.btnSoftDanger : ds.btnSecondary}
+                    style={{ minHeight: 40, fontSize: 13 }}
                     disabled={pending || message?.refresh}
                   >
                     {stepActionLabels[action]}
