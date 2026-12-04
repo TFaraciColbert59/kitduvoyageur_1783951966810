@@ -6832,11 +6832,29 @@ function ExplorerV2Inner({
           sunsetHm={sunsetHm}
           offlineReady={offlineReady}
           onDownloadOffline={handleDownloadCurrentSector}
-          onLaunch={({ express }) => {
-            const proceed = () =>
-              express
-                ? confirmStartImmediate(preFlightSport, preFlightSelection)
-                : requestStartSafe(preFlightSport, preFlightSelection);
+          userId={user?.id ?? null}
+          onLaunch={({ express, settings }) => {
+            const proceed = () => {
+              if (settings) {
+                useExplorerStore.getState().patch({
+                  autoPauseEnabled: settings.autoPauseEnabled,
+                });
+                const isMuted = navGuidance.guidance.audioPrefs.channel === 'muted';
+                if (settings.voiceGuidanceEnabled && isMuted) {
+                  navGuidance.guidance.setAudioChannel('speech');
+                } else if (!settings.voiceGuidanceEnabled && !isMuted) {
+                  navGuidance.guidance.setAudioChannel('muted');
+                }
+                if (settings.beaconEnabled && !(beaconSessionId || localBeaconActive)) {
+                  handleToggleBeacon();
+                }
+              }
+              if (express) {
+                confirmStartImmediate(preFlightSport, preFlightSelection);
+              } else {
+                requestStartSafe(preFlightSport, preFlightSelection);
+              }
+            };
             const routeStart = extractRouteFirstCoord(
               state.trailRoute?.geojson ?? selectedRoute?.geojson ?? null,
             );
@@ -7310,14 +7328,6 @@ function ExplorerV2Inner({
           }
           onSaveDetails={handleSaveSummaryDetails}
           onExportGpx={handleExportSummaryGpx}
-          onAddToCarnet={() => {
-            if (typeof window !== 'undefined') {
-              const target = lastSummaryId
-                ? `/communaute?create=carnet&fromOuting=1&attachSessionId=${encodeURIComponent(lastSummaryId)}`
-                : '/communaute?create=carnet&fromOuting=1';
-              window.location.assign(target);
-            }
-          }}
           onShareOuting={handleShareOuting}
           onDiscard={handleDiscardSummary}
           onSaveAsRoute={(routeName) => {

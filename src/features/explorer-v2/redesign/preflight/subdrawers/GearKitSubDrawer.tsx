@@ -44,6 +44,51 @@ const FAMILY_TO_TAXONOMY_TAG: Record<SportFamilyId, GearActivityTag> = {
   multisport_transverse: 'trail_running',
 };
 
+const SPEC_GEAR_CODE_TO_TAXONOMY_ID: Readonly<Record<string, string>> = {
+  running_shoes: 'chaussures_trail',
+  trail_shoes: 'chaussures_trail',
+  hiking_boots: 'chaussures_randonnee_tige_haute',
+  walking_shoes: 'chaussures_randonnee_tige_basse',
+  poles: 'batons_randonnee_trail',
+  nordic_poles: 'batons_randonnee_trail',
+  hydration_vest: 'gilet_hydratation_trail',
+  headlamp: 'lampe_frontale',
+  backpack: 'sac_dos_randonnee_journee',
+  water_filter: 'filtre_eau_portable',
+  tent_bivouac: 'tente_bivouac_ultralight',
+  sleeping_bag: 'sac_couchage_duvet',
+  stove: 'rechaud_gaz_compact',
+  climbing_rope_en892: 'corde_escalade_dynamique',
+  harness: 'baudrier_escalade_alpinisme',
+  helmet: 'casque_escalade_alpinisme',
+  crampons: 'crampons_alpinisme',
+  ice_axe: 'piolet_alpinisme',
+  dva_shovel_probe: 'pack_securite_avalanche_dva',
+  touring_skis: 'skis_randonnee_fixations',
+  skins: 'peaux_phoque_ski_rando',
+  airbag_pack: 'sac_airbag_avalanche',
+  snowshoes: 'raquettes_neige',
+  road_bike: 'velo_route_endurance',
+  gravel_bike: 'velo_gravel_bikepacking',
+  mtb: 'vtt_trail_enduro',
+  bike_helmet: 'casque_velo_route_vtt',
+  wetsuit: 'combinaison_neoprene',
+  surfboard: 'planche_surf',
+  pfd: 'gilet_aide_flottabilite',
+  drybag: 'sac_etanche_nautique',
+};
+
+function resolveSpecGearItem(code: string): GearItemType | undefined {
+  const direct = getGearItemById(code);
+  if (direct) return direct;
+  const mappedId = SPEC_GEAR_CODE_TO_TAXONOMY_ID[code];
+  if (mappedId) {
+    const mapped = getGearItemById(mappedId);
+    if (mapped) return mapped;
+  }
+  return undefined;
+}
+
 /**
  * Sous-Drawer 3 : Sac, Quiver & Checklist Matériel Canonique (`LKDV_GEAR_TAXONOMY` + Usure EPI).
  */
@@ -60,7 +105,7 @@ export function GearKitSubDrawer({
   const recommendedChecklist = useMemo<GearItemType[]>(() => {
     const heroItem = getGearItemById(briefing.gearOfTheDayPill.taxonomyItemId);
     const specItems = profile.gearAndEpi.gearCategoryCodes
-      .map((code) => getGearItemById(code))
+      .map((code) => resolveSpecGearItem(code))
       .filter((i): i is GearItemType => Boolean(i));
 
     const tag = FAMILY_TO_TAXONOMY_TAG[profile.identity.familyId];

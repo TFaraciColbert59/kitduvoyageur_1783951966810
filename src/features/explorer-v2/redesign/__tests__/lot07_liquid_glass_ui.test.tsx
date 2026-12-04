@@ -6,7 +6,6 @@ import { resolveActivityProfile } from '../../specs/resolveActivityProfile';
 import { ExplorerSportLaunchSheet } from '../ExplorerSportLaunchSheet';
 import { ExplorerPreFlightSheet } from '../ExplorerPreFlightSheet';
 import { ExplorerSummarySheet } from '../ExplorerSummarySheet';
-import { GpsPeekCapsule } from '../hud/GpsPeekCapsule';
 import { GpsCockpitGrid } from '../hud/GpsCockpitGrid';
 import { GpsSafetySosSubDrawer } from '../hud/GpsSafetySosSubDrawer';
 import { HoldToConfirmButton } from '../primitives/HoldToConfirmButton';
@@ -76,41 +75,6 @@ describe('Lot 07 — Liquid Glass UI & Progressive Disclosure Expert Sub-Drawers
     expect(screen.getByTestId('xp20-tile-devices').style.minHeight).toBe('72px');
     expect(screen.getByTestId('xp20-tile-gear').style.minHeight).toBe('72px');
     expect(screen.getByTestId('xp20-preflight-expert-trigger').style.minHeight).toBe('72px');
-  });
-
-  it('GpsPeekCapsule applique les unités natives anti-km/h (min/km course, m/h alpinisme, km/h vélo) et Rain-Lock', () => {
-    const runProfile = resolveActivityProfile('running');
-    const { rerender } = render(
-      <GpsPeekCapsule
-        profile={runProfile}
-        distanceM={5000}
-        movingS={1500}
-        elevGainM={40}
-        paused={false}
-        onTogglePause={vi.fn()}
-        onMarkWaypoint={vi.fn()}
-        onExpandCockpit={vi.fn()}
-      />,
-    );
-    expect(screen.getByTestId('xp20-gps-peek-capsule').textContent).toContain('min/km');
-
-    const alpProfile = resolveActivityProfile('mountaineering');
-    rerender(
-      <GpsPeekCapsule
-        profile={alpProfile}
-        distanceM={4000}
-        movingS={3600}
-        elevGainM={650}
-        paused={false}
-        rainLockActive
-        onTogglePause={vi.fn()}
-        onMarkWaypoint={vi.fn()}
-        onExpandCockpit={vi.fn()}
-        onUnlockRainLock={vi.fn()}
-      />,
-    );
-    expect(screen.getByTestId('xp20-gps-peek-capsule').textContent).toContain('m/h');
-    expect(screen.getByText(/Déverrouiller écran pluie/i)).toBeTruthy();
   });
 
   it('GpsCockpitGrid rend les champs configurés par ActivityProfileSpec', () => {

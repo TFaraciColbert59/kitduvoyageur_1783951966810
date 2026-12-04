@@ -141,7 +141,13 @@ export interface ExplorerPreFlightSheetProps {
   onRevealMap?: () => void;
   mapContext?: ExplorerPreFlightMapContext;
   onSelectNearbyRoute?: (routeId: string) => void;
-  onLaunch: (opts: { express: boolean }) => void;
+  /** Identifiant de l'utilisateur connecté pour le jumeau LKDV Cortex & persistance des propositions */
+  userId?: string | null;
+  onLaunch: (opts: {
+    express: boolean;
+    settings?: PreFlightExpertSettings;
+    recordingSource?: 'phone' | 'watch';
+  }) => void;
   onBack: () => void;
   onClose: () => void;
 }
@@ -263,6 +269,7 @@ export function ExplorerPreFlightSheet({
   onRevealMap,
   mapContext,
   onSelectNearbyRoute,
+  userId = null,
   onLaunch,
   onBack,
 }: ExplorerPreFlightSheetProps) {
@@ -379,7 +386,7 @@ export function ExplorerPreFlightSheet({
   // Intelligence proactive automatique (LKDV Cortex — 13 Agents)
   const cortexEvaluation = useMemo(() => {
     const twin = buildExplorerTwinV1({
-      userId: 'local-explorer',
+      userId: userId ?? 'local-explorer',
       level: 'regulier',
       archetype: 'polyvalent',
       sessions: [],
@@ -408,7 +415,7 @@ export function ExplorerPreFlightSheet({
         },
       },
     });
-  }, [activeProfile.identity.slugId, mergedEnv, packWeightKg, routeElevGainM]);
+  }, [activeProfile.identity.slugId, mergedEnv, packWeightKg, routeElevGainM, userId]);
 
   const openSub = (sub: ActivePreFlightSubDrawer) => {
     haptic('light');
@@ -542,7 +549,11 @@ export function ExplorerPreFlightSheet({
             className="xp20-tactile"
             onClick={() => {
               haptic('medium');
-              onLaunch({ express: true });
+              onLaunch({
+                express: true,
+                settings: expertSettings,
+                recordingSource,
+              });
             }}
             style={{
               minHeight: 40,
@@ -679,6 +690,28 @@ export function ExplorerPreFlightSheet({
                     if (proposal.priority === 'safety') {
                       setExpertSettings((prev) => ({ ...prev, beaconEnabled: true }));
                     }
+                    void fetch('/api/cortex/proposals', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        proposalId: proposal.id,
+                        userId: userId ?? 'anonymous',
+                        decision: 'applied',
+                        capsuleScopeKey: `explorer:${activeProfile.identity.slugId}`,
+                      }),
+                    }).catch(() => undefined);
+                  }}
+                  onIgnore={(proposal) => {
+                    void fetch('/api/cortex/proposals', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        proposalId: proposal.id,
+                        userId: userId ?? 'anonymous',
+                        decision: 'ignored',
+                        capsuleScopeKey: `explorer:${activeProfile.identity.slugId}`,
+                      }),
+                    }).catch(() => undefined);
                   }}
                 />
               ) : null}

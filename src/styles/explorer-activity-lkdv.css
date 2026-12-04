@@ -38,44 +38,6 @@
   border-bottom: 0.5px solid rgba(23, 64, 44, 0.08);
 }
 
-/* Barre 3 onglets LKDV 40px toujours lisible (icône + libellé dès 390px) */
-.lkdv-act-tablist {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(23, 64, 44, 0.065);
-  border: 0.5px solid rgba(23, 64, 44, 0.1);
-}
-
-.lkdv-act-tab {
-  min-height: 40px;
-  padding: 0 8px;
-  border-radius: 999px;
-  border: 0;
-  background: transparent;
-  color: var(--act-muted, var(--label2, #56665d));
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
-}
-
-.lkdv-act-tab.is-active,
-.lkdv-act-tab[aria-selected='true'] {
-  background: var(--act-forest, var(--tint, #17402c));
-  color: var(--lkv-on-primary, #ffffff);
-  box-shadow: 0 3px 10px rgba(23, 64, 44, 0.22);
-}
-
 .lkdv-act-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -163,13 +125,6 @@
 }
 
 /* Pilules filtres carte & bascules (cibles tactiles >= 40-44px DESIGN_SYSTEM.md §5) */
-.lkdv-act-chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .lkdv-act-chip {
   min-height: 40px;
   padding: 0 13px;
@@ -215,40 +170,6 @@
   background: var(--warn, #8f671e);
   border-color: var(--warn, #8f671e);
   color: var(--lkv-on-primary, #ffffff);
-}
-
-/* Boutons CTA LKDV */
-.lkdv-act-cta-primary {
-  flex: 1 1 auto;
-  min-height: 46px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--act-forest, var(--tint, #17402c));
-  color: var(--lkv-on-primary, #ffffff);
-  font-size: 14px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  box-shadow: 0 8px 22px rgba(23, 64, 44, 0.22);
-}
-
-.lkdv-act-cta-secondary {
-  flex: 0 0 auto;
-  min-height: 46px;
-  padding: 0 15px;
-  border-radius: 999px;
-  border: 0.5px solid rgba(23, 64, 44, 0.16);
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--act-forest, var(--tint, #17402c));
-  font-size: 13px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
 }
 
 .lkdv-act-icon-btn {
