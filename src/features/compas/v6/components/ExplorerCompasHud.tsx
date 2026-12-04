@@ -500,38 +500,69 @@ export function ExplorerCompasHud({
     [plan?.tripId]
   );
 
+  const speechRecRef = useRef<{ stop: () => void } | null>(null);
+
   const handleVoiceDictate = () => {
     if (typeof window === 'undefined') return;
+    if (listening && speechRecRef.current) {
+      try {
+        speechRecRef.current.stop();
+      } catch {
+        // ignore
+      }
+      speechRecRef.current = null;
+      setListening(false);
+      return;
+    }
     type SpeechRecCtor = new () => {
       lang: string;
       interimResults: boolean;
       maxAlternatives: number;
       onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-      onerror: (() => void) | null;
+      onerror: ((ev: { error?: string }) => void) | null;
       onend: (() => void) | null;
       start: () => void;
+      stop: () => void;
     };
     const w = window as unknown as {
       SpeechRecognition?: SpeechRecCtor;
       webkitSpeechRecognition?: SpeechRecCtor;
     };
     const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!Ctor) return;
+    if (!Ctor) {
+      setError('Dictée web indisponible ici — utilise le bouton micro du clavier de ton téléphone.');
+      return;
+    }
     try {
+      setError(null);
       const rec = new Ctor();
       rec.lang = 'fr-FR';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
+      speechRecRef.current = rec;
       setListening(true);
       rec.onresult = (ev) => {
         const text = ev.results?.[0]?.[0]?.transcript?.trim();
         if (text) setPromptText((prev) => (prev ? `${prev} ${text}` : text));
       };
-      rec.onerror = () => setListening(false);
-      rec.onend = () => setListening(false);
+      rec.onerror = (ev) => {
+        speechRecRef.current = null;
+        setListening(false);
+        if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') {
+          setError('Accès au micro refusé — autorise le micro ou utilise la dictée du clavier.');
+        } else {
+          setError('Dictée interrompue — réessaie ou utilise le clavier.');
+        }
+      };
+      rec.onend = () => {
+        speechRecRef.current = null;
+        setListening(false);
+      };
       rec.start();
     } catch {
+      speechRecRef.current = null;
       setListening(false);
+      setError('Impossible de démarrer la dictée vocale sur cet appareil.');
     }
   };
 
@@ -1150,8 +1181,9 @@ export function ExplorerCompasHud({
 
       <HardSettingsDrawer
         open={settingsOpen}
-        value={hardSettings}
+        settings={hardSettings}
         onChange={setHardSettings}
+        onReset={() => setHardSettings({})}
         onClose={() => setSettingsOpen(false)}
       />
 

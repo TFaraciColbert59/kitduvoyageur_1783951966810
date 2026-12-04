@@ -3514,14 +3514,7 @@ renderIgTabContent = function (D) {
           (canImport ? '<button class="mbtn soft" data-a="openManualActivity" style="height:32px;padding:0 14px;font-size:12px;">+ Saisie manuelle</button>' : '') +
           '<a href="/compas" class="mbtn soft" style="text-decoration:none;height:32px;padding:0 14px;font-size:12px;justify-content:center;">Planifier un voyage</a></div></div>' + progressionActions + '</div>';
     }
-    const canManage = !(S.profile && (S.profile.isDemo || S.profile.isGuest));
-    const bulkBar = canManage
-      ? '<div style="display:flex;justify-content:flex-end;padding:0 16px 4px"><button class="mbtn soft" data-a="openOutingBulk" style="height:44px;padding:0 16px;font-size:12.5px">Gérer la visibilité</button></div>'
-      : '';
     return '<div class="ig-voyages-tab" role="region" aria-label="Sorties faites et voyages réalisés">' +
-      sortiesHeader +
-      searchBar +
-      bulkBar +
       '<div class="voyages-carousel">' +
         list.map((o, idx) => {
           const photo = o.coverImage || '';
