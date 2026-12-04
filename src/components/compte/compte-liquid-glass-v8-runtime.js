@@ -5364,7 +5364,16 @@ var EXA = {
   cyclevis: () => { doMut('vis', (S.vis + 1) % 3); },
   visfollow: () => { island('Maquette visiteur', 'Le bouton Suivre est inactif dans la prévisualisation', false); notifyHostAction('visfollow'); },
   vismsg: () => { island('Maquette visiteur', 'La messagerie du Hub est inactive dans la prévisualisation', false); notifyHostAction('vismsg'); },
-  openHighlight: v => { if (v === 'hl5') openSheet('newhl', 0, 'large'); else openStory(v); },
+  openHighlight: v => {
+    if (v === 'hl5') {
+      if (typeof closeSheet === 'function') closeSheet();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('lkdv:compte-open-story-create'));
+      }
+      return;
+    }
+    openStory(v);
+  },
   stclose: () => closeStory(),
   stedit: () => {
     const s = X.story;

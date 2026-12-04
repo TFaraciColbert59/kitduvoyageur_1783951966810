@@ -3,6 +3,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import '@/styles/account-glass.css';
+import '@/styles/communaute-v2-shell.css';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -117,6 +118,10 @@ const OutingBulkAudienceSheet = dynamic(
     import('./drawer/sortie/OutingBulkAudienceSheet').then(
       (mod) => mod.OutingBulkAudienceSheet
     ),
+  { ssr: false }
+);
+const CreateSheetV2 = dynamic(
+  () => import('@/features/community/v2/create/CreateSheetV2').then((mod) => mod.CreateSheetV2),
   { ssr: false }
 );
 const CompteOverlayHost = dynamic(
@@ -363,7 +368,14 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
   const [mapRoot, setMapRoot] = useState<HTMLElement | null>(null);
   const [mapVisible, setMapVisible] = useState(false);
   const [bulkOutings, setBulkOutings] = useState<BulkOutingItem[] | null>(null);
+  const [storyCreateOpen, setStoryCreateOpen] = useState(false);
   const mapContext = useCompteMapContext();
+
+  useEffect(() => {
+    const onOpenStoryCreate = () => setStoryCreateOpen(true);
+    window.addEventListener('lkdv:compte-open-story-create', onOpenStoryCreate);
+    return () => window.removeEventListener('lkdv:compte-open-story-create', onOpenStoryCreate);
+  }, []);
 
   useEffect(() => {
     if (!mapRoot || mapVisible) return;
@@ -1885,6 +1897,22 @@ export function CompteLiquidGlassV8({ initialTab }: CompteLiquidGlassV8Props) {
             if (result.updated.length > 0 && typeof window !== 'undefined') {
               window.dispatchEvent(new Event('lkdv:outings-changed'));
             }
+          }}
+        />
+      ) : null}
+      {storyCreateOpen ? (
+        <CreateSheetV2
+          open={storyCreateOpen}
+          initialKind="story"
+          onClose={() => setStoryCreateOpen(false)}
+          user={user ?? null}
+          onCreated={() => {
+            setStoryCreateOpen(false);
+            void syncSupabaseProfile(true);
+          }}
+          onRequireAuth={() => {
+            setStoryCreateOpen(false);
+            router.push('/connexion?next=/compte');
           }}
         />
       ) : null}
