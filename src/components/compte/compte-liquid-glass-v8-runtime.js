@@ -3508,16 +3508,14 @@ renderIgTabContent = function (D) {
         '</div>'
       : '';
     if (!list.length) {
-      return '<div class="ig-voyages-tab" role="region" aria-label="Sorties faites et voyages réalisés">' + sortiesHeader +
-        '<div style="padding:22px 16px 26px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;"><b style="font:600 14px var(--sf);color:var(--label);">Aucune sortie enregistrée</b><p style="font:400 12px/1.4 var(--sf);color:var(--label2);max-width:260px;margin:0 auto;">Importe une trace GPX, FIT ou TCX, ajoute une séance manuelle, ou enregistre ta première sortie GPS : elle apparaîtra ici.</p><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:7px;">' +
-          (canImport ? '<button class="mbtn p" data-a="openTraceImport" style="height:32px;padding:0 14px;font-size:12px;">Importer GPX/FIT/TCX</button>' : '') +
-          (canImport ? '<button class="mbtn soft" data-a="openManualActivity" style="height:32px;padding:0 14px;font-size:12px;">+ Saisie manuelle</button>' : '') +
-          '<a href="/compas" class="mbtn soft" style="text-decoration:none;height:32px;padding:0 14px;font-size:12px;justify-content:center;">Planifier un voyage</a></div></div>' + progressionActions + '</div>';
+      return '<div class="ig-voyages-tab" role="region" aria-label="Sorties faites et voyages réalisés">' +
+        '<div style="padding:22px 16px 26px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;"><b style="font:600 14px var(--sf);color:var(--label);">Aucune sortie enregistrée</b><p style="font:400 12px/1.4 var(--sf);color:var(--label2);max-width:260px;margin:0 auto;">Enregistre ou importe une première sortie GPS : elle apparaîtra ici.</p></div></div>';
     }
+    const MONTHS_SHORT = ['JAN', 'FÉV', 'MAR', 'AVR', 'MAI', 'JUN', 'JUL', 'AOÛ', 'SEP', 'OCT', 'NOV', 'DÉC'];
     return '<div class="ig-voyages-tab" role="region" aria-label="Sorties faites et voyages réalisés">' +
-      '<div class="voyages-carousel">' +
-        list.map((o, idx) => {
-          const photo = o.coverImage || '';
+      '<div class="voyages-ticket-list">' +
+        list.map((o) => {
+          const photo = o.coverImage || '/assets/images/adventure-hiking.jpg';
           const compNames = Array.isArray(o.comp) ? o.comp.slice(0, 3).join(', ') : '';
           const safeTitle = esc(o.title);
           const safeDate = esc(o.date || 'Sortie');
@@ -3527,28 +3525,44 @@ renderIgTabContent = function (D) {
           const searchHay = [o.title, o.mass, o.date, o.sport, compNames].filter(Boolean).join(' ').toLowerCase();
           const hidden = (currentQNorm && !searchHay.includes(currentQNorm)) || (currentSport !== 'all' && sportVal !== currentSport);
           const label = esc(o.title + ', ' + o.km + ' km, +' + o.dplus + ' m, ' + o.mass);
-          return '<button type="button" class="voyage-card" data-a="openOutingDrawer" data-v="' + esc(o.id) + '" data-search="' + esc(searchHay) + '" data-sport="' + esc(sportVal) + '"' + (hidden ? ' style="display:none"' : '') + ' aria-label="' + label + '">' +
-            '<span class="voyage-cover">' +
-              (photo
-                ? '<img src="' + photo + '" alt="' + safeTitle + '" class="voyage-img" loading="lazy" />'
-                : '<span class="voyage-cover-fallback" aria-hidden="true">' + ic(IC.route, 's') + '</span>') +
-              '<span class="voyage-cover-overlay"></span>' +
-              '<span class="voyage-chip-gps">' + (o.proven ? 'Preuve GPS ✓' : 'Sortie enregistrée') + '</span>' +
-              (o.maxAlt ? '<span class="voyage-alt-badge">' + o.maxAlt + ' m</span>' : '') +
-              '<span class="voyage-info">' +
-                '<b class="voyage-title">' + safeTitle + '</b>' +
-                '<span class="voyage-sub">' + safeDate + (safeComp ? ' · avec ' + safeComp : '') + '</span>' +
-                '<span class="voyage-metrics">' +
-                  '<span class="vm-item"><b>' + o.km + ' km</b></span><span class="vm-sep">·</span>' +
-                  '<span class="vm-item"><b>+' + Number(o.dplus || 0).toLocaleString('fr-FR') + ' m</b></span><span class="vm-sep">·</span>' +
-                  '<span class="vm-item"><b>' + safeMass + '</b></span>' +
-                '</span>' +
+          // Extrait jour + mois court pour le talon billet (identique à EventTicketV2 Communauté)
+          const rawDateMatch = String(o.date || '').match(/(\d{1,2})\s*([a-zéûà.]+)/i);
+          const parsedIso = o.startedAt ? new Date(o.startedAt) : null;
+          const validIso = parsedIso && !Number.isNaN(parsedIso.getTime()) ? parsedIso : null;
+          const stampDay = validIso
+            ? String(validIso.getDate()).padStart(2, '0')
+            : rawDateMatch
+              ? rawDateMatch[1].padStart(2, '0')
+              : '—';
+          const stampMonth = validIso
+            ? MONTHS_SHORT[validIso.getMonth()] || 'SORT'
+            : rawDateMatch
+              ? rawDateMatch[2].replace(/\.$/, '').slice(0, 3).toUpperCase()
+              : 'GPS';
+          const metaLine = [safeMass, safeComp ? 'avec ' + safeComp : ''].filter(Boolean).join(' · ') || safeDate;
+          const metricLine = Number(o.km || 0).toFixed(1).replace('.', ',') + ' km · +' + Number(o.dplus || 0).toLocaleString('fr-FR') + ' m';
+          return '<button type="button" class="lkdv-compte-ticket" data-a="openOutingDrawer" data-v="' + esc(o.id) + '" data-search="' + esc(searchHay) + '" data-sport="' + esc(sportVal) + '"' + (hidden ? ' style="display:none"' : '') + ' aria-label="' + label + '">' +
+            '<span class="lkdv-compte-ticket-stub" aria-hidden="true">' +
+              '<span class="lkdv-compte-ticket-ico">' + ic(IC.mount, 's') + '</span>' +
+              '<b class="lkdv-compte-ticket-day">' + esc(stampDay) + '</b>' +
+              '<span class="lkdv-compte-ticket-month">' + esc(stampMonth) + '</span>' +
+            '</span>' +
+            '<span class="lkdv-compte-ticket-perf" aria-hidden="true"></span>' +
+            '<span class="lkdv-compte-ticket-body">' +
+              '<span class="lkdv-compte-ticket-top">' +
+                '<span class="lkdv-compte-ticket-tag">' + (o.proven ? 'Preuve GPS ✓' : 'Sortie') + '</span>' +
+                (o.maxAlt ? '<span class="lkdv-compte-ticket-alt">' + o.maxAlt + ' m</span>' : '') +
               '</span>' +
+              '<b class="lkdv-compte-ticket-title">' + safeTitle + '</b>' +
+              '<span class="lkdv-compte-ticket-sub">' + metaLine + '</span>' +
+              '<span class="lkdv-compte-ticket-metrics">' + metricLine + '</span>' +
+            '</span>' +
+            '<span class="lkdv-compte-ticket-thumb">' +
+              '<img src="' + photo + '" alt="" loading="lazy" />' +
             '</span>' +
           '</button>';
         }).join('') +
       '</div>' +
-      progressionActions +
     '</div>';
   }
 
