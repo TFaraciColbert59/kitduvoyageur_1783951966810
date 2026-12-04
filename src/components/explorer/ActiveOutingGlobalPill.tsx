@@ -53,7 +53,7 @@ export default function ActiveOutingGlobalPill() {
       aria-label="Sortie GPS en cours"
       className="fixed left-1/2 -translate-x-1/2"
       style={{
-        bottom: 'calc(env(safe-area-inset-bottom, 0px) + 78px)',
+        bottom: 'calc(env(safe-area-inset-bottom, 0px) + 68px)', // lkdv-safe-area-ok
         zIndex: 48,
         width: 'min(368px, calc(100vw - 24px))',
       }}
