@@ -2816,16 +2816,17 @@ const MapStage = React.memo(function MapStage({
         suppressMoveEnd.current = false;
       }, 2500);
       // Le tracé peut être découpé aux pauses : l'emprise doit couvrir tous les
-      // segments, pas seulement le premier.
-      const geometry = activityTrack
-        ? {
-            coordinates: activityTrack.features
-              .map((feature) => feature.geometry?.coordinates)
-              .filter(Boolean),
-          }
-        : null;
+      // segments, pas seulement le premier (garde stricte contre null/NaN sur trace 0 pt).
+      const trackCoords = Array.isArray(activityTrack?.features)
+        ? activityTrack.features
+            .map((feature) => feature?.geometry?.coordinates)
+            .filter((c): c is NonNullable<typeof c> => Array.isArray(c) && c.length > 0)
+        : [];
+      const geometry = trackCoords.length > 0 ? { coordinates: trackCoords } : null;
       const bounds = cameraIntent.bounds ?? boundsOfTrack(geometry);
-      overviewOf(map, bounds, overviewPadding(container.clientWidth, sheetHeightPx), reducedMotion);
+      if (bounds) {
+        overviewOf(map, bounds, overviewPadding(container.clientWidth, sheetHeightPx), reducedMotion);
+      }
       return;
     }
     if (cameraIntent.type === 'flyover') {

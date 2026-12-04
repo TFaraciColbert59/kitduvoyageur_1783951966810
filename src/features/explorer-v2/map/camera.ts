@@ -577,6 +577,52 @@ export function followAt(
   });
 }
 
+/** Vérifie qu'une paire [lng, lat] est finie et dans les bornes WGS84. */
+function isValidLngLatPair(pair: unknown): pair is [number, number] {
+  return (
+    Array.isArray(pair) &&
+    pair.length >= 2 &&
+    typeof pair[0] === 'number' &&
+    typeof pair[1] === 'number' &&
+    Number.isFinite(pair[0]) &&
+    Number.isFinite(pair[1]) &&
+    Math.abs(pair[0]) <= 180 &&
+    Math.abs(pair[1]) <= 90
+  );
+}
+
+/** Vérifie qu'un LngLatBoundsLike est sain avant d'appeler MapLibre `fitBounds`. */
+function isSafeBoundsLike(bounds: LngLatBoundsLike | null | undefined): bounds is LngLatBoundsLike {
+  if (!bounds) return false;
+  if (Array.isArray(bounds)) {
+    if (bounds.length === 2 && Array.isArray(bounds[0]) && Array.isArray(bounds[1])) {
+      return isValidLngLatPair(bounds[0]) && isValidLngLatPair(bounds[1]);
+    }
+    if (bounds.length === 4 && bounds.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+      const [w, s, e, n] = bounds as [number, number, number, number];
+      return Math.abs(w) <= 180 && Math.abs(e) <= 180 && Math.abs(s) <= 90 && Math.abs(n) <= 90;
+    }
+    return false;
+  }
+  if (typeof bounds === 'object' && 'getWest' in bounds && typeof bounds.getWest === 'function') {
+    const w = bounds.getWest();
+    const s = bounds.getSouth();
+    const e = bounds.getEast();
+    const n = bounds.getNorth();
+    return (
+      Number.isFinite(w) &&
+      Number.isFinite(s) &&
+      Number.isFinite(e) &&
+      Number.isFinite(n) &&
+      Math.abs(w) <= 180 &&
+      Math.abs(e) <= 180 &&
+      Math.abs(s) <= 90 &&
+      Math.abs(n) <= 90
+    );
+  }
+  return false;
+}
+
 /** Vue d'ensemble : `fitBounds` sur la trace, pitch 0. */
 export function overviewOf(
   map: MapLibreMap,
@@ -584,14 +630,18 @@ export function overviewOf(
   padding: CameraPadding,
   reducedMotion: boolean,
 ): void {
-  if (!bounds) return;
-  map.fitBounds(bounds, {
-    padding,
-    pitch: 0,
-    bearing: 0,
-    duration: reducedMotion ? 0 : OVERVIEW_MS,
-    essential: true,
-  });
+  if (!isSafeBoundsLike(bounds)) return;
+  try {
+    map.fitBounds(bounds, {
+      padding,
+      pitch: 0,
+      bearing: 0,
+      duration: reducedMotion ? 0 : OVERVIEW_MS,
+      essential: true,
+    });
+  } catch {
+    /* Évite tout crash MapLibre si une trace vide ou dégénérée atteint fitBounds */
+  }
 }
 
 /** Emprise [[ouest, sud], [est, nord]] d'une trace GeoJSON. */
@@ -602,10 +652,15 @@ export function boundsOfTrack(geometry: unknown): [[number, number], [number, nu
   let s = 90;
   let e = -180;
   let n = -90;
+  let hasValidPoint = false;
   const walk = (value: unknown) => {
-    if (!Array.isArray(value)) return;
+    if (!Array.isArray(value) || value.length === 0) return;
     if (typeof value[0] === 'number' && typeof value[1] === 'number') {
       const [x, y] = value as [number, number];
+      if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 180 || Math.abs(y) > 90) {
+        return;
+      }
+      hasValidPoint = true;
       w = Math.min(w, x);
       e = Math.max(e, x);
       s = Math.min(s, y);
@@ -615,7 +670,17 @@ export function boundsOfTrack(geometry: unknown): [[number, number], [number, nu
     for (const child of value) walk(child);
   };
   walk(coordinates);
-  if (w === 180) return null;
+  if (
+    !hasValidPoint ||
+    !Number.isFinite(w) ||
+    !Number.isFinite(s) ||
+    !Number.isFinite(e) ||
+    !Number.isFinite(n) ||
+    w > e ||
+    s > n
+  ) {
+    return null;
+  }
   return [
     [w, s],
     [e, n],

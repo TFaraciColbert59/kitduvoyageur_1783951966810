@@ -38,19 +38,19 @@
   border-bottom: 0.5px solid rgba(23, 64, 44, 0.08);
 }
 
-/* Barre 3 onglets LKDV 42px toujours lisible (icône + libellé dès 390px) */
+/* Barre 3 onglets LKDV 40px toujours lisible (icône + libellé dès 390px) */
 .lkdv-act-tablist {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
-  padding: 4px;
+  padding: 3px;
   border-radius: 999px;
   background: rgba(23, 64, 44, 0.065);
   border: 0.5px solid rgba(23, 64, 44, 0.1);
 }
 
 .lkdv-act-tab {
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 8px;
   border-radius: 999px;
   border: 0;

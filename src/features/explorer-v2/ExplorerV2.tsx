@@ -5990,6 +5990,7 @@ function ExplorerV2Inner({
         });
     }
     resetLiveSessionMetadata();
+    restorePreActivityMapSync();
     useExplorerStore.setState({ summary: null, sheet: 'level', detent: 'peek' });
     setOverlayMode('none');
     setDetentState('peek');
@@ -5997,7 +5998,7 @@ function ExplorerV2Inner({
       title: 'Sortie supprimée',
       tone: 'neutral',
     });
-  }, [resetLiveSessionMetadata]);
+  }, [resetLiveSessionMetadata, restorePreActivityMapSync]);
 
   const hasGuidedRoute = Boolean(activity?.route?.geojson || activeGuidedItinerary);
 
@@ -7378,6 +7379,7 @@ function ExplorerV2Inner({
           }}
           onOpenPokedex={() => {
             haptic('tab');
+            restorePreActivityMapSync();
             useExplorerStore.setState({ summary: null, sheet: 'level' });
             setOverlayMode('none');
             setCategoryState('pokedex');
@@ -7398,6 +7400,7 @@ function ExplorerV2Inner({
               void forgetFinishedSession(clientSessionId).catch(() => undefined);
             }
             resetLiveSessionMetadata();
+            restorePreActivityMapSync();
             useExplorerStore.setState({
               summary: null,
               sheet: 'level',
@@ -7485,6 +7488,7 @@ function ExplorerV2Inner({
     unitsForCountry,
     activityTrack,
     flushPending,
+    restorePreActivityMapSync,
   ]);
 
   // ── Category Badges ─────────────────────────────────────────────────────
