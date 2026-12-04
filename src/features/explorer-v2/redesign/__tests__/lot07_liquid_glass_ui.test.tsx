@@ -38,7 +38,7 @@ describe('Lot 07 — Liquid Glass UI & Progressive Disclosure Expert Sub-Drawers
     cleanup();
   });
 
-  it('ExplorerSportLaunchSheet affiche le Hero 1-tap et les 4 favoris', () => {
+  it('ExplorerSportLaunchSheet affiche les 88 activités en grille 3×3 par catégories et lance Trail au tap', () => {
     const onSelectSport = vi.fn();
     render(
       <ExplorerSportLaunchSheet
@@ -49,8 +49,8 @@ describe('Lot 07 — Liquid Glass UI & Progressive Disclosure Expert Sub-Drawers
     );
 
     expect(screen.getByTestId('xp20-sport-launch-sheet').textContent).toContain('Trail');
-    const launchBtn = screen.getByRole('button', { name: /Lancer/i });
-    fireEvent.click(launchBtn);
+    const trailBtn = screen.getByRole('button', { name: /^Trail$/i });
+    fireEvent.click(trailBtn);
     expect(onSelectSport).toHaveBeenCalledWith('trail', expect.objectContaining({ catalogSlug: 'trail_running' }));
   });
 

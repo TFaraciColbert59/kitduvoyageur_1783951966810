@@ -21,10 +21,8 @@ import {
   Flame,
   Gauge,
   Heart,
-  Layers,
   Leaf,
   Loader2,
-  Map as MapIcon,
   MapPin,
   Moon,
   Mountain,
@@ -49,6 +47,8 @@ import {
 import { buildExplorerTwinV1, evaluateCortex } from '@/brains';
 import { CortexProposalPill } from '@/brains/proposals/CortexProposalPill';
 import { StackSlideView } from '@/components/carnet/v2/CarnetDrawerMotion';
+import { CapsuleTabs } from '@/components/ui/CapsuleTabs';
+import { SortMenuButton, type SortMenuGroup } from '@/components/ui/drawer/SortMenuButton';
 import type { BleSensorDevice } from '@/features/sensors';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import {
@@ -259,10 +259,7 @@ export function ExplorerPreFlightSheet({
   offlineReady = false,
   onDownloadOffline,
   layerVisibility = {},
-  mapBaseStyle = 'relief',
   onToggleLayer,
-  onChangeMapBaseStyle,
-  onResetActivityMap,
   onRevealMap,
   mapContext,
   onSelectNearbyRoute,
@@ -449,28 +446,50 @@ export function ExplorerPreFlightSheet({
             : 'Configurer GPS';
 
   const gearSummaryLabel = kitLabel || briefing.gearOfTheDayPill.labelFr;
-  const activeLayersCount = mapSyncProfile.quickFilterChips.filter(
-    (c) => layerVisibility[c.layerKey] === true,
-  ).length;
   const resolvedSunset = mergedEnv.sunsetHm ?? sunsetHm;
 
   const lensItems = useMemo(
     () => [
-      { id: 'overview', label: 'Aperçu', icon: <Compass size={13} aria-hidden="true" /> },
+      { id: 'overview', label: 'Aperçu' },
       {
         id: 'map',
-        label: activeLayersCount > 0 ? `Carte (${activeLayersCount})` : 'Carte',
-        icon: <Layers size={13} aria-hidden="true" />,
+        label: 'Zone',
       },
-      { id: 'forecast', label: 'Météo 6 h', icon: <CloudSun size={13} aria-hidden="true" /> },
+      { id: 'forecast', label: 'Météo 6 h' },
     ],
-    [activeLayersCount],
+    [],
   );
+
+  const mapFilterMenuGroups = useMemo<SortMenuGroup[]>(() => {
+    if (!onToggleLayer) return [];
+    return [
+      {
+        id: 'activity-map-layers',
+        label: `Filtres carte · ${activeProfile.identity.shortLabelFr}`,
+        value:
+          mapSyncProfile.quickFilterChips.find((c) => layerVisibility[c.layerKey] === true)
+            ?.layerKey ?? '',
+        defaultValue: '',
+        options: mapSyncProfile.quickFilterChips.map((chip) => ({
+          value: chip.layerKey,
+          label: `${layerVisibility[chip.layerKey] ? '✓ ' : ''}${chip.labelFr}`,
+        })),
+        onChange: (val) => {
+          haptic('selection');
+          onToggleLayer(val);
+        },
+      },
+    ];
+  }, [activeProfile.identity.shortLabelFr, haptic, layerVisibility, mapSyncProfile.quickFilterChips, onToggleLayer]);
 
   return (
     <StackSlideView stackKey={`pre-flight-${activeProfile.identity.slugId}`}>
-      <div data-testid="xp20-preflight-sheet" className="lkdv-act-shell">
-        {/* En-tête unifié LKDV focalisé sur l'unique sport sélectionné */}
+      <div
+        data-testid="xp20-preflight-sheet"
+        className="lkdv-act-shell"
+        style={{ position: 'relative' }}
+      >
+        {/* En-tête épuré LKDV : Retour | Icône + Nom activité | Bouton ▶ Démarrer en haut à droite */}
         <div className="lkdv-act-header">
           <button
             type="button"
@@ -497,7 +516,7 @@ export function ExplorerPreFlightSheet({
               flexShrink: 0,
             }}
           >
-            {renderSportIcon(activeProfile.identity.familyId, activeProfile.identity.slugId, 17)}
+            {renderSportIcon(activeProfile.identity.familyId, activeProfile.identity.slugId, 18)}
           </span>
 
           <div style={{ minWidth: 0, flex: '1 1 auto' }}>
@@ -515,72 +534,57 @@ export function ExplorerPreFlightSheet({
             >
               {activeProfile.identity.labelFr}
             </h2>
-            <span
-              style={{
-                display: 'block',
-                marginTop: 2,
-                fontSize: 11.5,
-                fontWeight: 600,
-                color: '#56665D',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {mapContext?.locationLabel ? `${mapContext.locationLabel} · ` : ''}
-              {mergedEnv.elevationM !== undefined ? `${mergedEnv.elevationM} m · ` : ''}
-              {briefing.captureArchetypeLabelFr}
-            </span>
           </div>
 
-          {onRevealMap ? (
-            <button
-              type="button"
-              onClick={() => {
-                haptic('selection');
-                onRevealMap();
-              }}
-              aria-label="Voir la carte 3D en grand"
-              title="Abaisser le tiroir pour manipuler la carte"
-              className="lkdv-act-icon-btn xp20-tactile"
-            >
-              <MapIcon size={15} aria-hidden="true" />
-            </button>
-          ) : null}
+          <button
+            type="button"
+            data-testid="xp20-preflight-start-btn"
+            className="xp20-tactile"
+            onClick={() => {
+              haptic('medium');
+              onLaunch({ express: false });
+            }}
+            style={{
+              minHeight: 40,
+              padding: '0 14px',
+              borderRadius: 999,
+              border: 0,
+              background: '#17402C',
+              color: '#FFFFFF',
+              fontSize: 13,
+              fontWeight: 800,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              flexShrink: 0,
+              cursor: 'pointer',
+              boxShadow: '0 6px 16px rgba(23, 64, 44, 0.22)',
+            }}
+          >
+            <Play size={13} fill="currentColor" aria-hidden="true" />
+            <span>
+              {isUndergroundNoGps ? 'Veille' : isWatchNoPhone ? 'Journal' : 'Démarrer'}
+            </span>
+          </button>
         </div>
 
-        {/* Sélecteur de volets LKDV 42px toujours lisible (icône + libellé dès 390px) */}
-        <div className="px-3.5 pt-2">
-          <div
-            role="tablist"
-            aria-label="Navigation fiche activité"
-            className="lkdv-act-tablist"
-          >
-            {lensItems.map((item) => {
-              const selected = activeLens === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => {
-                    haptic('selection');
-                    setActiveLens(item.id as PreFlightLens);
-                  }}
-                  className={`lkdv-act-tab${selected ? ' is-active' : ''}`}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        {/* Sélecteur canonique LKDV CapsuleTabs (lentille blanche coulissante Apple Liquid Glass) */}
+        <div className="px-3.5 pt-2.5">
+          <CapsuleTabs
+            items={lensItems}
+            value={activeLens}
+            onChange={(val) => {
+              haptic('selection');
+              setActiveLens(val as PreFlightLens);
+            }}
+            showLabels
+            ariaLabel="Navigation fiche activité"
+          />
         </div>
 
         {/* Corps scrollable unifié */}
-        <div ref={bodyRef} className="lkdv-act-body">
+        <div ref={bodyRef} className="lkdv-act-body" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 64px)' }}>
           {/* Trace engagée si présente */}
           {hasRoute ? (
             <div
@@ -691,50 +695,7 @@ export function ExplorerPreFlightSheet({
                 onOpenDetail={() => openSub('conditions')}
               />
 
-              {/* 2. Bandeau rapide Filtres Carte 3D active dessous (cibles 44px wrap LKDV) */}
-              {onToggleLayer ? (
-                <div
-                  data-testid="xp20-inline-map-filters"
-                  className="lkdv-act-chip-row"
-                >
-                  {mapSyncProfile.quickFilterChips.slice(0, 3).map((chip) => {
-                    const active = layerVisibility[chip.layerKey] === true;
-                    const toneCls =
-                      chip.accentTone === 'danger'
-                        ? 'is-danger'
-                        : chip.accentTone === 'sky'
-                          ? 'is-sky'
-                          : chip.accentTone === 'amber'
-                            ? 'is-amber'
-                            : '';
-                    return (
-                      <button
-                        key={chip.layerKey}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          haptic('selection');
-                          onToggleLayer(chip.layerKey);
-                        }}
-                        className={`lkdv-act-chip ${toneCls}`}
-                      >
-                        {active ? <Check size={12} aria-hidden="true" /> : null}
-                        <span>{chip.labelFr}</span>
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => setActiveLens('map')}
-                    className="lkdv-act-chip"
-                  >
-                    <Layers size={12} aria-hidden="true" />
-                    <span>Carte</span>
-                  </button>
-                </div>
-              ) : null}
-
-              {/* 3. Grille 2×2 de 4 Tuiles Interactives sur-mesure par sport */}
+              {/* 2. Grille 2×2 de 4 Tuiles Interactives sur-mesure par sport */}
               <div
                 style={{
                   display: 'grid',
@@ -930,111 +891,9 @@ export function ExplorerPreFlightSheet({
             </>
           ) : null}
 
-          {/* VOLET 2 : CARTE 3D INTERACTIVE, CALQUES CONTEXTUELS & POI RÉELS DE LA ZONE */}
+          {/* VOLET 2 : REPÈRES RÉELS DE LA ZONE & TRACES PROCHES */}
           {activeLens === 'map' ? (
             <div data-testid="xp20-preflight-map-lens" className="flex flex-col gap-3">
-              {/* Fond de carte & Réinitialisation preset sport */}
-              <div className="lkdv-act-card flex flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
-                    Fond de carte · {activeProfile.identity.shortLabelFr}
-                  </strong>
-                  {onResetActivityMap ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptic('light');
-                        onResetActivityMap();
-                      }}
-                      className="lkdv-act-chip"
-                      style={{ padding: '0 12px', fontSize: 11.5 }}
-                    >
-                      Preset auto
-                    </button>
-                  ) : null}
-                </div>
-
-                {onChangeMapBaseStyle ? (
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {mapSyncProfile.availableBaseStyles.map((st) => {
-                      const active = mapBaseStyle === st.id;
-                      return (
-                        <button
-                          key={st.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => {
-                            haptic('selection');
-                            onChangeMapBaseStyle(st.id);
-                          }}
-                          className="lkdv-act-chip justify-center"
-                          style={{ padding: '0 6px', fontSize: 11.5 }}
-                        >
-                          {st.labelFr}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : null}
-
-                <span style={{ fontSize: 11.5, fontWeight: 500, color: '#56665D', lineHeight: 1.35 }}>
-                  {mapSyncProfile.mapLegendFr}
-                </span>
-              </div>
-
-              {/* Calques métier cliquables en direct */}
-              <div className="lkdv-act-card flex flex-col gap-2">
-                <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
-                  Calques &amp; filtres actifs sur la carte
-                </strong>
-                <div className="grid grid-cols-2 gap-2">
-                  {mapSyncProfile.quickFilterChips.map((chip) => {
-                    const active = layerVisibility[chip.layerKey] === true;
-                    return (
-                      <button
-                        key={chip.layerKey}
-                        type="button"
-                        aria-pressed={active}
-                        disabled={!onToggleLayer}
-                        onClick={() => {
-                          haptic('selection');
-                          onToggleLayer?.(chip.layerKey);
-                        }}
-                        className="lkdv-act-tile flex items-center justify-between gap-2"
-                        style={{
-                          padding: '9px 11px',
-                          background: active ? '#EAF3E9' : 'rgba(255,255,255,0.86)',
-                          borderColor: active ? 'rgba(23, 64, 44, 0.34)' : undefined,
-                        }}
-                      >
-                        <div className="min-w-0">
-                          <strong className="block truncate text-[12.5px] font-bold" style={{ color: '#172B24' }}>
-                            {chip.labelFr}
-                          </strong>
-                          <span className="block truncate text-[10.5px] font-medium" style={{ color: '#56665D' }}>
-                            {chip.shortHintFr}
-                          </span>
-                        </div>
-                        <span
-                          style={{
-                            width: 22,
-                            height: 22,
-                            borderRadius: 999,
-                            background: active ? '#17402C' : '#F0F5EE',
-                            color: active ? '#FFFFFF' : 'transparent',
-                            display: 'grid',
-                            placeItems: 'center',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <Check size={12} aria-hidden="true" />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
               {/* Inventaire réel des repères visibles sur la carte */}
               {mapContext ? (
                 <div className="lkdv-act-card flex flex-col gap-2.5">
@@ -1300,40 +1159,27 @@ export function ExplorerPreFlightSheet({
           </Suspense>
         ) : null}
 
-        {/* Barre d'action inférieure verre dépoli LKDV */}
-        <div className="lkdv-act-footer">
-          <button
-            type="button"
-            className="lkdv-act-cta-primary xp20-tactile"
-            onClick={() => {
-              haptic('medium');
-              onLaunch({ express: false });
+        {/* Filtres carte contextuels en bas à droite du tiroir (grammaire canonique LKDV SortMenuButton) */}
+        {mapFilterMenuGroups.length > 0 ? (
+          <div
+            data-testid="xp20-preflight-bottom-filters"
+            style={{
+              position: 'absolute',
+              right: 14,
+              bottom: 'calc(var(--safe-bottom, 0px) + 12px)',
+              zIndex: 12,
             }}
           >
-            <Play size={15} fill="currentColor" aria-hidden="true" />
-            <span>
-              {isUndergroundNoGps
-                ? 'Démarrer veille sous-terre'
-                : isWatchNoPhone
-                  ? 'Ouvrir journal session'
-                  : 'Lancer la sortie'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="lkdv-act-cta-secondary xp20-tactile"
-            onClick={() => {
-              haptic('light');
-              onLaunch({ express: true });
-            }}
-            aria-label="Lancement Express immédiat"
-            title="Démarrer immédiatement sans compte à rebours"
-          >
-            <Zap size={14} aria-hidden="true" />
-            <span>Express</span>
-          </button>
-        </div>
+            <SortMenuButton
+              value=""
+              defaultValue=""
+              options={[]}
+              onChange={() => {}}
+              groups={mapFilterMenuGroups}
+              label="Filtres de la carte"
+            />
+          </div>
+        ) : null}
       </div>
     </StackSlideView>
   );

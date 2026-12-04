@@ -279,3 +279,40 @@
   background: linear-gradient(180deg, rgba(22, 10, 10, 0.98) 0%, rgba(14, 6, 6, 0.98) 100%);
   color: #ffd7d2;
 }
+
+/* Curseur moderne fin iOS 18 / LKDV pour les calculateurs terrain */
+.lkdv-act-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(23, 64, 44, 0.12);
+  outline: none;
+  cursor: pointer;
+}
+
+.lkdv-act-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #17402c;
+  box-shadow: 0 2px 8px rgba(16, 32, 25, 0.22);
+  transition: transform 140ms ease;
+}
+
+.lkdv-act-range::-webkit-slider-thumb:active {
+  transform: scale(1.12);
+}
+
+.lkdv-act-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #17402c;
+  box-shadow: 0 2px 8px rgba(16, 32, 25, 0.22);
+}

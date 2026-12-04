@@ -11,6 +11,7 @@ export interface ExplorerNestedSubDrawerProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   subtitle?: string;
+  hideHeader?: boolean;
   contrast?: HudContrastVariant;
   glovesMode?: boolean;
   maxHeight?: string;
@@ -28,6 +29,7 @@ export function ExplorerNestedSubDrawer({
   onOpenChange,
   title,
   subtitle,
+  hideHeader = false,
   contrast = 'standard',
   glovesMode = false,
   maxHeight = '88dvh',
@@ -74,27 +76,31 @@ export function ExplorerNestedSubDrawer({
               />
             </Drawer.Close>
 
-            <div
-              className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-1"
-              style={{ borderBottom: '0.5px solid rgba(23, 64, 44, 0.1)' }}
-            >
-              <div className="min-w-0 flex-1">
-                <Drawer.Title
-                  className="truncate text-[16.5px] font-extrabold tracking-tight"
-                  style={{ color: contrast === 'night-red' ? '#FFD7D2' : '#172B24' }}
-                >
-                  {title}
-                </Drawer.Title>
-                {subtitle ? (
-                  <Drawer.Description
-                    className="mt-0.5 truncate text-[12px] font-medium"
-                    style={{ color: contrast === 'night-red' ? 'rgba(255,215,210,0.75)' : '#56665D' }}
+            {!hideHeader ? (
+              <div
+                className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-1"
+                style={{ borderBottom: '0.5px solid rgba(23, 64, 44, 0.1)' }}
+              >
+                <div className="min-w-0 flex-1">
+                  <Drawer.Title
+                    className="truncate text-[16.5px] font-extrabold tracking-tight"
+                    style={{ color: contrast === 'night-red' ? '#FFD7D2' : '#172B24' }}
                   >
-                    {subtitle}
-                  </Drawer.Description>
-                ) : null}
+                    {title}
+                  </Drawer.Title>
+                  {subtitle ? (
+                    <Drawer.Description
+                      className="mt-0.5 truncate text-[12px] font-medium"
+                      style={{ color: contrast === 'night-red' ? 'rgba(255,215,210,0.75)' : '#56665D' }}
+                    >
+                      {subtitle}
+                    </Drawer.Description>
+                  ) : null}
+                </div>
               </div>
-            </div>
+            ) : (
+              <Drawer.Title className="sr-only">{title}</Drawer.Title>
+            )}
 
             {stickySubHeader ? (
               <div

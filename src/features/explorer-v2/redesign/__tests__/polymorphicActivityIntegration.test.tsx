@@ -50,7 +50,7 @@ describe('Intégration Polymorphe Liquid Glass des 88 Activités dans Explorer (
     const onSelectSport = vi.fn();
     render(<ExplorerSportLaunchSheet onSelectSport={onSelectSport} onClose={vi.fn()} />);
 
-    expect(screen.getByRole('tab', { name: /Toutes \(88\)/i })).toBeTruthy();
+    expect(screen.getAllByRole('button').length).toBe(88);
     expect(screen.queryByRole('button', { name: /Fermer le lanceur/i })).toBeNull();
 
     const input = screen.getByRole('searchbox', { name: /Rechercher une activité/i });
@@ -87,7 +87,7 @@ describe('Intégration Polymorphe Liquid Glass des 88 Activités dans Explorer (
     const dial = screen.getByTestId('xp20-visual-condition-dial');
     expect(dial.textContent).toContain('kJ');
     expect(screen.getByText(/Montre \/ Au sec/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Ouvrir journal session/i })).toBeTruthy();
+    expect(screen.getByTestId('xp20-preflight-start-btn').textContent).toMatch(/Journal/i);
 
     // Ouverture du sous-drawer Équipement & Kits réels (Wax + Quiver)
     fireEvent.click(screen.getByTestId('xp20-tile-gear'));
@@ -129,7 +129,7 @@ describe('Intégration Polymorphe Liquid Glass des 88 Activités dans Explorer (
       />,
     );
     expect(screen.getByText(/Coupé auto \(cavité\)/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Démarrer veille sous-terre/i })).toBeTruthy();
+    expect(screen.getByTestId('xp20-preflight-start-btn').textContent).toMatch(/Veille/i);
   });
 
   it('ExplorerSummarySheet ouvre CreateSheetV2 sur place sans redirection et affiche les métriques métier Surf (nds + Vagues surfées)', async () => {

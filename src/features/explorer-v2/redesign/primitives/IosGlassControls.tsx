@@ -7,15 +7,12 @@ import {
   Car,
   Compass,
   Dumbbell,
-  Footprints,
   HeartPulse,
   Mountain,
   MountainSnow,
   Sailboat,
   Snowflake,
   Sparkles,
-  Tent,
-  Upload,
   Waves,
 } from 'lucide-react';
 import type {
@@ -24,6 +21,7 @@ import type {
   PrimarySpeedUnit,
   SportFamilyId,
 } from '../../specs/activityProfileSpec.types';
+import { ActivityGlyphIcon } from './ActivityGlyphIcon';
 
 /**
  * Libellés humains propres (zéro snake_case technique dans l'interface utilisateur).
@@ -78,10 +76,8 @@ export function renderSportIcon(
   slugId?: string,
   size = 17,
 ): React.ReactNode {
-  if (slugId === 'manual_generic_import') return <Upload size={size} aria-hidden="true" />;
-  if (slugId === 'trekking_bivouac') return <Tent size={size} aria-hidden="true" />;
-  if (slugId === 'trail_running' || slugId === 'ultra_trail') {
-    return <Footprints size={size} aria-hidden="true" />;
+  if (slugId) {
+    return <ActivityGlyphIcon slugId={slugId} size={size} />;
   }
   switch (familyId) {
     case 'running_trail':

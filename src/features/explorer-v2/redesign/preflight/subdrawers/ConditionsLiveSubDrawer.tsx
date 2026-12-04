@@ -1,7 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Camera, Check, Compass, Eye, Star, Sunset, Waves } from 'lucide-react';
+import {
+  AlertTriangle,
+  Camera,
+  Check,
+  Compass,
+  Droplets,
+  Eye,
+  Sparkles,
+  Star,
+  Sun,
+  Waves,
+  Wind,
+} from 'lucide-react';
 import {
   computeAstroNpfAndDarkSky,
   computeCyclingAeroAndTirePressure,
@@ -44,7 +56,6 @@ export function ConditionsLiveSubDrawer({
   open,
   onOpenChange,
   briefing,
-  sunsetHm = null,
   hourly6h,
   elevationM,
   dataSourceLabel,
@@ -167,65 +178,30 @@ export function ConditionsLiveSubDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title={briefing.liveEyePreview.titleFr}
-      subtitle={briefing.liveEyePreview.subtitleFr}
+      hideHeader
       contrast={scotopicRed ? 'night-red' : 'standard'}
     >
-      <div data-testid="xp20-subdrawer-conditions" className="flex flex-col gap-4 pb-2">
-        {/* Étoiles Surf + éphéméride */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2">
-            {hasStars ? (
-              <span className="inline-flex items-center gap-1" aria-label={`${solidStars} étoiles sur 5`}>
-                {Array.from({ length: 5 }).map((_, idx) => {
-                  const solid = idx < solidStars;
-                  const faded = !solid && idx < solidStars + fadedStars;
-                  return (
-                    <Star
-                      key={idx}
-                      size={15}
-                      fill={solid ? '#17402C' : faded ? 'rgba(23, 64, 44, 0.25)' : 'none'}
-                      color={solid ? '#17402C' : 'rgba(23, 64, 44, 0.32)'}
-                      aria-hidden="true"
-                    />
-                  );
-                })}
-              </span>
-            ) : null}
-            <span
-              style={{
-                padding: '4px 10px',
-                borderRadius: 999,
-                background: '#EAF3E9',
-                color: '#17402C',
-                fontSize: 12,
-                fontWeight: 700,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {briefing.spotConditionBadge.labelFr}
+      <div data-testid="xp20-subdrawer-conditions" className="flex flex-col gap-3.5 pb-2">
+        {/* Étoiles Surf uniquement pour les spots houle/surf */}
+        {hasStars ? (
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1" aria-label={`${solidStars} étoiles sur 5`}>
+              {Array.from({ length: 5 }).map((_, idx) => {
+                const solid = idx < solidStars;
+                const faded = !solid && idx < solidStars + fadedStars;
+                return (
+                  <Star
+                    key={idx}
+                    size={15}
+                    fill={solid ? '#17402C' : faded ? 'rgba(23, 64, 44, 0.25)' : 'none'}
+                    color={solid ? '#17402C' : 'rgba(23, 64, 44, 0.32)'}
+                    aria-hidden="true"
+                  />
+                );
+              })}
             </span>
           </div>
-
-          {sunsetHm ? (
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                padding: '4px 10px',
-                borderRadius: 999,
-                background: '#FBF1DC',
-                color: '#8F671E',
-                fontSize: 12,
-                fontWeight: 700,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              <Sunset size={13} aria-hidden="true" />
-              Coucher {sunsetHm}
-            </span>
-          ) : null}
-        </div>
+        ) : null}
 
         {/* Grille 2×2 des mesures temps réel (parité LKDV .lkdv-act-kpi) */}
         <div className="grid grid-cols-2 gap-2.5">
@@ -897,69 +873,108 @@ export function ConditionsLiveSubDrawer({
           </div>
         ) : null}
 
-        {/* Outil interactif 9 : Temps de marche Naismith & Eau (Rando / Trek / Nature) */}
+        {/* Outil interactif 9 : Temps de marche & Eau — design épuré moderne */}
         {briefing.liveEyePreview.specialMode === 'hiking_naismith_water' ? (
-          <div data-testid="xp20-hiking-naismith-widget" className="lkdv-act-card flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
-                Estimateur Temps de Marche &amp; Eau
-              </strong>
-              <strong style={{ fontSize: 14, fontWeight: 900, color: '#17402C', fontVariantNumeric: 'tabular-nums' }}>
-                ~{Math.floor(hikeHours)}h{String(Math.round((hikeHours % 1) * 60)).padStart(2, '0')} · {hikeWaterL} L
-              </strong>
+          <div data-testid="xp20-hiking-naismith-widget" className="lkdv-act-card flex flex-col gap-3.5">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="lkdv-act-kpi" style={{ background: '#F6F9F5' }}>
+                <small>Durée estimée</small>
+                <b style={{ fontSize: 19, color: '#17402C' }}>
+                  {Math.floor(hikeHours)}h{String(Math.round((hikeHours % 1) * 60)).padStart(2, '0')}
+                </b>
+              </div>
+              <div className="lkdv-act-kpi" style={{ background: '#F4F8FA' }}>
+                <small>Eau conseillée</small>
+                <b style={{ fontSize: 19, color: '#2C4C5E' }}>
+                  {hikeWaterL.toFixed(1).replace('.', ',')} L
+                </b>
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="xp20-hike-km" style={{ fontSize: 12.5, fontWeight: 600 }}>Distance ({simHikeKm} km)</label>
-              <input id="xp20-hike-km" type="range" min={2} max={35} step={1} value={simHikeKm} onChange={(e) => setSimHikeKm(Number(e.target.value))} style={{ accentColor: '#17402C', width: 145 }} />
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-[12.5px]">
+                <label htmlFor="xp20-hike-km" style={{ fontWeight: 600, color: '#56665D' }}>
+                  Distance
+                </label>
+                <strong style={{ fontWeight: 800, color: '#172B24', fontVariantNumeric: 'tabular-nums' }}>
+                  {simHikeKm} km
+                </strong>
+              </div>
+              <input
+                id="xp20-hike-km"
+                type="range"
+                min={2}
+                max={35}
+                step={1}
+                value={simHikeKm}
+                onChange={(e) => setSimHikeKm(Number(e.target.value))}
+                className="lkdv-act-range"
+              />
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="xp20-hike-dplus" style={{ fontSize: 12.5, fontWeight: 600 }}>Dénivelé + ({simHikeDplus} m)</label>
-              <input id="xp20-hike-dplus" type="range" min={0} max={2000} step={50} value={simHikeDplus} onChange={(e) => setSimHikeDplus(Number(e.target.value))} style={{ accentColor: '#17402C', width: 145 }} />
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-[12.5px]">
+                <label htmlFor="xp20-hike-dplus" style={{ fontWeight: 600, color: '#56665D' }}>
+                  Dénivelé positif
+                </label>
+                <strong style={{ fontWeight: 800, color: '#172B24', fontVariantNumeric: 'tabular-nums' }}>
+                  +{simHikeDplus} m
+                </strong>
+              </div>
+              <input
+                id="xp20-hike-dplus"
+                type="range"
+                min={0}
+                max={2000}
+                step={50}
+                value={simHikeDplus}
+                onChange={(e) => setSimHikeDplus(Number(e.target.value))}
+                className="lkdv-act-range"
+              />
             </div>
           </div>
         ) : null}
 
         {/* Outil interactif 10 : Dimensionnement Aile / Wing / Voile selon Vent & Poids */}
         {briefing.liveEyePreview.specialMode === 'wind_sail_sizing' ? (
-          <div data-testid="xp20-wind-sail-widget" className="lkdv-act-card flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
-                Calculateur Surface d’Aile / Voile
-              </strong>
-              <strong style={{ fontSize: 13.5, fontWeight: 900, color: '#2C4C5E' }}>
-                {simWindKnots} nds
-              </strong>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="xp20-wind-nds" style={{ fontSize: 12.5, fontWeight: 600 }}>Vent établi ({simWindKnots} nds)</label>
-              <input id="xp20-wind-nds" type="range" min={8} max={35} step={1} value={simWindKnots} onChange={(e) => setSimWindKnots(Number(e.target.value))} style={{ accentColor: '#2C4C5E', width: 145 }} />
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="xp20-rider-kg" style={{ fontSize: 12.5, fontWeight: 600 }}>Poids pratiquant ({simRiderKg} kg)</label>
-              <input id="xp20-rider-kg" type="range" min={48} max={110} step={2} value={simRiderKg} onChange={(e) => setSimRiderKg(Number(e.target.value))} style={{ accentColor: '#17402C', width: 145 }} />
-            </div>
+          <div data-testid="xp20-wind-sail-widget" className="lkdv-act-card flex flex-col gap-3">
             <div className="grid grid-cols-3 gap-1.5 text-center">
               <div className="lkdv-act-kpi items-center"><small>Kite</small><b>{windSailCalc.kiteSizeM2} m²</b></div>
               <div className="lkdv-act-kpi items-center"><small>Wing</small><b>{windSailCalc.wingSizeM2} m²</b></div>
               <div className="lkdv-act-kpi items-center"><small>Voile</small><b>{windSailCalc.windsurfSailM2} m²</b></div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-[12.5px]">
+                <label htmlFor="xp20-wind-nds" style={{ fontWeight: 600, color: '#56665D' }}>Vent établi</label>
+                <strong style={{ fontWeight: 800, color: '#2C4C5E' }}>{simWindKnots} nds</strong>
+              </div>
+              <input id="xp20-wind-nds" type="range" min={8} max={35} step={1} value={simWindKnots} onChange={(e) => setSimWindKnots(Number(e.target.value))} className="lkdv-act-range" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-[12.5px]">
+                <label htmlFor="xp20-rider-kg" style={{ fontWeight: 600, color: '#56665D' }}>Poids pratiquant</label>
+                <strong style={{ fontWeight: 800, color: '#172B24' }}>{simRiderKg} kg</strong>
+              </div>
+              <input id="xp20-rider-kg" type="range" min={48} max={110} step={2} value={simRiderKg} onChange={(e) => setSimRiderKg(Number(e.target.value))} className="lkdv-act-range" />
             </div>
           </div>
         ) : null}
 
         {/* Outil interactif 11 : Sécurité Eau Froide & Combinaison */}
         {briefing.liveEyePreview.specialMode === 'cold_water_timer' ? (
-          <div data-testid="xp20-cold-water-widget" className="lkdv-act-card flex flex-col gap-2.5">
+          <div data-testid="xp20-cold-water-widget" className="lkdv-act-card flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
-                Simulateur Température Eau &amp; Durée
-              </strong>
-              <strong style={{ fontSize: 13.5, fontWeight: 900, color: coldWaterCalc.status === 'veto_red' ? '#85261E' : '#2C4C5E' }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: '#56665D' }}>Immersion sûre</span>
+              <strong style={{ fontSize: 17, fontWeight: 900, color: coldWaterCalc.status === 'veto_red' ? '#85261E' : '#2C4C5E' }}>
                 Max {coldWaterCalc.maxUnacclimatizedMinutes} min
               </strong>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="xp20-water-c" style={{ fontSize: 12.5, fontWeight: 600 }}>Température eau ({simWaterC} °C)</label>
-              <input id="xp20-water-c" type="range" min={2} max={26} step={1} value={simWaterC} onChange={(e) => setSimWaterC(Number(e.target.value))} style={{ accentColor: '#2C4C5E', width: 145 }} />
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-[12.5px]">
+                <label htmlFor="xp20-water-c" style={{ fontWeight: 600, color: '#56665D' }}>Température eau</label>
+                <strong style={{ fontWeight: 800, color: '#172B24' }}>{simWaterC} °C</strong>
+              </div>
+              <input id="xp20-water-c" type="range" min={2} max={26} step={1} value={simWaterC} onChange={(e) => setSimWaterC(Number(e.target.value))} className="lkdv-act-range" />
             </div>
             <span style={{ fontSize: 12, fontWeight: 600, color: '#172B24' }}>{coldWaterCalc.headlineFr}</span>
           </div>
@@ -967,57 +982,107 @@ export function ConditionsLiveSubDrawer({
 
         {/* Outil interactif 12 : Zones d'Effort Indoor / Endurance */}
         {briefing.liveEyePreview.specialMode === 'indoor_zones_calc' ? (
-          <div data-testid="xp20-indoor-zones-widget" className="lkdv-act-card flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <strong style={{ fontSize: 13.5, fontWeight: 800, color: '#172B24' }}>
-                Repères de Zones d’Effort (FTP)
-              </strong>
-              <strong style={{ fontSize: 13.5, fontWeight: 900, color: '#17402C' }}>{simFtpWatts} W</strong>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="xp20-ftp-w" style={{ fontSize: 12.5, fontWeight: 600 }}>Seuil puissance ({simFtpWatts} W)</label>
-              <input id="xp20-ftp-w" type="range" min={100} max={420} step={5} value={simFtpWatts} onChange={(e) => setSimFtpWatts(Number(e.target.value))} style={{ accentColor: '#17402C', width: 145 }} />
-            </div>
+          <div data-testid="xp20-indoor-zones-widget" className="lkdv-act-card flex flex-col gap-3">
             <div className="grid grid-cols-3 gap-1.5 text-center">
-              <div className="lkdv-act-kpi items-center"><small>Z2 Endurance</small><b>{Math.round(simFtpWatts * 0.65)} W</b></div>
+              <div className="lkdv-act-kpi items-center"><small>Z2 Endur.</small><b>{Math.round(simFtpWatts * 0.65)} W</b></div>
               <div className="lkdv-act-kpi items-center"><small>Z4 Seuil</small><b>{Math.round(simFtpWatts * 0.95)} W</b></div>
               <div className="lkdv-act-kpi items-center"><small>Z5 VO2max</small><b>{Math.round(simFtpWatts * 1.15)} W</b></div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-[12.5px]">
+                <label htmlFor="xp20-ftp-w" style={{ fontWeight: 600, color: '#56665D' }}>Seuil puissance (FTP)</label>
+                <strong style={{ fontWeight: 800, color: '#17402C' }}>{simFtpWatts} W</strong>
+              </div>
+              <input id="xp20-ftp-w" type="range" min={100} max={420} step={5} value={simFtpWatts} onChange={(e) => setSimFtpWatts(Number(e.target.value))} className="lkdv-act-range" />
             </div>
           </div>
         ) : null}
 
-        {/* Pouls terrain collaboratif en 1 tap */}
+        {/* Pouls terrain collaboratif — micro-cartes modernes avec icônes dédiées */}
         <div className="flex flex-col gap-2">
-          <strong style={{ fontSize: 13, fontWeight: 700, color: '#172B24' }}>
-            Signaler l’état réel du spot en 1 tap
-          </strong>
-          <div className="flex flex-wrap gap-2">
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: '#56665D' }}>
+            État réel du terrain
+          </span>
+          <div className="grid grid-cols-2 gap-2">
             {briefing.communitySpotPulse.map((tag) => {
               const active = selectedPulseTags.includes(tag);
+              const low = tag.toLowerCase();
+              const isAlert =
+                low.includes('boue') ||
+                low.includes('gliss') ||
+                low.includes('verglas') ||
+                low.includes('orage') ||
+                low.includes('cru') ||
+                low.includes('patou') ||
+                low.includes('troupeau');
+              const isWater = low.includes('source') || low.includes('eau') || low.includes('vague') || low.includes('marée');
+              const isWind = low.includes('vent') || low.includes('rafale');
+              const isSun = low.includes('sec') || low.includes('soleil') || low.includes('clair') || low.includes('dégagé');
+              const iconEl = isAlert ? (
+                <AlertTriangle size={14} aria-hidden="true" />
+              ) : isWater ? (
+                <Droplets size={14} aria-hidden="true" />
+              ) : isWind ? (
+                <Wind size={14} aria-hidden="true" />
+              ) : isSun ? (
+                <Sun size={14} aria-hidden="true" />
+              ) : (
+                <Sparkles size={14} aria-hidden="true" />
+              );
+
               return (
                 <button
                   key={tag}
                   type="button"
                   aria-pressed={active}
                   onClick={() => onTogglePulseTag(tag)}
-                  className="xp20-tactile"
+                  className="lkdv-act-tile xp20-card-press"
                   style={{
-                    minHeight: 36,
-                    padding: '0 12px',
-                    borderRadius: 999,
-                    border: 0,
-                    background: active ? '#17402C' : '#F0F5EE',
+                    minHeight: 46,
+                    padding: '9px 11px',
+                    borderRadius: 14,
+                    background: active ? '#17402C' : 'rgba(255, 255, 255, 0.92)',
+                    borderColor: active ? '#17402C' : 'rgba(23, 64, 44, 0.11)',
                     color: active ? '#FFFFFF' : '#172B24',
-                    fontSize: 12.5,
-                    fontWeight: 700,
-                    display: 'inline-flex',
+                    display: 'flex',
                     alignItems: 'center',
-                    gap: 5,
-                    cursor: 'pointer',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    boxShadow: active
+                      ? '0 6px 16px rgba(23, 64, 44, 0.22)'
+                      : 'inset 0 1px 0 rgba(255,255,255,0.96), 0 2px 8px rgba(16,32,25,0.035)',
                   }}
                 >
-                  {active ? <Check size={13} aria-hidden="true" /> : null}
-                  <span>{tag}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: 8,
+                        background: active
+                          ? 'rgba(255, 255, 255, 0.16)'
+                          : isAlert
+                            ? '#FBF1DC'
+                            : isWater
+                              ? '#DDE7EE'
+                              : '#EAF3E9',
+                        color: active
+                          ? '#FFFFFF'
+                          : isAlert
+                            ? '#8F671E'
+                            : isWater
+                              ? '#2C4C5E'
+                              : '#17402C',
+                        display: 'grid',
+                        placeItems: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {iconEl}
+                    </span>
+                    <span className="truncate text-[12.5px] font-bold">{tag}</span>
+                  </span>
+                  {active ? <Check size={14} strokeWidth={2.5} aria-hidden="true" style={{ flexShrink: 0 }} /> : null}
                 </button>
               );
             })}
