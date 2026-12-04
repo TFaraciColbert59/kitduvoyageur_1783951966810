@@ -14,7 +14,9 @@ import { hasDayFocusPlateau, useDayFocusStore } from './dayFocusStore';
 import { overlayStack } from '@/lib/ui/overlayStack';
 import { zIndex } from '@/lib/ui/zIndex';
 
-export const NATIVE_TABBAR_ENABLED = true;
+// Barre web Liquid Glass unifiée partout (iPhone, Android, PC) : même comportement
+// sur /messagerie (orbe hamburger bas-gauche), drawers, overlayStack et raccourcis.
+export const NATIVE_TABBAR_ENABLED = false;
 
 type NativeTabSelection = { destination: string };
 type NativeTabBarResult = { active: boolean; height?: number };
@@ -81,6 +83,18 @@ export default function NavigationBar() {
   currentRouteRef.current = pathname;
 
   useEffect(() => { setHiddenByEvent(false); }, [pathname]);
+
+  // Si la barre native UIKit est désactivée, s'assurer qu'elle reste masquée côté iOS/Android
+  // et que les attributs CSS natifs sont purgés pour laisser place à FloatingLiquidTabBar.
+  useEffect(() => {
+    if (NATIVE_TABBAR_ENABLED || !Capacitor.isNativePlatform()) return;
+    document.documentElement.removeAttribute('data-native-glass-nav');
+    document.documentElement.removeAttribute('data-native-glass-plateau');
+    document.documentElement.style.removeProperty('--lkv-native-bar-height');
+    const revision = ++nativeTabBarRevision;
+    revisionRef.current = revision;
+    nativeTabBar.setVisible({ visible: false, selectedId: null, revision }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     setHiddenByOverlay(overlayStack.getSnapshot().hidesTabbar);
