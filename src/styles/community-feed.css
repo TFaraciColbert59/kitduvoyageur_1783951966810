@@ -3141,12 +3141,17 @@ html body .lkdv-feed-post .lkdv-post-panel--freedom {
   height: 34px !important;
   padding: 3px 10px 3px 3px !important;
   gap: 6px !important;
-  background: rgba(251, 250, 246, 0.9) !important;
+  background: var(
+    --lg-bar-bg,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.36) 55%, rgba(255, 255, 255, 0.44))
+  ) !important;
+  -webkit-backdrop-filter: var(--lg-bar-blur, blur(24px) saturate(185%)) !important;
+  backdrop-filter: var(--lg-bar-blur, blur(24px) saturate(185%)) !important;
   color: #172B24 !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.94);
+  border: 0.5px solid rgba(255, 255, 255, 0.78);
   box-shadow:
-    0 2px 10px rgba(23, 43, 36, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 4px 16px rgba(23, 43, 36, 0.14);
 }
 
 .lkdv-feed-post .lkdv-feed-post-top .lkdv-post-author-av {
