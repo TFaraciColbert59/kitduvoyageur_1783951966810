@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { CompasTripChoice } from '../../server/myTrips';
 import { useOverlayEntry } from '@/hooks/useOverlayEntry';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import type {
   CompasHardSettings,
   CompasSseEvent,
@@ -180,6 +181,7 @@ export function ExplorerCompasHud({
   });
 
   const [view, setView] = useState<HudView>(initialBoot.view);
+  const keyboardInset = useKeyboardInset({ enabled: view === 'prompt' });
   const [promptText, setPromptText] = useState(initialPrompt ?? '');
   const [plan, setPlanState] = useState<CompasV6Plan | null>(initialBoot.plan);
   const [undoStack, setUndoStack] = useState<CompasV6Plan[]>([]);
@@ -824,7 +826,7 @@ export function ExplorerCompasHud({
             style={{
               position: 'fixed',
               top: 'calc(var(--safe-top, 0px) + 12px)',
-              right: 60,
+              right: 64,
               zIndex: 35,
               display: 'flex',
               alignItems: 'center',
@@ -881,7 +883,11 @@ export function ExplorerCompasHud({
                 position: 'fixed',
                 left: 16,
                 right: 16,
-                bottom: 'calc(max(18px, env(safe-area-inset-bottom, 18px)) + 74px)', // lkdv-safe-area-ok (bottom bar interdite en mode Compas)
+                bottom:
+                  keyboardInset > 0
+                    ? `${keyboardInset + 82}px`
+                    : 'calc(max(18px, env(safe-area-inset-bottom, 18px)) + 74px)', // lkdv-safe-area-ok (bottom bar interdite en mode Compas)
+                transition: 'bottom 220ms cubic-bezier(0.22, 1, 0.36, 1)',
                 maxWidth: 520,
                 margin: '0 auto',
                 zIndex: 34,
@@ -921,7 +927,11 @@ export function ExplorerCompasHud({
               position: 'fixed',
               left: 14,
               right: 14,
-              bottom: 'max(18px, env(safe-area-inset-bottom, 18px))', // lkdv-safe-area-ok (bottom bar interdite en mode Compas)
+              bottom:
+                keyboardInset > 0
+                  ? `${keyboardInset + 12}px`
+                  : 'max(18px, env(safe-area-inset-bottom, 18px))', // lkdv-safe-area-ok (bottom bar interdite en mode Compas)
+              transition: 'bottom 220ms cubic-bezier(0.22, 1, 0.36, 1)',
               maxWidth: 560,
               margin: '0 auto',
               zIndex: 35,

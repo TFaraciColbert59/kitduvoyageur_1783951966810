@@ -397,6 +397,7 @@
 
 .xp20-map-stack {
   width: 44px;
+  height: auto;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.86);
   -webkit-backdrop-filter: blur(18px) saturate(175%);
@@ -408,7 +409,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2px 0;
+  gap: 2px;
+  padding: 4px 0;
   box-sizing: border-box;
 }
 
@@ -420,8 +422,11 @@
 
 .xp20-map-stack-btn {
   position: relative;
-  width: 44px;
-  height: 44px;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
   border: 0;
   padding: 0;
   border-radius: 9999px;
