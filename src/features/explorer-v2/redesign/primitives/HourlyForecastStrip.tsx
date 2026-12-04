@@ -212,16 +212,7 @@ export function HourlyForecastStrip({
       </div>
 
       {/* Mini sélecteur en bas à droite juste de ce bloc */}
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span style={{ fontSize: 10.5, fontWeight: 600, color: '#56665D' }}>
-          {metric === 'wind' || metric === 'gust'
-            ? 'Unité : km/h'
-            : metric === 'snow'
-              ? 'Unité : cm/h'
-              : metric === 'rain'
-                ? 'Probabilité de précipitations'
-                : 'Température sous abri (°C)'}
-        </span>
+      <div className="mt-2 flex items-center justify-end">
         <div data-testid="xp20-hourly-metric-selector">
           <SortMenuButton
             value={metric}

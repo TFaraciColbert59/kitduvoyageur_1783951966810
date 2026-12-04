@@ -931,9 +931,6 @@ export function ExplorerPreFlightSheet({
                       <b>{mapContext.dangersCount ?? 0}</b>
                     </div>
                   </div>
-                  <span style={{ fontSize: 11.5, fontWeight: 500, color: '#56665D' }}>
-                    {mapSyncProfile.interactiveTipFr}
-                  </span>
 
                   {/* Traces proches sélectionnables en 1 tap */}
                   {mapContext.nearbyRoutes && mapContext.nearbyRoutes.length > 0 && onSelectNearbyRoute ? (
