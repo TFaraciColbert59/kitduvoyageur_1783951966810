@@ -166,6 +166,50 @@ interface CarnetKitDrawerBodyProps {
   onForkAll: (ids: string[]) => void;
 }
 
+const SUPABASE_PRODUCT_IMG =
+  'https://icxyvwzfjbflcbqukpfz.supabase.co/storage/v1/object/public/product-images';
+
+function resolveCatalogProductImage(name: string, category: string): string {
+  const hay = `${name} ${category}`.toLowerCase();
+  if (/tente|abri|bivouac|msr|big agnes|hubba|copper spur|tarp/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/tente-de-camping-2-personnes-categorie-bigbuy/01.jpg`;
+  }
+  if (/sac à dos|sac a dos|osprey|deuter|exos|atmos|aircontact|portage/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/sac-a-dos-de-randonnee-categorie-bigbuy/01.jpg`;
+  }
+  if (/matelas|duvet|couchage|therm-a-rest|neoair|nemo|tensor|cumulus|panyam|spark|sea to summit|sommeil/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/tente-abri-bache-de-survie-categorie-bigbuy/01.jpg`;
+  }
+  if (/lampe|frontale|éclair|eclair|petzl|spot 400/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/lampe-frontale-led-rechargeable-black-diamond-spot-400/01.jpg`;
+  }
+  if (/bâton|baton|crampon|trekking|black diamond/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/crampons-a-neigeglace-baton-trekking-black-diamond-bd110045/01.jpg`;
+  }
+  if (/couteau|outil|réparation|reparation|leatherman|opinel/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/couteau-multifonction-outil-camping-categorie-bigbuy/01.jpg`;
+  }
+  if (/sifflet|secours|urgence|sécurité|securite|trousse/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/sifflet-de-survie-urgence-categorie-bigbuy/01.jpg`;
+  }
+  if (/batterie|power|chargeur|énergie|energie|électronique|electronique/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/batteries-et-chargeurs-categorie-bigbuy/01.jpg`;
+  }
+  if (/boussole|carte|gps|navigation|orientation/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/compas-a-charniere-a-pointes-vogel-250-mm-boussoleorientation/01.jpg`;
+  }
+  if (/crème|creme|solaire|hygiène|hygiene|moustique/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/creme-solaire-nivea-spf-50-200-ml/01.jpg`;
+  }
+  if (/gourde|thermos|filtre|eau|hydratation|cuisine|réchaud|rechaud|popote/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/tasse-thermos-avec-couvercle-fc-barcelona-acier-inoxydable/01.jpg`;
+  }
+  if (/veste|doudoune|gants|polaire|pantalon|chaussure|vêtement|vetement|textile/.test(hay)) {
+    return `${SUPABASE_PRODUCT_IMG}/gants-randonnee-froid-categorie-bigbuy/01.jpg`;
+  }
+  return generatedProductImage(name, category);
+}
+
 export function CarnetKitDrawerBody({
   detail,
   lensId,
@@ -442,7 +486,7 @@ export function CarnetKitDrawerBody({
                           <div className="lkdv-carnet-kit-mini-tile-top">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={item.image || generatedProductImage(item.name, category)}
+                              src={item.image || resolveCatalogProductImage(item.name, category)}
                               alt=""
                               loading="lazy"
                               decoding="async"

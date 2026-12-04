@@ -221,7 +221,16 @@ export async function getCarnetDetail(id: string) {
         .from('public_profiles')
         .select('id, full_name, handle, avatar_url, trust_score')
         .eq('id', carnet.author_id ?? '')
-        .maybeSingle(),
+        .maybeSingle()
+        .then(async (res) => {
+          if (res.data?.avatar_url || !carnet.author_id) return res;
+          const fallback = await sessionClient
+            .from('user_profiles')
+            .select('id, full_name, handle, avatar_url, trust_score')
+            .eq('id', carnet.author_id)
+            .maybeSingle();
+          return fallback.data ? fallback : res;
+        }),
       /* Toutes les sorties du carnet : la plus récente porte les statistiques,
          la plus récente *avec une trace* porte le parcours 3D. */
       sessionClient
@@ -538,7 +547,36 @@ export async function getCarnetDetail(id: string) {
     tripMetaRes,
     budgetRes,
   ] = await Promise.all([
-    fetchPublicProfilesWith(supabase as never, allProfileIds),
+    fetchPublicProfilesWith(supabase as never, allProfileIds).then(async (map) => {
+      const missingIds = [...new Set(allProfileIds)].filter((uid) => {
+        const entry = map.get(uid);
+        return !entry || !entry.avatar_url;
+      });
+      if (missingIds.length === 0) return map;
+      try {
+        const { data: fallbackRows } = await sessionClient
+          .from('user_profiles')
+          .select('id, full_name, handle, avatar_url')
+          .in('id', missingIds);
+        for (const row of (fallbackRows ?? []) as Array<{
+          id: string;
+          full_name: string | null;
+          handle: string | null;
+          avatar_url: string | null;
+        }>) {
+          const existing = map.get(row.id);
+          map.set(row.id, {
+            id: row.id,
+            full_name: existing?.full_name || row.full_name,
+            handle: existing?.handle || row.handle,
+            avatar_url: existing?.avatar_url || row.avatar_url,
+          });
+        }
+      } catch {
+        // Best-effort fallback
+      }
+      return map;
+    }),
     momentIds.length > 0
       ? supabase.from('carnet_moment_likes').select('moment_id, user_id').in('moment_id', momentIds)
       : Promise.resolve({ data: [] }),

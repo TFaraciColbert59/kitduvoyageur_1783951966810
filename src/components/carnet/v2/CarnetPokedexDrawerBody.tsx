@@ -765,40 +765,6 @@ export function CarnetPokedexDrawerBody({
         />
       </div>
 
-      {lensId === 'pokedex' ? (
-        <div className="lkdv-carnet-filter-rail" role="tablist" aria-label="Filtrer par règne">
-          {(
-            [
-              ['all', 'Tout'],
-              ['faune', 'Faune'],
-              ['flore', 'Flore'],
-              ['geologie', 'Milieux'],
-            ] as const
-          ).map(([val, label]) => {
-            const active = kingdomFilter === val;
-            return (
-              <button
-                key={val}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`lkdv-carnet-filter-pill${active ? ' is-active' : ''}`}
-                onClick={() => setKingdomFilter(val)}
-              >
-                {active ? (
-                  <motion.span
-                    layoutId="carnet-pokedex-kingdom-pill"
-                    className="lkdv-carnet-filter-pill-bg"
-                    transition={CARNET_SPRING}
-                  />
-                ) : null}
-                <span className="lkdv-carnet-filter-pill-label">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-
       <StaggerList className="lkdv-carnet-pokedex-grid">
         {visibleEntries.map((entry) => (
           <PokedexHoloCard
@@ -808,6 +774,42 @@ export function CarnetPokedexDrawerBody({
           />
         ))}
       </StaggerList>
+
+      {lensId === 'pokedex' ? (
+        <div className="lkdv-carnet-filter-float">
+          <div className="lkdv-carnet-filter-rail" role="tablist" aria-label="Filtrer par règne">
+            {(
+              [
+                ['all', 'Tout'],
+                ['faune', 'Faune'],
+                ['flore', 'Flore'],
+                ['geologie', 'Milieux'],
+              ] as const
+            ).map(([val, label]) => {
+              const active = kingdomFilter === val;
+              return (
+                <button
+                  key={val}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`lkdv-carnet-filter-pill${active ? ' is-active' : ''}`}
+                  onClick={() => setKingdomFilter(val)}
+                >
+                  {active ? (
+                    <motion.span
+                      layoutId="carnet-pokedex-kingdom-pill"
+                      className="lkdv-carnet-filter-pill-bg"
+                      transition={CARNET_SPRING}
+                    />
+                  ) : null}
+                  <span className="lkdv-carnet-filter-pill-label">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

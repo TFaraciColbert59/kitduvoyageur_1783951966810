@@ -370,11 +370,7 @@ export function CarnetCardV2({
                       return;
                     }
                     haptic('light');
-                    if (matchingProp && propHighlights && propHighlights.length > 0 && onHighlightTap) {
-                      onHighlightTap(matchingProp);
-                    } else {
-                      onOpenStories(idx);
-                    }
+                    onOpenStories(idx);
                   }}
                   aria-label={`Voir ${hl.title}${isParticipant && matchingProp && onHighlightEdit ? '. Appui long pour modifier' : ''}`}
                 >

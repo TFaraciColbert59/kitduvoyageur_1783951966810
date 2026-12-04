@@ -730,12 +730,15 @@ export function CarnetScreenV2({ detail: detailProp, simulate = null }: CarnetSc
     if (byDay.size > 1) {
       return Array.from(byDay.entries())
         .sort(([a], [b]) => a - b)
-        .map(([dayNum, items]) => ({
-          id: detail.author?.id || `day-${dayNum}`,
-          name: authorName,
-          avatarUrl: authorAvatar || items[0].imageUrl || undefined,
-          slides: items.map(toSlide),
-        }));
+        .map(([dayNum, items]) => {
+          const dayInfo = detail.days.find((d) => d.dayNumber === dayNum);
+          return {
+            id: `day-${dayNum}`,
+            name: dayInfo?.title?.trim() || `Jour ${dayNum}`,
+            avatarUrl: items[0].imageUrl || authorAvatar || undefined,
+            slides: items.map(toSlide),
+          };
+        });
     }
 
     return photos.map((m) => ({
