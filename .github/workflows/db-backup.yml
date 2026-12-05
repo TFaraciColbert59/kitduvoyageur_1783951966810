@@ -31,7 +31,7 @@ jobs:
         run: |
           if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
             echo "::notice::Sauvegarde non configurée : poser SUPABASE_DB_URL et BACKUP_PASSPHRASE (docs/compas/SAUVEGARDES.md)."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 1
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
@@ -57,7 +57,11 @@ jobs:
           # dont les fonctions servent les RPC du marché : pg_dump par schéma
           # n'emporte pas les dépendances des autres schémas) ; sans les
           # données des caches et des référentiels réimportables.
-          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" \
+          umask 077
+          trap 'rm -f -- "lkdv-$day.dump"' EXIT
+          # Never pass the credential as a URI to libpq: an unescaped @ in a
+          # password can be parsed as part of the hostname and shown in logs.
+          python3 - \
             --format=custom --no-owner --no-privileges \
             --schema=public --schema=auth --schema=marketplace_private \
             --exclude-table-data=public.geo_cache \
@@ -68,9 +72,38 @@ jobs:
             --exclude-table-data=public.geo_pois \
             --exclude-table-data=public.admin_regions_geo \
             --exclude-table-data=public.hub_telemetry \
-            --file="lkdv-$day.dump"
-          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
+            --file="lkdv-$day.dump" <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+          from urllib.parse import unquote
+
+          raw = os.environ.get("DB_URL", "").strip()
+          match = re.fullmatch(
+              r"postgres(?:ql)?://postgres\.icxyvwzfjbflcbqukpfz:(.+)@"
+              r"aws-0-eu-west-3\.pooler\.supabase\.com:5432/postgres(?:\?sslmode=require)?",
+              raw,
+          )
+          if not match:
+              sys.exit("Backup connection must target the LKDV production session pooler.")
+          env = {k: v for k, v in os.environ.items() if k not in ("DB_URL", "PASSPHRASE")}
+          env["PGPASSWORD"] = unquote(match[1], errors="strict")
+          env["PGSSLMODE"] = "require"
+          env["PGCONNECT_TIMEOUT"] = "15"
+          sys.exit(subprocess.call([
+              "/usr/lib/postgresql/17/bin/pg_dump", "--no-password",
+              "--host=aws-0-eu-west-3.pooler.supabase.com", "--port=5432",
+              "--username=postgres.icxyvwzfjbflcbqukpfz", "--dbname=postgres",
+              *sys.argv[1:],
+          ], env=env))
+          PY
+          /usr/lib/postgresql/17/bin/pg_restore --list "lkdv-$day.dump" > "$RUNNER_TEMP/lkdv-restore-list"
+          grep -q 'TABLE DATA' "$RUNNER_TEMP/lkdv-restore-list"
+          printf '%s\n' "$PASSPHRASE" | gpg --batch --yes --no-symkey-cache --pinentry-mode loopback --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 --output "lkdv-$day.dump.gpg" "lkdv-$day.dump"
+          printf '%s\n' "$PASSPHRASE" | gpg --batch --no-symkey-cache --pinentry-mode loopback --passphrase-fd 0 \
+            --decrypt "lkdv-$day.dump.gpg" | /usr/lib/postgresql/17/bin/pg_restore --list > /dev/null
           rm "lkdv-$day.dump"
           ls -lh "lkdv-$day.dump.gpg"
 
