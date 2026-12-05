@@ -24,3 +24,4 @@ Quand une tâche complexe amène à découvrir un excellent skill (marketplace, 
 - **`lkdv-3d-map-assets`** (local) — Pipeline Meshy AI + `gltf-transform` Draco/WebP + Three.js r186 pour dioramas 3D carte.
 - **`explorer-gis-architecture`** (local) — Hiérarchie multi-échelles, budgets GPU 60 FPS et déchargement HUD GPS temps réel.
 - **`global-open-apis-catalog`** (local) — Catalogue strict `0 €` (Waymarked Trails, Overpass, Open-Meteo, AWS Terrarium DEM, NOAA).
+- **`glisse`** (`.claude/skills/glisse`, npm `glisse@1.0.2`, MIT, github 0kzh/glisse @91ea5e9) — Liquid Glass React (Glass, TabBar, SegmentedControl, Sheet, Switch…). **Installé, pas encore validé sur un écran LKDV.** Garde-fous : forcer `data-theme="light"` (sinon suit le dark système → viole 100 % clair), thémer via `--lg-fill: #226148` / `--lg-on`, ne pas remplacer les 7 blocs canoniques ni `CapsuleTabs` sans arbitrage, marquer la carte/photo `data-glisse-backdrop`.
