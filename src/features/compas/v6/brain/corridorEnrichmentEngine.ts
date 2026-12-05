@@ -331,7 +331,7 @@ export async function buildCorridorDecisionNodes(params: {
   ecosystemBundle?: CorridorEcosystemBundle | null;
   aiStageActivities?: AiStageActivitySeed[];
 }): Promise<RouteDecisionNode[]> {
-  const { supabase, intent, fusion, days, dayStates, mapPois, aiStageActivities } = params;
+  const { supabase, intent, fusion, days, mapPois, aiStageActivities } = params;
   const nodes: RouteDecisionNode[] = [];
   const validDays = days.filter((d) => d.lat != null && d.lon != null);
   if (validDays.length === 0) return nodes;
@@ -866,29 +866,6 @@ export async function buildCorridorDecisionNodes(params: {
         deltaMin: -detourMin,
       },
       provenanceBadge: 'Étape reine · Panorama',
-    });
-  }
-
-  // 10. Plan B vérifié le plus critique (si outdoor)
-  const firstVerifiedPlanB = dayStates.find((s) => s.planB.source === 'verified_anchor');
-  if (firstVerifiedPlanB && isOutdoor) {
-    nodes.push({
-      id: `planb-j${firstVerifiedPlanB.dayIndex}`,
-      day: firstVerifiedPlanB.dayIndex,
-      lat: firstVerifiedPlanB.planB.bailoutCoord.lat,
-      lon: firstVerifiedPlanB.planB.bailoutCoord.lon,
-      kind: 'plan_b',
-      title: firstVerifiedPlanB.planB.label,
-      badge: `Plan B · J${firstVerifiedPlanB.dayIndex}`,
-      whyChosen: `Échappatoire de sécurité pré-calculée (${firstVerifiedPlanB.planB.triggerCondition}). Accessible hors-ligne même sans réseau.`,
-      impactLabel: `${firstVerifiedPlanB.planB.distanceKm} km · ~${firstVerifiedPlanB.planB.durationMin} min`,
-      alternative: {
-        label: `Activer ce Plan B sur J${firstVerifiedPlanB.dayIndex}`,
-        deltaKm: Number((firstVerifiedPlanB.planB.distanceKm - firstVerifiedPlanB.distanceKm).toFixed(1)),
-        deltaDplusM: -Math.round(firstVerifiedPlanB.elevationGainM * 0.6),
-        deltaMin: firstVerifiedPlanB.planB.durationMin - firstVerifiedPlanB.estimatedDurationMin,
-      },
-      provenanceBadge: 'Sécurité terrain vérifiée',
     });
   }
 

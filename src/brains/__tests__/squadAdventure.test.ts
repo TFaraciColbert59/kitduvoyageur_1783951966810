@@ -67,7 +67,8 @@ describe('Chantier 2 — Escouade Aventure (Agents 01, 02, 03, 04)', () => {
     const verdict = arbitrateBlackboard(bb);
     // Sécurité (météo/soleil) passe strictement avant budget et découvertes
     expect(verdict.recommendedActions[0]?.priority).toBe('safety');
-    expect(verdict.unresolvedSafetyVetoes).toHaveLength(0);
+    expect(verdict.unresolvedSafetyVetoes.map((v) => v.code)).toEqual(expect.arrayContaining(['weather_ridge_storm', 'geographer_daylight_breach']));
+    expect(verdict.abstainRecommended).toBe(true);
     expect(verdict.unresolvedHardVetoes).toHaveLength(0);
   });
 });

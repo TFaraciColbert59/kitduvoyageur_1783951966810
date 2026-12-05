@@ -189,7 +189,8 @@ describe('Chantier 1B — Field Briefing Engine (Point de non-retour, Conséquen
 
     const now = computePointOfNoReturn({ dayState: state, currentTimeMin: 735 }); // 12h15 (dépassé)
     expect(now?.status).toBe('turnaround_now');
-    expect(now?.planBLabel).toBe('Abri Luosto Vallée');
+    expect(now?.planBLabel).toBe('Aucun itinéraire de repli vérifié');
+    expect(now?.planBCoord).toBeNull();
   });
 
   it('evaluateLiveBudgetConsequences alerte sur un dépassement projeté et propose la bascule Bivouac 0 € exécutable en 1 tap', () => {
@@ -210,7 +211,7 @@ describe('Chantier 1B — Field Briefing Engine (Point de non-retour, Conséquen
     expect(mitigated.bookings[0].amountEur).toBe(0);
   });
 
-  it('generateEveningBriefing allège J+1 de 30 % si RPE >= 8 et bascule en Plan B si douleur', () => {
+  it('generateEveningBriefing allège J+1 de 30 % si RPE >= 8 et impose une revue sans modifier le plan si douleur ou orage', () => {
     const plan = makePlan();
     const tired = generateEveningBriefing({ plan, currentDay: 1, observedRpe: 9 });
     expect(tired.adapted).toBe(true);
@@ -218,7 +219,11 @@ describe('Chantier 1B — Field Briefing Engine (Point de non-retour, Conséquen
     expect(tired.updatedPlan.days[1].distanceKm).toBeLessThan(plan.days[1].distanceKm!);
 
     const pain = generateEveningBriefing({ plan, currentDay: 1, observedRpe: 7, painReported: true });
-    expect(pain.mode).toBe('plan_b_sheltered');
-    expect(pain.updatedPlan.days[1].elevationGainM).toBeLessThan(plan.days[1].elevationGainM!);
+    expect(pain.mode).toBe('manual_route_review');
+    expect(pain.adapted).toBe(false);
+    expect(pain.updatedPlan).toBe(plan);
+    const storm = generateEveningBriefing({ plan, currentDay: 1, observedRpe: 9, tomorrowStorm: true });
+    expect(storm.mode).toBe('manual_route_review');
+    expect(storm.updatedPlan).toBe(plan);
   });
 });

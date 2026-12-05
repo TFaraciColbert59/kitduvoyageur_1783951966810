@@ -652,8 +652,10 @@ export function solveMultiDayItinerary(input: UnifiedBrainInput): VerifiedMultiD
       stayKinds: sim.stayKinds,
     });
 
-    // Boucle ALNS repair (max 2 itérations) si un invariant dur échoue
-    for (let iter = 0; iter < 2 && !inv.hardPassed; iter++) {
+    // Raccourcir une étape ne vérifie pas soudain un chemin de repli.
+    const needsOtherRepair = () =>
+      inv.checks.some((check) => check.severity === 'hard' && !check.passed && check.id !== 'plan_b_availability');
+    for (let iter = 0; iter < 2 && needsOtherRepair(); iter++) {
       sim = simulateCoupledSchedule({
         input,
         contract,
@@ -730,9 +732,11 @@ export function solveMultiDayItinerary(input: UnifiedBrainInput): VerifiedMultiD
       mode: 'deterministic_fallback',
       model: null,
       summary:
-        winner.sim.tradeoffs.length > 0
-          ? winner.sim.tradeoffs.slice(0, 3).join(' ')
-          : `Plan ${winner.sim.days.length} jours certifié (${winner.summary.totalKm} km, D+${winner.summary.totalDplusM} m) avec Plan B sur chaque étape.`,
+        contract.requiresPlanB
+          ? ['Brouillon : aucun itinéraire de repli vérifié.', ...winner.sim.tradeoffs.slice(0, 2)].join(' ')
+          : winner.sim.tradeoffs.length > 0
+            ? winner.sim.tradeoffs.slice(0, 3).join(' ')
+            : `Plan indicatif sur ${winner.sim.days.length} jours (${winner.summary.totalKm} km, D+${winner.summary.totalDplusM} m).`,
       dailyNotes,
       sanitizedForContributor: true,
     },

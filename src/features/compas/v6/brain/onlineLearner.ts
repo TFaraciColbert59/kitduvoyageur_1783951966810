@@ -201,30 +201,34 @@ export function applyBrainFeedback(
     }
   }
 
-  // 2. Mise à jour LinUCB (Sherman-Morrison)
-  const x = event.contextVector.slice(0, LINUCB_DIM);
-  while (x.length < LINUCB_DIM) x.push(0);
-  const reward = clamp(event.reward, -1, 1);
-
+  // Une mesure d'allure n'est pas une préférence, même si le client
+  // a inclus un reward. Préserver le classement sur les événements télémétriques.
   let { aInv, b } = ensureLinUcbMatrices(current);
-  const updated = shermanMorrisonUpdate(aInv, b, x, reward);
-  aInv = updated.aInv;
-  b = updated.b;
+  const learnsPreference = event.eventType !== 'telemetry_calibrated';
+  if (learnsPreference) {
+    const x = event.contextVector.slice(0, LINUCB_DIM);
+    while (x.length < LINUCB_DIM) x.push(0);
+    const reward = clamp(event.reward, -1, 1);
 
-  // 3. Mise à jour comparative Bradley-Terry si une variante a été choisie face à une autre
-  if (event.rejectedContextVector && event.rejectedContextVector.length > 0) {
-    const xRej = event.rejectedContextVector.slice(0, LINUCB_DIM);
-    while (xRej.length < LINUCB_DIM) xRej.push(0);
-    const diff = x.map((v, i) => v - xRej[i]);
-    const w = matVecMul(aInv, b);
-    const probWin = 1 / (1 + Math.exp(-clamp(dot(w, diff), -6, 6)));
-    const btStep = 0.25 * (1 - probWin);
-    b = b.map((val, i) => Number((val + btStep * diff[i]).toFixed(6)));
+    const updated = shermanMorrisonUpdate(aInv, b, x, reward);
+    aInv = updated.aInv;
+    b = updated.b;
+
+    // 3. Mise à jour comparative Bradley-Terry si une variante a été choisie face à une autre
+    if (event.rejectedContextVector && event.rejectedContextVector.length > 0) {
+      const xRej = event.rejectedContextVector.slice(0, LINUCB_DIM);
+      while (xRej.length < LINUCB_DIM) xRej.push(0);
+      const diff = x.map((v, i) => v - xRej[i]);
+      const w = matVecMul(aInv, b);
+      const probWin = 1 / (1 + Math.exp(-clamp(dot(w, diff), -6, 6)));
+      const btStep = 0.25 * (1 - probWin);
+      b = b.map((val, i) => Number((val + btStep * diff[i]).toFixed(6)));
+    }
   }
 
   // 4. Garde anti-drift : si la MAE d'ETA dérive > 22 % après >= 5 sessions, amortissement vers 1.0
   let driftRollbackTriggered = false;
-  if (calibrationSessionsCount >= 5 && recentEtaMaeRatio > 0.22) {
+  if (calibrationSessionsCount > current.calibrationSessionsCount && calibrationSessionsCount >= 5 && recentEtaMaeRatio > 0.22) {
     driftRollbackTriggered = true;
     paceUpFactor = Number((0.5 * paceUpFactor + 0.5).toFixed(4));
     paceDownFactor = Number((0.5 * paceDownFactor + 0.5).toFixed(4));
@@ -244,7 +248,7 @@ export function applyBrainFeedback(
       calibrationSessionsCount,
       linucbAInv: aInv,
       linucbB: b,
-      linucbUpdatesCount: current.linucbUpdatesCount + 1,
+      linucbUpdatesCount: current.linucbUpdatesCount + (learnsPreference ? 1 : 0),
       recentEtaMaeRatio,
     },
   };

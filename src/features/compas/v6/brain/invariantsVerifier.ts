@@ -9,7 +9,7 @@ import type {
 /**
  * Vérificateur déterministe des 7 invariants de Compas Brain V6 (0 € strict).
  * - Continuité vérifiée sur `dist(end_d, start_{d+1}) <= 500 m` (0.5 km).
- * - Plan B outdoor exige `source === 'verified_anchor'` (jamais une coordonnée inventée).
+ * - Plan B outdoor exige un chemin validé ; aucune preuve de ce type n'est encore produite.
  * - Budget plafonné strict : un dépassement > +5 % sur un plafond explicite bloque `hardPassed`.
  */
 export function verifySevenInvariants(params: {
@@ -125,21 +125,15 @@ export function verifySevenInvariants(params: {
           : `Dépassement budgétaire (${Math.round(totalCost)} € > ${budgetTarget} € plafond) : arbitrage requis.`,
   });
 
-  // 7. Existence d'un Plan B ancré sur une vraie échappatoire terrain (exigé en outdoor, repli centre-ville ok en urbain/roadtrip)
-  const missingPlanB = dayStates.filter(
-    (d) =>
-      !d.planB ||
-      !d.planB.label ||
-      (contract.requiresPlanB && d.planB.source !== 'verified_anchor')
-  );
+  // L'ancien « verified_anchor » certifie au mieux un point, pas son accès.
+  // Le solveur reste en brouillon outdoor jusqu'à l'intégration d'un vrai graphe de repli.
   checks.push({
     id: 'plan_b_availability',
-    passed: missingPlanB.length === 0,
-    severity: 'hard',
-    detail:
-      missingPlanB.length === 0
-        ? `Plan B / échappatoire vérifiée disponible sur ${dayStates.length}/${dayStates.length} jours.`
-        : `${missingPlanB.length} journée(s) sans échappatoire terrain vérifiée.`,
+    passed: !contract.requiresPlanB,
+    severity: contract.requiresPlanB ? 'hard' : 'soft',
+    detail: contract.requiresPlanB
+      ? 'Aucun itinéraire de repli vérifié. Les étapes restent des propositions à contrôler.'
+      : 'Aucune échappatoire terrain exigée pour ce mode.',
   });
 
   const hardPassed = checks.filter((c) => c.severity === 'hard').every((c) => c.passed);

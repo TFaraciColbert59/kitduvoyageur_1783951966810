@@ -8,7 +8,6 @@ import {
   Clock,
   Compass,
   Moon,
-  ShieldAlert,
   Sparkles,
   Wallet,
 } from 'lucide-react';
@@ -425,35 +424,9 @@ export function CompasFieldCockpitCard({
             </div>
           </div>
           <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4, color: 'var(--lkv-text-muted)' }}>{pnr.advisory}</p>
-          <button
-            type="button"
-            onClick={() => {
-              const res = generateEveningBriefing({
-                plan,
-                currentDay: Math.max(0, currentDay - 1),
-                observedRpe: 9,
-                painReported: true,
-              });
-              persistUpdatedPlan(res.updatedPlan, `Plan B activé hors-ligne : ${pnr.planBLabel}`);
-            }}
-            style={{
-              alignSelf: 'flex-start',
-              border: 0,
-              borderRadius: 9999,
-              padding: '7px 12px',
-              background: pnr.status === 'turnaround_now' ? 'var(--lkv-danger)' : 'rgba(23, 64, 44, 0.1)',
-              color: pnr.status === 'turnaround_now' ? 'var(--lkv-surface-card)' : 'var(--lkv-primary)',
-              fontSize: 11.5,
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-            }}
-          >
-            <ShieldAlert size={13} aria-hidden="true" />
-            Activer Plan B · {pnr.planBLabel}
-          </button>
+          <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--lkv-text-muted)' }}>
+            {pnr.planBLabel}
+          </span>
         </div>
       )}
 

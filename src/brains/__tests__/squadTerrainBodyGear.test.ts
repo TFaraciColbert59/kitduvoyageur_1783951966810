@@ -81,7 +81,8 @@ describe('Chantier 3 — Escouade Terrain, Corps, Sac & Sécurité (Agents 05 à
 
     const verdict = arbitrateBlackboard(bb);
     expect(verdict.recommendedActions.some((a) => a.id === 'budget-club-loan-sleeping-bag')).toBe(true);
-    expect(verdict.unresolvedSafetyVetoes).toHaveLength(0);
+    expect(verdict.unresolvedSafetyVetoes.map((v) => v.code)).toEqual(expect.arrayContaining(['gear_bag_under_rated', 'regulations_water_deficit', 'body_acclimatation_breach']));
+    expect(verdict.abstainRecommended).toBe(true);
     expect(verdict.unresolvedLegalityVetoes).toHaveLength(0);
   });
 

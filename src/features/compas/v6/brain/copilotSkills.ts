@@ -69,9 +69,9 @@ function buildDeterministicEnrichedBriefing(params: {
     name: p.name,
     why:
       p.kind === 'water'
-        ? 'Point d’eau vérifié sur l’itinéraire'
+        ? 'Point d’eau cartographié ; disponibilité à confirmer'
         : p.kind === 'shelter'
-          ? 'Abri / refuge vérifié à proximité'
+          ? 'Abri / refuge cartographié ; accès et ouverture à confirmer'
           : 'Point d’intérêt géolocalisé sur l’étape',
   }));
   const gearTip =
@@ -119,6 +119,7 @@ export async function enrichPlanWithCopilot(params: {
   if (
     hasSensitiveHealthData ||
     plan.abstained ||
+    !plan.invariants.hardPassed ||
     plan.days.length === 0 ||
     !opencodeGoProvider.isAvailable()
   ) {

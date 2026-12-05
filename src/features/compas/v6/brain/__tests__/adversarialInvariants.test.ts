@@ -13,6 +13,7 @@ import { verifySevenInvariants } from '../invariantsVerifier';
 import { partitionLinearCorridorDP, solveMultiDayItinerary } from '../multiDaySolver';
 import { createColdStartLearningState } from '../onlineLearner';
 import { buildDayPlanB } from '../planBGenerator';
+import type { DailyWeatherWindow } from '../types';
 import type { DayCoupledState, GroundTruthStage, UnifiedBrainInput } from '../types';
 
 function baseIntent(overrides?: Partial<ResolvedTripIntent>): ResolvedTripIntent {
@@ -164,6 +165,19 @@ describe('Contre-exemples adversariaux — non-régression P0', () => {
     expect(bundle.weatherByDay[0].maxTempC).toBe(14.5);
     expect(parseOpenMonths(['juin', '07', '8'])).toEqual([6, 7, 8]);
     fetchSpy.mockRestore();
+  });
+
+  it('ne convertit pas un refuge à moins de 2 km en chemin de repli', () => {
+    const planB = buildDayPlanB({
+      dayIndex: 2, stageTitle: 'Étape fictive', stageCoord: { lat: 45, lon: 6 },
+      weather: { dateIso: '2026-09-11', stormAfterHour: null } as DailyWeatherWindow,
+      escapeAnchors: [{ lat: 45.012, lon: 6, label: 'Refuge de l’autre côté du vallon' }],
+      refuges: [], isOutdoor: true, rehabPainHigh: false,
+    });
+    expect(planB.source).toBe('unverified_fallback');
+    expect(planB.bailoutCoord).toBeNull();
+    expect(planB.distanceKm).toBeNull();
+    expect(planB.durationMin).toBeNull();
   });
 
   it('P0-2a : Plan B sans aucune ancre réelle est marqué unverified_fallback et ÉCHOUE l invariant outdoor', () => {
@@ -561,12 +575,13 @@ describe('Contre-exemples adversariaux — non-régression P0', () => {
 
     expect(painTick).not.toBeNull();
     expect(painTick?.triggered).toBe(true);
-    expect(painTick?.action).toBe('activate_plan_b');
-    expect(painTick?.offlineSafe).toBe(true);
+    expect(painTick?.action).toBe('manual_route_review');
+    expect(painTick?.updatedDay).toBeNull();
+    expect(painTick?.offlineSafe).toBe(false);
     expect(painTick?.latencyMs).toBeLessThan(150);
   });
 
-  it('corridorEnrichmentEngine : génère des nœuds explicables (panorama, épicerie, sortie club, activité, Plan B) avec alternatives 1 clic', async () => {
+  it('corridorEnrichmentEngine : génère des nœuds explicables sans publier de Plan B calculé par proximité', async () => {
     const fakeSupabase = {
       from: () => ({
         select: () => ({
@@ -663,7 +678,7 @@ describe('Contre-exemples adversariaux — non-régression P0', () => {
     expect(kinds.has('grocery_resupply')).toBe(true);
     expect(kinds.has('scenic_detour')).toBe(true);
     expect(kinds.has('activity_gem')).toBe(true);
-    expect(kinds.has('plan_b')).toBe(true);
+    expect(kinds.has('plan_b')).toBe(false);
     for (const n of nodes) {
       expect(n.whyChosen.length).toBeGreaterThan(20);
       expect(n.alternative.label.length).toBeGreaterThan(5);

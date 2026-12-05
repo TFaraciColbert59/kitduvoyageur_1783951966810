@@ -18,6 +18,16 @@ export function evaluateRealtimeFieldTrigger(
   const t0 = performance.now();
   const day = pack.days.find((d) => d.dayIndex === trigger.currentDayIndex) ?? null;
 
+  const manualReview = (reason: string): RealtimeReplanResult => ({
+    triggered: true,
+    latencyMs: Number((performance.now() - t0).toFixed(2)),
+    offlineSafe: false,
+    action: 'manual_route_review',
+    reason,
+    updatedDay: null,
+    advisory: 'Aucun itinéraire de repli vérifié hors ligne. Le tracé n’a pas été modifié.',
+  });
+
   if (!day) {
     return {
       triggered: false,
@@ -46,22 +56,7 @@ export function evaluateRealtimeFieldTrigger(
     const projectedEtaMin = trigger.currentTimeMin + Math.round((remainingKm / effectiveSpeedKmh) * 60);
 
     if (projectedEtaMin > day.sunsetTimeMin - 30) {
-      const updatedDay: DayCoupledState = {
-        ...day,
-        endCoord: day.planB.bailoutCoord,
-        distanceKm: day.planB.distanceKm,
-        estimatedDurationMin: day.planB.durationMin,
-        arrivalTimeMin: trigger.currentTimeMin + day.planB.durationMin,
-      };
-      return {
-        triggered: true,
-        latencyMs: Number((performance.now() - t0).toFixed(2)),
-        offlineSafe: true,
-        action: 'activate_plan_b',
-        reason: `ETA projetée dépassant la marge solaire de 30 min avant la nuit.`,
-        updatedDay,
-        advisory: `Bascule immédiate recommandée : ${day.planB.label} (${day.planB.distanceKm} km, ~${day.planB.durationMin} min).`,
-      };
+      return manualReview('ETA projetée au-delà de la marge de jour.');
     }
   }
 
@@ -70,88 +65,36 @@ export function evaluateRealtimeFieldTrigger(
     const severeWind = (trigger.ridgeWindKmh ?? 0) >= 65;
     const severeRain = (trigger.precipMmH ?? 0) >= 8;
     if (severeWind || severeRain) {
-      const action = trigger.currentTimeMin < 660 ? 'shift_col_earlier' : 'activate_plan_b';
-      const updatedDay: DayCoupledState =
-        action === 'activate_plan_b'
-          ? {
-              ...day,
-              endCoord: day.planB.bailoutCoord,
-              distanceKm: day.planB.distanceKm,
-              estimatedDurationMin: day.planB.durationMin,
-              arrivalTimeMin: trigger.currentTimeMin + day.planB.durationMin,
-            }
-          : {
-              ...day,
-              startTimeMin: Math.max(360, day.startTimeMin - 60),
-              arrivalTimeMin: Math.max(480, day.arrivalTimeMin - 60),
-            };
-      return {
-        triggered: true,
-        latencyMs: Number((performance.now() - t0).toFixed(2)),
-        offlineSafe: true,
-        action,
-        reason: `Alerte météo terrain (vent ${trigger.ridgeWindKmh ?? 0} km/h, pluie ${trigger.precipMmH ?? 0} mm/h).`,
-        updatedDay,
-        advisory:
-          action === 'activate_plan_b'
-            ? `Évacuation abritée activée : ${day.planB.label}.`
-            : `Passage de crête avancé de 60 min avant la dégradation.`,
-      };
+      return manualReview('Alerte météo : aucun passage alternatif vérifié.');
     }
   }
 
   // 3. Alerte physiologique terrain (allure < 0.72 x nominal ou douleur signalée)
   if (trigger.kind === 'physiological_drift') {
     const slowPace = (trigger.observedPaceRatio ?? 1) < 0.72;
-    if (slowPace || trigger.painReported) {
+    if (trigger.painReported) return manualReview('Douleur signalée sur le terrain.');
+    if (slowPace) {
       const updatedDay: DayCoupledState = {
         ...day,
         distanceKm: Number((day.distanceKm * 0.7).toFixed(1)),
         elevationGainM: Math.round(day.elevationGainM * 0.65),
-        fitScore: trigger.painReported ? Math.min(day.fitScore, 25) : Math.max(35, day.fitScore - 20),
+        fitScore: Math.max(35, day.fitScore - 20),
       };
       return {
         triggered: true,
         latencyMs: Number((performance.now() - t0).toFixed(2)),
         offlineSafe: true,
-        action: trigger.painReported ? 'activate_plan_b' : 'switch_gentler_mode',
-        reason: trigger.painReported
-          ? 'Douleur signalée sur le terrain : priorité sécurité.'
-          : `Allure observée (${Math.round((trigger.observedPaceRatio ?? 0.7) * 100)} %) sous le seuil de 72 %.`,
+        action: 'switch_gentler_mode',
+        reason: `Allure observée (${Math.round((trigger.observedPaceRatio ?? 0.7) * 100)} %) sous le seuil de 72 %.`,
         updatedDay,
-        advisory: trigger.painReported
-          ? `Arrêt de l'effort recommandé — rejoindre ${day.planB.label}.`
-          : `Mode Doux activé : réduction de 30 % de la distance et du D+ restants.`,
+        advisory: 'Charge indicative réduite ; aucun nouveau tracé vérifié.',
       };
     }
   }
 
   // 4. Point d'eau à sec / Refuge complet
   if (trigger.kind === 'water_or_refuge_incident') {
-    const nearestWater = pack.waterPoints
-      .map((pt) => ({
-        pt,
-        distKm: straightLineKm(trigger.currentCoord.lat, trigger.currentCoord.lon, pt.lat, pt.lon),
-      }))
-      .sort((a, b) => a.distKm - b.distKm)[0];
-
-    const nearestRefuge = pack.refuges
-      .map((r) => ({
-        coord: { lat: r.lat, lon: r.lon, label: r.name },
-        distKm: straightLineKm(trigger.currentCoord.lat, trigger.currentCoord.lon, r.lat, r.lon),
-      }))
-      .sort((a, b) => a.distKm - b.distKm)[0];
-
-    const target = nearestWater && nearestWater.distKm <= 8 ? nearestWater.pt : nearestRefuge?.coord ?? day.planB.bailoutCoord;
-    return {
-      triggered: true,
-      latencyMs: Number((performance.now() - t0).toFixed(2)),
-      offlineSafe: true,
-      action: 'reroute_water_or_shelter',
-      reason: trigger.note ?? 'Incident eau ou refuge signalé.',
-      updatedDay: { ...day, endCoord: target },
-      advisory: `Détour local calculé hors-ligne vers ${target.label ?? 'point alternatif le plus proche'}.`,
-    };
+    return manualReview(trigger.note ?? 'Incident eau ou refuge signalé.');
   }
 
   // 5. Contrainte groupe ou budget dépassé > 15 %

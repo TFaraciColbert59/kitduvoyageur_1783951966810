@@ -70,10 +70,10 @@ export function computePointOfNoReturn(params: {
     status = 'caution';
   }
 
-  const planBLabel = dayState.planB?.label || 'Échappatoire vallée la plus proche';
+  const planBLabel = 'Aucun itinéraire de repli vérifié';
   const advisory =
     status === 'turnaround_now'
-      ? `Point de non-retour dépassé (${fmtClock(turnaroundTimeMin)}) — bascule recommandée vers ${planBLabel} pour éviter la nuit.`
+      ? `Point de non-retour dépassé (${fmtClock(turnaroundTimeMin)}) · ${planBLabel}.`
       : status === 'caution'
         ? `Plus que ${remainingBeforeTurnaroundMin} min avant le point de non-retour (${fmtClock(turnaroundTimeMin)}) — vérifie ton rythme.`
         : `Marge confortable : arrivée estimée entre ${fmtClock(etaP10Min)} et ${fmtClock(etaP90Min)} (coucher ${fmtClock(dayState.sunsetTimeMin)}).`;
@@ -90,7 +90,7 @@ export function computePointOfNoReturn(params: {
     remainingBeforeTurnaroundMin,
     status,
     planBLabel,
-    planBCoord: dayState.planB?.bailoutCoord ?? null,
+    planBCoord: null,
     advisory,
   };
 }
@@ -255,7 +255,7 @@ export function applyBudgetMitigation(
 export interface EveningBriefingResult {
   readonly nextDayNumber: number;
   readonly adapted: boolean;
-  readonly mode: 'nominal' | 'recovery_reduced' | 'early_storm_start' | 'plan_b_sheltered';
+  readonly mode: 'nominal' | 'recovery_reduced' | 'manual_route_review';
   readonly headline: string;
   readonly details: string;
   readonly updatedPlan: CompasV6Plan;
@@ -290,25 +290,24 @@ export function generateEveningBriefing(params: {
   const rpe = Math.max(1, Math.min(10, Math.round(observedRpe)));
 
   if (painReported) {
-    const nextDayState = plan.brain?.dayStates?.find((s) => s.dayIndex === nextDayNumber);
-    const planB = nextDayState?.planB;
-    const updatedDays = plan.days.map((d) =>
-      d.day === nextDayNumber
-        ? {
-            ...d,
-            distanceKm: planB ? planB.distanceKm : Number(((d.distanceKm ?? 10) * 0.5).toFixed(1)),
-            elevationGainM: Math.round((d.elevationGainM ?? 400) * 0.4),
-            notes: `Briefing soir (douleur) : bascule sécurité vers ${planB?.label ?? 'échappatoire douce'}.`,
-          }
-        : d
-    );
     return {
       nextDayNumber,
-      adapted: true,
-      mode: 'plan_b_sheltered',
-      headline: `J${nextDayNumber} basculé en Plan B abrité`,
-      details: `Douleur signalée (RPE ${rpe}/10) : étape allégée de moitié vers ${planB?.label ?? 'la vallée'}.`,
-      updatedPlan: { ...plan, days: updatedDays },
+      adapted: false,
+      mode: 'manual_route_review',
+      headline: `J${nextDayNumber} : repli à vérifier`,
+      details: 'Douleur signalée. Aucun itinéraire de repli vérifié ; le tracé n’a pas été modifié.',
+      updatedPlan: plan,
+    };
+  }
+
+  if (tomorrowStorm) {
+    return {
+      nextDayNumber,
+      adapted: false,
+      mode: 'manual_route_review',
+      headline: `J${nextDayNumber} : fenêtre météo à vérifier`,
+      details: 'Alerte météo. Avancer le départ ne valide pas le passage ni un repli. Le tracé n’a pas été modifié.',
+      updatedPlan: plan,
     };
   }
 
@@ -333,37 +332,6 @@ export function generateEveningBriefing(params: {
     };
   }
 
-  if (tomorrowStorm) {
-    const updatedDayStates = (plan.brain?.dayStates ?? []).map((s) =>
-      s.dayIndex === nextDayNumber
-        ? {
-            ...s,
-            startTimeMin: Math.max(360, s.startTimeMin - 60),
-            arrivalTimeMin: Math.max(480, s.arrivalTimeMin - 60),
-          }
-        : s
-    );
-    const updatedDays = plan.days.map((d) =>
-      d.day === nextDayNumber
-        ? {
-            ...d,
-            notes: `Briefing soir (alerte météo) : départ avancé d'1h pour passer les crêtes avant la dégradation.`,
-          }
-        : d
-    );
-    return {
-      nextDayNumber,
-      adapted: true,
-      mode: 'early_storm_start',
-      headline: `Départ J${nextDayNumber} avancé de 60 min`,
-      details: `Risque orage/vent demain : passage matinal sécurisé avant midi, Plan B prêt hors-ligne.`,
-      updatedPlan: {
-        ...plan,
-        days: updatedDays,
-        brain: plan.brain ? { ...plan.brain, dayStates: updatedDayStates } : plan.brain,
-      },
-    };
-  }
 
   return {
     nextDayNumber,

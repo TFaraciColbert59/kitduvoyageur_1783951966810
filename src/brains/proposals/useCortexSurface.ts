@@ -4,14 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   buildExplorerTwinV1,
   evaluateCortex,
-  type CortexSurface,
-  type CortexTrigger,
   type ProactiveProposal,
 } from '@/brains';
-import type { BrainVeto } from '@/brains/cortex/types';
+import type { BrainTrigger, CortexSurface, HardVeto } from '@/brains/cortex/types';
 
 export interface UseCortexSurfaceOptions {
-  trigger: CortexTrigger;
+  trigger: BrainTrigger;
   surface: CortexSurface;
   targetEntityType?: ProactiveProposal['targetEntityType'];
   targetEntityId?: string | null;
@@ -25,7 +23,7 @@ export interface UseCortexSurfaceOptions {
 
 export interface UseCortexSurfaceResult {
   proposals: ProactiveProposal[];
-  vetoes: BrainVeto[];
+  vetoes: HardVeto[];
   abstainRecommended: boolean;
   elapsedMs: number;
   activeAgentCount: number;
@@ -125,7 +123,7 @@ export function useCortexSurface({
 
   const activeAgentCount = useMemo(() => {
     const ids = new Set<string>();
-    for (const f of evaluation.blackboard.facts) ids.add(f.agentId);
+    for (const f of evaluation.blackboard.facts.values()) ids.add(f.agentId);
     for (const v of evaluation.blackboard.vetoes) ids.add(v.agentId);
     for (const a of evaluation.blackboard.actions) ids.add(a.agentId);
     return ids.size;
@@ -171,7 +169,7 @@ export function useCortexSurface({
     abstainRecommended: evaluation.verdict.abstainRecommended,
     elapsedMs: evaluation.elapsedMs,
     activeAgentCount,
-    factsCount: evaluation.blackboard.facts.length,
+    factsCount: evaluation.blackboard.facts.size,
     applyProposal,
     ignoreProposal,
   };
