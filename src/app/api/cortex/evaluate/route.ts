@@ -7,6 +7,7 @@ import {
   loadOrBuildExplorerTwinDb,
   persistProactiveProposalsDb,
 } from '@/brains/server/cortexSupabaseStore';
+import { FIELD_REFERENCE_TOPICS, getFieldReferences } from '@/brains/cortex/fieldReferences';
 import { askAI } from '@/lib/ai/askAI';
 
 export const runtime = 'nodejs';
@@ -36,6 +37,7 @@ const EvaluateBodySchema = z.object({
   basePackKg: z.number().min(0).max(40).default(7.5),
   sleepingBagComfortC: z.number().min(-40).max(25).nullable().default(5),
   typicalDailyBudgetEur: z.number().min(0).max(2000).default(40),
+  fieldReferenceTopics: z.array(z.enum(FIELD_REFERENCE_TOPICS)).max(FIELD_REFERENCE_TOPICS.length).optional(),
   context: z.record(z.string(), z.unknown()).default({}),
 });
 
@@ -124,6 +126,9 @@ export async function POST(req: NextRequest) {
       intentTierUsed: intent?.tierUsed ?? 'tier1_deterministic',
       abstainRecommended: result.verdict.abstainRecommended,
       proposals: result.proposals,
+      ...(data.fieldReferenceTopics ? {
+        fieldReferences: getFieldReferences(data.trigger, data.surface, data.fieldReferenceTopics),
+      } : {}),
     });
   } catch {
     return NextResponse.json({ ok: false, error: 'Erreur interne Cortex' }, { status: 500 });
