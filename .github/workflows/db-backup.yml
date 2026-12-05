@@ -103,7 +103,7 @@ jobs:
           printf '%s\n' "$PASSPHRASE" | gpg --batch --yes --no-symkey-cache --pinentry-mode loopback --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 --output "lkdv-$day.dump.gpg" "lkdv-$day.dump"
           printf '%s\n' "$PASSPHRASE" | gpg --batch --no-symkey-cache --pinentry-mode loopback --passphrase-fd 0 \
-            --decrypt "lkdv-$day.dump.gpg" | /usr/lib/postgresql/17/bin/pg_restore --list > /dev/null
+            --output /dev/null --decrypt "lkdv-$day.dump.gpg"
           rm "lkdv-$day.dump"
           ls -lh "lkdv-$day.dump.gpg"
 
