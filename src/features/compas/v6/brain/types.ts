@@ -192,11 +192,12 @@ export interface UnifiedBrainInput {
 /** Plan B / échappatoire géolocalisée pour une journée. */
 export interface DayPlanB {
   readonly label: string;
-  readonly bailoutCoord: GeoCoord;
-  readonly distanceKm: number;
-  readonly durationMin: number;
+  readonly bailoutCoord: GeoCoord | null;
+  readonly distanceKm: number | null;
+  readonly durationMin: number | null;
   readonly triggerCondition: string;
-  readonly shelterKind: 'valley_station' | 'refuge' | 'road_access' | 'hotel_center';
+  readonly shelterKind: 'valley_station' | 'refuge' | 'road_access' | 'hotel_center' | null;
+  /** verified_anchor est historique : une coordonnée n'est pas une preuve de chemin. */
   readonly source: 'verified_anchor' | 'unverified_fallback';
 }
 
@@ -354,6 +355,7 @@ export interface RealtimeReplanResult {
     | 'shift_col_earlier'
     | 'switch_gentler_mode'
     | 'reroute_water_or_shelter'
+    | 'manual_route_review'
     | 'rebalance_remaining_budget';
   readonly reason: string;
   readonly updatedDay: DayCoupledState | null;

@@ -66,7 +66,8 @@ function reconcileConflictingActions(actions: CandidateAction[]): CandidateActio
 /**
  * Arbitre lexicographique strict du Cortex :
  * 1. Sécurité vitale > 2. Légalité/RGPD/Strava > 3. Contraintes dures > 4. Préférences.
- * Une action résolvant un veto de rang supérieur prime toujours sur une préférence même mieux scorée.
+ * Une action proposée pour traiter un veto prime sur une préférence, mais ne
+ * lève pas un veto de sécurité : seul un nouveau calcul sur le plan modifié le peut.
  * Les vetos `legality` non résolus bloquent les actions de publication/partage incompatibles,
  * et les conflits d'horaire (`departHour`) sont fusionnés sur l'horaire le plus prudent.
  */
@@ -80,9 +81,7 @@ export function arbitrateBlackboard(bb: CortexBlackboard): ArbitrationVerdict {
     }
   }
 
-  const unresolvedSafetyVetoes = bb.vetoes.filter(
-    (v) => v.tier === 'safety' && !resolvedCodes.has(v.code)
-  );
+  const unresolvedSafetyVetoes = bb.vetoes.filter((v) => v.tier === 'safety');
   const unresolvedLegalityVetoes = bb.vetoes.filter(
     (v) => v.tier === 'legality' && !resolvedCodes.has(v.code)
   );

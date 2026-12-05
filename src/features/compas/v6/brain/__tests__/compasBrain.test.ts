@@ -180,8 +180,9 @@ describe('Compas Brain V6 — Golden Routes GR-1 à GR-4', () => {
 
     const plan = solveMultiDayItinerary(input);
     expect(plan.abstained).toBe(false);
-    expect(plan.lifecycleState).toBe('VERIFIED');
-    expect(plan.invariants.hardPassed).toBe(true);
+    expect(plan.lifecycleState).toBe('DRAFT');
+    expect(plan.invariants.hardPassed).toBe(false);
+    expect(plan.invariants.checks.find((c) => c.id === 'plan_b_availability')?.passed).toBe(false);
     expect(plan.days).toHaveLength(4);
     expect(plan.variants).toHaveLength(3);
     // Refuge fermé exclu : aucun jour ne dort au Refuge Fermé Septembre
@@ -189,8 +190,8 @@ describe('Compas Brain V6 — Golden Routes GR-1 à GR-4', () => {
     // Orage J2 pris en compte dans les arbitrages et heure de départ avancée
     expect(plan.tradeoffs.some((t) => /orage/i.test(t))).toBe(true);
     expect(plan.days[1].state.startTimeMin).toBeLessThanOrEqual(420);
-    // Plan B présent sur 4/4 jours
-    expect(plan.days.every((d) => Boolean(d.state.planB.label))).toBe(true);
+    // Aucun chiffre ni destination affichés comme itinéraire de secours.
+    expect(plan.days.every((d) => d.state.planB.bailoutCoord === null && d.state.planB.durationMin === null)).toBe(true);
   });
 
   it('GR-2 : Bivouac 3j Vercors — duo mixte maillon faible + nuit 1°C < confort duvet +5°C', () => {
@@ -279,7 +280,7 @@ describe('Compas Brain V6 — Golden Routes GR-1 à GR-4', () => {
     };
 
     const plan = solveMultiDayItinerary(input);
-    expect(plan.lifecycleState).toBe('VERIFIED');
+    expect(plan.lifecycleState).toBe('DRAFT');
     // Maillon faible débutant : D+ plafonné <= 650 m/j
     expect(plan.days.every((d) => (d.elevationGainM ?? 0) <= 650)).toBe(true);
     // Nuit 1°C < confort +5°C - 2°C -> bivouac basculé vers refuge/abri
@@ -574,10 +575,32 @@ describe('Compas Brain V6 — Auto-apprentissage (Kalman 1D + LinUCB + Bradley-T
       scoreVariantLinUcb(state, comfortVec, 0)
     );
   });
+
+  it('calibre une télémétrie valide sans en faire une préférence et rejette le bruit', () => {
+    const initial = createColdStartLearningState();
+    const event = {
+      eventType: 'telemetry_calibrated' as const,
+      contextVector: Array(16).fill(0.5),
+      reward: 0.8,
+      predictedDurationSec: 3600,
+      observedDurationSec: 4320,
+      slopeBucket: 'up' as const,
+    };
+    const accepted = applyBrainFeedback(initial, { ...event, gpsNoiseFiltered: true }).nextState;
+    const rejected = applyBrainFeedback(initial, { ...event, gpsNoiseFiltered: false }).nextState;
+    expect(accepted.paceUpFactor).toBeGreaterThan(initial.paceUpFactor);
+    expect(accepted.calibrationSessionsCount).toBe(1);
+    expect(rejected.calibrationSessionsCount).toBe(0);
+    for (const result of [accepted, rejected]) {
+      expect(result.linucbUpdatesCount).toBe(0);
+      expect(result.linucbB).toEqual(initial.linucbB);
+      expect(result.linucbAInv).toEqual(initial.linucbAInv);
+    }
+  });
 });
 
 describe('Compas Brain V6 — Pack Offline & Ré-optimisation Temps Réel (< 150 ms)', () => {
-  it('sérialise le pack terrain et déclenche le Plan B hors-ligne sur dérive ETA et orage', () => {
+  it('sérialise le pack et signale dérive ETA ou orage sans inventer de repli', () => {
     const intent: ResolvedTripIntent = {
       origin: 'Grenoble',
       destination: 'Belledonne',
@@ -660,8 +683,9 @@ describe('Compas Brain V6 — Pack Offline & Ré-optimisation Temps Réel (< 150
       observedPaceRatio: 0.7,
     });
     expect(sunsetRes.triggered).toBe(true);
-    expect(sunsetRes.offlineSafe).toBe(true);
-    expect(sunsetRes.action).toBe('activate_plan_b');
+    expect(sunsetRes.offlineSafe).toBe(false);
+    expect(sunsetRes.action).toBe('manual_route_review');
+    expect(sunsetRes.updatedDay).toBeNull();
     expect(sunsetRes.latencyMs).toBeLessThan(150);
 
     const stormRes = evaluateRealtimeFieldTrigger(roundTripped!, {
@@ -673,7 +697,14 @@ describe('Compas Brain V6 — Pack Offline & Ré-optimisation Temps Réel (< 150
       precipMmH: 12,
     });
     expect(stormRes.triggered).toBe(true);
-    expect(stormRes.action).toBe('activate_plan_b');
+    expect(stormRes.action).toBe('manual_route_review');
+    expect(stormRes.updatedDay).toBeNull();
+    const waterRes = evaluateRealtimeFieldTrigger(roundTripped!, {
+      kind: 'water_or_refuge_incident', currentDayIndex: 2,
+      currentCoord: { lat: 45.24, lon: 6.03 }, currentTimeMin: 570,
+    });
+    expect(waterRes.action).toBe('manual_route_review');
+    expect(waterRes.updatedDay).toBeNull();
     expect(stormRes.latencyMs).toBeLessThan(150);
   });
 });

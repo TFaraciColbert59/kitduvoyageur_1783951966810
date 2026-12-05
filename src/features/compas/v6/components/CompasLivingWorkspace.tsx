@@ -683,7 +683,7 @@ export function CompasLivingWorkspace({
     return visibleDays.map((d) => {
       const dayState = plan.brain?.dayStates?.find((s) => s.dayIndex === d.day) ?? null;
       const dayWeather = weatherMap.get(d.day);
-      const dayDecisions = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day);
+      const dayDecisions = (plan.brain?.decisionNodes ?? []).filter((n) => n.day === d.day && n.kind !== 'plan_b');
 
       const startLabel = dayState ? fmtMin(dayState.startTimeMin) : '08h30';
       const midLabel = dayState
@@ -744,17 +744,15 @@ export function CompasLivingWorkspace({
 
       dayDecisions.forEach((dn, idx) => {
         const kind: HorizontalTimelineKind =
-          dn.kind === 'plan_b'
-            ? 'inc'
-            : dn.kind === 'scenic_detour' || dn.kind === 'social_post' || dn.kind === 'social_story'
-              ? 'moment'
-              : dn.kind === 'club_outing'
-                ? 'rencontre'
-                : dn.kind === 'grocery_resupply' || dn.kind === 'petit_plaisir'
-                  ? 'spend'
-                  : dn.kind === 'bivouac_spot'
-                    ? 'night'
-                    : 'pokedex';
+          dn.kind === 'scenic_detour' || dn.kind === 'social_post' || dn.kind === 'social_story'
+            ? 'moment'
+            : dn.kind === 'club_outing'
+              ? 'rencontre'
+              : dn.kind === 'grocery_resupply' || dn.kind === 'petit_plaisir'
+                ? 'spend'
+                : dn.kind === 'bivouac_spot'
+                  ? 'night'
+                  : 'pokedex';
         events.push({
           id: `cp6-h-dec-${d.day}-${dn.id}`,
           day: d.day,
@@ -763,7 +761,6 @@ export function CompasLivingWorkspace({
           timeLabel: dn.timeSlot ?? (idx === 0 ? midLabel : `${14 + idx}h00`),
           title: dn.title,
           subtitle: dn.provenanceBadge ?? dn.impactLabel,
-          incidentType: dn.kind === 'plan_b' ? 'meteo' : null,
           onClick: () => openDecisionTarget(dn),
         });
       });
@@ -1654,6 +1651,7 @@ export function CompasLivingWorkspace({
   };
 
   const applyDecisionAlternative = (node: NonNullable<CompasV6Plan['brain']>['decisionNodes'][number]) => {
+    if (node.kind === 'plan_b') return;
     const nextDays = plan.days.map((d) => {
       if (d.day !== node.day) return d;
       const nextKm = Math.max(1, Math.round(((d.distanceKm ?? 0) + node.alternative.deltaKm) * 10) / 10);
@@ -1761,7 +1759,7 @@ export function CompasLivingWorkspace({
           routeGeojson={effectiveRouteGeojson}
           routeSegments={effectiveRouteSegments}
           mapPois={plan.mapPois ?? []}
-          decisionNodes={plan.brain?.decisionNodes ?? []}
+          decisionNodes={(plan.brain?.decisionNodes ?? []).filter((node) => node.kind !== 'plan_b')}
           expanded={sheetDetent === 'closed'}
           sheetDetent={sheetDetent}
           sheetHeightRatio={committedSheetPct / 100}

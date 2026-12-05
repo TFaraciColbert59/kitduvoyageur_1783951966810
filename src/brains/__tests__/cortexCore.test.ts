@@ -137,7 +137,8 @@ describe('Chantier 1B — Socle LKDV Cortex (Twin, Blackboard & Arbitre Lexicogr
     const verdict = arbitrateBlackboard(bb);
     // La sécurité passe TOUJOURS avant une préférence même mieux scorée (0.98)
     expect(verdict.recommendedActions[0]?.id).toBe('switch-to-refuge');
-    expect(verdict.unresolvedSafetyVetoes).toHaveLength(0);
+    expect(verdict.unresolvedSafetyVetoes).toHaveLength(1);
+    expect(verdict.abstainRecommended).toBe(true);
   });
 
   it('un veto legality non résolu bloque storytelling-open-carnet-draft et les conflits departHour sont fusionnés au plus prudent', () => {

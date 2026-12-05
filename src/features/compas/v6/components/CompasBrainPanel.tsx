@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, CloudOff, Compass, Send, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 import { buildExplorerTwinV1, evaluateCortex, type ProactiveProposal } from '@/brains';
 import { CortexProposalPill } from '@/brains/proposals/CortexProposalPill';
+import { resolveActivityContract } from '../brain/coupledFatigue';
 import { saveOfflineFieldPack } from '../brain/offlineFieldPack';
 import type { OfflineFieldPack, RouteVariantRole } from '../brain/types';
 import type { CompasV6Plan } from '../types';
@@ -100,6 +101,7 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
   const passedCount = brain.invariants.filter((c) => c.passed).length;
   const totalInvariants = brain.invariants.length;
   const briefing = brain.copilotBriefing;
+  const needsVerifiedRepli = resolveActivityContract(plan.activity, plan.nights).requiresPlanB;
 
   async function handleSelectVariant(role: RouteVariantRole) {
     if (!brain) return;
@@ -186,7 +188,7 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
       days: brain.dayStates,
       refuges: [],
       waterPoints: [],
-      escapeAnchors: brain.dayStates.map((d) => d.planB.bailoutCoord),
+      escapeAnchors: [],
       weatherByDay: [],
       learningState: {
         paceUpFactor: 1.0,
@@ -222,17 +224,17 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span
           className="cp6-chip"
-          data-tone={brain.abstained ? 'warn' : brain.invariantsAllPassed ? 'good' : 'neutral'}
+          data-tone={brain.abstained || needsVerifiedRepli ? 'warn' : brain.invariantsAllPassed ? 'good' : 'neutral'}
         >
-          {brain.abstained ? (
+          {brain.abstained || needsVerifiedRepli ? (
             <ShieldAlert size={12} aria-hidden="true" />
           ) : (
             <ShieldCheck size={12} aria-hidden="true" />
           )}
           {brain.abstained
             ? 'Abstention sécurité'
-            : brain.invariantsAllPassed
-              ? `Certifié ${passedCount}/${totalInvariants}`
+            : needsVerifiedRepli
+              ? 'Brouillon · repli non vérifié'
               : `Contrôles ${passedCount}/${totalInvariants}`}
         </span>
         <button
@@ -269,6 +271,10 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
           proposals={cortexProposals}
           onApply={async (proposal) => {
             if (proposal.actionPatch.routeRole === 'sheltered') {
+              if (needsVerifiedRepli) {
+                setReplanMessage('Aucun itinéraire de repli vérifié ; cette suggestion n’a pas modifié le tracé.');
+                return;
+              }
               void handleSelectVariant('safer_sheltered');
             }
             try {
@@ -464,7 +470,7 @@ export function CompasBrainPanel({ plan, onPlanChange }: CompasBrainPanelProps) 
                     background: 'rgba(23, 64, 44, 0.04)',
                   }}
                 >
-                  <strong>J{d.dayIndex}</strong> · {d.planB.label} ({d.planB.distanceKm} km · ~{d.planB.durationMin} min)
+                  <strong>J{d.dayIndex}</strong> · Aucun itinéraire de repli vérifié
                 </div>
               ))}
             </div>
