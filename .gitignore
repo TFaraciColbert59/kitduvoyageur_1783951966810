@@ -208,3 +208,8 @@ crates/*/target/
 
 # Keep Explorer edge cache library tracked despite *cache* ignore
 !src/lib/explorer/edgeCache.ts
+
+# impeccable (moteur téléchargé + caches locaux)
+.claude/skills/impeccable/scripts/bin/
+**/.impeccable/hook.cache.json
+.impeccable/live/
