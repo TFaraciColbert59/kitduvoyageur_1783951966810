@@ -21,7 +21,7 @@
   --brand: var(--theme-forest-ink);
   --glass: var(--theme-forest-glass);
   --glass-strong: var(--theme-forest-glass-strong);
-  --glass-blur: blur(var(--theme-forest-glass-blur)) saturate(var(--theme-forest-glass-saturate));
+  --glass-blur: blur(var(--theme-forest-glass-blur)) saturate(var(--theme-forest-glass-saturate)) brightness(var(--theme-forest-glass-dim));
   --glass-edge: inset 0 0 0 1px var(--theme-forest-glass-border), inset 0 1px 0 var(--theme-forest-glass-highlight);
   --glass-shadow: 0 10px 30px rgba(10, 24, 16, 0.22);
   --panel-radius: var(--theme-forest-radius-panel);

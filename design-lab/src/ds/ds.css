@@ -48,7 +48,7 @@
 .l-badge[data-tone='warning'] { background: var(--theme-forest-warning-bg); box-shadow: inset 0 0 0 1px rgba(247, 218, 148, 0.75); }
 .l-badge[data-tone='danger'] { background: var(--theme-forest-danger-bg); box-shadow: inset 0 0 0 1px rgba(255, 194, 181, 0.75); }
 .l-badge[data-tone='info'] { background: var(--theme-forest-info-bg); box-shadow: inset 0 0 0 1px rgba(198, 226, 245, 0.7); }
-.l-evidence { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: var(--radius-pill); font-size: calc(12px * var(--text-scale)); font-weight: 600; color: var(--ink); background: rgba(16, 34, 24, 0.35); box-shadow: inset 0 0 0 1px var(--ev, rgba(255, 255, 255, 0.5)); white-space: nowrap; }
+.l-evidence { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: var(--radius-pill); font-size: calc(12px * var(--text-scale)); font-weight: 600; color: var(--ink); background: rgba(16, 34, 24, 0.56); box-shadow: inset 0 0 0 1px var(--ev, rgba(255, 255, 255, 0.5)); white-space: nowrap; }
 .l-evidence svg { color: var(--ev, #FFFFFF); }
 .l-evidence[data-kind='confirmed'] { --ev: #CDEBB8; }
 .l-evidence[data-kind='observed'] { --ev: #C6E2F5; }

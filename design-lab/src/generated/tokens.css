@@ -187,6 +187,7 @@
   --theme-forest-glass-highlight: rgba(255, 255, 255, 0.24);
   --theme-forest-glass-blur: 22px;
   --theme-forest-glass-saturate: 140%;
+  --theme-forest-glass-dim: 0.74;
   --theme-forest-opaque: #2C4A38;
   --theme-forest-opaque-strong: #22392B;
   --theme-forest-accent: #E9F0B8;

@@ -43,3 +43,10 @@ Button / IconButton · Chip / ChipRow · Segmented · Badge / EvidenceBadge / De
 - Manques DS, dépendances/capacités à vérifier, incohérences des références corrigées.
 - Preuves : sortie tsc filtrée (vide), liste des captures, résultats des tests d'interaction.
 - Ce qui reste fragile.
+
+## Mises à jour du shell (6 déc., après les premiers lots)
+- La barre d'onglets s'affiche **automatiquement** sur les écrans poussés (`kind: 'screen'`) : l'onglet est déduit du `domain` (`DOMAIN_TAB` dans `src/core/screens.ts`). Garde `tab: null` sauf pour une racine d'onglet. `.screen-scroll` réserve déjà la place en bas.
+- `EvidenceBadge` est lisible sur le verre (plus de couleur inline) : **aucun contournement** `!important` nécessaire.
+- `Sheet` est désormais quasi opaque (verre dense) : utilise-la pour les feuilles.
+- Plus de cycle d'import `core/screens` ↔ `screens/meta` (l'erreur « ns before initialization » est corrigée).
+- Écrans déjà construits auxquels tu peux renvoyer : explorer, route-detail, explorer-compare, poi-detail, activity-picker, outbox, review ; compte (settings-home, notifications, devices, privacy-settings, accessibility-settings…), kit (gear-inventory, pack-configurator…), sécurité (weather-forecast-map, field-reports, live-location-sharing, emergency…), messagerie (inbox, chat-thread, share-sheet…). En cours : trips, shop, clubs, journal, home (onboarding/auth).
