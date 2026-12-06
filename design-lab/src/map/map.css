@@ -1,0 +1,10 @@
+.lab-map { position: absolute; inset: 0; background: var(--color-map-land); }
+.lab-map canvas { outline: none; }
+.lab-map:focus-within { box-shadow: inset 0 0 0 3px #2C6FB7; }
+.lab-poi { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; background: var(--brand); color: #fff; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(23, 43, 36, 0.3); position: relative; cursor: pointer; padding: 0; }
+.lab-poi[data-selected='true'] { width: 42px; height: 42px; background: #C2702E; box-shadow: 0 0 0 4px rgba(194, 112, 46, 0.3), 0 4px 12px rgba(23, 43, 36, 0.3); }
+.lab-poi-q { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 8px; background: var(--color-status-warning-bg); color: var(--color-status-warning-fg); font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 1.5px #fff; }
+.lab-me { width: 22px; height: 22px; border-radius: 50%; background: var(--color-map-position-halo); display: grid; place-items: center; }
+.lab-me i { width: 14px; height: 14px; border-radius: 50%; background: var(--color-map-position); border: 2.5px solid #fff; box-shadow: 0 1px 4px rgba(0, 40, 90, 0.35); }
+.lab-me[data-weak='true'] { width: 96px; height: 96px; background: rgba(44, 111, 183, 0.12); border: 1.5px dashed rgba(44, 111, 183, 0.6); }
+.lab-attrib { position: absolute; z-index: var(--layer-hud); border: 0; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: var(--radius-pill); font-size: 10.5px; line-height: 1.3; color: var(--ink-2); background: rgba(255, 255, 255, 0.86); box-shadow: var(--shadow-rim); max-width: calc(100% - 24px); text-align: left; }

@@ -1,0 +1,23 @@
+/** Agrégat des composants d'écrans (lazy) et des fonctions de préparation d'états. */
+import * as hubs from './hubs';
+import * as explorer from './explorer';
+import * as discover from './discover';
+import * as prepare from './prepare';
+import * as compas from './compas';
+import * as navigation from './navigation';
+import * as trips from './trips';
+import * as safety from './safety';
+import * as kit from './kit';
+import * as shop from './shop';
+import * as social from './social';
+import * as community from './community';
+import * as clubs from './clubs';
+import * as messaging from './messaging';
+import * as journal from './journal';
+import * as account from './account';
+import * as home from './home';
+import * as system from './system';
+import * as activity from './activity';
+const all = [hubs, explorer, discover, prepare, compas, navigation, trips, safety, kit, shop, social, community, clubs, messaging, journal, account, home, system, activity];
+export const SCREENS = Object.assign({}, ...all.map((d) => d.screens));
+export const SETUPS: Record<string, () => void> = Object.assign({}, ...all.map((d) => d.setups));

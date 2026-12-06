@@ -1,0 +1,447 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "paragliding_hike_fly",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V3_HARDWARE_PRO",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Parapente & Hike & Fly (FFVL)",
+    "shortFr": "Parapente",
+    "familyFr": "Surf, Vent, Foil & Air"
+  },
+  "family": "nautical_wind_glide",
+  "aliases": [
+    "parapente-vol-libre",
+    "parapente",
+    "hike-and-fly"
+  ],
+  "environment": "air",
+  "accentHex": "#4B6B7C",
+  "mode": {
+    "capture": "LIVE_PHONE_HUD",
+    "captureLabelFr": "Cockpit Carte 3D Temps Réel",
+    "captureHintFr": "Lecture directe cintre / main : carte fluide, profil de pente et métriques clés en un coup d’œil.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "ign_scan25_alpine",
+    "mapMode": "alpine",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Balisage OpenSeaMap, accès littoral, radar météo et secours SNSM actifs.",
+    "tipFr": "Déplace la carte sur ton spot pour évaluer le vent, les grains et les accès."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "slope_gt_30",
+      "refuges_shelters",
+      "bera_massifs"
+    ],
+    "syncOn": [
+      "openseamap",
+      "waterwaysNav",
+      "rainRadar",
+      "rescue"
+    ],
+    "weather": [
+      "open_meteo_hourly",
+      "meteo_france_bra",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "openseamap",
+      "labelFr": "Balises mer",
+      "hintFr": "OpenSeaMap & chenaux",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "waterwaysNav",
+      "labelFr": "Voies d’eau",
+      "hintFr": "Mises à l’eau & rivières",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Grains & rafales",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours côte",
+      "hintFr": "SNSM / CROSS 196",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "openseamap",
+        "kind": "seamark",
+        "labelFr": "Balise / mise à l’eau",
+        "icon": "anchor"
+      },
+      {
+        "layerKey": "waterwaysNav",
+        "kind": "launch",
+        "labelFr": "Mise à l’eau",
+        "icon": "ship"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      }
+    ],
+    "communityPulseFr": [
+      "Brise face calme",
+      "Thermiques doux",
+      "Trop fort déco !",
+      "Sous le vent"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "km_per_h",
+    "secondarySpeedUnit": "m_per_h_vam",
+    "mapCapsule3Kpis": [
+      "altitude_m",
+      "elev_gain",
+      "elapsed_time"
+    ],
+    "cockpit": [
+      "altitude_m",
+      "elev_gain_loss",
+      "vam_mh",
+      "elapsed_time",
+      "sunset_hm",
+      "baro_trend_hpa"
+    ],
+    "summary": [
+      "altitude_max",
+      "elev_gain",
+      "elapsed_time",
+      "vam_mh",
+      "distance"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Altitude (m)",
+      "Vario (m/s)",
+      "Distance XC"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "airspace_notam",
+      "weather_wind",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Vent 18 / 24 km/h",
+        "subtitleFr": "Aérologie, balises & plafond",
+        "icon": "wind",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Alti-Vario & Radio FFVL",
+        "subtitleFr": "Baro + Espaces aériens",
+        "icon": "radio",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Voile, Secours & Casque",
+        "subtitleFr": "Check pré-vol 5 points",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Espaces Aériens & 112",
+        "subtitleFr": "Zones rapaces · Météo",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "paraglider_wing_ffvl",
+        "reserve_parachute_paracheck",
+        "harness"
+      ],
+      "wearUnit": "hours",
+      "wearRuleFr": "Repliage du parachute de secours tous les 6 à 12 mois et contrôle porosité/calage voile tous les 2 ans",
+      "gearOfTheDay": {
+        "taxonomyItemId": "parachute_secours_vol_libre",
+        "labelFr": "parachute_secours_vol_libre",
+        "detailFr": "Voile + Sellette + Secours plié (<12 mois) + Radio FFVL + Casque + Vario"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Téléphone sécurisé par dragonne sur le cockpit de sellette : suis ton altitude baro et les espaces aériens."
+  },
+  "risks": {
+    "checklistFr": [
+      "Check 5 points : cuissardes, ventrale, casque, poignée secours, suspentes claires",
+      "Balises vent décollage ET atterrissage cohérentes (pas de foehn ni rotor)",
+      "Espaces aériens (TMA/CTR) et zones sensibles rapaces vérifiés"
+    ],
+    "redFlag": {
+      "status": "caution_amber",
+      "titleFr": "Check 5 points obligatoire avant de décoller (cuissardes, ventrale, casque, secours, aile)",
+      "detailFr": "Consulter les balises vent réelles du décollage et de l’atterrissage ainsi que les zones aériennes actives (SUP AIP / NOTAM).",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "PGHM / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly, meteo_france_bra, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "nautical_wind_sail",
+    "dataKeys": [
+      "windKnots",
+      "gustKnots",
+      "windDirDeg",
+      "primaryLabelFr",
+      "status"
+    ],
+    "cockpitTitleFr": "Instruments Vol Libre",
+    "cockpitMetrics": [
+      {
+        "label": "Vent / Rafales",
+        "value": "18 / 24 km/h"
+      },
+      {
+        "label": "Pression baro",
+        "value": "1015 hPa"
+      },
+      {
+        "label": "Nuages",
+        "value": "24 %"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Vol Parapente / Hike & Fly",
+      "primaryStatLabelFr": "Altitude (m)",
+      "secondaryStatLabelFr": "Vario (m/s)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "VerticalProfile",
+    "AirspacePanel",
+    "Instrument:nautical_wind_sail"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "annecy",
+    "placeFr": "Lac d’Annecy — Col de la Forclaz",
+    "regionFr": "Haute-Savoie",
+    "center": [
+      6.245,
+      45.813
+    ],
+    "baseAltM": 447,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "live-map-hud"
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-paragliding_hike_fly",
+    "titleFr": "Parapente — Lac d’Annecy — Col de la Forclaz",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/paragliding_hike_fly/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/paragliding_hike_fly/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/paragliding_hike_fly/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/paragliding_hike_fly/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/paragliding_hike_fly/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "live-map-hud",
+        "route": "#/activity/paragliding_hike_fly/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/paragliding_hike_fly/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/paragliding_hike_fly/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-paragliding_hike_fly-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-paragliding_hike_fly-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-paragliding_hike_fly-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-paragliding_hike_fly-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

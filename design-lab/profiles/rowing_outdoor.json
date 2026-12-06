@@ -1,0 +1,446 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "rowing_outdoor",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V3_HARDWARE_PRO",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Aviron Outdoor (/500 m)",
+    "shortFr": "Aviron",
+    "familyFr": "Surf, Vent, Foil & Air"
+  },
+  "family": "nautical_wind_glide",
+  "aliases": [
+    "aviron",
+    "rowing"
+  ],
+  "environment": "water",
+  "accentHex": "#17402C",
+  "mode": {
+    "capture": "LIVE_PHONE_HUD",
+    "captureLabelFr": "Cockpit Carte 3D Temps Réel",
+    "captureHintFr": "Lecture directe cintre / main : carte fluide, profil de pente et métriques clés en un coup d’œil.",
+    "acquisition": "gps_water",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "marine_nautical",
+    "mapMode": "marine",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Balisage OpenSeaMap, accès littoral, radar météo et secours SNSM actifs.",
+    "tipFr": "Déplace la carte sur ton spot pour évaluer le vent, les grains et les accès."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "loop",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "trails_gr_pr",
+      "water_points",
+      "refuges_shelters"
+    ],
+    "syncOn": [
+      "openseamap",
+      "waterwaysNav",
+      "rainRadar",
+      "rescue"
+    ],
+    "weather": [
+      "open_meteo_hourly"
+    ]
+  },
+  "filters": [
+    {
+      "key": "openseamap",
+      "labelFr": "Balises mer",
+      "hintFr": "OpenSeaMap & chenaux",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "waterwaysNav",
+      "labelFr": "Voies d’eau",
+      "hintFr": "Mises à l’eau & rivières",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Grains & rafales",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours côte",
+      "hintFr": "SNSM / CROSS 196",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "openseamap",
+        "kind": "seamark",
+        "labelFr": "Balise / mise à l’eau",
+        "icon": "anchor"
+      },
+      {
+        "layerKey": "waterwaysNav",
+        "kind": "launch",
+        "labelFr": "Mise à l’eau",
+        "icon": "ship"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      }
+    ],
+    "communityPulseFr": [
+      "Bassin miroir 5★",
+      "Vagues péniches",
+      "Vent travers",
+      "Courant fort"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance_nm",
+      "speed_kn",
+      "heading"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "min_per_500m",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "distance",
+      "elev_gain",
+      "moving_time"
+    ],
+    "cockpit": [
+      "distance",
+      "elev_gain_loss",
+      "altitude_m",
+      "eta_remaining",
+      "sunset_hm",
+      "moving_time"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "moving_time",
+      "altitude_max",
+      "vam_mh"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Split /500 m",
+      "Cadence (cpm)",
+      "Distance (km)"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Vent 18 km/h",
+        "subtitleFr": "Eau 14°C · Courant",
+        "icon": "waves",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Support Coque & Cardio",
+        "subtitleFr": "Split /500 m & cadence",
+        "icon": "activity",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Tenue Ajustée & Eau",
+        "subtitleFr": "Feux si sortie matinale",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Sens Navigation & 112",
+        "subtitleFr": "Regarder derrière tous les 5 coups",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "hiking_boots",
+        "backpack",
+        "poles",
+        "water_filter"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Rincer les coulisses et vérifier les talonnières de sécurité (libération rapide des pieds)",
+      "gearOfTheDay": {
+        "taxonomyItemId": "gourde_classique_1l",
+        "labelFr": "gourde_classique_1l",
+        "detailFr": "Tenue ajustée + Gourde + Gilet selon règlement bassin + Feux si aube"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Fixe le téléphone étanche face à toi sur la planche de pied pour lire en direct le split /500 m et la cadence."
+  },
+  "risks": {
+    "checklistFr": [
+      "Sens de circulation du fleuve/bassin respecté (rive droite montante/descendante)",
+      "Éclairage blanc obligatoire si sortie avant le lever du soleil",
+      "Vérifier les bouchons de vidange et le serrage des dames de nage"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Navigation dos à la route : contrôler sa trajectoire tous les 5 coups de rame",
+      "detailFr": "Respecter strictement le sens de circulation du bassin et la priorité aux embarcations lourdes.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "standard_112_114",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Les horaires de marée affichés sont fictifs : consulter le SHOM avant de partir."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "nautical_wind_sail",
+    "dataKeys": [
+      "windKnots",
+      "gustKnots",
+      "windDirDeg",
+      "primaryLabelFr",
+      "status"
+    ],
+    "cockpitTitleFr": "Cockpit Aviron (/500 m)",
+    "cockpitMetrics": [
+      {
+        "label": "Vent bassin",
+        "value": "18 km/h"
+      },
+      {
+        "label": "Eau",
+        "value": "14.0 °C"
+      },
+      {
+        "label": "Unité clé",
+        "value": "min / 500 m"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Sortie Aviron Outdoor",
+      "primaryStatLabelFr": "Split /500 m",
+      "secondaryStatLabelFr": "Cadence (cpm)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "TideWindPanel",
+    "Instrument:nautical_wind_sail"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "annecy",
+    "placeFr": "Lac d’Annecy — Col de la Forclaz",
+    "regionFr": "Haute-Savoie",
+    "center": [
+      6.245,
+      45.813
+    ],
+    "baseAltM": 447,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "tide-wind-windows",
+      "reason": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours."
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "live-map-hud"
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-rowing_outdoor",
+    "titleFr": "Aviron — Lac d’Annecy — Col de la Forclaz",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/rowing_outdoor/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/rowing_outdoor/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "tide-wind-windows",
+        "reasonFr": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours.",
+        "route": "#/activity/rowing_outdoor/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/rowing_outdoor/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/rowing_outdoor/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "live-map-hud",
+        "route": "#/activity/rowing_outdoor/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/rowing_outdoor/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/rowing_outdoor/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-rowing_outdoor-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-rowing_outdoor-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-rowing_outdoor-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-rowing_outdoor-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

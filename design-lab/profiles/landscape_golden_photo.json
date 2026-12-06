@@ -1,0 +1,441 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "landscape_golden_photo",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Photographie de Paysage & Golden Hour",
+    "shortFr": "Photo Paysage",
+    "familyFr": "Nature, Ciel, Pêche & Photo"
+  },
+  "family": "nature_science_photo",
+  "aliases": [
+    "photo-paysage",
+    "golden-hour",
+    "blue-hour",
+    "photopills"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#8F671E",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "gps_outdoor",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "ign_topo_outdoor",
+    "mapMode": "topo",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Biodiversité locale, sentiers discrets, cours d’eau et relief 3D actifs.",
+    "tipFr": "Touche la carte pour explorer les habitats naturels et la lumière du secteur."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "spot",
+    "spreadKm": 4,
+    "zoom": 13.5
+  },
+  "layers": {
+    "defaultOverlays": [
+      "parks_paths",
+      "water_fountains",
+      "benches_shelters"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "pokedexGbif",
+      "water",
+      "wmtHiking"
+    ],
+    "weather": [
+      "open_meteo_hourly"
+    ]
+  },
+  "filters": [
+    {
+      "key": "pokedexGbif",
+      "labelFr": "Faune & Flore",
+      "hintFr": "Observations locales",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Points d’eau",
+      "hintFr": "Sources & rives",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "wmtHiking",
+      "labelFr": "Sentiers discrets",
+      "hintFr": "Approche nature",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "summits",
+      "labelFr": "Belvédères",
+      "hintFr": "Lumière & panoramas",
+      "tone": "amber",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "pokedexGbif",
+        "kind": "species",
+        "labelFr": "Observation naturaliste",
+        "icon": "leaf"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      }
+    ],
+    "communityPulseFr": [
+      "Lumière dorée 5★",
+      "Mer de nuages",
+      "Brume vallée",
+      "Spot fréquenté"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": "min_per_km",
+    "mapCapsule3Kpis": [
+      "distance",
+      "steps_count",
+      "moving_time"
+    ],
+    "cockpit": [
+      "distance",
+      "steps_count",
+      "speed_kmh",
+      "moving_time"
+    ],
+    "summary": [
+      "distance",
+      "steps_count",
+      "moving_time",
+      "elev_gain"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Spot & Lumière",
+      "Approche (km)",
+      "D+ (m)"
+    ],
+    "forbidden": [
+      "km_per_h_primary"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "weather_wind"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Dorée 06:30 / 20:45",
+        "subtitleFr": "Nuages 24% · Vent 18",
+        "icon": "camera",
+        "tone": "amber"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Repérage & Boussole",
+        "subtitleFr": "Axe soleil · Trace approche",
+        "icon": "compass",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Boîtier, Trépied & Filtres",
+        "subtitleFr": "Frontale pour le retour nuit",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Retour de Nuit & 112",
+        "subtitleFr": "Arriver 30 min avant l’heure",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "appareil_photo_objectifs_filtres"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Nettoyer lentille et capteur au soufflet sec ; sécher la housse pluie après humidité",
+      "gearOfTheDay": {
+        "taxonomyItemId": "appareil_photo_objectifs_filtres",
+        "labelFr": "appareil_photo_objectifs_filtres",
+        "detailFr": "Boîtier + Trépied + Filtres ND/Polarisant + Chiffon microfibre + Frontale retour"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Repère ton point de vue sur la carte 3D et prévois toujours une frontale pour redescendre après le coucher du soleil."
+  },
+  "risks": {
+    "checklistFr": [
+      "Cartes SD formatées, batteries pleines et chiffon microfibre propre",
+      "Lampe frontale chargée pour la marche d’approche ou de retour",
+      "Couche coupe-vent chaude pendant l’attente sur le belvédère"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Une photo au coucher du soleil implique toujours une descente à la frontale",
+      "detailFr": "Lester le trépied si les rafales dépassent 25 km/h pour éviter le flou de bougé en pose longue.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "standard_112_114",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Lester le trépied si les rafales dépassent 25 km/h pour éviter le flou de bougé en pose longue.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "nature_sky_window",
+    "dataKeys": [
+      "primaryLabelFr",
+      "cloudCoverPct",
+      "status"
+    ],
+    "cockpitTitleFr": "Sortie Photo Paysage",
+    "cockpitMetrics": [
+      {
+        "label": "Lever soleil",
+        "value": "06:30"
+      },
+      {
+        "label": "Coucher soleil",
+        "value": "20:45"
+      },
+      {
+        "label": "Nuages",
+        "value": "24 %"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Session Photo Paysage",
+      "primaryStatLabelFr": "Spot & Lumière",
+      "secondaryStatLabelFr": "Approche (km)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "SpotWindow",
+    "Instrument:nature_sky_window"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "vanoise",
+    "placeFr": "Col de la Vanoise",
+    "regionFr": "Pralognan, Savoie",
+    "center": [
+      6.752,
+      45.388
+    ],
+    "baseAltM": 1420,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "spot-conditions",
+      "reason": "On compare des spots et des créneaux."
+    },
+    "plan": {
+      "mode": "spot-window",
+      "reason": "Activité sur spot : on planifie une fenêtre (heure, conditions), pas un tracé."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "spot-logger",
+      "reason": "Session stationnaire : journal d’observations / prises, pas de guidage."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-landscape_golden_photo",
+    "titleFr": "Photo Paysage — Col de la Vanoise",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/landscape_golden_photo/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/landscape_golden_photo/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "spot-conditions",
+        "reasonFr": "On compare des spots et des créneaux.",
+        "route": "#/activity/landscape_golden_photo/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "spot-window",
+        "reasonFr": "Activité sur spot : on planifie une fenêtre (heure, conditions), pas un tracé.",
+        "route": "#/activity/landscape_golden_photo/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/landscape_golden_photo/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "spot-logger",
+        "reasonFr": "Session stationnaire : journal d’observations / prises, pas de guidage.",
+        "route": "#/activity/landscape_golden_photo/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/landscape_golden_photo/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/landscape_golden_photo/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-landscape_golden_photo-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-landscape_golden_photo-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-landscape_golden_photo-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-landscape_golden_photo-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

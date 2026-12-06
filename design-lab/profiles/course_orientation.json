@@ -1,0 +1,486 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "course_orientation",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Course d'Orientation (CO)",
+    "shortFr": "Orientation",
+    "familyFr": "Course & Trail"
+  },
+  "family": "running_trail",
+  "aliases": [
+    "course-orientation",
+    "orientation"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#C24D1E",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "ign_topo_outdoor",
+    "mapMode": "topo",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Sentiers GR/PR, sources d’eau, refuges et relief 3D actifs.",
+    "tipFr": "Touche une source d’eau, un col ou une trace trail pour l’engager."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 1,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [
+      "trails_gr_pr",
+      "water_points",
+      "refuges_shelters"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "routes",
+      "walkRoutes",
+      "wmtHiking",
+      "water",
+      "refuges",
+      "summits",
+      "dangers"
+    ],
+    "weather": [
+      "open_meteo_hourly",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "wmtHiking",
+      "labelFr": "Sentiers GR",
+      "hintFr": "Balisés terrain",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Points d’eau",
+      "hintFr": "Sources & fontaines",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges / Abris",
+      "hintFr": "Ravitos montagne",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Vigilances",
+      "hintFr": "Patous, boue, chasse",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar pluie",
+      "hintFr": "Orages & averses",
+      "tone": "sky",
+      "defaultOn": false
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "Courbes & D+",
+      "tone": "forest",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      },
+      {
+        "layerKey": "walkRoutes",
+        "kind": "path",
+        "labelFr": "Voie douce",
+        "icon": "footprints"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      }
+    ],
+    "communityPulseFr": [
+      "Sous-bois propre",
+      "Ronces / Fougères",
+      "Sol glissant picots",
+      "Zone chasse active"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "min_per_km",
+    "secondarySpeedUnit": "m_per_h_vam",
+    "mapCapsule3Kpis": [
+      "elev_gain",
+      "distance",
+      "pace_gap"
+    ],
+    "cockpit": [
+      "pace_gap",
+      "elev_gain_loss",
+      "vam_mh",
+      "moving_time",
+      "eta_remaining",
+      "hr_zone"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "pace_gap",
+      "vam_mh",
+      "km_effort",
+      "moving_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Allure (min/km)",
+      "Cap (°)",
+      "Balises"
+    ],
+    "forbidden": [
+      "km_per_h_primary"
+    ],
+    "loadModel": "rtss_gap_pace",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt",
+      "ble_sensors"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Sous-Bois · Humide glissant",
+        "subtitleFr": "Humidité 58% · Visi forêt",
+        "icon": "compass",
+        "tone": "green"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Enregistrement Poche",
+        "subtitleFr": "Trace cachée (analyse Livelox)",
+        "icon": "watch",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Picots, Boussole & Guêtres",
+        "subtitleFr": "Protection ronces & tiques",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Chasse & Prévention Tiques",
+        "subtitleFr": "Sifflet IOF · 112 forêt",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "trail_shoes",
+        "poles",
+        "hydration_vest",
+        "headlamp"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Vérifier usure des pointes tungstène/dobs caoutchouc sous les semelles CO",
+      "gearOfTheDay": {
+        "taxonomyItemId": "chaussures_co_picots",
+        "labelFr": "chaussures_co_picots",
+        "detailFr": "Chaussures à picots métal/dobs + Boussole pouce + Protège-tibias ronces"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Écran masqué pendant l’épreuve (éthique IOF : navigation boussole/carte papier uniquement) ; trace analysée à l’arrivée."
+  },
+  "risks": {
+    "checklistFr": [
+      "Boussole pouce stable + sifflet de sécurité accessible",
+      "Protège-tibias / guêtres anti-ronces et tire-tique au sac",
+      "Vérifier jours de chasse communaux avant pénétration hors-sentier"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Vigilance périodes de chasse & tiques en sous-bois",
+      "detailFr": "Sifflet obligatoire en compétition IOF. Inspection tiques systématique au retour de forêt humide.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [
+      "0x180D"
+    ],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "running_wbgt_pace",
+    "dataKeys": [
+      "wbgtC",
+      "dewPointC",
+      "score100",
+      "pacePenaltyPct",
+      "hydrationMlH",
+      "carbsGH",
+      "adjustedPaceFr",
+      "gripLabelFr"
+    ],
+    "cockpitTitleFr": "Mode Course d’Orientation (Trace Post-Course)",
+    "cockpitMetrics": [
+      {
+        "label": "WBGT",
+        "value": "13.9 °C"
+      },
+      {
+        "label": "Eau",
+        "value": "500 mL/h"
+      },
+      {
+        "label": "Glucides",
+        "value": "45 g/h"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Circuit Course d’Orientation",
+      "primaryStatLabelFr": "Allure (min/km)",
+      "secondaryStatLabelFr": "Cap (°)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "ControlPointsCard",
+    "Instrument:running_wbgt_pace"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "fontainebleau",
+    "placeFr": "Forêt de Fontainebleau — Franchard",
+    "regionFr": "Seine-et-Marne",
+    "center": [
+      2.6,
+      48.411
+    ],
+    "baseAltM": 120,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-course_orientation",
+    "titleFr": "Orientation — Forêt de Fontainebleau — Franchard",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/course_orientation/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/course_orientation/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/course_orientation/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/course_orientation/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/course_orientation/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/course_orientation/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/course_orientation/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/course_orientation/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-course_orientation-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-course_orientation-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-course_orientation-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-course_orientation-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

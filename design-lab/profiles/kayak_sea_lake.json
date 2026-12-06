@@ -1,0 +1,453 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "kayak_sea_lake",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Kayak Mer & Lac",
+    "shortFr": "Kayak Mer",
+    "familyFr": "Surf, Vent, Foil & Air"
+  },
+  "family": "nautical_wind_glide",
+  "aliases": [
+    "kayak-mer",
+    "kayak"
+  ],
+  "environment": "water",
+  "accentHex": "#17402C",
+  "mode": {
+    "capture": "LIVE_PHONE_HUD",
+    "captureLabelFr": "Cockpit Carte 3D Temps Réel",
+    "captureHintFr": "Lecture directe cintre / main : carte fluide, profil de pente et métriques clés en un coup d’œil.",
+    "acquisition": "gps_water",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "marine_nautical",
+    "mapMode": "marine",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Balisage OpenSeaMap, accès littoral, radar météo et secours SNSM actifs.",
+    "tipFr": "Déplace la carte sur ton spot pour évaluer le vent, les grains et les accès."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "loop",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "trails_gr_pr",
+      "water_points",
+      "refuges_shelters"
+    ],
+    "syncOn": [
+      "openseamap",
+      "waterwaysNav",
+      "rainRadar",
+      "rescue"
+    ],
+    "weather": [
+      "open_meteo_marine",
+      "shom_refmar"
+    ]
+  },
+  "filters": [
+    {
+      "key": "openseamap",
+      "labelFr": "Balises mer",
+      "hintFr": "OpenSeaMap & chenaux",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "waterwaysNav",
+      "labelFr": "Voies d’eau",
+      "hintFr": "Mises à l’eau & rivières",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Grains & rafales",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours côte",
+      "hintFr": "SNSM / CROSS 196",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "openseamap",
+        "kind": "seamark",
+        "labelFr": "Balise / mise à l’eau",
+        "icon": "anchor"
+      },
+      {
+        "layerKey": "waterwaysNav",
+        "kind": "launch",
+        "labelFr": "Mise à l’eau",
+        "icon": "ship"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      }
+    ],
+    "communityPulseFr": [
+      "Mer d’huile",
+      "Vent de face",
+      "Crique abritée",
+      "Trafic bateaux"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance_nm",
+      "speed_kn",
+      "heading"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "knots",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "distance",
+      "elev_gain",
+      "moving_time"
+    ],
+    "cockpit": [
+      "distance",
+      "elev_gain_loss",
+      "altitude_m",
+      "eta_remaining",
+      "sunset_hm",
+      "moving_time"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "moving_time",
+      "altitude_max",
+      "vam_mh"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Vitesse (nds)",
+      "Distance (MN)",
+      "Durée"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Vent 10 nds · Eau 14°C",
+        "subtitleFr": "Clapot & courants côtiers",
+        "icon": "waves",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "GPS Pochette Étanche",
+        "subtitleFr": "Flottante sur le gilet",
+        "icon": "compass",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Gilet, Jupe & Leash",
+        "subtitleFr": "Écope · Eau 1,5 L",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Division 245 & CROSS 196",
+        "subtitleFr": "Distance abri · Sifflet",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "hiking_boots",
+        "backpack",
+        "poles",
+        "water_filter"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Rincer jupe, gilet et pagaie à l’eau douce pour éviter le blocage des clips par le sel",
+      "gearOfTheDay": {
+        "taxonomyItemId": "gilet_flottaison_securite_eau",
+        "labelFr": "gilet_flottaison_securite_eau",
+        "detailFr": "Gilet 50N + Jupe + Leash pagaie + Pompe écope + Pochette étanche VHF/Tel"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Téléphone en pochette étanche flottante attachée sur le gilet (jamais libre au fond du kayak)."
+  },
+  "risks": {
+    "checklistFr": [
+      "Gilet de flottabilité + sifflet + bout de remorquage + écope",
+      "Vérifier les horaires de marée et le sens du vent (aller face au vent)",
+      "Protection solaire, coupe-vent et 1,5 L d’eau à portée de main"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Toujours porter le gilet et attacher le leash de pagaie",
+      "detailFr": "En mer, respecter la distance réglementaire d’un abri (300 m / 2 milles selon homologation du kayak).",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "maritime_cross_196",
+      "labelFr": "CROSS Mer 196"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Les horaires de marée affichés sont fictifs : consulter le SHOM avant de partir."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Protection solaire, coupe-vent et 1,5 L d’eau à portée de main",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "En mer, respecter la distance réglementaire d’un abri (300 m / 2 milles selon homologation du kayak).",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_marine, shom_refmar"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "nautical_wind_sail",
+    "dataKeys": [
+      "windKnots",
+      "gustKnots",
+      "windDirDeg",
+      "primaryLabelFr",
+      "status"
+    ],
+    "cockpitTitleFr": "Navigation Kayak Mer & Lac",
+    "cockpitMetrics": [
+      {
+        "label": "Vent / Rafales",
+        "value": "10 / 13 nds"
+      },
+      {
+        "label": "Eau surface",
+        "value": "14.0 °C"
+      },
+      {
+        "label": "Clapot",
+        "value": "1.3 m"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Sortie Kayak Mer & Lac",
+      "primaryStatLabelFr": "Vitesse (nds)",
+      "secondaryStatLabelFr": "Distance (MN)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "TideWindPanel",
+    "Instrument:nautical_wind_sail"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "morbihan",
+    "placeFr": "Golfe du Morbihan",
+    "regionFr": "Arradon, Morbihan",
+    "center": [
+      -2.838,
+      47.605
+    ],
+    "baseAltM": 0,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "tide-wind-windows",
+      "reason": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours."
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "live-map-hud"
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-kayak_sea_lake",
+    "titleFr": "Kayak Mer — Golfe du Morbihan",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/kayak_sea_lake/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/kayak_sea_lake/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "tide-wind-windows",
+        "reasonFr": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours.",
+        "route": "#/activity/kayak_sea_lake/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/kayak_sea_lake/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/kayak_sea_lake/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "live-map-hud",
+        "route": "#/activity/kayak_sea_lake/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/kayak_sea_lake/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/kayak_sea_lake/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-kayak_sea_lake-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-kayak_sea_lake-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-kayak_sea_lake-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-kayak_sea_lake-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

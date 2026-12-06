@@ -1,0 +1,481 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "wheelchair_handbike",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Fauteuil Sport & Handbike",
+    "shortFr": "Handbike",
+    "familyFr": "Vélo & Mobilité"
+  },
+  "family": "cycling_mobility",
+  "aliases": [
+    "fauteuil-handbike",
+    "handbike",
+    "wheelchair"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#226148",
+  "mode": {
+    "capture": "LIVE_PHONE_HUD",
+    "captureLabelFr": "Cockpit Carte 3D Temps Réel",
+    "captureHintFr": "Lecture directe cintre / main : carte fluide, profil de pente et métriques clés en un coup d’œil.",
+    "acquisition": "gps_outdoor",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "open_cycle_gravel",
+    "mapMode": "cycle",
+    "recommendedBaseStyle": "cycle",
+    "legendFr": "Fond Cycle, véloroutes, cols, fontaines et stations réparation actifs.",
+    "tipFr": "Touche un col, une fontaine ou une trace vélo sur la carte."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "road_cols",
+      "water_fountains",
+      "bike_repair_stations"
+    ],
+    "syncOn": [
+      "hillshade",
+      "routes",
+      "bikeRoutes",
+      "wmtCycling",
+      "surfaceLayer",
+      "water",
+      "bikePois",
+      "dangers"
+    ],
+    "weather": [
+      "open_meteo_hourly"
+    ]
+  },
+  "filters": [
+    {
+      "key": "wmtCycling",
+      "labelFr": "Réseau Vélo",
+      "hintFr": "EuroVelo & véloroutes",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "surfaceLayer",
+      "labelFr": "Surfaces",
+      "hintFr": "Bitume vs gravier",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "bikePois",
+      "labelFr": "Ateliers & Pompes",
+      "hintFr": "Réparation vélo",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Fontaines",
+      "hintFr": "Eau potable",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Tunnels / Travaux",
+      "hintFr": "Vigilances route",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar pluie",
+      "hintFr": "Vent & averses",
+      "tone": "sky",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "surfaceLayer",
+        "kind": "surface",
+        "labelFr": "Revêtement",
+        "icon": "layers"
+      },
+      {
+        "layerKey": "bikePois",
+        "kind": "bike",
+        "labelFr": "Atelier / fontaine vélo",
+        "icon": "wrench"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Bitume lisse 5★",
+      "Bordure / Marche !",
+      "Chicane étroite !",
+      "Toilettes PMR OK"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "km_per_h",
+    "secondarySpeedUnit": "watts",
+    "mapCapsule3Kpis": [
+      "speed_kmh",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "speed_kmh",
+      "power_3s_w",
+      "cadence_rpm",
+      "hr_zone",
+      "elev_grade_pct",
+      "distance"
+    ],
+    "summary": [
+      "distance",
+      "speed_avg_kmh",
+      "elev_gain",
+      "power_np_w",
+      "tss",
+      "moving_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Vitesse (km/h)",
+      "Distance (km)",
+      "Pente (%)"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "coggan_tss_power",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "weather_wind",
+      "ble_sensors"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Bitume & Vent 18 km/h",
+        "subtitleFr": "Aéro -23 W · Zéro escalier",
+        "icon": "compass",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Cardio BLE & Cadence Bras",
+        "subtitleFr": "Support bas lisible",
+        "icon": "activity",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Pneus 25 · 6.1/6.7 b",
+        "subtitleFr": "Fanion fluo · Gants poussée",
+        "icon": "wrench",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Visibilité Basse & 112",
+        "subtitleFr": "Chicanes filtrées · Feu flash",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "road_bike",
+        "chain",
+        "tires_road",
+        "brake_pads"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Vérifier usure asymétrique des pneus et tension des rayons régulièrement",
+      "gearOfTheDay": {
+        "taxonomyItemId": "gants_velo_mitaines",
+        "labelFr": "gants_velo_mitaines",
+        "detailFr": "Pneus 25 mm (6.1/6.7 bar) + Gants paume renforcée + Fanion haute visibilité"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Routage filtré strictement sur revêtement lisse (smoothness=excellent/good) sans chicanes étroites ni marches."
+  },
+  "risks": {
+    "checklistFr": [
+      "Fanion haute visibilité + éclairage flash diurne montés",
+      "Pression symétrique vérifiée : 6.12 bar AV / 6.65 bar AR",
+      "Gants renforcés + chambre de secours adaptée à la dimension des roues"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Position basse : fanion haute visibilité + feu arrière flash indispensables",
+      "detailFr": "Signaler immédiatement toute chicane infranchissable ou bordure non abaissée pour la communauté.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "standard_112_114",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Pression symétrique vérifiée : 6.12 bar AV / 6.65 bar AR",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [
+      "0x1818",
+      "0x1816",
+      "0x180D"
+    ],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "cycling_aero_tire",
+    "dataKeys": [
+      "tireFrontBar",
+      "tireRearBar",
+      "tireFrontPsi",
+      "tireRearPsi",
+      "windAngleDeg",
+      "windKmh",
+      "aeroPenaltyWatts",
+      "surfaceSplitFr",
+      "ebikeRangePct",
+      "isSkate"
+    ],
+    "cockpitTitleFr": "Cockpit Handbike & Accessibilité",
+    "cockpitMetrics": [
+      {
+        "label": "Pression",
+        "value": "6.1/6.7 b"
+      },
+      {
+        "label": "Aéro",
+        "value": "-23 W"
+      },
+      {
+        "label": "Vent",
+        "value": "18 km/h"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Sortie Handbike / Fauteuil Sport",
+      "primaryStatLabelFr": "Vitesse (km/h)",
+      "secondaryStatLabelFr": "Distance (km)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "CadencePowerPanel",
+    "AirspacePanel",
+    "Instrument:cycling_aero_tire"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "annecy",
+    "placeFr": "Lac d’Annecy — Col de la Forclaz",
+    "regionFr": "Haute-Savoie",
+    "center": [
+      6.245,
+      45.813
+    ],
+    "baseAltM": 447,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "live-map-hud"
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-wheelchair_handbike",
+    "titleFr": "Handbike — Lac d’Annecy — Col de la Forclaz",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/wheelchair_handbike/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/wheelchair_handbike/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/wheelchair_handbike/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/wheelchair_handbike/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/wheelchair_handbike/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "live-map-hud",
+        "route": "#/activity/wheelchair_handbike/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/wheelchair_handbike/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/wheelchair_handbike/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-wheelchair_handbike-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-wheelchair_handbike-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-wheelchair_handbike-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-wheelchair_handbike-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

@@ -1,0 +1,426 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "yoga_pilates",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Yoga, Pilates & Mobilité",
+    "shortFr": "Yoga",
+    "familyFr": "Handisport, Santé & Réhab"
+  },
+  "family": "rehab_wellness",
+  "aliases": [
+    "yoga",
+    "pilates-barre",
+    "mobilite-etirements",
+    "pilates"
+  ],
+  "environment": "indoor",
+  "accentHex": "#526058",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "indoor_no_gps",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Chemins calmes, fontaines et points de secours actifs en mode sérénité.",
+    "tipFr": "Privilégie une boucle plate et bien aménagée directement sur la carte."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 0.05,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "walkRoutes",
+      "water",
+      "rescue"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "walkRoutes",
+      "labelFr": "Parcours doux",
+      "hintFr": "Parcs & chemins plats",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Fontaines",
+      "hintFr": "Pauses hydratation",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours / DAE",
+      "hintFr": "Sérénité terrain",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "surfaceLayer",
+      "labelFr": "Sols lisses",
+      "hintFr": "Sans marches",
+      "tone": "amber",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "walkRoutes",
+        "kind": "path",
+        "labelFr": "Voie douce",
+        "icon": "footprints"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "surfaceLayer",
+        "kind": "surface",
+        "labelFr": "Revêtement",
+        "icon": "layers"
+      }
+    ],
+    "communityPulseFr": [
+      "Séance apaisante",
+      "Récupération sport",
+      "Mobilité hanches",
+      "Plein air calme"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Durée",
+      "Ressenti",
+      "Souffle"
+    ],
+    "forbidden": [
+      "elev_gain_dplus"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "kit_picker"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Séance Calme & Souffle",
+        "subtitleFr": "Sans chrono stressant",
+        "icon": "heart",
+        "tone": "green"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Mode Ne Pas Déranger",
+        "subtitleFr": "GPS coupé · Suivi doux",
+        "icon": "watch",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Tapis & Tenue Souple",
+        "subtitleFr": "Couverture pour relaxation",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Zéro Douleur Articulaire",
+        "subtitleFr": "Respiration fluide continue",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [],
+      "wearUnit": "none",
+      "wearRuleFr": "Aérer et nettoyer le tapis de yoga à l’eau douce pour garder son adhérence",
+      "gearOfTheDay": {
+        "taxonomyItemId": "serviette_microfibre_rapide",
+        "labelFr": "serviette_microfibre_rapide",
+        "detailFr": "Tapis antidérapant + Tenue souple + Brique/Sangle si besoin + Eau"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Passe ton téléphone en silencieux : profite de la séance sans interruption."
+  },
+  "risks": {
+    "checklistFr": [
+      "Tapis posé à plat sur sol stable et notifications coupées",
+      "Respecter les limites articulaires du jour sans forcer",
+      "Garder une respiration lente et nasale"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Ne jamais forcer une posture jusqu’à la douleur aiguë : adapter toujours à ta respiration",
+      "detailFr": "Prévoir une couche légère pour la phase de relaxation finale afin de ne pas se refroidir.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "wellness_care_ring",
+    "dataKeys": [
+      "primaryLabelFr",
+      "isPrivate"
+    ],
+    "cockpitTitleFr": "Séance Yoga & Mobilité",
+    "cockpitMetrics": [
+      {
+        "label": "Focus",
+        "value": "Souffle & Mobilité"
+      },
+      {
+        "label": "GPS",
+        "value": "Coupé auto"
+      },
+      {
+        "label": "Durée type",
+        "value": "20–60 min"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Séance Yoga & Mobilité",
+      "primaryStatLabelFr": "Durée",
+      "secondaryStatLabelFr": "Ressenti"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "Instrument:wellness_care_ring"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "lyon",
+    "placeFr": "Salle Confluence (démo)",
+    "regionFr": "Lyon 2e",
+    "center": [
+      4.818,
+      45.741
+    ],
+    "baseAltM": 165,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "session-timer",
+      "reason": "Pas de carte pendant la séance : minuteur, blocs et capteurs."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-yoga_pilates",
+    "titleFr": "Yoga — Salle Confluence (démo)",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/yoga_pilates/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/yoga_pilates/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/yoga_pilates/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/yoga_pilates/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/yoga_pilates/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "session-timer",
+        "reasonFr": "Pas de carte pendant la séance : minuteur, blocs et capteurs.",
+        "route": "#/activity/yoga_pilates/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/yoga_pilates/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/yoga_pilates/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-yoga_pilates-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-yoga_pilates-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-yoga_pilates-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-yoga_pilates-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

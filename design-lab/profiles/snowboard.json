@@ -1,0 +1,488 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "snowboard",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Snowboard",
+    "shortFr": "Snowboard",
+    "familyFr": "Neige & Hiver"
+  },
+  "family": "snow_winter",
+  "aliases": [
+    "snowboard"
+  ],
+  "environment": "snow",
+  "accentHex": "#2A5A6E",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "winter_slope_30deg",
+    "mapMode": "winter",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Pistes balisées, neige au sol, sommets et relief 3D actifs.",
+    "tipFr": "Touche un sommet, un refuge ou une piste sur la carte pour l’inspecter."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "slope_30_35_40_45",
+      "bera_massifs",
+      "refuges_winter"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "wmtSlopes",
+      "snow",
+      "refuges",
+      "summits",
+      "dangers"
+    ],
+    "weather": [
+      "meteo_france_bra",
+      "open_meteo_hourly",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "wmtSlopes",
+      "labelFr": "Pistes ski",
+      "hintFr": "Alpin & nordique",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "avalancheSlope",
+      "labelFr": "Pentes >30°",
+      "hintFr": "Hors-piste BERA",
+      "tone": "danger",
+      "defaultOn": false
+    },
+    {
+      "key": "snow",
+      "labelFr": "Neige",
+      "hintFr": "Couverture neigeuse",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "MNT ombré",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges",
+      "hintFr": "Altitude & restos",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Précipitations live",
+      "tone": "amber",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "wmtSlopes",
+        "kind": "lift",
+        "labelFr": "Remontée",
+        "icon": "cable-car"
+      },
+      {
+        "layerKey": "avalancheSlope",
+        "kind": "slope30",
+        "labelFr": "Pente > 30°",
+        "icon": "triangle"
+      },
+      {
+        "layerKey": "snow",
+        "kind": "snow",
+        "labelFr": "Enneigement",
+        "icon": "snowflake"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Poudre bords de piste",
+      "Neige damée grip",
+      "Jour blanc sommet",
+      "Queues télésièges OK"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "run_color",
+      "vertical_drop",
+      "lift"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "km_per_h",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "elev_gain",
+      "altitude_m",
+      "vam_mh"
+    ],
+    "cockpit": [
+      "elev_gain_loss",
+      "altitude_m",
+      "vam_mh",
+      "speed_max_kmh",
+      "runs_count",
+      "local_slope_deg"
+    ],
+    "summary": [
+      "elev_gain",
+      "elev_loss",
+      "runs_count",
+      "altitude_max",
+      "vam_mh",
+      "elapsed_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "D− Descente (m)",
+      "Vitesse max (km/h)",
+      "Runs"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "ski_runs_lifts",
+    "views": [
+      "ski_runs_lifts",
+      "map_3kpi",
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "bera_avalanche",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Iso 3100 m · Bonne visi",
+        "subtitleFr": "Fart Jaune / Klister · Ressenti 12°C",
+        "icon": "snowflake",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Auto-Remontées ON",
+        "subtitleFr": "Détecte télésièges & runs",
+        "icon": "watch",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Protections & Fart",
+        "subtitleFr": "Écran Cat. 3–4 Soleil Glacier",
+        "icon": "eye",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Tree Wells & Pistes",
+        "subtitleFr": "Balise groupe · 112 station",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "touring_skis",
+        "skins",
+        "dva_shovel_probe",
+        "airbag_pack",
+        "helmet"
+      ],
+      "wearUnit": "cycles",
+      "wearRuleFr": "Fartage semelle toutes les 4–6 sorties · Affûtage carres toutes les 8 sorties",
+      "gearOfTheDay": {
+        "taxonomyItemId": "pantalon_alpinisme_ski",
+        "labelFr": "pantalon_alpinisme_ski",
+        "detailFr": "Écran Cat. 3–4 Soleil Glacier · Fart Jaune / Klister · Protège-poignets & casque"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Garder le téléphone dans une poche intérieure chaude (batterie Li-Ion protégée du gel) : détection automatique des remontées."
+  },
+  "risks": {
+    "checklistFr": [
+      "Numéro secours pisteurs de la station enregistré + 112",
+      "Casque ajusté + écran adapté à la nébulosité du jour",
+      "En cas de hors-piste : triptyque DVA/Pelle/Sonde obligatoire"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Hors-piste proximité : BERA 2/5",
+      "detailFr": "Ne jamais s’engager en bord de piste non balisé sans DVA/Pelle/Sonde et binôme à vue (Tree Wells).",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "Pisteurs / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Le risque d’avalanche n’est jamais déduit par LKDV : bulletin BERA obligatoire."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Numéro secours pisteurs de la station enregistré + 112",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux meteo_france_bra, open_meteo_hourly, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "snow_isotherm_glide",
+    "dataKeys": [
+      "isotherm0m",
+      "windChillC",
+      "waxNameFr",
+      "waxColorHex",
+      "cloudCoverPct",
+      "goggleCatFr"
+    ],
+    "cockpitTitleFr": "Compteur Runs Snowboard",
+    "cockpitMetrics": [
+      {
+        "label": "Fart",
+        "value": "Fart Jaune / Klister"
+      },
+      {
+        "label": "Iso 0 °C",
+        "value": "3100 m"
+      },
+      {
+        "label": "Masque",
+        "value": "Cat. 3"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Journée Snowboard",
+      "primaryStatLabelFr": "D− Cumulé (hors remontées)",
+      "secondaryStatLabelFr": "Nombre de descentes & Vmax"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "SlopeLegend",
+    "Instrument:snow_isotherm_glide"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "tignes",
+    "placeFr": "Domaine de Tignes",
+    "regionFr": "Savoie",
+    "center": [
+      6.907,
+      45.469
+    ],
+    "baseAltM": 2100,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-snowboard",
+    "titleFr": "Snowboard — Domaine de Tignes",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/snowboard/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/snowboard/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/snowboard/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/snowboard/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/snowboard/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/snowboard/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/snowboard/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/snowboard/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-snowboard-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-snowboard-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-snowboard-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-snowboard-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

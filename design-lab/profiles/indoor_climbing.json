@@ -1,0 +1,453 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "indoor_climbing",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Escalade en Salle (Bloc, Voie & Vitesse)",
+    "shortFr": "Escalade Salle",
+    "familyFr": "Montagne & Vertical"
+  },
+  "family": "alpinism_vertical",
+  "aliases": [
+    "escalade-salle",
+    "bloc-salle",
+    "sae",
+    "kilterboard",
+    "moonboard"
+  ],
+  "environment": "indoor",
+  "accentHex": "#4B6B7C",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "indoor_no_gps",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Sommets, refuges d’altitude, secours montagne et relief 3D actifs.",
+    "tipFr": "Inspecte les accès, échappatoires et refuges directement sur la carte 3D."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 0.05,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "summits",
+      "refuges",
+      "dangers",
+      "rescue"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "summits",
+      "labelFr": "Sommets & Parois",
+      "hintFr": "Secteurs verticalité",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges",
+      "hintFr": "Bivouacs & accès",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours (PGHM)",
+      "hintFr": "Points de repli",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar pluie",
+      "hintFr": "Orages / Crues",
+      "tone": "sky",
+      "defaultOn": false
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Vigilances",
+      "hintFr": "Chutes pierres / Eau",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "Exposition parois",
+      "tone": "forest",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Nouvelles ouvertures",
+      "Salle calme",
+      "Heure de pointe",
+      "Prises propres"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Voies / Blocs",
+      "Niveau max",
+      "Durée"
+    ],
+    "forbidden": [
+      "km_per_h_primary",
+      "min_per_km",
+      "elev_gain_dplus"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "kit_picker"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Séance Salle (Sans GPS)",
+        "subtitleFr": "Suivi blocs, voies & progrès",
+        "icon": "mountain",
+        "tone": "green"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Saisie Rapide & FC",
+        "subtitleFr": "GPS coupé pour batterie",
+        "icon": "watch",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Chaussons & Magnésie",
+        "subtitleFr": "Baudrier · Assureur · Eau",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Poulies Doigts & Chute",
+        "subtitleFr": "Échauffement progressif",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "chaussons_escalade",
+        "baudrier_casque_escalade"
+      ],
+      "wearUnit": "none",
+      "wearRuleFr": "Ressemeler les chaussons dès que la gomme de pointe s’affine avant d’attaquer l’enrobage",
+      "gearOfTheDay": {
+        "taxonomyItemId": "chaussons_escalade",
+        "labelFr": "chaussons_escalade",
+        "detailFr": "Chaussons + Magnésie liquide/boule + Baudrier & assureur (si voie) + Gourde"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "GPS désactivé automatiquement : note tes blocs/voies validés sans vider la batterie."
+  },
+  "risks": {
+    "checklistFr": [
+      "10 à 15 minutes d’échauffement sur prises faciles avant les arquées",
+      "Vérifier la zone de réception sur le tapis avant de monter en bloc",
+      "En voie : double contrôle nœud + système d’assurage avec le partenaire"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Échauffer progressivement les doigts (15 min faciles) pour protéger les poulies",
+      "detailFr": "Contrôler son nœud et l’enrouleur automatique avant chaque voie ; dégager les tapis de chute en bloc.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Accueil / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "10 à 15 minutes d’échauffement sur prises faciles avant les arquées",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "mountain_vertical_rock",
+    "dataKeys": [
+      "stateLabelFr",
+      "tempC",
+      "windKmh",
+      "status"
+    ],
+    "cockpitTitleFr": "Carnet Escalade en Salle",
+    "cockpitMetrics": [
+      {
+        "label": "Mode",
+        "value": "Sans GPS"
+      },
+      {
+        "label": "Format",
+        "value": "Bloc & Voies"
+      },
+      {
+        "label": "Échauffement",
+        "value": "15 min doigts"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Séance Escalade Salle",
+      "primaryStatLabelFr": "Voies / Blocs",
+      "secondaryStatLabelFr": "Niveau max"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "VerticalProfile",
+    "Instrument:mountain_vertical_rock"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "lyon",
+    "placeFr": "Salle Confluence (démo)",
+    "regionFr": "Lyon 2e",
+    "center": [
+      4.818,
+      45.741
+    ],
+    "baseAltM": 165,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "session-timer",
+      "reason": "Pas de carte pendant la séance : minuteur, blocs et capteurs."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-indoor_climbing",
+    "titleFr": "Escalade Salle — Salle Confluence (démo)",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/indoor_climbing/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/indoor_climbing/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/indoor_climbing/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/indoor_climbing/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/indoor_climbing/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "session-timer",
+        "reasonFr": "Pas de carte pendant la séance : minuteur, blocs et capteurs.",
+        "route": "#/activity/indoor_climbing/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/indoor_climbing/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/indoor_climbing/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-indoor_climbing-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-indoor_climbing-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-indoor_climbing-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-indoor_climbing-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

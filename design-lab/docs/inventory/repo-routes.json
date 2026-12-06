@@ -1,0 +1,1269 @@
+{
+ "commit": "6ccf88a",
+ "pages": [
+  {
+   "route": "/accessibilite",
+   "file": "src/app/accessibilite/page.tsx",
+   "screenComponent": "AccessibilitySettingsScreen",
+   "importPath": "@/components/accessibility",
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": ""
+  },
+  {
+   "route": "/admin",
+   "file": "src/app/admin/page.tsx",
+   "screenComponent": "AdminCommandCockpit",
+   "importPath": "@/features/admin/AdminCommandCockpit",
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "layout+middleware",
+   "notes": "admin/layout.tsx:30-38 getUser + redirect; middleware isAdmin rpc is_admin"
+  },
+  {
+   "route": "/admin/produits",
+   "file": "src/app/admin/produits/page.tsx",
+   "screenComponent": "(redirect only)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "layout+middleware",
+   "notes": "redirect /admin?hub=catalogue"
+  },
+  {
+   "route": "/admin/progression",
+   "file": "src/app/admin/progression/page.tsx",
+   "screenComponent": "(redirect only)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "layout+middleware",
+   "notes": "redirect /admin?hub=economie&tab=progression"
+  },
+  {
+   "route": "/apercu/[token]",
+   "file": "src/app/apercu/[token]/page.tsx",
+   "screenComponent": "ProtectedPreviewView",
+   "importPath": "@/components/media-sharing/ProtectedPreviewView",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "token",
+   "notes": "resolvePreviewLink server"
+  },
+  {
+   "route": "/carnets/[id]",
+   "file": "src/app/carnets/[id]/page.tsx",
+   "screenComponent": "CarnetScreenV2",
+   "importPath": "@/components/carnet/v2/CarnetScreenV2",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": "redirect conditionnel /communaute?creer=carnet (line 67)"
+  },
+  {
+   "route": "/cgu",
+   "file": "src/app/cgu/page.tsx",
+   "screenComponent": "CGUPage (inline)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": ""
+  },
+  {
+   "route": "/cgv",
+   "file": "src/app/cgv/page.tsx",
+   "screenComponent": "CGVPage (inline)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": ""
+  },
+  {
+   "route": "/checkout",
+   "file": "src/app/checkout/page.tsx",
+   "screenComponent": "CheckoutPage (inline) + CheckoutDesktopView",
+   "importPath": "./CheckoutDesktopView",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie+rpc-less",
+   "notes": "middleware PROTECTED_ROUTES getUser; fetch /api/checkout line 129"
+  },
+  {
+   "route": "/clubs/[id]",
+   "file": "src/app/clubs/[id]/page.tsx",
+   "screenComponent": "ClubLiquidGlassV8",
+   "importPath": "@/components/clubs/ClubLiquidGlassV8",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": ""
+  },
+  {
+   "route": "/communaute",
+   "file": "src/app/communaute/page.tsx",
+   "screenComponent": "CommunityFeed (CommunityFeedShell)",
+   "importPath": "@/features/community/feed/CommunityFeedShell",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie+useAuth",
+   "notes": "useAuth line 79"
+  },
+  {
+   "route": "/communaute/post/[id]",
+   "file": "src/app/communaute/post/[id]/page.tsx",
+   "screenComponent": "(redirect only)",
+   "importPath": null,
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": "redirect /communaute?post=id; loading herite; error herite"
+  },
+  {
+   "route": "/communaute/reels",
+   "file": "src/app/communaute/reels/page.tsx",
+   "screenComponent": "FreedomReelsViewer",
+   "importPath": "@/features/community/reels/FreedomReelsViewer",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": ""
+  },
+  {
+   "route": "/compas",
+   "file": "src/app/compas/page.tsx",
+   "screenComponent": "(redirect only)",
+   "importPath": null,
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": "redirect /explorer?..."
+  },
+  {
+   "route": "/compte/activites",
+   "file": "src/app/compte/activites/page.tsx",
+   "screenComponent": "LifecycleHost",
+   "importPath": "@/components/compte/lifecycle/LifecycleHost",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie+useAuth",
+   "notes": "useAuth line 15; loading herite; error herite"
+  },
+  {
+   "route": "/compte/connecteurs",
+   "file": "src/app/compte/connecteurs/page.tsx",
+   "screenComponent": "ConnectorsScreen",
+   "importPath": "@/components/compte/connectors/ConnectorsScreen",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "server-getUser",
+   "notes": "getUser line 49; redirect /connexion line 52; loading herite; error herite"
+  },
+  {
+   "route": "/compte/montres",
+   "file": "src/app/compte/montres/page.tsx",
+   "screenComponent": "WatchesHost",
+   "importPath": "@/components/compte/watches/WatchesHost",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": "loading herite; error herite"
+  },
+  {
+   "route": "/compte",
+   "file": "src/app/compte/page.tsx",
+   "screenComponent": "MobileCompteV2",
+   "importPath": "@/components/compte/MobileCompteV2",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie+useAuth",
+   "notes": "useAuth line 11; GuestAuthCard"
+  },
+  {
+   "route": "/compte/sensors",
+   "file": "src/app/compte/sensors/page.tsx",
+   "screenComponent": "SensorsScreen",
+   "importPath": "@/components/compte/sensors/SensorsScreen",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": "loading herite; error herite"
+  },
+  {
+   "route": "/compte/suivi-en-direct",
+   "file": "src/app/compte/suivi-en-direct/page.tsx",
+   "screenComponent": "LiveTrackingScreen",
+   "importPath": "@/components/compte/live-tracking/LiveTrackingScreen",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": "loading herite; error herite"
+  },
+  {
+   "route": "/connexion/nouveau-mot-de-passe",
+   "file": "src/app/connexion/nouveau-mot-de-passe/page.tsx",
+   "screenComponent": "NewPasswordForm",
+   "importPath": "@/features/auth/NewPasswordForm",
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "server-getUser",
+   "notes": "getUser line 30 (lien de reset)"
+  },
+  {
+   "route": "/connexion",
+   "file": "src/app/connexion/page.tsx",
+   "screenComponent": "Connexion (inline, useAuth)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": "useAuth line 7"
+  },
+  {
+   "route": "/contact",
+   "file": "src/app/contact/page.tsx",
+   "screenComponent": "ContactPage (inline) + SupportTicketList",
+   "importPath": "@/features/support/SupportTicketList",
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "useAuth-optional",
+   "notes": "useAuth line 49 (user optionnel)"
+  },
+  {
+   "route": "/cookies",
+   "file": "src/app/cookies/page.tsx",
+   "screenComponent": "CookiesPage (inline)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": ""
+  },
+  {
+   "route": "/dev/carnet-v2",
+   "file": "src/app/dev/carnet-v2/page.tsx",
+   "screenComponent": "CarnetV2Lab",
+   "importPath": "./CarnetV2Lab",
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "server-gate",
+   "notes": "canOpenCompasLab (features/compas/dev/labPolicy)"
+  },
+  {
+   "route": "/developpeurs",
+   "file": "src/app/developpeurs/page.tsx",
+   "screenComponent": "DeveloperConsole",
+   "importPath": "@/components/offers/DeveloperConsole",
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public (unverified)",
+   "notes": ""
+  },
+  {
+   "route": "/explorer",
+   "file": "src/app/explorer/page.tsx",
+   "screenComponent": "ExplorerV2",
+   "importPath": "@/features/explorer-v2/ExplorerV2",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": ""
+  },
+  {
+   "route": "/hub/[section]",
+   "file": "src/app/hub/[section]/page.tsx",
+   "screenComponent": "HubCampShell",
+   "importPath": "@/features/hub/components/HubCampShell",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie+server-createClient",
+   "notes": "isHubSectionServable guard; loading herite"
+  },
+  {
+   "route": "/hub/nouveau",
+   "file": "src/app/hub/nouveau/page.tsx",
+   "screenComponent": "(redirect only)",
+   "importPath": null,
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie",
+   "notes": "redirect /compas?nouvelle=1; loading herite; error herite"
+  },
+  {
+   "route": "/hub",
+   "file": "src/app/hub/page.tsx",
+   "screenComponent": "HubCockpit",
+   "importPath": "@/features/hub/cockpit/HubCockpit",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie+server-createClient",
+   "notes": "hub/layout.tsx dynamic"
+  },
+  {
+   "route": "/inscription",
+   "file": "src/app/inscription/page.tsx",
+   "screenComponent": "(redirect only)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": "redirect /connexion?..."
+  },
+  {
+   "route": "/itineraire",
+   "file": "src/app/itineraire/page.tsx",
+   "screenComponent": "(redirect only)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": "redirect /explorer?..."
+  },
+  {
+   "route": "/kit-studio",
+   "file": "src/app/kit-studio/page.tsx",
+   "screenComponent": "KitStudioClient",
+   "importPath": "@/features/kit-studio/ui/KitStudioClient",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "server-getUser",
+   "notes": "getUser line 41 via getStudioData"
+  },
+  {
+   "route": "/live/[token]",
+   "file": "src/app/live/[token]/page.tsx",
+   "screenComponent": "GuestLiveView",
+   "importPath": "@/components/compte/live-tracking/GuestLiveView",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "token (public)",
+   "notes": "privacy_denied state model.ts:103"
+  },
+  {
+   "route": "/manifeste",
+   "file": "src/app/manifeste/page.tsx",
+   "screenComponent": "ManifestePage (inline)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": ""
+  },
+  {
+   "route": "/mentions-legales",
+   "file": "src/app/mentions-legales/page.tsx",
+   "screenComponent": "MentionsLegalesPage (inline) + DataSources",
+   "importPath": "./DataSources",
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": ""
+  },
+  {
+   "route": "/messagerie",
+   "file": "src/app/messagerie/page.tsx",
+   "screenComponent": "MessagesScreen",
+   "importPath": "@/components/messaging/MessagesScreen",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie+useAuth",
+   "notes": "useAuth line 17; GuestAuthCard"
+  },
+  {
+   "route": "/",
+   "file": "src/app/page.tsx",
+   "screenComponent": "(redirect only)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "middleware-302",
+   "notes": "redirect /hub (page.tsx:4; middleware.ts 302 ligne ~\"Root redirect\")"
+  },
+  {
+   "route": "/panier",
+   "file": "src/app/panier/page.tsx",
+   "screenComponent": "PanierPage (inline)",
+   "importPath": null,
+   "hasLoading": true,
+   "hasError": false,
+   "auth": "middleware-cookie+useAuth-optional",
+   "notes": "useAuth line 31"
+  },
+  {
+   "route": "/politique-confidentialite",
+   "file": "src/app/politique-confidentialite/page.tsx",
+   "screenComponent": "PolitiqueConfidentialitePage (inline)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": ""
+  },
+  {
+   "route": "/pro",
+   "file": "src/app/pro/page.tsx",
+   "screenComponent": "B2BPage (inline)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none-public",
+   "notes": ""
+  },
+  {
+   "route": "/profil/[id]",
+   "file": "src/app/profil/[id]/page.tsx",
+   "screenComponent": "Profile6040Shell (alias PublicProfileV2)",
+   "importPath": "@/components/profile/Profile6040Shell",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie+useAuth",
+   "notes": "useAuth line 6"
+  },
+  {
+   "route": "/profil",
+   "file": "src/app/profil/page.tsx",
+   "screenComponent": "(redirect only)",
+   "importPath": null,
+   "hasLoading": false,
+   "hasError": false,
+   "auth": "none",
+   "notes": "redirect /compte"
+  },
+  {
+   "route": "/sorties/[id]",
+   "file": "src/app/sorties/[id]/page.tsx",
+   "screenComponent": "EventDetailClient",
+   "importPath": "./EventDetailClient",
+   "hasLoading": true,
+   "hasError": true,
+   "auth": "middleware-cookie+server-getUser",
+   "notes": "getUser line 62"
+  }
+ ],
+ "pageCount": 44,
+ "layoutFiles": [
+  "src/app/admin/layout.tsx",
+  "src/app/checkout/layout.tsx",
+  "src/app/communaute/layout.tsx",
+  "src/app/compte/layout.tsx",
+  "src/app/connexion/layout.tsx",
+  "src/app/contact/layout.tsx",
+  "src/app/cookies/layout.tsx",
+  "src/app/explorer/layout.tsx",
+  "src/app/hub/layout.tsx",
+  "src/app/inscription/layout.tsx",
+  "src/app/kit-studio/layout.tsx",
+  "src/app/layout.tsx",
+  "src/app/messagerie/layout.tsx",
+  "src/app/panier/layout.tsx",
+  "src/app/pro/layout.tsx",
+  "src/app/profil/layout.tsx"
+ ],
+ "apiRouteCount": 434,
+ "apiGroups": {
+  "compte": 45,
+  "explorer": 43,
+  "clubs": 25,
+  "cron": 20,
+  "materiel": 18,
+  "watches": 14,
+  "media-sharing": 13,
+  "live-tracking": 12,
+  "planning": 12,
+  "progression": 11,
+  "activities": 9,
+  "adventure": 9,
+  "segments": 9,
+  "compas": 8,
+  "connectors": 8,
+  "marketplace": 8,
+  "admin": 7,
+  "ai-assistant": 7,
+  "leaderboards": 7,
+  "kits": 6,
+  "offline": 6,
+  "rankings": 6,
+  "discovery-activities": 5,
+  "pays": 5,
+  "ai": 4,
+  "carnets": 4,
+  "heatmaps": 4,
+  "hub": 4,
+  "live-segments": 4,
+  "loyalty": 4,
+  "notifications": 4,
+  "sensors": 4,
+  "trips": 4,
+  "highlights": 3,
+  "hike-sessions": 3,
+  "hikes": 3,
+  "kit-report": 3,
+  "produit": 3,
+  "stories": 3,
+  "terrain": 3,
+  "voyages": 3,
+  "account": 2,
+  "cortex": 2,
+  "dev": 2,
+  "developer": 2,
+  "gear": 2,
+  "orders": 2,
+  "promotions": 2,
+  "push": 2,
+  "rewards": 2,
+  "route": 2,
+  "support": 2,
+  "trail-intelligence": 2,
+  "weather": 2,
+  "admin-login": 1,
+  "affiliate": 1,
+  "amenities": 1,
+  "auth": 1,
+  "badges": 1,
+  "beacon": 1,
+  "billing": 1,
+  "booking": 1,
+  "carnet": 1,
+  "checkout": 1,
+  "collections": 1,
+  "csp-report": 1,
+  "demo-login": 1,
+  "discovery": 1,
+  "documents": 1,
+  "elevation": 1,
+  "geocode": 1,
+  "guides": 1,
+  "health": 1,
+  "identity": 1,
+  "indexnow": 1,
+  "kit-simulation": 1,
+  "og-preview": 1,
+  "outdoor": 1,
+  "pois": 1,
+  "pokedex": 1,
+  "routes": 1,
+  "seed": 1,
+  "sorties": 1,
+  "stripe": 1,
+  "telemetry": 1,
+  "trails": 1,
+  "trip-assistant": 1,
+  "user": 1,
+  "users": 1
+ },
+ "redirects": [
+  "/messages -> /messagerie (True)",
+  "/partir-librement -> /compas (True)",
+  "/carnets/nouveau -> /communaute (True)",
+  "/carnets -> /communaute (True)",
+  "/clubs/nouveau -> /communaute (True)",
+  "/clubs -> /communaute (True)",
+  "/communaute/decouvrir -> /communaute (True)",
+  "/occasion -> /explorer (True)",
+  "/location -> /explorer (True)",
+  "/compte/modifier -> /compte (True)",
+  "/compte/voyageur -> /compte (True)",
+  "/compte/garder-mon-essai -> /compte (True)",
+  "/prepare -> /compas (True)",
+  "/preparer-randonnee -> /compas (True)",
+  "/preparer-sentier/apercu -> /compas (True)",
+  "/preparer-sentier/:id -> /compas (True)",
+  "/preparer -> /compas (True)",
+  "/copilote -> /compas (True)",
+  "/randonnee-active -> /explorer (True)",
+  "/naviguer -> /explorer (True)",
+  "/boussole -> /explorer (True)",
+  "/voyages/nouveau -> /hub/nouveau (True)",
+  "/voyages/:path* -> /hub (True)",
+  "/nouveau-groupe -> /hub (True)",
+  "/rejoindre/:path* -> /communaute (True)",
+  "/k/:path* -> /hub (True)",
+  "/invitation/:path* -> /compte (True)",
+  "/communaute/publier -> /communaute (True)",
+  "/evenements -> /communaute (True)",
+  "/createurs -> /communaute (True)",
+  "/kits/:path* -> /hub (True)",
+  "/boutique -> /explorer (True)",
+  "/produit/:path* -> /explorer (True)",
+  "/abonnements -> /compte (True)",
+  "/fidelite -> /compte (True)",
+  "/recompenses -> /compte (True)",
+  "/gamification -> /compte (True)",
+  "/rapport-expedition -> /compte (True)",
+  "/carte-3d -> /explorer (True)",
+  "/guides/:path* -> /explorer (True)",
+  "/lieux/:path* -> /explorer (True)",
+  "/outils/:path* -> /explorer (True)",
+  "/hors-ligne -> /hub (True)",
+  "/blog -> / (True)",
+  "/avis -> /communaute (True)",
+  "/faq -> /contact (True)",
+  "/feed -> /communaute (True)",
+  "/trajectoire -> /explorer (True)",
+  "/communaute-pro -> /communaute (True)",
+  "/communaute/pro -> /communaute (True)",
+  "/publier -> /communaute (True)",
+  "/entraide -> /communaute (True)",
+  "/experts -> /communaute (True)",
+  "/ambassadeurs -> /communaute (True)",
+  "/voyage-ia -> /hub/nouveau (True)",
+  "/mon-kit -> /explorer (True)",
+  "/inventaire -> /explorer (True)",
+  "/shop -> /explorer (True)",
+  "/catalogue/:path* -> /explorer (True)",
+  "/configurateur -> /compas?etape=kit (True)",
+  "/ateliers -> /explorer (False)",
+  "/presse -> /contact (False)",
+  "/confidentialite -> /politique-confidentialite (True)",
+  "/carte -> /explorer (True)",
+  "/carte-interactive -> /explorer (True)",
+  "middleware INSTANT 301: /clubs->/communaute, /carnets->/communaute, /boutique->/explorer, /carte-interactive->/explorer",
+  "middleware: / -> /hub (302)",
+  "middleware: /compte/<id> non reservé -> /profil/<id> (301)",
+  "hubRedirects.ts 307 legacy (src/lib/hub/hubRedirects.ts, count unverified)"
+ ],
+ "overlays": [
+  {
+   "name": "AccessibleDrawer",
+   "path": "src/components/accessibility/AccessibleDrawer.tsx"
+  },
+  {
+   "name": "CarnetDrawer",
+   "path": "src/components/carnet/profile/CarnetDrawer.tsx"
+  },
+  {
+   "name": "CarnetPostSheet",
+   "path": "src/components/carnet/profile/CarnetPostSheet.tsx"
+  },
+  {
+   "name": "CarnetAccountDrawer",
+   "path": "src/components/carnet/v2/CarnetAccountDrawer.tsx"
+  },
+  {
+   "name": "CarnetAltitudeDrawerBody",
+   "path": "src/components/carnet/v2/CarnetAltitudeDrawerBody.tsx"
+  },
+  {
+   "name": "CarnetChiffresDrawerBody",
+   "path": "src/components/carnet/v2/CarnetChiffresDrawerBody.tsx"
+  },
+  {
+   "name": "CarnetCreateSheet",
+   "path": "src/components/carnet/v2/CarnetCreateSheet.tsx"
+  },
+  {
+   "name": "CarnetDrawerV2",
+   "path": "src/components/carnet/v2/CarnetDrawerV2.tsx"
+  },
+  {
+   "name": "CarnetEditSheet",
+   "path": "src/components/carnet/v2/CarnetEditSheet.tsx"
+  },
+  {
+   "name": "CarnetEquipageDrawerBody",
+   "path": "src/components/carnet/v2/CarnetEquipageDrawerBody.tsx"
+  },
+  {
+   "name": "CarnetFilDrawerBody",
+   "path": "src/components/carnet/v2/CarnetFilDrawerBody.tsx"
+  },
+  {
+   "name": "CarnetHighlightEditSheet",
+   "path": "src/components/carnet/v2/CarnetHighlightEditSheet.tsx"
+  },
+  {
+   "name": "CarnetKitDrawerBody",
+   "path": "src/components/carnet/v2/CarnetKitDrawerBody.tsx"
+  },
+  {
+   "name": "CarnetLogCreateSheet",
+   "path": "src/components/carnet/v2/CarnetLogCreateSheet.tsx"
+  },
+  {
+   "name": "CarnetPokedexDrawerBody",
+   "path": "src/components/carnet/v2/CarnetPokedexDrawerBody.tsx"
+  },
+  {
+   "name": "CarnetRouteDrawerBody",
+   "path": "src/components/carnet/v2/CarnetRouteDrawerBody.tsx"
+  },
+  {
+   "name": "CarnetSpeciesCreatePane",
+   "path": "src/components/carnet/v2/CarnetSpeciesCreatePane.tsx"
+  },
+  {
+   "name": "ClubCoffreDrawerBody",
+   "path": "src/components/clubs/drawer/ClubCoffreDrawerBody.tsx"
+  },
+  {
+   "name": "ClubCordeeDrawerBody",
+   "path": "src/components/clubs/drawer/ClubCordeeDrawerBody.tsx"
+  },
+  {
+   "name": "ClubCreateDrawerBody",
+   "path": "src/components/clubs/drawer/ClubCreateDrawerBody.tsx"
+  },
+  {
+   "name": "ClubDrawerHost",
+   "path": "src/components/clubs/drawer/ClubDrawerHost.tsx"
+  },
+  {
+   "name": "ClubPokedexDrawerBody",
+   "path": "src/components/clubs/drawer/ClubPokedexDrawerBody.tsx"
+  },
+  {
+   "name": "ClubRuntimeOverlays",
+   "path": "src/components/clubs/drawer/ClubRuntimeOverlays.tsx"
+  },
+  {
+   "name": "ClubSalonsDrawerBody",
+   "path": "src/components/clubs/drawer/ClubSalonsDrawerBody.tsx"
+  },
+  {
+   "name": "ClubSettingsDrawerBody",
+   "path": "src/components/clubs/drawer/ClubSettingsDrawerBody.tsx"
+  },
+  {
+   "name": "ClubSortiesDrawerBody",
+   "path": "src/components/clubs/drawer/ClubSortiesDrawerBody.tsx"
+  },
+  {
+   "name": "ClubStatsHubDrawerBody",
+   "path": "src/components/clubs/drawer/ClubStatsHubDrawerBody.tsx"
+  },
+  {
+   "name": "ClubAdminDrawerShell",
+   "path": "src/components/clubs/drawer/admin/ClubAdminDrawerShell.tsx"
+  },
+  {
+   "name": "AdminBudgetPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminBudgetPane.tsx"
+  },
+  {
+   "name": "AdminChallengesPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminChallengesPane.tsx"
+  },
+  {
+   "name": "AdminEventsOpsPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminEventsOpsPane.tsx"
+  },
+  {
+   "name": "AdminLoansGearPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminLoansGearPane.tsx"
+  },
+  {
+   "name": "AdminMembersAccessPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminMembersAccessPane.tsx"
+  },
+  {
+   "name": "AdminModerationPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminModerationPane.tsx"
+  },
+  {
+   "name": "AdminOverviewPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminOverviewPane.tsx"
+  },
+  {
+   "name": "AdminRoleMatrixPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminRoleMatrixPane.tsx"
+  },
+  {
+   "name": "AdminSalonsPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminSalonsPane.tsx"
+  },
+  {
+   "name": "AdminSecurityAuditPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminSecurityAuditPane.tsx"
+  },
+  {
+   "name": "AdminSettingsPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminSettingsPane.tsx"
+  },
+  {
+   "name": "AdminTeamRolesPane",
+   "path": "src/components/clubs/drawer/admin/panes/AdminTeamRolesPane.tsx"
+  },
+  {
+   "name": "ClubOutingDetailSheet",
+   "path": "src/components/clubs/drawer/outing/ClubOutingDetailSheet.tsx"
+  },
+  {
+   "name": "ClubHighlightManageDrawer",
+   "path": "src/components/clubs/feed/ClubHighlightManageDrawer.tsx"
+  },
+  {
+   "name": "StoriesArchiveSheet",
+   "path": "src/components/communaute/StoriesArchiveSheet.tsx"
+  },
+  {
+   "name": "StoryViewsSheet",
+   "path": "src/components/communaute/StoryViewsSheet.tsx"
+  },
+  {
+   "name": "FeedPreferencesDrawer",
+   "path": "src/components/communaute/g01/FeedPreferencesDrawer.tsx"
+  },
+  {
+   "name": "CreateDrawer",
+   "path": "src/components/compte/create/CreateDrawer.tsx"
+  },
+  {
+   "name": "ClubDrawer",
+   "path": "src/components/compte/drawer/ClubDrawer.tsx"
+  },
+  {
+   "name": "InvitationsSheet",
+   "path": "src/components/compte/drawer/InvitationsSheet.tsx"
+  },
+  {
+   "name": "ProfileDrawerHost",
+   "path": "src/components/compte/drawer/ProfileDrawerHost.tsx"
+  },
+  {
+   "name": "ProfileSettingsSheet",
+   "path": "src/components/compte/drawer/ProfileSettingsSheet.tsx"
+  },
+  {
+   "name": "CompteDrawer",
+   "path": "src/components/compte/drawer/compte/CompteDrawer.tsx"
+  },
+  {
+   "name": "ConsentSettingsSheet",
+   "path": "src/components/compte/drawer/compte/ConsentSettingsSheet.tsx"
+  },
+  {
+   "name": "EditProfilePane",
+   "path": "src/components/compte/drawer/compte/EditProfilePane.tsx"
+  },
+  {
+   "name": "HighlightEditDrawer",
+   "path": "src/components/compte/drawer/compte/HighlightEditDrawer.tsx"
+  },
+  {
+   "name": "NotificationsPane",
+   "path": "src/components/compte/drawer/compte/NotificationsPane.tsx"
+  },
+  {
+   "name": "OrdersPane",
+   "path": "src/components/compte/drawer/compte/OrdersPane.tsx"
+  },
+  {
+   "name": "PrivacyZonesSheet",
+   "path": "src/components/compte/drawer/compte/PrivacyZonesSheet.tsx"
+  },
+  {
+   "name": "SettingsPane",
+   "path": "src/components/compte/drawer/compte/SettingsPane.tsx"
+  },
+  {
+   "name": "SharePane",
+   "path": "src/components/compte/drawer/compte/SharePane.tsx"
+  },
+  {
+   "name": "ZoneSettingsSheet",
+   "path": "src/components/compte/drawer/compte/ZoneSettingsSheet.tsx"
+  },
+  {
+   "name": "GearAssociationSheet",
+   "path": "src/components/compte/drawer/gear/GearAssociationSheet.tsx"
+  },
+  {
+   "name": "ProgressionDrawer",
+   "path": "src/components/compte/drawer/progression/ProgressionDrawer.tsx"
+  },
+  {
+   "name": "ReseauDrawer",
+   "path": "src/components/compte/drawer/reseau/ReseauDrawer.tsx"
+  },
+  {
+   "name": "ManualActivityDrawer",
+   "path": "src/components/compte/drawer/sortie/ManualActivityDrawer.tsx"
+  },
+  {
+   "name": "OutingAudienceSheet",
+   "path": "src/components/compte/drawer/sortie/OutingAudienceSheet.tsx"
+  },
+  {
+   "name": "OutingBulkAudienceSheet",
+   "path": "src/components/compte/drawer/sortie/OutingBulkAudienceSheet.tsx"
+  },
+  {
+   "name": "OutingQuickEditPanel",
+   "path": "src/components/compte/drawer/sortie/OutingLifecyclePanels.tsx"
+  },
+  {
+   "name": "OutingTraceToolsPanel",
+   "path": "src/components/compte/drawer/sortie/OutingLifecyclePanels.tsx"
+  },
+  {
+   "name": "OutingTrashDrawer",
+   "path": "src/components/compte/drawer/sortie/OutingLifecyclePanels.tsx"
+  },
+  {
+   "name": "SortieDrawer",
+   "path": "src/components/compte/drawer/sortie/SortieDrawer.tsx"
+  },
+  {
+   "name": "TraceImportDrawer",
+   "path": "src/components/compte/drawer/sortie/TraceImportDrawer.tsx"
+  },
+  {
+   "name": "WorkoutsDrawer",
+   "path": "src/components/compte/drawer/workouts/WorkoutsDrawer.tsx"
+  },
+  {
+   "name": "OffersSubscriptionDrawer",
+   "path": "src/components/compte/offers/OffersSubscriptionDrawer.tsx"
+  },
+  {
+   "name": "CompteOverlayHost",
+   "path": "src/components/compte/overlay/CompteOverlayHost.tsx"
+  },
+  {
+   "name": "SavedPostsDrawer",
+   "path": "src/components/compte/overlay/DetailDrawers.tsx"
+  },
+  {
+   "name": "BadgeDetailSheet",
+   "path": "src/components/compte/overlay/DetailDrawers.tsx"
+  },
+  {
+   "name": "GearDetailSheet",
+   "path": "src/components/compte/overlay/DetailDrawers.tsx"
+  },
+  {
+   "name": "TrustDetailSheet",
+   "path": "src/components/compte/overlay/DetailDrawers.tsx"
+  },
+  {
+   "name": "SealDrawer",
+   "path": "src/components/compte/overlay/DetailDrawers.tsx"
+  },
+  {
+   "name": "ProfilePreviewDrawer",
+   "path": "src/components/compte/overlay/DetailDrawers.tsx"
+  },
+  {
+   "name": "EffortWhyDrawer",
+   "path": "src/components/compte/overlay/EffortSubDrawers.tsx"
+  },
+  {
+   "name": "EffortGroupDrawer",
+   "path": "src/components/compte/overlay/EffortSubDrawers.tsx"
+  },
+  {
+   "name": "EffortFatigueDrawer",
+   "path": "src/components/compte/overlay/EffortSubDrawers.tsx"
+  },
+  {
+   "name": "EffortPrivacyDrawer",
+   "path": "src/components/compte/overlay/EffortSubDrawers.tsx"
+  },
+  {
+   "name": "EffortExpertDrawer",
+   "path": "src/components/compte/overlay/EffortSubDrawers.tsx"
+  },
+  {
+   "name": "OverlaySheet",
+   "path": "src/components/compte/overlay/OverlaySheet.tsx"
+  },
+  {
+   "name": "PostDrawer",
+   "path": "src/components/compte/overlay/PostDrawer.tsx"
+  },
+  {
+   "name": "PostSheet",
+   "path": "src/components/compte/overlay/PostSheet.tsx"
+  },
+  {
+   "name": "CollectionDrawer",
+   "path": "src/components/highlights/CollectionDrawer.tsx"
+  },
+  {
+   "name": "CommunityRoutePanel",
+   "path": "src/components/highlights/CommunityRoutePanel.tsx"
+  },
+  {
+   "name": "GuideDrawer",
+   "path": "src/components/highlights/GuideDrawer.tsx"
+  },
+  {
+   "name": "HighlightDrawer",
+   "path": "src/components/highlights/HighlightDrawer.tsx"
+  },
+  {
+   "name": "StreetViewPanel",
+   "path": "src/components/highlights/StreetViewPanel.tsx"
+  },
+  {
+   "name": "TrailViewPanel",
+   "path": "src/components/highlights/TrailViewPanel.tsx"
+  },
+  {
+   "name": "MobileDrawer",
+   "path": "src/components/mobile-nav/MobileDrawer.tsx"
+  },
+  {
+   "name": "HubAdventuresDrawerContent",
+   "path": "src/components/mobile-nav/navigation/HubAdventuresDrawer.tsx"
+  },
+  {
+   "name": "HubAdventuresDrawer",
+   "path": "src/components/mobile-nav/navigation/HubAdventuresDrawer.tsx"
+  },
+  {
+   "name": "SegmentsDrawerPanel",
+   "path": "src/components/segments/SegmentsDrawerPanel.tsx"
+  },
+  {
+   "name": "ReportSheet",
+   "path": "src/components/social/ReportSheet.tsx"
+  },
+  {
+   "name": "StoryArchiveDrawer",
+   "path": "src/components/stories/StoryArchiveDrawer.tsx"
+  },
+  {
+   "name": "AccountDrawerHost",
+   "path": "src/design/account/AccountDrawerHost.tsx"
+  },
+  {
+   "name": "AdminEntityDrawers",
+   "path": "src/features/admin/drawers/AdminEntityDrawers.tsx"
+  },
+  {
+   "name": "ExplorerDrawer",
+   "path": "src/features/community/card/explore/ExplorerDrawer.tsx"
+  },
+  {
+   "name": "SearchPane",
+   "path": "src/features/community/card/explore/panes.tsx"
+  },
+  {
+   "name": "ForYouPane",
+   "path": "src/features/community/card/explore/panes.tsx"
+  },
+  {
+   "name": "ListPane",
+   "path": "src/features/community/card/explore/panes.tsx"
+  },
+  {
+   "name": "CommunityCardDrawer",
+   "path": "src/features/community/card/shell/CommunityCardDrawer.tsx"
+  },
+  {
+   "name": "CarnetMapDrawer",
+   "path": "src/features/community/create/CarnetMapDrawer.tsx"
+  },
+  {
+   "name": "CommunityFormDrawer",
+   "path": "src/features/community/create/CommunityFormDrawer.tsx"
+  },
+  {
+   "name": "CommunityCreateDrawer",
+   "path": "src/features/community/feed/CommunityCreateDrawer.tsx"
+  },
+  {
+   "name": "CommunityNotificationsDrawer",
+   "path": "src/features/community/notifications/CommunityNotificationsDrawer.tsx"
+  },
+  {
+   "name": "FreedomCommentsDrawer",
+   "path": "src/features/community/reels/FreedomCommentsDrawer.tsx"
+  },
+  {
+   "name": "FreedomComposerMenuSheet",
+   "path": "src/features/community/reels/FreedomComposerMenuSheet.tsx"
+  },
+  {
+   "name": "FreedomKitDrawer",
+   "path": "src/features/community/reels/FreedomKitDrawer.tsx"
+  },
+  {
+   "name": "FreedomShareDrawer",
+   "path": "src/features/community/reels/FreedomShareDrawer.tsx"
+  },
+  {
+   "name": "FreedomSoundDrawer",
+   "path": "src/features/community/reels/FreedomSoundDrawer.tsx"
+  },
+  {
+   "name": "CommunityDrawer",
+   "path": "src/features/community/sections/CommunityDrawer.tsx"
+  },
+  {
+   "name": "CommunitySectionsDrawer",
+   "path": "src/features/community/sections/CommunitySectionsDrawer.tsx"
+  },
+  {
+   "name": "CreateSheetContext",
+   "path": "src/features/community/v2/create/CreateSheetContext.tsx"
+  },
+  {
+   "name": "CreateSheetV2",
+   "path": "src/features/community/v2/create/CreateSheetV2.tsx"
+  }
+ ],
+ "overlayFilesWithManagerOrSheet": 367,
+ "capabilities": [
+  {
+   "name": "geolocation (web + native)",
+   "paths": [
+    "src/lib/native/geolocation.ts",
+    "src/hooks/useGeolocation.ts",
+    "src/features/explorer-v2/activity/useGpsTracker.ts",
+    "src/features/hiking/services/GPSService.ts"
+   ],
+   "deniedHandled": "partial",
+   "evidence": "src/lib/native/geolocation.ts:33-35 (checkPermissions/requestPermissions, pas de branche denied vue); src/features/community/v2/explore/ExploreStates.tsx:133 (state denied, Position refusée)"
+  },
+  {
+   "name": "camera",
+   "paths": [
+    "src/lib/native/camera.ts",
+    "src/features/community/v2/create/story/camera.ts"
+   ],
+   "deniedHandled": "unverified",
+   "evidence": "src/lib/native/camera.ts:16 (import dynamique, aucun denied trouvé)"
+  },
+  {
+   "name": "health (HealthKit/Health Connect via bridge)",
+   "paths": [
+    "src/features/sensors/capacitorBridge.ts",
+    "src/components/compte/sensors/SensorsScreen.tsx",
+    "src/components/compte/sensors/HealthSyncPanel.tsx"
+   ],
+   "deniedHandled": true,
+   "evidence": "src/components/compte/sensors/HealthSyncPanel.tsx:22 (case permission_denied); src/features/sensors/capacitorBridge.ts:48 (requestPermissions)"
+  },
+  {
+   "name": "BLE capteurs",
+   "paths": [
+    "src/features/sensors/bleManager.ts",
+    "src/components/compte/sensors/BleDeviceCard.tsx"
+   ],
+   "deniedHandled": true,
+   "evidence": "src/components/compte/sensors/BleDeviceCard.tsx:27"
+  },
+  {
+   "name": "haptics",
+   "paths": [
+    "src/lib/native/haptics.ts"
+   ],
+   "deniedHandled": "n/a",
+   "evidence": "src/lib/native/haptics.ts:36"
+  },
+  {
+   "name": "push notifications (web Push/VAPID, pas @capacitor/push-notifications)",
+   "paths": [
+    "src/app/api/notifications/subscribe/route.ts",
+    "src/app/api/notifications/vapid/route.ts",
+    "src/lib/pwa/PwaWeatherNotifier.ts"
+   ],
+   "deniedHandled": "unverified",
+   "evidence": "aucun import PushNotifications trouvé; Notification API grep: src/lib/pwa/PwaWeatherNotifier.ts (ligne non relue)"
+  },
+  {
+   "name": "share (Web Share API, pas de @capacitor/share)",
+   "paths": [
+    "src/components/profile/Profile6040Shell.tsx",
+    "src/components/profile/PublicProfileV2.tsx",
+    "src/components/communaute/StoriesViewer.tsx"
+   ],
+   "deniedHandled": false,
+   "evidence": "src/components/profile/Profile6040Shell.tsx:318 (navigator.share, pas de catch visible)"
+  },
+  {
+   "name": "BackgroundGeolocation",
+   "paths": [],
+   "deniedHandled": "n/a",
+   "evidence": "absent (0 occurrence dans src)"
+  },
+  {
+   "name": "HealthKit direct (hors bridge)",
+   "paths": [],
+   "deniedHandled": "n/a",
+   "evidence": "uniquement bridge/route sensors; pas d import direct trouvé"
+  },
+  {
+   "name": "app lifecycle/back (Android)",
+   "paths": [
+    "src/features/hub/hooks/useAndroidHubBackNav.ts"
+   ],
+   "deniedHandled": "n/a",
+   "evidence": "src/features/hub/hooks/useAndroidHubBackNav.ts:36"
+  },
+  {
+   "name": "network (@capacitor/network)",
+   "paths": [
+    "src/lib/native/network.ts"
+   ],
+   "deniedHandled": "n/a",
+   "evidence": "src/lib/native/network.ts:15"
+  }
+ ],
+ "transverseStates": [
+  {
+   "state": "offline (navigator.onLine)",
+   "paths": [
+    "src/hooks/useOnlineStatus.ts:14",
+    "src/features/hub/stores/useHubStore.ts:92",
+    "src/features/compas/v6/CompasV6Root.tsx:72",
+    "src/features/hiking/offline/OfflineManager.ts:21",
+    "src/components/messaging/MessagesScreen.tsx:1258",
+    "src/features/community/v2/create/forms/CarnetFormV2.tsx:448"
+   ]
+  },
+  {
+   "state": "session expirée (401 -> reconnexion)",
+   "paths": [
+    "src/components/compte/CompteLiquidGlassV8.tsx:619",
+    "src/components/compte/drawer/InvitationsSheet.tsx:74",
+    "src/features/explorer-v2/activity/finishOutcome.ts:56",
+    "src/middleware.ts (cookie-presence only)"
+   ]
+  },
+  {
+   "state": "sync en attente / outbox",
+   "paths": [
+    "src/features/explorer-v2/offline/db.ts",
+    "src/features/explorer-v2/events/activityEventBus.ts",
+    "src/features/hiking/offline/OfflineManager.ts",
+    "src/app/api/cron/progression-outbox/route.ts"
+   ]
+  },
+  {
+   "state": "conflit de sync",
+   "paths": [
+    "80 fichiers mentionnent \"conflict\" (hors tests), non audités un par un"
+   ]
+  },
+  {
+   "state": "états vides (EmptyState)",
+   "paths": [
+    "src/components/ui/EmptyState.tsx:25",
+    "83 fichiers tsx importent/utilisent EmptyState (hors tests)"
+   ]
+  },
+  {
+   "state": "erreur de route (RouteErrorView)",
+   "paths": [
+    "src/components/shell/RouteErrorView.tsx (usage src/app/profil/[id]/page.tsx:10)"
+   ]
+  }
+ ],
+ "payment": {
+  "mode": "réel côté code (Stripe SDK) avec garde-fou 503 si STRIPE_SECRET_KEY absente ; statut de la clé en prod: unverified",
+  "evidence": [
+   "src/app/api/checkout/route.ts:284-285 (503 si clé absente)",
+   "src/app/api/checkout/route.ts:374-377 (stripe.checkout.sessions.create)",
+   "src/app/checkout/page.tsx:129 (fetch /api/checkout)",
+   "src/app/api/stripe/webhook/route.ts:346 (stripe.webhooks.constructEvent, signature vérifiée)",
+   "src/app/api/compas/checkout/route.ts:17-19 (liste blanche hôtes incl. stripe.com)",
+   "src/app/api/orders/route.ts (présent, logique non relue)",
+   "src/app/api/rewards/withdraw/route.ts (mention paiement, non relu)"
+  ]
+ }
+}

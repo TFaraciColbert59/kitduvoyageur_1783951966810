@@ -1,0 +1,402 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "indoor_rowing",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V3_HARDWARE_PRO",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Rameur Indoor (FTMS /500 m)",
+    "shortFr": "Rameur",
+    "familyFr": "Force & Indoor"
+  },
+  "family": "indoor_strength_cardio",
+  "aliases": [
+    "rameur-indoor",
+    "rameur",
+    "ergometre",
+    "concept2"
+  ],
+  "environment": "indoor",
+  "accentHex": "#526058",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "indoor_no_gps",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Mode intérieur : carte allégée et GPS en veille pour préserver ta batterie.",
+    "tipFr": "Appaire ta ceinture cardio ou ton ergomètre Bluetooth dans l’onglet Aperçu."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 0.05,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "rescue"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "rescue",
+      "labelFr": "Secours / DAE",
+      "hintFr": "Défibrillateurs proches",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Fontaines",
+      "hintFr": "Eau à proximité",
+      "tone": "sky",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      }
+    ],
+    "communityPulseFr": [
+      "Drag calibré",
+      "Séance 2 000 m",
+      "Endurance 30 min",
+      "PM5 connecté"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "min_per_500m",
+    "secondarySpeedUnit": "watts",
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Split /500 m",
+      "Cadence (cpm)",
+      "Distance (m)"
+    ],
+    "forbidden": [
+      "elev_gain_dplus"
+    ],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "kit_picker"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Allures /500 m & Drag",
+        "subtitleFr": "Réglage volet 4–6 conseillé",
+        "icon": "activity",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Rameur PM5 / FTMS BLE",
+        "subtitleFr": "Split /500 m & Watts live",
+        "icon": "watch",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Tenue Ajustée & Eau",
+        "subtitleFr": "Éviter shorts amples rail",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Dos Droit & Poussée Jambes",
+        "subtitleFr": "60% jambes · 20% dos · 20% bras",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [],
+      "wearUnit": "none",
+      "wearRuleFr": "Essuyer le rail aluminium après chaque séance pour garder une glisse fluide du siège",
+      "gearOfTheDay": {
+        "taxonomyItemId": "gourde_classique_1l",
+        "labelFr": "gourde_classique_1l",
+        "detailFr": "Chaussures plates ou chaussettes + Gourde + Serviette + Ceinture FC"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Régler le volet d’air sur 4 à 6 (pas 10 !) : un réglage trop lourd fatigue le bas du dos sans aller plus vite."
+  },
+  "risks": {
+    "checklistFr": [
+      "Volet d’air réglé entre 4 et 6 (drag ~120) et sangles pieds sur le métatarse",
+      "Dos gainé neutre, poussée initiée par les jambes",
+      "Gourde posée au sol à portée de main"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Ne pas mettre le volet à 10 : viser un facteur de résistance 115–130 (cran 4 à 6) pour protéger le dos",
+      "detailFr": "Séquence de poussée : jambes d’abord, puis buste, puis bras ; retour dans l’ordre inverse.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Volet d’air réglé entre 4 et 6 (drag ~120) et sangles pieds sur le métatarse",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [
+      "0x1826",
+      "0x180D"
+    ],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "indoor_session_meter",
+    "dataKeys": [
+      "unitFr",
+      "numericBadge"
+    ],
+    "cockpitTitleFr": "Moniteur Rameur (/500 m)",
+    "cockpitMetrics": [
+      {
+        "label": "Allure clé",
+        "value": "min / 500 m"
+      },
+      {
+        "label": "Cadence cible",
+        "value": "20–26 cpm"
+      },
+      {
+        "label": "Réglage volet",
+        "value": "Drag 115–130"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Séance Rameur Indoor",
+      "primaryStatLabelFr": "Split /500 m",
+      "secondaryStatLabelFr": "Cadence (cpm)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "Instrument:indoor_session_meter"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "lyon",
+    "placeFr": "Salle Confluence (démo)",
+    "regionFr": "Lyon 2e",
+    "center": [
+      4.818,
+      45.741
+    ],
+    "baseAltM": 165,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "session-timer",
+      "reason": "Pas de carte pendant la séance : minuteur, blocs et capteurs."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-indoor_rowing",
+    "titleFr": "Rameur — Salle Confluence (démo)",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/indoor_rowing/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/indoor_rowing/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/indoor_rowing/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/indoor_rowing/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/indoor_rowing/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "session-timer",
+        "reasonFr": "Pas de carte pendant la séance : minuteur, blocs et capteurs.",
+        "route": "#/activity/indoor_rowing/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/indoor_rowing/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/indoor_rowing/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-indoor_rowing-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-indoor_rowing-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-indoor_rowing-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-indoor_rowing-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

@@ -1,0 +1,429 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "rehab_physio_mobility",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Rééducation & Kiné (Confidentiel Art. 9)",
+    "shortFr": "Réhab",
+    "familyFr": "Handisport, Santé & Réhab"
+  },
+  "family": "rehab_wellness",
+  "aliases": [
+    "rehab-mobilite",
+    "rehab-velo-doux",
+    "rehab-aquatique",
+    "rehab_physio_bike",
+    "rehab_physio_aqua"
+  ],
+  "environment": "indoor",
+  "accentHex": "#526058",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "indoor_no_gps",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Chemins calmes, fontaines et points de secours actifs en mode sérénité.",
+    "tipFr": "Privilégie une boucle plate et bien aménagée directement sur la carte."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 0.05,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "walkRoutes",
+      "water",
+      "rescue"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "walkRoutes",
+      "labelFr": "Parcours doux",
+      "hintFr": "Parcs & chemins plats",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Fontaines",
+      "hintFr": "Pauses hydratation",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours / DAE",
+      "hintFr": "Sérénité terrain",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "surfaceLayer",
+      "labelFr": "Sols lisses",
+      "hintFr": "Sans marches",
+      "tone": "amber",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "walkRoutes",
+        "kind": "path",
+        "labelFr": "Voie douce",
+        "icon": "footprints"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "surfaceLayer",
+        "kind": "surface",
+        "labelFr": "Revêtement",
+        "icon": "layers"
+      }
+    ],
+    "communityPulseFr": [
+      "Zéro douleur",
+      "Raideur légère",
+      "Progrès ressenti",
+      "Repos conseillé"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Durée",
+      "Douleur (0–10)",
+      "Exercices"
+    ],
+    "forbidden": [
+      "elev_gain_dplus"
+    ],
+    "loadModel": "none_excluded",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "pain_baseline_check"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Protocole Doux Privé",
+        "subtitleFr": "Exclu des classements publics",
+        "icon": "heart",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Carnet Chiffré Privé",
+        "subtitleFr": "Aucune donnée partagée",
+        "icon": "shield",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Orthèse & Élastiques",
+        "subtitleFr": "Matériel prescrit kiné",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Règle Douleur ≤ 3/10",
+        "subtitleFr": "Arrêter si douleur vive · 112",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [],
+      "wearUnit": "none",
+      "wearRuleFr": "Vérifier le maintien des velcros d’orthèses et l’absence de fissure sur les bandes élastiques",
+      "gearOfTheDay": {
+        "taxonomyItemId": "orthese_genouillere_accessibilite",
+        "labelFr": "orthese_genouillere_accessibilite",
+        "detailFr": "Orthèse / Attelle prescrite + Élastiques rééducation + Tapis + Glace après"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Tes notes et scores de douleur restent 100 % privés (RGPD Santé Art. 9) pour tes rendez-vous kiné ou médecin."
+  },
+  "risks": {
+    "checklistFr": [
+      "Respecter les consignes de charge et d’amplitude de ton praticien",
+      "Noter la douleur avant, pendant et 24 h après la séance",
+      "S’arrêter immédiatement en cas de douleur vive ou blocage"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Rester sous le seuil de douleur conseillé par ton kiné (en général ≤ 3/10, jamais de douleur aiguë)",
+      "detailFr": "Un gonflement ou une douleur qui augmente le lendemain signale une charge trop rapide.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Noter la douleur avant, pendant et 24 h après la séance",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": true,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "wellness_care_ring",
+    "dataKeys": [
+      "primaryLabelFr",
+      "isPrivate"
+    ],
+    "cockpitTitleFr": "Journal Rééducation (Confidentiel)",
+    "cockpitMetrics": [
+      {
+        "label": "Confidentialité",
+        "value": "Privé (Art. 9)"
+      },
+      {
+        "label": "Suivi clé",
+        "value": "Douleur / Mobilité"
+      },
+      {
+        "label": "Classements",
+        "value": "Exclus d’office"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Séance Rééducation (Privée)",
+      "primaryStatLabelFr": "Durée",
+      "secondaryStatLabelFr": "Douleur (0–10)",
+      "privacyNoteFr": "Session strictement privée par défaut (données de santé)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "Instrument:wellness_care_ring"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "lyon",
+    "placeFr": "Salle Confluence (démo)",
+    "regionFr": "Lyon 2e",
+    "center": [
+      4.818,
+      45.741
+    ],
+    "baseAltM": 165,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "session-timer",
+      "reason": "Pas de carte pendant la séance : minuteur, blocs et capteurs."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-rehab_physio_mobility",
+    "titleFr": "Réhab — Salle Confluence (démo)",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/rehab_physio_mobility/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/rehab_physio_mobility/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/rehab_physio_mobility/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/rehab_physio_mobility/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/rehab_physio_mobility/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "session-timer",
+        "reasonFr": "Pas de carte pendant la séance : minuteur, blocs et capteurs.",
+        "route": "#/activity/rehab_physio_mobility/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/rehab_physio_mobility/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/rehab_physio_mobility/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-rehab_physio_mobility-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-rehab_physio_mobility-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-rehab_physio_mobility-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-rehab_physio_mobility-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

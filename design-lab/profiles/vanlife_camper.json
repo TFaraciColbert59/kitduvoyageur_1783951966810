@@ -1,0 +1,469 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "vanlife_camper",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Vanlife, Fourgon Aménagé & Spot Bivouac",
+    "shortFr": "Vanlife & Camp",
+    "familyFr": "Vanlife, Cheval & Overland"
+  },
+  "family": "overland_vanlife_equestrian",
+  "aliases": [
+    "vanlife",
+    "van-amenage",
+    "camping-car",
+    "fourgon",
+    "park4night"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#226148",
+  "mode": {
+    "capture": "ITINERANT_BASECAMP",
+    "captureLabelFr": "Itinérance & Bivouac Multi-Étapes",
+    "captureHintFr": "Trace éco-batterie longue durée, ravitaillements eau/énergie et check-in bivouac du soir.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "ign_topo_outdoor",
+    "mapMode": "topo",
+    "recommendedBaseStyle": "satellite",
+    "legendFr": "Spots bivouac, points d’eau, revêtements de pistes et cols panoramiques actifs.",
+    "tipFr": "Passe en vue Satellite pour vérifier le dégagement et le sol de ton spot."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "stages",
+    "spreadKm": 14,
+    "zoom": 10
+  },
+  "layers": {
+    "defaultOverlays": [
+      "trails_gr_pr",
+      "water_points",
+      "bivouac_zones_regulations"
+    ],
+    "syncOn": [
+      "bivouac",
+      "water",
+      "surfaceLayer",
+      "dangers",
+      "summits"
+    ],
+    "weather": [
+      "open_meteo_hourly",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "bivouac",
+      "labelFr": "Spots nuit",
+      "hintFr": "Bivouacs & haltes",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Eau & Vidange",
+      "hintFr": "Points d’eau",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "surfaceLayer",
+      "labelFr": "Pistes / Routes",
+      "hintFr": "Revêtements & accès",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "summits",
+      "labelFr": "Cols & Panoramas",
+      "hintFr": "Routes panoramiques",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Restrictions",
+      "hintFr": "Hauteur / Pistes fermées",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "bivouac",
+        "kind": "bivouac",
+        "labelFr": "Bivouac (règles à vérifier)",
+        "icon": "tent"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "surfaceLayer",
+        "kind": "surface",
+        "labelFr": "Revêtement",
+        "icon": "layers"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Spot plat calme",
+      "Point eau / vidange",
+      "Barre 2,0 m !",
+      "Très fréquenté"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "km_per_h",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "distance",
+      "elev_gain",
+      "sunset_hm"
+    ],
+    "cockpit": [
+      "distance",
+      "elev_gain_loss",
+      "altitude_m",
+      "sunset_hm",
+      "next_water_bivouac",
+      "battery_est_h"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "day_stages",
+      "moving_time",
+      "pack_weight_kg"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Distance (km)",
+      "Altitude (m)",
+      "Autonomie"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "none_excluded",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Cales 4-roues utiles",
+        "subtitleFr": "Nuit 6°C · Vent 18 km/h",
+        "icon": "car",
+        "tone": "amber"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Niveau à Bulle & GPS",
+        "subtitleFr": "Inclinomètre · Hors-ligne",
+        "icon": "compass",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Cales, Eau & Batterie",
+        "subtitleFr": "Gabarit hauteur · Frigo",
+        "icon": "wrench",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Spot Bivouac & Zéro Trace",
+        "subtitleFr": "Respect riverains · Hauteur",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "cales_mise_a_niveau_van",
+        "station_energie_glaciere_van"
+      ],
+      "wearUnit": "cycles",
+      "wearRuleFr": "Contrôler pression pneus, niveau d’huile et fixations galerie/tente de toit avant piste",
+      "gearOfTheDay": {
+        "taxonomyItemId": "cales_mise_a_niveau_van",
+        "labelFr": "cales_mise_a_niveau_van",
+        "detailFr": "Cales de mise à niveau + Batterie station énergie + Réserve eau potable"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Pose ton téléphone à plat sur la table dans Conditions pour mesurer l’inclinaison exacte du véhicule."
+  },
+  "risks": {
+    "checklistFr": [
+      "Hauteur libre du véhicule vérifiée (barres de parking, ponts, branches)",
+      "Réserves d’eau potable, gaz fermé en roulant et batterie vérifiées",
+      "Stationnement respectueux hors propriétés privées et zones interdites"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Vérifier la hauteur des ponts/barres et laisser le spot plus propre qu’à l’arrivée",
+      "detailFr": "Éviter de stationner sous de grands arbres par vent fort ou dans le lit d’une rivière à sec.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "van_spirit_bubble",
+    "dataKeys": [
+      "vanPitchDeg",
+      "vanRollDeg",
+      "isLevelEnough"
+    ],
+    "cockpitTitleFr": "Compagnon Vanlife",
+    "cockpitMetrics": [
+      {
+        "label": "Cales",
+        "value": "Utiles"
+      },
+      {
+        "label": "Nuit",
+        "value": "6 °C"
+      },
+      {
+        "label": "Vent",
+        "value": "18 km/h"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Roadbook Vanlife",
+      "primaryStatLabelFr": "Kilomètres & Étapes",
+      "secondaryStatLabelFr": "Spots bivouac"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "StageTimeline",
+    "Instrument:van_spirit_bubble"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "aubrac",
+    "placeFr": "Plateau de l’Aubrac",
+    "regionFr": "Aveyron / Lozère",
+    "center": [
+      3.018,
+      44.623
+    ],
+    "baseAltM": 1200,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "multi-day-stages",
+      "reason": "Itinérance : étapes, nuits, ravitaillements."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "stage-progress",
+      "reason": "Suivi par étape et point de nuit, batterie économisée."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-vanlife_camper",
+    "titleFr": "Vanlife & Camp — Plateau de l’Aubrac",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/vanlife_camper/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/vanlife_camper/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/vanlife_camper/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "multi-day-stages",
+        "reasonFr": "Itinérance : étapes, nuits, ravitaillements.",
+        "route": "#/activity/vanlife_camper/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/vanlife_camper/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "stage-progress",
+        "reasonFr": "Suivi par étape et point de nuit, batterie économisée.",
+        "route": "#/activity/vanlife_camper/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/vanlife_camper/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/vanlife_camper/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-vanlife_camper-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-vanlife_camper-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-vanlife_camper-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-vanlife_camper-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

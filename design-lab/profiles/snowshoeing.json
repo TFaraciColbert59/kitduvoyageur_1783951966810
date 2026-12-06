@@ -1,0 +1,489 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "snowshoeing",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V1_SOCLE",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Raquettes à neige",
+    "shortFr": "Raquettes",
+    "familyFr": "Neige & Hiver"
+  },
+  "family": "snow_winter",
+  "aliases": [
+    "raquettes",
+    "snowshoe"
+  ],
+  "environment": "snow",
+  "accentHex": "#3E6B7A",
+  "mode": {
+    "capture": "LIVE_PHONE_HUD",
+    "captureLabelFr": "Cockpit Carte 3D Temps Réel",
+    "captureHintFr": "Lecture directe cintre / main : carte fluide, profil de pente et métriques clés en un coup d’œil.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "winter_slope_30deg",
+    "mapMode": "winter",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Pentes >30°, refuges d’hiver, sommets et relief 3D actifs.",
+    "tipFr": "Glisse la carte pour lire l’altitude, les pentes raides et les refuges."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "slope_30_35_40_45",
+      "bera_massifs",
+      "wildlife_quiet_zones"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "avalancheSlope",
+      "wmtSlopes",
+      "snow",
+      "refuges",
+      "summits",
+      "dangers",
+      "rescue"
+    ],
+    "weather": [
+      "meteo_france_bra",
+      "open_meteo_hourly"
+    ]
+  },
+  "filters": [
+    {
+      "key": "avalancheSlope",
+      "labelFr": "Pentes >30°",
+      "hintFr": "30° / 35° / 40° / 45°",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "wmtSlopes",
+      "labelFr": "Itinéraires ski",
+      "hintFr": "Traces ski rando",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges hiver",
+      "hintFr": "Locaux ouverts",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Dangers & BERA",
+      "hintFr": "Signalements terrain",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "MNT ombré",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours",
+      "hintFr": "PGHM & abris",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "avalancheSlope",
+        "kind": "slope30",
+        "labelFr": "Pente > 30°",
+        "icon": "triangle"
+      },
+      {
+        "layerKey": "wmtSlopes",
+        "kind": "lift",
+        "labelFr": "Remontée",
+        "icon": "cable-car"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "snow",
+        "kind": "snow",
+        "labelFr": "Enneigement",
+        "icon": "snowflake"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      }
+    ],
+    "communityPulseFr": [
+      "Trace déjà faite",
+      "Poudreuse profonde",
+      "Croûte portante",
+      "Neige dure (crampons)"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "run_color",
+      "vertical_drop",
+      "lift"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "m_per_h_vam",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "distance",
+      "elev_gain",
+      "altitude_m"
+    ],
+    "cockpit": [
+      "distance",
+      "elev_gain_loss",
+      "altitude_m",
+      "moving_time",
+      "sunset_hm",
+      "local_slope_deg"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "altitude_max",
+      "moving_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "D+ (m)",
+      "Distance (km)",
+      "Altitude (m)"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "bera_avalanche",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "BERA 2/5 · Pentes <30°",
+        "subtitleFr": "Iso 3100 m · 12°C",
+        "icon": "snowflake",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "GPS Hors-Ligne & Baro",
+        "subtitleFr": "Trace & brouillard crêtes",
+        "icon": "compass",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Raquettes & Bâtons",
+        "subtitleFr": "Cales montée · Guêtres & Thermos",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Zones Faune & DVA",
+        "subtitleFr": "Tétras-lyre · 112 montagne",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "snowshoes",
+        "poles",
+        "dva_shovel_probe"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Vérifier les sangles plastique & crampons acier avant départ par grand froid",
+      "gearOfTheDay": {
+        "taxonomyItemId": "raquettes_a_neige_pulka",
+        "labelFr": "raquettes_a_neige_pulka",
+        "detailFr": "Raquettes à crampons + Bâtons rondelles larges neige + Guêtres + Thermos chaud"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Carte topographique hors-ligne indispensable : le brouillard hivernal efface tous les repères en 5 minutes."
+  },
+  "risks": {
+    "checklistFr": [
+      "Rester sous 30° de pente et hors des couloirs d’écoulement amont",
+      "Contourner strictement les zones Tétras-lyre / Chamois",
+      "Couverture de survie + couche chaude doudoune pour les pauses"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Progression douce · Respecter les Zones de Quiétude Faune",
+      "detailFr": "En raquettes on n’échappe pas à une coulée : privilégier crêtes douces et forêts claires, DVA dès sortie hors-itinéraire balisé.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "PGHM / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Le risque d’avalanche n’est jamais déduit par LKDV : bulletin BERA obligatoire."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux meteo_france_bra, open_meteo_hourly"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "snow_bera_rose",
+    "dataKeys": [
+      "beraLevel",
+      "maxSlopeDeg",
+      "plannedSlopeDeg",
+      "isotherm0m",
+      "windChillC",
+      "dangerousAspects"
+    ],
+    "cockpitTitleFr": "Boussole Raquettes Hiver",
+    "cockpitMetrics": [
+      {
+        "label": "Plafond",
+        "value": "< 30°"
+      },
+      {
+        "label": "Iso 0 °C",
+        "value": "3100 m"
+      },
+      {
+        "label": "Ressenti",
+        "value": "12 °C"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Rando Raquettes",
+      "primaryStatLabelFr": "D+ & Distance Hivernale",
+      "secondaryStatLabelFr": "Altitude maximale"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "SlopeLegend",
+    "Instrument:snow_bera_rose"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "vercors",
+    "placeFr": "Plateau du Vercors",
+    "regionFr": "Autrans, Isère",
+    "center": [
+      5.545,
+      45.175
+    ],
+    "baseAltM": 1050,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "live-map-hud"
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-snowshoeing",
+    "titleFr": "Raquettes — Plateau du Vercors",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/snowshoeing/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/snowshoeing/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/snowshoeing/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/snowshoeing/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/snowshoeing/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "live-map-hud",
+        "route": "#/activity/snowshoeing/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/snowshoeing/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/snowshoeing/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-snowshoeing-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-snowshoeing-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-snowshoeing-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-snowshoeing-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

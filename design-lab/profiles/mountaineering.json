@@ -1,0 +1,474 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "mountaineering",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V1_SOCLE",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Alpinisme & Haute Montagne",
+    "shortFr": "Alpinisme",
+    "familyFr": "Montagne & Vertical"
+  },
+  "family": "alpinism_vertical",
+  "aliases": [
+    "alpinisme",
+    "haute-montagne",
+    "alpi"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#4B6B7C",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "ign_scan25_alpine",
+    "mapMode": "alpine",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Sommets, refuges d’altitude, secours montagne et relief 3D actifs.",
+    "tipFr": "Inspecte les accès, échappatoires et refuges directement sur la carte 3D."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 2.2,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [
+      "slope_gt_30",
+      "refuges_shelters",
+      "bera_massifs"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "summits",
+      "refuges",
+      "dangers",
+      "rescue"
+    ],
+    "weather": [
+      "open_meteo_hourly",
+      "meteo_france_bra",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "summits",
+      "labelFr": "Sommets & Parois",
+      "hintFr": "Secteurs verticalité",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges",
+      "hintFr": "Bivouacs & accès",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours (PGHM)",
+      "hintFr": "Points de repli",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar pluie",
+      "hintFr": "Orages / Crues",
+      "tone": "sky",
+      "defaultOn": false
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Vigilances",
+      "hintFr": "Chutes pierres / Eau",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "Exposition parois",
+      "tone": "forest",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Bon regel matin",
+      "Rimaye ouverte",
+      "Chutes de pierres",
+      "Arête sèche"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "m_per_h_vam",
+    "secondarySpeedUnit": "duration_only",
+    "mapCapsule3Kpis": [
+      "altitude_m",
+      "elev_gain",
+      "elapsed_time"
+    ],
+    "cockpit": [
+      "altitude_m",
+      "elev_gain_loss",
+      "vam_mh",
+      "elapsed_time",
+      "sunset_hm",
+      "baro_trend_hpa"
+    ],
+    "summary": [
+      "altitude_max",
+      "elev_gain",
+      "elapsed_time",
+      "vam_mh",
+      "distance"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Altitude (m)",
+      "Vitesse (m/h)",
+      "D+ (m)"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "weather_wind",
+      "bera_avalanche",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Iso 0° 2600 m",
+        "subtitleFr": "Regel · Rafales 24 km/h",
+        "icon": "mountain",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Alti Baro & Mode Avion",
+        "subtitleFr": "Batterie protégée du froid",
+        "icon": "gauge",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Crampons, Piolet & Corde",
+        "subtitleFr": "Kit crevasse · Casque UIAA",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "PGHM 112 & Horaire",
+        "subtitleFr": "Demi-tour avant dégel",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "climbing_rope_en892",
+        "harness",
+        "helmet",
+        "crampons",
+        "ice_axe",
+        "dva_shovel_probe"
+      ],
+      "wearUnit": "falls_and_years",
+      "wearRuleFr": "Contrôler l’état de la gaine de corde, des sangles (< 5–10 ans) et l’affûtage crampons",
+      "gearOfTheDay": {
+        "taxonomyItemId": "crampons_alpinisme",
+        "labelFr": "crampons_alpinisme",
+        "detailFr": "Crampons + Piolet + Baudrier + Kit crevasse + Corde glacier + Casque"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Départ avant l’aube : téléphone contre le corps en mode avion pour préserver la batterie."
+  },
+  "risks": {
+    "checklistFr": [
+      "Encordement glacier, nœuds de freinage et kit mouflage prêts",
+      "Contrôle crampons réglés sur les chaussures + casque + frontale",
+      "Horaire limite de demi-tour fixé avec la cordée"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Haute montagne · BERA 2/5 : conditions favorables avec trilogie DVA/Pelle/Sonde active",
+      "detailFr": "Respecter l’horaire de descente avant le réchauffement des faces et le risque de chutes de pierres.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "PGHM / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly, meteo_france_bra, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "mountain_vertical_rock",
+    "dataKeys": [
+      "stateLabelFr",
+      "tempC",
+      "windKmh",
+      "status"
+    ],
+    "cockpitTitleFr": "Altimètre Haute Montagne",
+    "cockpitMetrics": [
+      {
+        "label": "Isotherme 0 °C",
+        "value": "2600 m"
+      },
+      {
+        "label": "Regel nocturne",
+        "value": "Bon regel radiatif nocturne"
+      },
+      {
+        "label": "Rafales sommet",
+        "value": "24 km/h"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Course d’Alpinisme",
+      "primaryStatLabelFr": "Altitude (m)",
+      "secondaryStatLabelFr": "Vitesse (m/h)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "VerticalProfile",
+    "Instrument:mountain_vertical_rock"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "chamonix",
+    "placeFr": "Lac Blanc depuis la Flégère",
+    "regionFr": "Chamonix, Haute-Savoie",
+    "center": [
+      6.8868,
+      45.9702
+    ],
+    "baseAltM": 1877,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-mountaineering",
+    "titleFr": "Alpinisme — Lac Blanc depuis la Flégère",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/mountaineering/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/mountaineering/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/mountaineering/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/mountaineering/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/mountaineering/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/mountaineering/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/mountaineering/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/mountaineering/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-mountaineering-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-mountaineering-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-mountaineering-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-mountaineering-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

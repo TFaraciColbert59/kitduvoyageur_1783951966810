@@ -1,0 +1,443 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "scuba_diving",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V3_HARDWARE_PRO",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Plongée Bouteille (Import Montre / Ordi)",
+    "shortFr": "Plongée",
+    "familyFr": "Natation & Sous-Marin"
+  },
+  "family": "swimming_aquatic",
+  "aliases": [
+    "diving_freediving",
+    "plongee-apnee",
+    "plongee",
+    "diving",
+    "scuba"
+  ],
+  "environment": "water",
+  "accentHex": "#526058",
+  "mode": {
+    "capture": "WATCH_FIRST_NO_PHONE",
+    "captureLabelFr": "Montre & Journal · Zéro téléphone dans l’eau",
+    "captureHintFr": "Briefing spot avant mise à l’eau, synchro montre/ordi ou log rapide au retour sur la plage.",
+    "acquisition": "manual_import",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "marine_nautical",
+    "mapMode": "marine",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Balisage nautique, accès plans d’eau, radar météo et secours côtiers actifs.",
+    "tipFr": "Repère les mises à l’eau et les zones balisées avant d’entrer dans l’eau."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "loop",
+    "spreadKm": 0.8,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "openseamap",
+      "waterwaysNav",
+      "rainRadar",
+      "rescue",
+      "water"
+    ],
+    "weather": [
+      "open_meteo_marine",
+      "shom_refmar"
+    ]
+  },
+  "filters": [
+    {
+      "key": "openseamap",
+      "labelFr": "Balises mer",
+      "hintFr": "OpenSeaMap",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "waterwaysNav",
+      "labelFr": "Plans d’eau",
+      "hintFr": "Mises à l’eau & berges",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours / CROSS",
+      "hintFr": "Postes de secours",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Grains & orages",
+      "tone": "amber",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "openseamap",
+        "kind": "seamark",
+        "labelFr": "Balise / mise à l’eau",
+        "icon": "anchor"
+      },
+      {
+        "layerKey": "waterwaysNav",
+        "kind": "launch",
+        "labelFr": "Mise à l’eau",
+        "icon": "ship"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      }
+    ],
+    "communityPulseFr": [
+      "Visibilité >15 m",
+      "Courant faible",
+      "Thermocline fraîche",
+      "Faune riche"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance_nm",
+      "speed_kn",
+      "heading"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Prof. max (m)",
+      "Durée (min)",
+      "Paliers"
+    ],
+    "forbidden": [
+      "elev_gain_dplus"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "kit_picker"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Eau 14.0°C · Max 33.8 m",
+        "subtitleFr": "Calculateur Nitrox & paliers",
+        "icon": "waves",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Ordi Plongée (Au sec)",
+        "subtitleFr": "Import carnet après sortie",
+        "icon": "watch",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Parachute, Ordi & Combi",
+        "subtitleFr": "Contrôle bloc & détendeur",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Pas d’Avion 24h · 196",
+        "subtitleFr": "Ni col >1000 m après plongée",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "dive_computer_en13319",
+        "regulator",
+        "bcd"
+      ],
+      "wearUnit": "cycles",
+      "wearRuleFr": "Révision annuelle du détendeur et requalification réglementaire du bloc vérifiées",
+      "gearOfTheDay": {
+        "taxonomyItemId": "kit_pmt_plongee_ordinateur",
+        "labelFr": "kit_pmt_plongee_ordinateur",
+        "detailFr": "Ordinateur plongée + Parachute de palier + Sifflet + Lampe + Carnet"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Téléphone laissé au sec sur le bateau : importe tes paramètres depuis ton ordinateur ou ta montre après la plongée."
+  },
+  "risks": {
+    "checklistFr": [
+      "Check binôme complet : robinet ouvert, pression bloc, inflateur, lestage",
+      "Mélange analysé si Nitrox et profondeur max réglée sur l’ordinateur",
+      "Parachute de palier + dévidoir + couteau/cisaille accessibles"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Règle de décompression : attendre 24 h avant l’avion ou un col routier > 1 000 m",
+      "detailFr": "Contrôle binôme (Air, Gilet, Lest, Boucles) systématique avant la mise à l’eau.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "maritime_cross_196",
+      "labelFr": "CROSS Mer 196"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Les horaires de marée affichés sont fictifs : consulter le SHOM avant de partir."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_marine, shom_refmar"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "water_thermal_depth",
+    "dataKeys": [
+      "waterTempC",
+      "primaryValueFr",
+      "secondaryLabelFr",
+      "status"
+    ],
+    "cockpitTitleFr": "Carnet de Plongée",
+    "cockpitMetrics": [
+      {
+        "label": "Eau surface",
+        "value": "14.0 °C"
+      },
+      {
+        "label": "Profondeur max",
+        "value": "33.8 m"
+      },
+      {
+        "label": "Délai sans avion",
+        "value": "24 h"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Carnet de Plongée",
+      "primaryStatLabelFr": "Prof. max (m)",
+      "secondaryStatLabelFr": "Durée (min)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "TideWindPanel",
+    "Instrument:water_thermal_depth"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "portcros",
+    "placeFr": "Île de Port-Cros — La Gabinière",
+    "regionFr": "Var",
+    "center": [
+      6.395,
+      43
+    ],
+    "baseAltM": 0,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "tide-wind-windows",
+      "reason": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours."
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "watch-import",
+      "reason": "Téléphone rangé : enregistrement montre puis import."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-scuba_diving",
+    "titleFr": "Plongée — Île de Port-Cros — La Gabinière",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/scuba_diving/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/scuba_diving/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "tide-wind-windows",
+        "reasonFr": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours.",
+        "route": "#/activity/scuba_diving/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/scuba_diving/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/scuba_diving/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "watch-import",
+        "reasonFr": "Téléphone rangé : enregistrement montre puis import.",
+        "route": "#/activity/scuba_diving/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/scuba_diving/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/scuba_diving/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-scuba_diving-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-scuba_diving-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-scuba_diving-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-scuba_diving-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

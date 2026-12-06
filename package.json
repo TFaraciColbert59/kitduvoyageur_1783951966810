@@ -77,7 +77,16 @@
     "perf:surfaces": "node scripts/perf/measure-surfaces.mjs",
     "test:unit": "vitest run",
     "agent:hygiene": "node scripts/agent/memory-hygiene.mjs",
-    "design:audit": "node scripts/agent/design-audit.mjs"
+    "design:audit": "node scripts/agent/design-audit.mjs",
+    "lab:prepare": "node design-lab/scripts/copy-maplibre-worker.mjs && node design-lab/scripts/build-tokens.mjs && npx tsx design-lab/scripts/build-profiles.ts",
+    "lab:dev": "npm run lab:prepare && vite --config design-lab/vite.config.ts",
+    "lab:build": "npm run lab:prepare && vite build --config design-lab/vite.config.ts",
+    "lab:preview": "vite preview --config design-lab/vite.config.ts",
+    "lab:registry": "npx tsx design-lab/scripts/build-registries.ts",
+    "lab:verify": "node design-lab/scripts/build-tokens.mjs --check && npx tsx design-lab/scripts/build-registries.ts --check && vitest run --config design-lab/vitest.config.ts",
+    "lab:typecheck": "tsc -p design-lab/tsconfig.json",
+    "lab:e2e": "npx playwright test --config design-lab/playwright.config.ts --trace off",
+    "lab:captures": "npx tsx design-lab/scripts/capture.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -1,0 +1,102 @@
+{
+  "$description": "Extension LKDV design-lab (cible). Les jetons cœur viennent de src/design/bank.ts (source unique existante) ; ce fichier n'ajoute QUE ce que bank.ts n'a pas encore. À fusionner dans bank.ts lors de l'implémentation (voir docs/handoff/tokens.md).",
+  "color": {
+    "$type": "color",
+    "map": {
+      "land":    { "$value": "#EEF0E6", "$description": "Fond terrestre du style hors tuiles" },
+      "forest":  { "$value": "#CFE0C3" },
+      "meadow":  { "$value": "#E3ECD6" },
+      "rock":    { "$value": "#DAD5CC" },
+      "snow":    { "$value": "#F7F8F6" },
+      "water":   { "$value": "#B9D7E4" },
+      "waterDeep": { "$value": "#8FBCD1" },
+      "contour": { "$value": "rgba(86, 102, 93, 0.35)" },
+      "route":   { "$value": "#226148", "$description": "Tracé principal (avec liseré blanc 2px)" },
+      "routeCasing": { "$value": "#FFFFFF" },
+      "routeAlt": { "$value": "#5B7F55", "$description": "Variante — toujours en tirets" },
+      "routeSelected": { "$value": "#C2702E", "$description": "Segment sélectionné (forme + couleur : épaisseur 7px + halo)" },
+      "routeWalked": { "$value": "#8C9790" },
+      "zoneRegulated": { "$value": "#85261E", "$description": "Zone réglementée — hachures, jamais couleur seule" },
+      "position": { "$value": "#2C6FB7" },
+      "positionHalo": { "$value": "rgba(44, 111, 183, 0.22)" }
+    },
+    "evidence": {
+      "confirmed":   { "$value": "#3D6038", "$description": "Information confirmée par une source datée (icône check-circle + date)" },
+      "observed":    { "$value": "#2C4C5E", "$description": "Observation (membre, capteur) — icône eye + auteur + heure" },
+      "recommended": { "$value": "#5B7F55", "$description": "Recommandation LKDV — icône sparkles, jamais formulée comme un fait" },
+      "unconfirmed": { "$value": "#8F671E", "$description": "Non confirmé / ancien — icône help-circle + ancienneté" },
+      "unknown":     { "$value": "#56665D", "$description": "Inconnu — contour pointillé, texte « Inconnu »" },
+      "blocked":     { "$value": "#85261E", "$description": "Interdit / fermé confirmé — icône octagon" }
+    },
+    "family": {
+      "road":     { "$value": "#2F6B4F" },
+      "mountain": { "$value": "#6A5A3E" },
+      "nav":      { "$value": "#7A4E7E" },
+      "bike":     { "$value": "#2C5F8A" },
+      "snow":     { "$value": "#3A6F8F" },
+      "water":    { "$value": "#1F6E7A" },
+      "air":      { "$value": "#5A6FA8" },
+      "overland": { "$value": "#8A5A2B" },
+      "nature":   { "$value": "#4E7A3A" },
+      "indoor":   { "$value": "#6B5B8F" },
+      "rehab":    { "$value": "#9A4F5F" },
+      "urban":    { "$value": "#56665D" }
+    }
+  },
+  "contrastMore": {
+    "$description": "Surcharges [data-contrast=more] — texte ≥ 7:1, bordures 1px opaques",
+    "$type": "color",
+    "textSecondary": { "$value": "#2E4237" },
+    "border": { "$value": "rgba(23, 43, 36, 0.45)" },
+    "glassBg": { "$value": "rgba(255, 255, 255, 0.97)" }
+  },
+  "layout": {
+    "$type": "dimension",
+    "safeTopIos": { "$value": "59px", "$description": "iPhone 15/16 (Dynamic Island), simulé en démo" },
+    "safeBottomIos": { "$value": "34px" },
+    "safeTopAndroid": { "$value": "32px" },
+    "safeBottomAndroid": { "$value": "16px", "$description": "Navigation gestuelle" },
+    "sheetInset": { "$value": "8px", "$description": "Marge latérale et inférieure des feuilles flottantes" },
+    "sheetGrabber": { "$value": "36px" },
+    "tabbarInset": { "$value": "12px" },
+    "tabbarHeight": { "$value": "64px" },
+    "controlSize": { "$value": "44px" },
+    "mapControlSize": { "$value": "44px" },
+    "headerHeight": { "$value": "52px" },
+    "gutter": { "$value": "16px" },
+    "maxContent": { "$value": "560px", "$description": "Largeur max du contenu en mode large (tablette/web)" }
+  },
+  "detent": {
+    "$type": "number",
+    "peek":   { "$value": 0.18, "$description": "Fraction de la hauteur utile" },
+    "medium": { "$value": 0.52 },
+    "large":  { "$value": 0.92 }
+  },
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "tap":   { "$value": "100ms" },
+      "fade":  { "$value": "160ms" },
+      "sheet": { "$value": "320ms", "$description": "Valeur réduite si ressort indisponible" },
+      "push":  { "$value": "300ms" },
+      "map":   { "$value": "600ms", "$description": "Caméra carte flyTo — 0 ms si mouvement réduit" },
+      "reducedCrossfade": { "$value": "120ms" }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "emphasis": { "$value": [0.2, 0.8, 0.2, 1] },
+      "glass":    { "$value": [0.22, 1, 0.36, 1] },
+      "out":      { "$value": [0.16, 1, 0.3, 1] },
+      "spring":   { "$value": [0.34, 1.56, 0.64, 1] },
+      "standard": { "$value": [0.4, 0, 0.2, 1] }
+    }
+  },
+  "breakpoint": {
+    "$type": "dimension",
+    "compact": { "$value": "320px" },
+    "regular": { "$value": "390px" },
+    "large":   { "$value": "430px" },
+    "tablet":  { "$value": "744px" },
+    "desktop": { "$value": "1024px" }
+  }
+}

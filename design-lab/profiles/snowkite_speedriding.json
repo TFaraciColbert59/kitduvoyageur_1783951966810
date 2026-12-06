@@ -1,0 +1,495 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "snowkite_speedriding",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Snowkite & Speedriding Hivernal",
+    "shortFr": "Snowkite",
+    "familyFr": "Neige & Hiver"
+  },
+  "family": "snow_winter",
+  "aliases": [
+    "snowkite",
+    "speedriding",
+    "speedflying",
+    "kite-neige"
+  ],
+  "environment": "snow",
+  "accentHex": "#2A5A6E",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "winter_slope_30deg",
+    "mapMode": "winter",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Pentes >30°, refuges d’hiver, sommets et relief 3D actifs.",
+    "tipFr": "Glisse la carte pour lire l’altitude, les pentes raides et les refuges."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "slope_30_35_40_45",
+      "bera_massifs",
+      "refuges_winter"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "avalancheSlope",
+      "wmtSlopes",
+      "snow",
+      "refuges",
+      "summits",
+      "dangers",
+      "rescue"
+    ],
+    "weather": [
+      "meteo_france_bra",
+      "open_meteo_hourly",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "avalancheSlope",
+      "labelFr": "Pentes >30°",
+      "hintFr": "30° / 35° / 40° / 45°",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "wmtSlopes",
+      "labelFr": "Itinéraires ski",
+      "hintFr": "Traces ski rando",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges hiver",
+      "hintFr": "Locaux ouverts",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Dangers & BERA",
+      "hintFr": "Signalements terrain",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "MNT ombré",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours",
+      "hintFr": "PGHM & abris",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "avalancheSlope",
+        "kind": "slope30",
+        "labelFr": "Pente > 30°",
+        "icon": "triangle"
+      },
+      {
+        "layerKey": "wmtSlopes",
+        "kind": "lift",
+        "labelFr": "Remontée",
+        "icon": "cable-car"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "snow",
+        "kind": "snow",
+        "labelFr": "Enneigement",
+        "icon": "snowflake"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      }
+    ],
+    "communityPulseFr": [
+      "Vent laminaire col",
+      "Rafales / Rotor crête",
+      "Poudreuse portante",
+      "Neige glacée / Cailloux"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "run_color",
+      "vertical_drop",
+      "lift"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "km_per_h",
+    "secondarySpeedUnit": "knots",
+    "mapCapsule3Kpis": [
+      "elev_gain",
+      "altitude_m",
+      "vam_mh"
+    ],
+    "cockpit": [
+      "elev_gain_loss",
+      "altitude_m",
+      "vam_mh",
+      "speed_max_kmh",
+      "runs_count",
+      "local_slope_deg"
+    ],
+    "summary": [
+      "elev_gain",
+      "elev_loss",
+      "runs_count",
+      "altitude_max",
+      "vam_mh",
+      "elapsed_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Vitesse (km/h)",
+      "D+ Tracté (m)",
+      "Vent (nds)"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile",
+      "ski_runs_lifts"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "bera_avalanche",
+      "weather_wind",
+      "airspace_notam",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "10–13 nds · Aile 17 m²",
+        "subtitleFr": "BERA 2/5 · Vent col",
+        "icon": "wind",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Montre & Vitesse nds",
+        "subtitleFr": "Trace vol / glisse · FC",
+        "icon": "watch",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Aile 17 m² & DVA",
+        "subtitleFr": "Harnais, coupe-lignes, casque",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Lignes HT & Crêtes",
+        "subtitleFr": "Largage rapide · PGHM 112",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "dva_3_antennes",
+        "pelle_sonde_avalanche",
+        "aile_kitesurf_gonflable"
+      ],
+      "wearUnit": "cycles",
+      "wearRuleFr": "Contrôler bridages, poulies et coutures bord d’attaque avant chaque session",
+      "gearOfTheDay": {
+        "taxonomyItemId": "aile_kitesurf_gonflable",
+        "labelFr": "aile_kitesurf_gonflable",
+        "detailFr": "Aile 17 m² (caissons/boudins) + Coupe-lignes + DVA + Casque"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Garder le téléphone loin du DVA (>30 cm) et à l’abri du vent glacial dans une poche zippée."
+  },
+  "risks": {
+    "checklistFr": [
+      "Distance de sécurité > 3× longueur de lignes de toute route ou ligne électrique",
+      "Test largage rapide + coupe-lignes accessible avec gants",
+      "DVA activé si évolution sur reliefs avalancheux"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Repérage lignes haute tension & rotors sous le vent obligatoire",
+      "detailFr": "Tester le système de largage rapide gelé avant décollage. Ne jamais décoller sous un rotor de crête.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "PGHM / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Le risque d’avalanche n’est jamais déduit par LKDV : bulletin BERA obligatoire."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux meteo_france_bra, open_meteo_hourly, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "snow_isotherm_glide",
+    "dataKeys": [
+      "isotherm0m",
+      "windChillC",
+      "waxNameFr",
+      "waxColorHex",
+      "cloudCoverPct",
+      "goggleCatFr"
+    ],
+    "cockpitTitleFr": "Aérologie Snowkite",
+    "cockpitMetrics": [
+      {
+        "label": "Vent",
+        "value": "10 nds"
+      },
+      {
+        "label": "Aile",
+        "value": "17 m²"
+      },
+      {
+        "label": "BERA",
+        "value": "2/5"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Session Snowkite",
+      "primaryStatLabelFr": "Distance & Vmax Glisse",
+      "secondaryStatLabelFr": "D+ Tracté & Vent"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "SlopeLegend",
+    "Instrument:snow_isotherm_glide"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "tignes",
+    "placeFr": "Domaine de Tignes",
+    "regionFr": "Savoie",
+    "center": [
+      6.907,
+      45.469
+    ],
+    "baseAltM": 2100,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-snowkite_speedriding",
+    "titleFr": "Snowkite — Domaine de Tignes",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/snowkite_speedriding/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/snowkite_speedriding/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/snowkite_speedriding/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/snowkite_speedriding/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/snowkite_speedriding/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/snowkite_speedriding/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/snowkite_speedriding/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/snowkite_speedriding/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-snowkite_speedriding-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-snowkite_speedriding-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-snowkite_speedriding-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-snowkite_speedriding-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

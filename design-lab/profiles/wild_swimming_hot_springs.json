@@ -1,0 +1,458 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "wild_swimming_hot_springs",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Baignade Sauvage, Vasques & Sources Chaudes",
+    "shortFr": "Sources & Lacs",
+    "familyFr": "Natation & Sous-Marin"
+  },
+  "family": "swimming_aquatic",
+  "aliases": [
+    "baignade-sauvage",
+    "wild-swimming",
+    "sources-chaudes",
+    "vasques",
+    "lacs-alpins"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#226148",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "ign_topo_outdoor",
+    "mapMode": "topo",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Balisage nautique, accès plans d’eau, radar météo et secours côtiers actifs.",
+    "tipFr": "Repère les mises à l’eau et les zones balisées avant d’entrer dans l’eau."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "spot",
+    "spreadKm": 1,
+    "zoom": 13.5
+  },
+  "layers": {
+    "defaultOverlays": [
+      "trails_gr_pr",
+      "water_points",
+      "refuges_shelters"
+    ],
+    "syncOn": [
+      "openseamap",
+      "waterwaysNav",
+      "rainRadar",
+      "rescue",
+      "water"
+    ],
+    "weather": [
+      "open_meteo_hourly",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "openseamap",
+      "labelFr": "Balises mer",
+      "hintFr": "OpenSeaMap",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "waterwaysNav",
+      "labelFr": "Plans d’eau",
+      "hintFr": "Mises à l’eau & berges",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours / CROSS",
+      "hintFr": "Postes de secours",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Grains & orages",
+      "tone": "amber",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "openseamap",
+        "kind": "seamark",
+        "labelFr": "Balise / mise à l’eau",
+        "icon": "anchor"
+      },
+      {
+        "layerKey": "waterwaysNav",
+        "kind": "launch",
+        "labelFr": "Mise à l’eau",
+        "icon": "ship"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      }
+    ],
+    "communityPulseFr": [
+      "Eau claire propre",
+      "Spot calme",
+      "Rochers glissants",
+      "Courant fort"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "m_per_h_vam",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "distance",
+      "elev_gain",
+      "moving_time"
+    ],
+    "cockpit": [
+      "distance",
+      "elev_gain_loss",
+      "altitude_m",
+      "eta_remaining",
+      "sunset_hm",
+      "moving_time"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "moving_time",
+      "altitude_max",
+      "vam_mh"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Approche (km)",
+      "D+ (m)",
+      "Durée"
+    ],
+    "forbidden": [
+      "elev_gain_dplus"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Air 12°C · Eau douce",
+        "subtitleFr": "Pluie 24h 1.5 mm",
+        "icon": "droplets",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "GPS Approche & Repères",
+        "subtitleFr": "Garder le spot discret",
+        "icon": "compass",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Chaussures Eau & Serviette",
+        "subtitleFr": "Couche chaude après bain",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Sonder & Zéro Savon",
+        "subtitleFr": "Respect rivière · 112",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "maillot_de_bain",
+        "sandales_bivouac_refuge"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Rincer et sécher les chaussures d’eau pour éviter les odeurs et préserver la gomme",
+      "gearOfTheDay": {
+        "taxonomyItemId": "serviette_microfibre_rapide",
+        "labelFr": "serviette_microfibre_rapide",
+        "detailFr": "Chaussures d’eau adhérentes + Serviette microfibre + Couche chaude + Zéro savon"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Marche d’approche suivie au GPS ; pense à régler ta sortie en privé si tu protèges un coin naturel fragile."
+  },
+  "risks": {
+    "checklistFr": [
+      "Entrer doucement pour vérifier la température et la profondeur réelle",
+      "Chaussures d’eau pour éviter les coupures sur rochers glissants",
+      "Zéro savon, zéro déchet : préserver la faune aquatique"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Toujours vérifier la profondeur et les rochers immergés avant de plonger",
+      "detailFr": "Ne jamais utiliser de savon ni de crème solaire chimique dans les vasques et torrents de montagne.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "water_thermal_depth",
+    "dataKeys": [
+      "waterTempC",
+      "primaryValueFr",
+      "secondaryLabelFr",
+      "status"
+    ],
+    "cockpitTitleFr": "Exploration Vasques & Sources",
+    "cockpitMetrics": [
+      {
+        "label": "Air extérieur",
+        "value": "12.0 °C"
+      },
+      {
+        "label": "Eau estimée",
+        "value": "10 °C"
+      },
+      {
+        "label": "Pluie 24h",
+        "value": "1.5 mm"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Baignade Naturelle",
+      "primaryStatLabelFr": "Approche (km)",
+      "secondaryStatLabelFr": "D+ (m)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "SpotWindow",
+    "Instrument:water_thermal_depth"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "dorres",
+    "placeFr": "Bains de Dorres",
+    "regionFr": "Pyrénées-Orientales",
+    "center": [
+      1.933,
+      42.482
+    ],
+    "baseAltM": 1450,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "spot-conditions",
+      "reason": "On compare des spots et des créneaux."
+    },
+    "plan": {
+      "mode": "spot-window",
+      "reason": "Activité sur spot : on planifie une fenêtre (heure, conditions), pas un tracé."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "spot-logger",
+      "reason": "Session stationnaire : journal d’observations / prises, pas de guidage."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-wild_swimming_hot_springs",
+    "titleFr": "Sources & Lacs — Bains de Dorres",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/wild_swimming_hot_springs/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/wild_swimming_hot_springs/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "spot-conditions",
+        "reasonFr": "On compare des spots et des créneaux.",
+        "route": "#/activity/wild_swimming_hot_springs/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "spot-window",
+        "reasonFr": "Activité sur spot : on planifie une fenêtre (heure, conditions), pas un tracé.",
+        "route": "#/activity/wild_swimming_hot_springs/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/wild_swimming_hot_springs/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "spot-logger",
+        "reasonFr": "Session stationnaire : journal d’observations / prises, pas de guidage.",
+        "route": "#/activity/wild_swimming_hot_springs/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/wild_swimming_hot_springs/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/wild_swimming_hot_springs/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-wild_swimming_hot_springs-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-wild_swimming_hot_springs-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-wild_swimming_hot_springs-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-wild_swimming_hot_springs-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

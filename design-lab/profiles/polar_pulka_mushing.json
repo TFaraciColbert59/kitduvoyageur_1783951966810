@@ -1,0 +1,507 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "polar_pulka_mushing",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Raid Nordique à Pulka & Expédition Polaire",
+    "shortFr": "Pulka Polaire",
+    "familyFr": "Neige & Hiver"
+  },
+  "family": "snow_winter",
+  "aliases": [
+    "pulka",
+    "raid-nordique",
+    "ski-pulka",
+    "mushing",
+    "chiens-traineau"
+  ],
+  "environment": "snow",
+  "accentHex": "#2A5A6E",
+  "mode": {
+    "capture": "ITINERANT_BASECAMP",
+    "captureLabelFr": "Itinérance & Bivouac Multi-Étapes",
+    "captureHintFr": "Trace éco-batterie longue durée, ravitaillements eau/énergie et check-in bivouac du soir.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "winter_slope_30deg",
+    "mapMode": "winter",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Pentes >30°, refuges d’hiver, sommets et relief 3D actifs.",
+    "tipFr": "Glisse la carte pour lire l’altitude, les pentes raides et les refuges."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "stages",
+    "spreadKm": 8,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "slope_30_35_40_45",
+      "bera_massifs",
+      "refuges_winter"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "avalancheSlope",
+      "wmtSlopes",
+      "snow",
+      "refuges",
+      "summits",
+      "dangers",
+      "rescue"
+    ],
+    "weather": [
+      "meteo_france_bra",
+      "open_meteo_hourly",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "avalancheSlope",
+      "labelFr": "Pentes >30°",
+      "hintFr": "30° / 35° / 40° / 45°",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "wmtSlopes",
+      "labelFr": "Itinéraires ski",
+      "hintFr": "Traces ski rando",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges hiver",
+      "hintFr": "Locaux ouverts",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Dangers & BERA",
+      "hintFr": "Signalements terrain",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "MNT ombré",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours",
+      "hintFr": "PGHM & abris",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "avalancheSlope",
+        "kind": "slope30",
+        "labelFr": "Pente > 30°",
+        "icon": "triangle"
+      },
+      {
+        "layerKey": "wmtSlopes",
+        "kind": "lift",
+        "labelFr": "Remontée",
+        "icon": "cable-car"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "snow",
+        "kind": "snow",
+        "labelFr": "Enneigement",
+        "icon": "snowflake"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      }
+    ],
+    "communityPulseFr": [
+      "Trace pulka portante",
+      "Sastrugis durs",
+      "Whiteout / Jour blanc",
+      "Refuge hiver ouvert"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "run_color",
+      "vertical_drop",
+      "lift"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "km_per_h",
+    "secondarySpeedUnit": "min_per_km",
+    "mapCapsule3Kpis": [
+      "elev_gain",
+      "altitude_m",
+      "vam_mh"
+    ],
+    "cockpit": [
+      "elev_gain_loss",
+      "altitude_m",
+      "vam_mh",
+      "speed_max_kmh",
+      "runs_count",
+      "local_slope_deg"
+    ],
+    "summary": [
+      "elev_gain",
+      "elev_loss",
+      "runs_count",
+      "altitude_max",
+      "vam_mh",
+      "elapsed_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Distance (km)",
+      "Cap (°)",
+      "Autonomie (j)"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile",
+      "ski_runs_lifts"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "bera_avalanche",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Wind Chill -12°C",
+        "subtitleFr": "Froid sec polaire",
+        "icon": "snowflake",
+        "tone": "amber"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Batteries au chaud",
+        "subtitleFr": "Mode avion · Balise sat.",
+        "icon": "battery",
+        "tone": "amber"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Pulka, Harnais & Réchaud",
+        "subtitleFr": "Essence C · Duvet -25°C",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Abri & Secours Polaire",
+        "subtitleFr": "Boussole · Balise SOS 112",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "pulka_expedition_brancards",
+        "tente_4_saisons_expedition",
+        "rechaud_multicombustible_expedition"
+      ],
+      "wearUnit": "cycles",
+      "wearRuleFr": "Vérifier rivets brancards, goupilles harnais et joints pompe réchaud avant raid",
+      "gearOfTheDay": {
+        "taxonomyItemId": "pulka_expedition_brancards",
+        "labelFr": "pulka_expedition_brancards",
+        "detailFr": "Pulka + Brancards rigides + Réchaud multi-carburant + Moufles duvet + Thermos"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Mode avion actif + téléphone contre le torse : le froid divisera par 3 l’autonomie Li-Ion en poche externe."
+  },
+  "risks": {
+    "checklistFr": [
+      "Check visage binôme (taches blanches gelures) toutes les 30 minutes",
+      "Brancards rigides vérifiés + sangle de rechange pulka",
+      "Balise satellite bidirectionnelle testée avant départ"
+    ],
+    "redFlag": {
+      "status": "caution_amber",
+      "titleFr": "Gestion transpiration stricte : ne jamais transpirer sous −15 °C",
+      "detailFr": "Conserver téléphone, batteries et cartouche GPS contre la peau. Vérifier la peau du binôme (nez, joues) toutes les 30 min.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "SOS / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Le risque d’avalanche n’est jamais déduit par LKDV : bulletin BERA obligatoire."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Check visage binôme (taches blanches gelures) toutes les 30 minutes",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Conserver téléphone, batteries et cartouche GPS contre la peau. Vérifier la peau du binôme (nez, joues) toutes les 30 min.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux meteo_france_bra, open_meteo_hourly, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "snow_bera_rose",
+    "dataKeys": [
+      "beraLevel",
+      "maxSlopeDeg",
+      "plannedSlopeDeg",
+      "isotherm0m",
+      "windChillC",
+      "dangerousAspects"
+    ],
+    "cockpitTitleFr": "Navigation Expédition Polaire",
+    "cockpitMetrics": [
+      {
+        "label": "Wind Chill",
+        "value": "-12 °C"
+      },
+      {
+        "label": "Vent",
+        "value": "18 km/h"
+      },
+      {
+        "label": "Carburant",
+        "value": "Essence C"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Raid Nordique Pulka",
+      "primaryStatLabelFr": "Kilomètres tractés",
+      "secondaryStatLabelFr": "Température minimale subie"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "StageTimeline",
+    "SlopeLegend",
+    "Instrument:snow_bera_rose"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "abisko",
+    "placeFr": "Abisko — Kungsleden",
+    "regionFr": "Laponie, Suède",
+    "center": [
+      18.83,
+      68.35
+    ],
+    "baseAltM": 385,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "multi-day-stages",
+      "reason": "Itinérance : étapes, nuits, ravitaillements."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "stage-progress",
+      "reason": "Suivi par étape et point de nuit, batterie économisée."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-polar_pulka_mushing",
+    "titleFr": "Pulka Polaire — Abisko — Kungsleden",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/polar_pulka_mushing/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/polar_pulka_mushing/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/polar_pulka_mushing/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "multi-day-stages",
+        "reasonFr": "Itinérance : étapes, nuits, ravitaillements.",
+        "route": "#/activity/polar_pulka_mushing/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/polar_pulka_mushing/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "stage-progress",
+        "reasonFr": "Suivi par étape et point de nuit, batterie économisée.",
+        "route": "#/activity/polar_pulka_mushing/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/polar_pulka_mushing/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/polar_pulka_mushing/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-polar_pulka_mushing-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-polar_pulka_mushing-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-polar_pulka_mushing-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-polar_pulka_mushing-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

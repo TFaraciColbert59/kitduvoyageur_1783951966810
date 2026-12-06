@@ -1,0 +1,461 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "speleologie",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Spéléologie (FFS)",
+    "shortFr": "Spéléo",
+    "familyFr": "Montagne & Vertical"
+  },
+  "family": "alpinism_vertical",
+  "aliases": [
+    "speleologie",
+    "speleo"
+  ],
+  "environment": "hybrid",
+  "accentHex": "#526058",
+  "mode": {
+    "capture": "UNDERGROUND_NO_GPS",
+    "captureLabelFr": "Sous-terre · Sans GPS (Veille Surface SSF)",
+    "captureHintFr": "GPS désactivé d’office sous terre : carnet topo, temps sous terre & alerte Heure Limite Sortie.",
+    "acquisition": "indoor_no_gps",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Relief 3D, cours d’eau, radar pluie (crues) et points de secours actifs.",
+    "tipFr": "Inspecte les accès, échappatoires et refuges directement sur la carte 3D."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "underground",
+    "spreadKm": 0.6,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "summits",
+      "refuges",
+      "water",
+      "dangers",
+      "rescue",
+      "rainRadar"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "summits",
+      "labelFr": "Sommets & Parois",
+      "hintFr": "Secteurs verticalité",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges",
+      "hintFr": "Bivouacs & accès",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours (PGHM)",
+      "hintFr": "Points de repli",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar pluie",
+      "hintFr": "Orages / Crues",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Vigilances",
+      "hintFr": "Chutes pierres / Eau",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "Exposition parois",
+      "tone": "forest",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      }
+    ],
+    "communityPulseFr": [
+      "Cavité sèche",
+      "Actif calme",
+      "Montée d’eau !",
+      "Équipement OK"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Temps sous terre",
+      "Profondeur (m)",
+      "Heure limite"
+    ],
+    "forbidden": [
+      "min_per_km",
+      "km_per_h_primary"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "kit_picker"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Hydrologie Stable",
+        "subtitleFr": "Pluie 72h : 8 mm",
+        "icon": "droplets",
+        "tone": "green"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Coupé auto (cavité)",
+        "subtitleFr": "Chrono & alerte surface",
+        "icon": "radio",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "2 Frontales & Corde",
+        "subtitleFr": "Point chaud · Combi spéléo",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Heure Limite & SSF 112",
+        "subtitleFr": "Contact surface informé",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "epi_rope_en892",
+        "headlamp"
+      ],
+      "wearUnit": "falls_and_years",
+      "wearRuleFr": "Contrôler bloqueurs, descendeur, longes dynamiques et propreté des cordes après chaque sortie",
+      "gearOfTheDay": {
+        "taxonomyItemId": "corde_statique_canyon_speleo",
+        "labelFr": "corde_statique_canyon_speleo",
+        "detailFr": "Casque + 2 éclairages indépendants + Corde EN 1891 + Point chaud + Survie"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Le GPS est automatiquement coupé sous terre pour éviter de vider la batterie : seul le chrono et la veille surface tournent."
+  },
+  "risks": {
+    "checklistFr": [
+      "Contact en surface prévenu avec cavité exacte et Heure Limite de Sortie",
+      "Deux éclairages autonomes testés + piles de rechange étanches",
+      "Point chaud (bougie + couverture survie) dans le kit individuel"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Toujours laisser son Heure Limite de Sortie à un contact en surface",
+      "detailFr": "Emporter impérativement 2 sources lumineuses indépendantes + couverture survie + point chaud.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "SSF / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Aucune position GPS sous terre : la carte s’arrête à l’entrée."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Emporter impérativement 2 sources lumineuses indépendantes + couverture survie + point chaud.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "mountain_vertical_rock",
+    "dataKeys": [
+      "stateLabelFr",
+      "tempC",
+      "windKmh",
+      "status"
+    ],
+    "cockpitTitleFr": "Veille Sous-Terre (Sans GPS)",
+    "cockpitMetrics": [
+      {
+        "label": "Pluie 24 h",
+        "value": "1.5 mm"
+      },
+      {
+        "label": "Pluie 72 h",
+        "value": "8 mm"
+      },
+      {
+        "label": "GPS sous terre",
+        "value": "Coupé auto"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Exploration Spéléo",
+      "primaryStatLabelFr": "Temps sous terre",
+      "secondaryStatLabelFr": "Profondeur (m)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "ManualLog",
+    "VerticalProfile",
+    "Instrument:mountain_vertical_rock"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "bergerCave",
+    "placeFr": "Réseau karstique du Vercors (démo)",
+    "regionFr": "Isère",
+    "center": [
+      5.552,
+      45.144
+    ],
+    "baseAltM": 1460,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-sites",
+      "reason": "Cavités : accès et topographies, la carte ne montre que l’entrée."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "manual-log",
+      "reason": "Sous terre : aucun GPS, journal manuel horodaté + topographie."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-speleologie",
+    "titleFr": "Spéléo — Réseau karstique du Vercors (démo)",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-sites",
+        "reasonFr": "Cavités : accès et topographies, la carte ne montre que l’entrée.",
+        "route": "#/activity/speleologie/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/speleologie/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/speleologie/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/speleologie/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/speleologie/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "manual-log",
+        "reasonFr": "Sous terre : aucun GPS, journal manuel horodaté + topographie.",
+        "route": "#/activity/speleologie/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/speleologie/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/speleologie/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-speleologie-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-speleologie-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-speleologie-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-speleologie-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

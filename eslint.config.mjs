@@ -15,7 +15,7 @@ const config = [
     // et docs/.obsidian/ embarque le bundle minifié d'un plugin Obsidian.
     // Même liste que l'échafaudage create-next-app, plus le coffre Obsidian.
     name: 'lkdv/ignores-generes',
-    ignores: ['.next/**', 'out/**', 'next-env.d.ts', 'docs/.obsidian/**'],
+    ignores: ['.next/**', 'out/**', 'next-env.d.ts', 'docs/.obsidian/**', 'design-lab/**'],
   },
   ...compat.extends('next/core-web-vitals', 'next/typescript'),
   {

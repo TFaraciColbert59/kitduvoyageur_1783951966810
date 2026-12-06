@@ -1,0 +1,446 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "wingfoil",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Wingfoil (Freeride, Wave & Race)",
+    "shortFr": "Wingfoil",
+    "familyFr": "Surf, Vent, Foil & Air"
+  },
+  "family": "nautical_wind_glide",
+  "aliases": [
+    "wingfoil",
+    "wing-foil",
+    "wing"
+  ],
+  "environment": "water",
+  "accentHex": "#3E6B7A",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_water",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "marine_nautical",
+    "mapMode": "marine",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Balisage OpenSeaMap, accès littoral, radar météo et secours SNSM actifs.",
+    "tipFr": "Déplace la carte sur ton spot pour évaluer le vent, les grains et les accès."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 2.5,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [
+      "trails_gr_pr",
+      "water_points",
+      "refuges_shelters"
+    ],
+    "syncOn": [
+      "openseamap",
+      "waterwaysNav",
+      "rainRadar",
+      "rescue"
+    ],
+    "weather": [
+      "open_meteo_marine",
+      "shom_refmar"
+    ]
+  },
+  "filters": [
+    {
+      "key": "openseamap",
+      "labelFr": "Balises mer",
+      "hintFr": "OpenSeaMap & chenaux",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "waterwaysNav",
+      "labelFr": "Voies d’eau",
+      "hintFr": "Mises à l’eau & rivières",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Grains & rafales",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours côte",
+      "hintFr": "SNSM / CROSS 196",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "openseamap",
+        "kind": "seamark",
+        "labelFr": "Balise / mise à l’eau",
+        "icon": "anchor"
+      },
+      {
+        "layerKey": "waterwaysNav",
+        "kind": "launch",
+        "labelFr": "Mise à l’eau",
+        "icon": "ship"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      }
+    ],
+    "communityPulseFr": [
+      "Vent régulier",
+      "Houle freefly",
+      "Algues sur foil",
+      "Vent trop mou"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance_nm",
+      "speed_kn",
+      "heading"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "knots",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "distance",
+      "elev_gain",
+      "moving_time"
+    ],
+    "cockpit": [
+      "distance",
+      "elev_gain_loss",
+      "altitude_m",
+      "eta_remaining",
+      "sunset_hm",
+      "moving_time"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "moving_time",
+      "altitude_max",
+      "vam_mh"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Vitesse (nds)",
+      "Distance (MN)",
+      "Vol foil"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "tides_marine",
+      "weather_wind",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "10–13 nds · 7 m²",
+        "subtitleFr": "Dimensionnement wing",
+        "icon": "wind",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Montre GPS Nœuds",
+        "subtitleFr": "Suivi bords & Vmax",
+        "icon": "watch",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Wing 7 m² & Casque",
+        "subtitleFr": "Gilet impact · Double leash",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Protection Foil & 196",
+        "subtitleFr": "Chuter loin de l’aile avant",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "wing_gonflable_foil",
+        "foil_complet_mat_aile"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Rincer la visserie inox du foil à l’eau douce et vérifier la pression de la wing",
+      "gearOfTheDay": {
+        "taxonomyItemId": "wing_gonflable_foil",
+        "labelFr": "wing_gonflable_foil",
+        "detailFr": "Wing 7 m² + Casque + Gilet impact + Double leash (wing & planche)"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Suivi au poignet en nœuds : le téléphone reste au sec ou en pochette étanche flottante sous le gilet."
+  },
+  "risks": {
+    "checklistFr": [
+      "Serrage complet de la visserie du mât, du fuselage et des ailes du foil",
+      "Casque, gilet impact et double leash (poignet/taille + cheville) attachés",
+      "Profondeur vérifiée au départ (bancs de sable / rochers)"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Casque + gilet impact recommandés : le foil coupe sous l’eau",
+      "detailFr": "S’assurer d’avoir suffisamment de fond avant de lancer le vol et garder son leash vérifié.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "maritime_cross_196",
+      "labelFr": "CROSS Mer 196"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Les horaires de marée affichés sont fictifs : consulter le SHOM avant de partir."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_marine, shom_refmar"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "nautical_wind_sail",
+    "dataKeys": [
+      "windKnots",
+      "gustKnots",
+      "windDirDeg",
+      "primaryLabelFr",
+      "status"
+    ],
+    "cockpitTitleFr": "Navigation Wingfoil",
+    "cockpitMetrics": [
+      {
+        "label": "Vent / Rafales",
+        "value": "10 / 13 nds"
+      },
+      {
+        "label": "Wing conseillée",
+        "value": "7 m²"
+      },
+      {
+        "label": "Eau",
+        "value": "14.0 °C"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Session Wingfoil",
+      "primaryStatLabelFr": "Vitesse (nds)",
+      "secondaryStatLabelFr": "Distance (MN)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "TideWindPanel",
+    "Instrument:nautical_wind_sail"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "leucate",
+    "placeFr": "Les Coussoules",
+    "regionFr": "Leucate, Aude",
+    "center": [
+      3.043,
+      42.872
+    ],
+    "baseAltM": 0,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "tide-wind-windows",
+      "reason": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours."
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-wingfoil",
+    "titleFr": "Wingfoil — Les Coussoules",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/wingfoil/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/wingfoil/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "tide-wind-windows",
+        "reasonFr": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours.",
+        "route": "#/activity/wingfoil/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/wingfoil/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/wingfoil/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/wingfoil/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/wingfoil/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/wingfoil/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-wingfoil-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-wingfoil-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-wingfoil-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-wingfoil-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

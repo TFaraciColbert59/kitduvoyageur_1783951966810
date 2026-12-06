@@ -1,0 +1,401 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "swim_pool",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Natation Piscine (25 m / 50 m)",
+    "shortFr": "Piscine",
+    "familyFr": "Natation & Sous-Marin"
+  },
+  "family": "swimming_aquatic",
+  "aliases": [
+    "natation-piscine",
+    "natation",
+    "piscine"
+  ],
+  "environment": "indoor",
+  "accentHex": "#526058",
+  "mode": {
+    "capture": "WATCH_FIRST_NO_PHONE",
+    "captureLabelFr": "Montre & Journal · Zéro téléphone dans l’eau",
+    "captureHintFr": "Briefing spot avant mise à l’eau, synchro montre/ordi ou log rapide au retour sur la plage.",
+    "acquisition": "indoor_no_gps",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Plan épuré dédié au suivi piscine (chrono & longueurs sans GPS).",
+    "tipFr": "En bassin, passe sur montre ou journal manuel pour économiser la batterie."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 0.05,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "rescue"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "rescue",
+      "labelFr": "Piscines & DAE",
+      "hintFr": "Secours bassin",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Points d’eau",
+      "hintFr": "Hydratation",
+      "tone": "sky",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      }
+    ],
+    "communityPulseFr": [
+      "Ligne fluide",
+      "Ligne chargée",
+      "Bassin 50 m",
+      "Eau agréable"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "min_per_100m",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "distance",
+      "pace_100m",
+      "swolf"
+    ],
+    "cockpit": [
+      "distance",
+      "duration",
+      "pace_or_speed",
+      "heart_rate"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Allure /100 m",
+      "Distance (m)",
+      "Longueurs"
+    ],
+    "forbidden": [
+      "elev_gain_dplus"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "pool_laps_swolf",
+    "views": [
+      "pool_laps_swolf",
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "kit_picker"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Bassin 25 m ou 50 m",
+        "subtitleFr": "Allures /100 m & SWOLF",
+        "icon": "waves",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Montre Natation",
+        "subtitleFr": "Téléphone au sec au casier",
+        "icon": "watch",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Lunettes, Bonnet & Eau",
+        "subtitleFr": "Plaquettes / Pull-buoy",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Éthique Ligne d’Eau",
+        "subtitleFr": "Nager à droite · Hydratation",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [],
+      "wearUnit": "none",
+      "wearRuleFr": "Rincer maillot et lunettes à l’eau douce après chaque séance pour protéger du chlore",
+      "gearOfTheDay": {
+        "taxonomyItemId": "maillot_de_bain",
+        "labelFr": "maillot_de_bain",
+        "detailFr": "Maillot + Lunettes anti-buée + Bonnet + Gourde au bord du bassin"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Laisse ton téléphone au casier : ta montre compte les longueurs et synchronise ta séance à la sortie."
+  },
+  "risks": {
+    "checklistFr": [
+      "Vérifier la longueur du bassin réglée sur la montre (25 m vs 50 m)",
+      "Gourde d’eau posée en bout de ligne",
+      "Rinçage des lunettes à l’eau froide sans frotter l’intérieur anti-buée"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "On transpire aussi dans l’eau : garder une gourde au bord de la ligne",
+      "detailFr": "Nager à droite dans le couloir et choisir la ligne correspondant à son allure.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Maître-nageur / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Vérifier la longueur du bassin réglée sur la montre (25 m vs 50 m)",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "water_thermal_depth",
+    "dataKeys": [
+      "waterTempC",
+      "primaryValueFr",
+      "secondaryLabelFr",
+      "status"
+    ],
+    "cockpitTitleFr": "Chrono Natation Piscine",
+    "cockpitMetrics": [
+      {
+        "label": "Bassin",
+        "value": "25 m / 50 m"
+      },
+      {
+        "label": "Unité clé",
+        "value": "min / 100 m"
+      },
+      {
+        "label": "GPS",
+        "value": "Montre piscine"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Séance Natation Piscine",
+      "primaryStatLabelFr": "Allure /100 m",
+      "secondaryStatLabelFr": "Distance (m)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "Instrument:water_thermal_depth"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "lyon",
+    "placeFr": "Salle Confluence (démo)",
+    "regionFr": "Lyon 2e",
+    "center": [
+      4.818,
+      45.741
+    ],
+    "baseAltM": 165,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "watch-import",
+      "reason": "Téléphone rangé : enregistrement montre puis import."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-swim_pool",
+    "titleFr": "Piscine — Salle Confluence (démo)",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/swim_pool/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/swim_pool/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/swim_pool/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/swim_pool/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/swim_pool/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "watch-import",
+        "reasonFr": "Téléphone rangé : enregistrement montre puis import.",
+        "route": "#/activity/swim_pool/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/swim_pool/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/swim_pool/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-swim_pool-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-swim_pool-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-swim_pool-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-swim_pool-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

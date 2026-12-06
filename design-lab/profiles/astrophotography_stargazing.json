@@ -1,0 +1,427 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "astrophotography_stargazing",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Astrophotographie, Voie Lactée & Aurores",
+    "shortFr": "Astrophoto",
+    "familyFr": "Nature, Ciel, Pêche & Photo"
+  },
+  "family": "nature_science_photo",
+  "aliases": [
+    "astrophoto",
+    "astronomie",
+    "voie-lactee",
+    "aurores-boreales",
+    "stargazing"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#2C4C5E",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "gps_outdoor",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Carte pollution lumineuse (Bortle), belvédères dégagés et relief 3D actifs.",
+    "tipFr": "Déplace la carte vers une zone sombre pour une Voie Lactée nette."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 1.5,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "lightPollution",
+      "summits",
+      "terrain3d",
+      "bivouac"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "lightPollution",
+      "labelFr": "Ciel noir (Bortle)",
+      "hintFr": "Pollution lumineuse",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "summits",
+      "labelFr": "Belvédères",
+      "hintFr": "Horizon dégagé",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Nuages",
+      "hintFr": "Couverture ciel",
+      "tone": "amber",
+      "defaultOn": false
+    },
+    {
+      "key": "bivouac",
+      "labelFr": "Spots nuit",
+      "hintFr": "Zones calmes",
+      "tone": "forest",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "lightPollution",
+        "kind": "darksky",
+        "labelFr": "Ciel noir",
+        "icon": "moon-star"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      },
+      {
+        "layerKey": "bivouac",
+        "kind": "bivouac",
+        "labelFr": "Bivouac (règles à vérifier)",
+        "icon": "tent"
+      }
+    ],
+    "communityPulseFr": [
+      "Ciel noir 5★",
+      "Voile nuageux",
+      "Forte rosée buée",
+      "Spot calme"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Durée nuit",
+      "Ciel clair (%)",
+      "Spot Bortle"
+    ],
+    "forbidden": [
+      "km_per_h_primary"
+    ],
+    "loadModel": "none_excluded",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "kit_picker"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Ciel 76% · 12 s",
+        "subtitleFr": "Calculateur pose & vision rouge",
+        "icon": "moon",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Mode Nuit Rouge",
+        "subtitleFr": "Préserve la vision nocturne",
+        "icon": "eye",
+        "tone": "amber"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Trépied & Anti-Buée",
+        "subtitleFr": "Batteries au chaud · Doudoune",
+        "icon": "camera",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Froid Nocturne & 112",
+        "subtitleFr": "Lampe rouge · Zéro phare",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "bague_chauffante_anti_buee",
+        "appareil_photo_objectifs_filtres",
+        "lampe_frontale_rechargeable"
+      ],
+      "wearUnit": "none",
+      "wearRuleFr": "Laisser l’appareil remonter en température dans son sac fermé au retour (évite la condensation interne)",
+      "gearOfTheDay": {
+        "taxonomyItemId": "bague_chauffante_anti_buee",
+        "labelFr": "bague_chauffante_anti_buee",
+        "detailFr": "Trépied stable + Bague anti-buée USB + Lampe frontale rouge + Doudoune"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Active le mode Vision Rouge dans Conditions pour garder tes yeux adaptés à l’obscurité pendant 30 minutes."
+  },
+  "risks": {
+    "checklistFr": [
+      "Mode vision rouge activé et luminosité d’écran baissée au minimum",
+      "Batteries d’appareil photo gardées dans une poche intérieure chaude",
+      "Doudoune, bonnet et thermos chaud pour les longues poses immobiles"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Prévoir des vêtements bien plus chauds que la température annoncée (immobilité nocturne)",
+      "detailFr": "Utiliser uniquement une lumière rouge douce près d’autres observateurs.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "nature_sky_window",
+    "dataKeys": [
+      "primaryLabelFr",
+      "cloudCoverPct",
+      "status"
+    ],
+    "cockpitTitleFr": "Veille Ciel Étoilé & Astrophoto",
+    "cockpitMetrics": [
+      {
+        "label": "Ciel dégagé",
+        "value": "76 %"
+      },
+      {
+        "label": "Pose sans filé",
+        "value": "12 s"
+      },
+      {
+        "label": "Risque buée",
+        "value": "Faible"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Nuit Étoilée & Astrophoto",
+      "primaryStatLabelFr": "Durée nuit",
+      "secondaryStatLabelFr": "Ciel clair (%)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "Instrument:nature_sky_window"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "picdumidi",
+    "placeFr": "Réserve de ciel étoilé du Pic du Midi",
+    "regionFr": "Hautes-Pyrénées",
+    "center": [
+      0.142,
+      42.937
+    ],
+    "baseAltM": 2100,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "session-timer",
+      "reason": "Pas de carte pendant la séance : minuteur, blocs et capteurs."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-astrophotography_stargazing",
+    "titleFr": "Astrophoto — Réserve de ciel étoilé du Pic du Midi",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/astrophotography_stargazing/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/astrophotography_stargazing/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/astrophotography_stargazing/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/astrophotography_stargazing/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/astrophotography_stargazing/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "session-timer",
+        "reasonFr": "Pas de carte pendant la séance : minuteur, blocs et capteurs.",
+        "route": "#/activity/astrophotography_stargazing/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/astrophotography_stargazing/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/astrophotography_stargazing/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-astrophotography_stargazing-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-astrophotography_stargazing-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-astrophotography_stargazing-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-astrophotography_stargazing-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

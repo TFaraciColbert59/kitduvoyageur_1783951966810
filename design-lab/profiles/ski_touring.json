@@ -1,0 +1,516 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "ski_touring",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V1_SOCLE",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Ski de randonnée",
+    "shortFr": "Ski Rando",
+    "familyFr": "Neige & Hiver"
+  },
+  "family": "snow_winter",
+  "aliases": [
+    "ski-rando",
+    "ski-randonnee",
+    "ski",
+    "splitboard"
+  ],
+  "environment": "snow",
+  "accentHex": "#2A5A6E",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "winter_slope_30deg",
+    "mapMode": "winter",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Pentes >30°, refuges d’hiver, sommets et relief 3D actifs.",
+    "tipFr": "Glisse la carte pour lire l’altitude, les pentes raides et les refuges."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "slope_30_35_40_45",
+      "bera_massifs",
+      "refuges_winter"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "avalancheSlope",
+      "wmtSlopes",
+      "snow",
+      "refuges",
+      "summits",
+      "dangers",
+      "rescue"
+    ],
+    "weather": [
+      "meteo_france_bra",
+      "open_meteo_hourly",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "avalancheSlope",
+      "labelFr": "Pentes >30°",
+      "hintFr": "30° / 35° / 40° / 45°",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "wmtSlopes",
+      "labelFr": "Itinéraires ski",
+      "hintFr": "Traces ski rando",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges hiver",
+      "hintFr": "Locaux ouverts",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Dangers & BERA",
+      "hintFr": "Signalements terrain",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "MNT ombré",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours",
+      "hintFr": "PGHM & abris",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "avalancheSlope",
+        "kind": "slope30",
+        "labelFr": "Pente > 30°",
+        "icon": "triangle"
+      },
+      {
+        "layerKey": "wmtSlopes",
+        "kind": "lift",
+        "labelFr": "Remontée",
+        "icon": "cable-car"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "snow",
+        "kind": "snow",
+        "labelFr": "Enneigement",
+        "icon": "snowflake"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      }
+    ],
+    "communityPulseFr": [
+      "Poudre froide 5★",
+      "Moquette revenue",
+      "Couteaux requis",
+      "Woum / Plaque vue"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "run_color",
+      "vertical_drop",
+      "lift"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "m_per_h_vam",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "elev_gain",
+      "altitude_m",
+      "vam_mh"
+    ],
+    "cockpit": [
+      "elev_gain_loss",
+      "altitude_m",
+      "vam_mh",
+      "speed_max_kmh",
+      "runs_count",
+      "local_slope_deg"
+    ],
+    "summary": [
+      "elev_gain",
+      "elev_loss",
+      "runs_count",
+      "altitude_max",
+      "vam_mh",
+      "elapsed_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "VAM (m/h)",
+      "Altitude (m)",
+      "Pente (°)"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile",
+      "ski_runs_lifts"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "bera_avalanche",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "BERA 2/5 · Max 39°",
+        "subtitleFr": "Iso 0°C 3100 m · Neige",
+        "icon": "snowflake",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "DVA >30 cm du tel",
+        "subtitleFr": "Alti baro · Montre & FC",
+        "icon": "radio",
+        "tone": "amber"
+      },
+      {
+        "id": "gear",
+        "titleFr": "DVA, Pelle & Sonde",
+        "subtitleFr": "Peaux, couteaux · Piles >70%",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "PGHM 112 · Tétras",
+        "subtitleFr": "Auto-pause OFF · Offline MNT",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "touring_skis",
+        "skins",
+        "dva_shovel_probe",
+        "airbag_pack",
+        "helmet"
+      ],
+      "wearUnit": "cycles",
+      "wearRuleFr": "Piles DVA alcalines ≥ 70 % · Encollage peaux & affûtage carres chaque saison",
+      "gearOfTheDay": {
+        "taxonomyItemId": "dva_3_antennes",
+        "labelFr": "dva_3_antennes",
+        "detailFr": "Check DVA alcalines >70 % + Pelle métal UIAA + Sonde ≥240 cm · Fart Jaune / Klister"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Porter le téléphone dans la poche de cuisse opposée au DVA (>30 cm) pour éviter toute interférence MagSafe sur 457 kHz."
+  },
+  "risks": {
+    "checklistFr": [
+      "Double-check DVA émission + réception de tout le groupe au parking",
+      "Piles alcalines DVA ≥ 70 % (jamais de rechargeables NiMH au froid)",
+      "Distances de délestage 10 m en montée · Descente 1 par 1",
+      "Contournement Zones de Quiétude Faune Sauvage (Tétras-lyre)"
+    ],
+    "redFlag": {
+      "status": "caution_amber",
+      "titleFr": "BERA 2/5 : conditions favorables avec trilogie DVA/Pelle/Sonde active",
+      "detailFr": "Éloigner téléphone / aimant MagSafe à >30 cm du DVA (50 cm en recherche). Respecter les Zones de Quiétude Tétras-lyre.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "PGHM / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Le risque d’avalanche n’est jamais déduit par LKDV : bulletin BERA obligatoire."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Piles alcalines DVA ≥ 70 % (jamais de rechargeables NiMH au froid)",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Distances de délestage 10 m en montée · Descente 1 par 1",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Piles DVA alcalines ≥ 70 % · Encollage peaux & affûtage carres chaque saison",
+      "source": "polymorphicSlots.specialtyContext.wearRuleFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Éloigner téléphone / aimant MagSafe à >30 cm du DVA (50 cm en recherche). Respecter les Zones de Quiétude Tétras-lyre.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux meteo_france_bra, open_meteo_hourly, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "snow_bera_rose",
+    "dataKeys": [
+      "beraLevel",
+      "maxSlopeDeg",
+      "plannedSlopeDeg",
+      "isotherm0m",
+      "windChillC",
+      "dangerousAspects"
+    ],
+    "cockpitTitleFr": "Instrumentation Backcountry",
+    "cockpitMetrics": [
+      {
+        "label": "Plafond Munter",
+        "value": "< 39°"
+      },
+      {
+        "label": "Iso 0 °C",
+        "value": "3100 m"
+      },
+      {
+        "label": "Ressenti",
+        "value": "12 °C"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Trace Ski de Rando",
+      "primaryStatLabelFr": "D+ & VAM (m/h)",
+      "secondaryStatLabelFr": "Cotation Toponeige & Neige"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "SlopeLegend",
+    "Instrument:snow_bera_rose"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "tignes",
+    "placeFr": "Domaine de Tignes",
+    "regionFr": "Savoie",
+    "center": [
+      6.907,
+      45.469
+    ],
+    "baseAltM": 2100,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-ski_touring",
+    "titleFr": "Ski Rando — Domaine de Tignes",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/ski_touring/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/ski_touring/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/ski_touring/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/ski_touring/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/ski_touring/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/ski_touring/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/ski_touring/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/ski_touring/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-ski_touring-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-ski_touring-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-ski_touring-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-ski_touring-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

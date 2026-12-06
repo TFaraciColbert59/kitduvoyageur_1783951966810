@@ -1,0 +1,495 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "nordic_ski",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Ski de Fond (Classique / Skating)",
+    "shortFr": "Ski Fond",
+    "familyFr": "Neige & Hiver"
+  },
+  "family": "snow_winter",
+  "aliases": [
+    "ski-fond",
+    "ski_fond",
+    "nordic_ski_classic",
+    "nordic_ski_skating"
+  ],
+  "environment": "snow",
+  "accentHex": "#2A5A6E",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "winter_slope_30deg",
+    "mapMode": "winter",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Pistes balisées, neige au sol, sommets et relief 3D actifs.",
+    "tipFr": "Touche un sommet, un refuge ou une piste sur la carte pour l’inspecter."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "slope_30_35_40_45",
+      "bera_massifs",
+      "refuges_winter"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "wmtSlopes",
+      "snow",
+      "refuges",
+      "summits",
+      "dangers"
+    ],
+    "weather": [
+      "meteo_france_bra",
+      "open_meteo_hourly",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "wmtSlopes",
+      "labelFr": "Pistes ski",
+      "hintFr": "Alpin & nordique",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "avalancheSlope",
+      "labelFr": "Pentes >30°",
+      "hintFr": "Hors-piste BERA",
+      "tone": "danger",
+      "defaultOn": false
+    },
+    {
+      "key": "snow",
+      "labelFr": "Neige",
+      "hintFr": "Couverture neigeuse",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "MNT ombré",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges",
+      "hintFr": "Altitude & restos",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Précipitations live",
+      "tone": "amber",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "wmtSlopes",
+        "kind": "lift",
+        "labelFr": "Remontée",
+        "icon": "cable-car"
+      },
+      {
+        "layerKey": "avalancheSlope",
+        "kind": "slope30",
+        "labelFr": "Pente > 30°",
+        "icon": "triangle"
+      },
+      {
+        "layerKey": "snow",
+        "kind": "snow",
+        "labelFr": "Enneigement",
+        "icon": "snowflake"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Damage frais 5★",
+      "Rails glacés rapides",
+      "Neige collante (Klister)",
+      "Vent fort sur le plateau"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "run_color",
+      "vertical_drop",
+      "lift"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "km_per_h",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "elev_gain",
+      "altitude_m",
+      "vam_mh"
+    ],
+    "cockpit": [
+      "elev_gain_loss",
+      "altitude_m",
+      "vam_mh",
+      "speed_max_kmh",
+      "runs_count",
+      "local_slope_deg"
+    ],
+    "summary": [
+      "elev_gain",
+      "elev_loss",
+      "runs_count",
+      "altitude_max",
+      "vam_mh",
+      "elapsed_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Allure (min/km)",
+      "Distance (km)",
+      "Zone FC"
+    ],
+    "forbidden": [],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile",
+      "ski_runs_lifts"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "bera_avalanche",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Fart Jaune / Klister",
+        "subtitleFr": "Neige 11°C · > +1,5 °C (humide)",
+        "icon": "snowflake",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Cardio BLE & Montre",
+        "subtitleFr": "Zones FC · Cadence poussée",
+        "icon": "activity",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Skating / Classic & Fart",
+        "subtitleFr": "Chaussettes chaudes · Gants fins",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Ressenti 12°C",
+        "subtitleFr": "Hydratation tiède · Boucles nordiques",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "touring_skis",
+        "skins",
+        "dva_shovel_probe",
+        "airbag_pack",
+        "helmet"
+      ],
+      "wearUnit": "cycles",
+      "wearRuleFr": "Brossage & fartage à chaud tous les 60–80 km pour préserver la semelle P-Tex",
+      "gearOfTheDay": {
+        "taxonomyItemId": "chaussettes_ski_grand_froid",
+        "labelFr": "chaussettes_ski_grand_froid",
+        "detailFr": "Fart Jaune / Klister (> +1,5 °C (humide)) · Ceinture thermos isotherme · Lunettes claires"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Ceinture cardio BLE Polar/Garmin recommandée : l’effort nordique sollicite 90 % de la masse musculaire."
+  },
+  "risks": {
+    "checklistFr": [
+      "Boisson chaude/tiède en ceinture isotherme (les tubes de poches à eau gèlent sous −4 °C)",
+      "Protection vent visage & mains fines respirantes",
+      "Horaire de fermeture des pistes nordiques vérifié"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Domaine nordique prêt · Respecter les rails Classique",
+      "detailFr": "Ne jamais marcher ni patiner dans les deux traces parallèles Classique. Ceinture thermos anti-gel conseillée.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Le risque d’avalanche n’est jamais déduit par LKDV : bulletin BERA obligatoire."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Boisson chaude/tiède en ceinture isotherme (les tubes de poches à eau gèlent sous −4 °C)",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Brossage & fartage à chaud tous les 60–80 km pour préserver la semelle P-Tex",
+      "source": "polymorphicSlots.specialtyContext.wearRuleFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux meteo_france_bra, open_meteo_hourly, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "snow_isotherm_glide",
+    "dataKeys": [
+      "isotherm0m",
+      "windChillC",
+      "waxNameFr",
+      "waxColorHex",
+      "cloudCoverPct",
+      "goggleCatFr"
+    ],
+    "cockpitTitleFr": "Télémétrie Nordique",
+    "cockpitMetrics": [
+      {
+        "label": "Fart",
+        "value": "Fart Jaune / Klister"
+      },
+      {
+        "label": "Neige",
+        "value": "11 °C"
+      },
+      {
+        "label": "Ressenti",
+        "value": "12 °C"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Sortie Ski de Fond",
+      "primaryStatLabelFr": "Distance & Allure (/km)",
+      "secondaryStatLabelFr": "Glisse & Zone Cardiaque"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "SlopeLegend",
+    "Instrument:snow_isotherm_glide"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "vercors",
+    "placeFr": "Plateau du Vercors",
+    "regionFr": "Autrans, Isère",
+    "center": [
+      5.545,
+      45.175
+    ],
+    "baseAltM": 1050,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-nordic_ski",
+    "titleFr": "Ski Fond — Plateau du Vercors",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/nordic_ski/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/nordic_ski/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/nordic_ski/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/nordic_ski/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/nordic_ski/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/nordic_ski/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/nordic_ski/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/nordic_ski/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-nordic_ski-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-nordic_ski-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-nordic_ski-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-nordic_ski-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

@@ -1,0 +1,448 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "bouldering",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Escalade Bloc",
+    "shortFr": "Bloc",
+    "familyFr": "Montagne & Vertical"
+  },
+  "family": "alpinism_vertical",
+  "aliases": [
+    "escalade-bloc",
+    "bloc",
+    "bouldering"
+  ],
+  "environment": "hybrid",
+  "accentHex": "#526058",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "indoor_no_gps",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Sommets, refuges d’altitude, secours montagne et relief 3D actifs.",
+    "tipFr": "Inspecte les accès, échappatoires et refuges directement sur la carte 3D."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 1,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "summits",
+      "refuges",
+      "dangers",
+      "rescue"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "summits",
+      "labelFr": "Sommets & Parois",
+      "hintFr": "Secteurs verticalité",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges",
+      "hintFr": "Bivouacs & accès",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours (PGHM)",
+      "hintFr": "Points de repli",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar pluie",
+      "hintFr": "Orages / Crues",
+      "tone": "sky",
+      "defaultOn": false
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Vigilances",
+      "hintFr": "Chutes pierres / Eau",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "Exposition parois",
+      "tone": "forest",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Collante 5★",
+      "Grès humide (stop)",
+      "Forêt sèche",
+      "Beaucoup de monde"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Blocs réussis",
+      "Niveau max",
+      "Durée"
+    ],
+    "forbidden": [
+      "km_per_h_primary",
+      "min_per_km",
+      "elev_gain_dplus"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "kit_picker"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "STOP Grès Humide",
+        "subtitleFr": "Air 58% · Vent 18 km/h",
+        "icon": "mountain",
+        "tone": "red"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Journal Blocs (Sans GPS)",
+        "subtitleFr": "Essais & cotations",
+        "icon": "watch",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Crash-Pad & Brosse",
+        "subtitleFr": "Paillasson · Chaussons",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Parade & Respect Grès",
+        "subtitleFr": "Ne pas grimper humide",
+        "icon": "shield",
+        "tone": "red"
+      }
+    ],
+    "gear": {
+      "categories": [],
+      "wearUnit": "none",
+      "wearRuleFr": "Vérifier la fermeté de la mousse du crash-pad et le ressemelage avant de percer la pointe",
+      "gearOfTheDay": {
+        "taxonomyItemId": "crashpad_escalade_bloc",
+        "labelFr": "crashpad_escalade_bloc",
+        "detailFr": "Crash-pad + Brosse poils doux + Paillasson chaussons + Magnésie"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Aucun GPS nécessaire en forêt : note directement les blocs ouverts et les essais entre deux repos."
+  },
+  "risks": {
+    "checklistFr": [
+      "Tester la sécheresse du grès avant de poser la main (ne jamais casser de prise humide)",
+      "Placer le crash-pad sur les pierres/racines + pareur attentif",
+      "Brosser la magnésie en partant et essuyer ses chaussons"
+    ],
+    "redFlag": {
+      "status": "veto_red",
+      "titleFr": "Grès humide : risque majeur d’arrachement de prises (-75 % résistance)",
+      "detailFr": "Éthique Bleau / Annot : ne jamais grimper ni brosser un grès humide ; attendre 24 à 72 h de vent sec.",
+      "system0Veto": true
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Éthique Bleau / Annot : ne jamais grimper ni brosser un grès humide ; attendre 24 à 72 h de vent sec.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "mountain_vertical_rock",
+    "dataKeys": [
+      "stateLabelFr",
+      "tempC",
+      "windKmh",
+      "status"
+    ],
+    "cockpitTitleFr": "Carnet Bloc Naturel",
+    "cockpitMetrics": [
+      {
+        "label": "Adhérence",
+        "value": "Humide fragile"
+      },
+      {
+        "label": "Pluie 24h / 72h",
+        "value": "1.5 / 8 mm"
+      },
+      {
+        "label": "Température",
+        "value": "12.0 °C"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Session Escalade Bloc",
+      "primaryStatLabelFr": "Blocs réussis",
+      "secondaryStatLabelFr": "Niveau max"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "VerticalProfile",
+    "Instrument:mountain_vertical_rock"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "fontainebleau",
+    "placeFr": "Forêt de Fontainebleau — Franchard",
+    "regionFr": "Seine-et-Marne",
+    "center": [
+      2.6,
+      48.411
+    ],
+    "baseAltM": 120,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "session-timer",
+      "reason": "Pas de carte pendant la séance : minuteur, blocs et capteurs."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-bouldering",
+    "titleFr": "Bloc — Forêt de Fontainebleau — Franchard",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/bouldering/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/bouldering/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/bouldering/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/bouldering/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/bouldering/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "session-timer",
+        "reasonFr": "Pas de carte pendant la séance : minuteur, blocs et capteurs.",
+        "route": "#/activity/bouldering/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/bouldering/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/bouldering/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-bouldering-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-bouldering-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-bouldering-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-bouldering-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

@@ -1,0 +1,449 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "windsurf",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Windsurf, Funboard & Windfoil",
+    "shortFr": "Windsurf",
+    "familyFr": "Surf, Vent, Foil & Air"
+  },
+  "family": "nautical_wind_glide",
+  "aliases": [
+    "windsurf",
+    "planche-a-voile",
+    "funboard",
+    "windfoil"
+  ],
+  "environment": "water",
+  "accentHex": "#3E6B7A",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_water",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "marine_nautical",
+    "mapMode": "marine",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Balisage OpenSeaMap, accès littoral, radar météo et secours SNSM actifs.",
+    "tipFr": "Déplace la carte sur ton spot pour évaluer le vent, les grains et les accès."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 2.5,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [
+      "trails_gr_pr",
+      "water_points",
+      "refuges_shelters"
+    ],
+    "syncOn": [
+      "openseamap",
+      "waterwaysNav",
+      "rainRadar",
+      "rescue"
+    ],
+    "weather": [
+      "open_meteo_marine",
+      "shom_refmar"
+    ]
+  },
+  "filters": [
+    {
+      "key": "openseamap",
+      "labelFr": "Balises mer",
+      "hintFr": "OpenSeaMap & chenaux",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "waterwaysNav",
+      "labelFr": "Voies d’eau",
+      "hintFr": "Mises à l’eau & rivières",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Grains & rafales",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours côte",
+      "hintFr": "SNSM / CROSS 196",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "openseamap",
+        "kind": "seamark",
+        "labelFr": "Balise / mise à l’eau",
+        "icon": "anchor"
+      },
+      {
+        "layerKey": "waterwaysNav",
+        "kind": "launch",
+        "labelFr": "Mise à l’eau",
+        "icon": "ship"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      }
+    ],
+    "communityPulseFr": [
+      "Plan d’eau glissant",
+      "Clapot formé",
+      "Vent établi",
+      "Grain / Rafales"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance_nm",
+      "speed_kn",
+      "heading"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "knots",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "distance",
+      "elev_gain",
+      "moving_time"
+    ],
+    "cockpit": [
+      "distance",
+      "elev_gain_loss",
+      "altitude_m",
+      "eta_remaining",
+      "sunset_hm",
+      "moving_time"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "moving_time",
+      "altitude_max",
+      "vam_mh"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Vitesse (nds)",
+      "Distance (MN)",
+      "Vmax 10s"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "tides_marine",
+      "weather_wind",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "10–13 nds · 8.5 m²",
+        "subtitleFr": "Calculateur surface voile",
+        "icon": "wind",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Montre Vmax Nœuds",
+        "subtitleFr": "Records 500 m & Alpha",
+        "icon": "watch",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Voile 8.5 m² & Combi",
+        "subtitleFr": "Harnais · Bout de secours",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Dérive & CROSS 196",
+        "subtitleFr": "Rester sur le flotteur si casse",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "hiking_boots",
+        "backpack",
+        "poles",
+        "water_filter"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Remplacer les bouts usés et contrôler la fissure éventuelle du tendon de pied de mât",
+      "gearOfTheDay": {
+        "taxonomyItemId": "combinaison_neoprene",
+        "labelFr": "combinaison_neoprene",
+        "detailFr": "Voile 8.5 m² + Combinaison adaptée + Harnais + Bout de secours"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Enregistre tes bords en nœuds au poignet : les meilleurs runs 10 s et 500 m sont calculés à l’arrivée."
+  },
+  "risks": {
+    "checklistFr": [
+      "Contrôler l’état du diabolo caoutchouc de pied de mât et des bouts",
+      "Vérifier la direction du vent (éviter de s’éloigner par vent de terre)",
+      "Prévenir un proche de l’heure de retour prévue"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "En cas de casse, ne jamais abandonner sa planche (c’est ta meilleure bouée)",
+      "detailFr": "Contrôler le diabolo de pied de mât et les bouts d’amure avant de quitter le bord.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "maritime_cross_196",
+      "labelFr": "CROSS Mer 196"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Les horaires de marée affichés sont fictifs : consulter le SHOM avant de partir."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_marine, shom_refmar"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "nautical_wind_sail",
+    "dataKeys": [
+      "windKnots",
+      "gustKnots",
+      "windDirDeg",
+      "primaryLabelFr",
+      "status"
+    ],
+    "cockpitTitleFr": "Navigation Windsurf",
+    "cockpitMetrics": [
+      {
+        "label": "Vent / Rafales",
+        "value": "10 / 13 nds"
+      },
+      {
+        "label": "Voile conseillée",
+        "value": "8.5 m²"
+      },
+      {
+        "label": "Eau",
+        "value": "14.0 °C"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Session Windsurf",
+      "primaryStatLabelFr": "Vitesse (nds)",
+      "secondaryStatLabelFr": "Distance (MN)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "TideWindPanel",
+    "Instrument:nautical_wind_sail"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "leucate",
+    "placeFr": "Les Coussoules",
+    "regionFr": "Leucate, Aude",
+    "center": [
+      3.043,
+      42.872
+    ],
+    "baseAltM": 0,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "tide-wind-windows",
+      "reason": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours."
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-windsurf",
+    "titleFr": "Windsurf — Les Coussoules",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/windsurf/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/windsurf/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "tide-wind-windows",
+        "reasonFr": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours.",
+        "route": "#/activity/windsurf/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/windsurf/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/windsurf/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/windsurf/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/windsurf/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/windsurf/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-windsurf-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-windsurf-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-windsurf-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-windsurf-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

@@ -1,0 +1,485 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "mtb_enduro_dh",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "VTT Enduro & Descente (DH)",
+    "shortFr": "Enduro DH",
+    "familyFr": "Vélo & Mobilité"
+  },
+  "family": "cycling_mobility",
+  "aliases": [
+    "vtt-enduro",
+    "vtt-dh",
+    "enduro",
+    "dh"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#3D6038",
+  "mode": {
+    "capture": "LIVE_PHONE_HUD",
+    "captureLabelFr": "Cockpit Carte 3D Temps Réel",
+    "captureHintFr": "Lecture directe cintre / main : carte fluide, profil de pente et métriques clés en un coup d’œil.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "mtb_singletrack",
+    "mapMode": "singletrack",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Réseau VTT balisé, surfaces, fontaines, ateliers et relief 3D actifs.",
+    "tipFr": "Touche un sentier VTT ou un point d’eau sur la carte pour le charger."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 2,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [
+      "mtb_sts_scale",
+      "water_points",
+      "bike_wash_repair"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "routes",
+      "wmtMtb",
+      "surfaceLayer",
+      "water",
+      "bikePois",
+      "dangers"
+    ],
+    "weather": [
+      "open_meteo_hourly"
+    ]
+  },
+  "filters": [
+    {
+      "key": "wmtMtb",
+      "labelFr": "Pistes VTT",
+      "hintFr": "Singletracks S1–S5",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "surfaceLayer",
+      "labelFr": "Surfaces",
+      "hintFr": "Terre / cailloux",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Points d’eau",
+      "hintFr": "Fontaines",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "bikePois",
+      "labelFr": "Ateliers / Bornes",
+      "hintFr": "Réparation & E-Bike",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Alertes",
+      "hintFr": "Arbres / Chasse",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "D+ / Spéciales",
+      "tone": "forest",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "surfaceLayer",
+        "kind": "surface",
+        "labelFr": "Revêtement",
+        "icon": "layers"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "bikePois",
+        "kind": "bike",
+        "labelFr": "Atelier / fontaine vélo",
+        "icon": "wrench"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Terre héroïque",
+      "Boue / Ornières",
+      "Saut / Passerelle OK",
+      "Piste fermée"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "km_per_h",
+    "secondarySpeedUnit": "m_per_h_vam",
+    "mapCapsule3Kpis": [
+      "elev_gain",
+      "distance",
+      "speed_kmh"
+    ],
+    "cockpit": [
+      "speed_kmh",
+      "elev_gain_loss",
+      "distance",
+      "grade_pct",
+      "hr_zone",
+      "moving_time"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "elev_loss",
+      "speed_avg_kmh",
+      "moving_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "D− Spéciales (m)",
+      "Vmax (km/h)",
+      "Runs"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt",
+      "ble_sensors"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Terre Grip Héroïque",
+        "subtitleFr": "Pluie 24h 2 mm · Échelle S3–S5",
+        "icon": "mountain",
+        "tone": "green"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Chrono Spéciales & Navettes",
+        "subtitleFr": "Séparation liaisons / DH",
+        "icon": "timer",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Pneus 2.45\" · 1.7/1.9 b",
+        "subtitleFr": "Intégral, dorsale, inserts",
+        "icon": "wrench",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Chute & Secours 112",
+        "subtitleFr": "Fiche médicale · Binôme DH",
+        "icon": "shield",
+        "tone": "red"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "fork_fox",
+        "fork_rockshox",
+        "bike_chain"
+      ],
+      "wearUnit": "hours",
+      "wearRuleFr": "Purge freins & contrôle rayons après chaque journée bike-park intense",
+      "gearOfTheDay": {
+        "taxonomyItemId": "casque_eclairage_antivol_velo",
+        "labelFr": "casque_eclairage_antivol_velo",
+        "detailFr": "Carcasse DH (1.7/1.9 bar) + Casque intégral + Dorsale + Genouillères"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Téléphone protégé dans le sac dorsal : les chocs de réception en DH brisent rapidement les fixations guidon."
+  },
+  "risks": {
+    "checklistFr": [
+      "Serrage potence, axes roues et pression amortisseur vérifiés",
+      "Pneus carcasse renforcée : 1.7 bar AV / 1.85 bar AR",
+      "Protections dorsale + genouillères + intégral + kit premiers secours"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Reconnaissance obligatoire avant tout gap ou module inconnu",
+      "detailFr": "Casque intégral, dorsale EN 1621-2 et fiche d’urgence accessible sur l’écran verrouillé.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Pneus carcasse renforcée : 1.7 bar AV / 1.85 bar AR",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Casque intégral, dorsale EN 1621-2 et fiche d’urgence accessible sur l’écran verrouillé.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [
+      "0x1816",
+      "0x180D"
+    ],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "cycling_aero_tire",
+    "dataKeys": [
+      "tireFrontBar",
+      "tireRearBar",
+      "tireFrontPsi",
+      "tireRearPsi",
+      "windAngleDeg",
+      "windKmh",
+      "aeroPenaltyWatts",
+      "surfaceSplitFr",
+      "ebikeRangePct",
+      "isSkate"
+    ],
+    "cockpitTitleFr": "Chrono Spéciales Enduro / DH",
+    "cockpitMetrics": [
+      {
+        "label": "Pression",
+        "value": "1.7/1.9 b"
+      },
+      {
+        "label": "Aéro",
+        "value": "-36 W"
+      },
+      {
+        "label": "Vent",
+        "value": "18 km/h"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Session Enduro / DH",
+      "primaryStatLabelFr": "D− Spéciales (m)",
+      "secondaryStatLabelFr": "Vmax (km/h)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "CadencePowerPanel",
+    "Instrument:cycling_aero_tire"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "saleve",
+    "placeFr": "Mont Salève",
+    "regionFr": "Haute-Savoie",
+    "center": [
+      6.188,
+      46.13
+    ],
+    "baseAltM": 900,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "live-map-hud"
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-mtb_enduro_dh",
+    "titleFr": "Enduro DH — Mont Salève",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/mtb_enduro_dh/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/mtb_enduro_dh/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/mtb_enduro_dh/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/mtb_enduro_dh/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/mtb_enduro_dh/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "live-map-hud",
+        "route": "#/activity/mtb_enduro_dh/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/mtb_enduro_dh/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/mtb_enduro_dh/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-mtb_enduro_dh-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-mtb_enduro_dh-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-mtb_enduro_dh-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-mtb_enduro_dh-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

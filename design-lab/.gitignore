@@ -1,0 +1,4 @@
+public/maplibre/
+dist/
+test-results/
+playwright-report/

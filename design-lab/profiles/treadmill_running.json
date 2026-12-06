@@ -1,0 +1,421 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "treadmill_running",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Course sur Tapis (FTMS)",
+    "shortFr": "Tapis",
+    "familyFr": "Force & Indoor"
+  },
+  "family": "indoor_strength_cardio",
+  "aliases": [
+    "course-tapis",
+    "tapis",
+    "treadmill"
+  ],
+  "environment": "indoor",
+  "accentHex": "#D95D24",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "indoor_no_gps",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Mode intérieur : carte allégée et GPS en veille pour préserver ta batterie.",
+    "tipFr": "Appaire ta ceinture cardio ou ton ergomètre Bluetooth dans l’onglet Aperçu."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 0.05,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [
+      "water_fountains",
+      "parks_paths",
+      "aqi_badge"
+    ],
+    "syncOn": [
+      "rescue"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "rescue",
+      "labelFr": "Secours / DAE",
+      "hintFr": "Défibrillateurs proches",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Fontaines",
+      "hintFr": "Eau à proximité",
+      "tone": "sky",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      }
+    ],
+    "communityPulseFr": [
+      "Tapis calibré",
+      "Salle fraîche",
+      "Salle chaude",
+      "Séance fractionné"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "min_per_km",
+    "secondarySpeedUnit": "min_per_km",
+    "mapCapsule3Kpis": [
+      "pace_instant",
+      "distance",
+      "moving_time"
+    ],
+    "cockpit": [
+      "pace_avg",
+      "pace_gap",
+      "distance",
+      "moving_time",
+      "hr_zone",
+      "cadence_spm"
+    ],
+    "summary": [
+      "distance",
+      "moving_time",
+      "pace_avg",
+      "pace_gap",
+      "elev_gain",
+      "hr_zones"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Allure (min/km)",
+      "Distance (km)",
+      "Zone FC"
+    ],
+    "forbidden": [
+      "elev_gain_dplus"
+    ],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "kit_picker",
+      "weather_wind",
+      "ble_sensors"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Intérieur · Pente 1 %",
+        "subtitleFr": "Calculateur zones d’allure",
+        "icon": "flame",
+        "tone": "green"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Bluetooth Tapis / Cardio",
+        "subtitleFr": "FTMS 0x1826 · Ceinture FC",
+        "icon": "activity",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Chaussures, Eau & Serviette",
+        "subtitleFr": "Ventilation anti-surchauffe",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Clip Arrêt & Hydratation",
+        "subtitleFr": "On sue plus en salle",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "running_shoes"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Suivre le kilométrage de la paire dans ton sac : le tapis use aussi la mousse d’amorti",
+      "gearOfTheDay": {
+        "taxonomyItemId": "chaussures_route_carbone",
+        "labelFr": "chaussures_route_carbone",
+        "detailFr": "Chaussures propres indoor + Serviette + Gourde 750 mL + Ventilateur"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Connecte ton tapis Bluetooth (FTMS) ou ta ceinture cardio : le GPS est automatiquement coupé."
+  },
+  "risks": {
+    "checklistFr": [
+      "Clip magnétique d’arrêt d’urgence accessible",
+      "Gourde d’eau + serviette posées sur la console",
+      "5 minutes de mise en route progressive avant d’accélérer"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "En salle sans vent, le corps chauffe vite : prévoir ventilateur et 600 mL d’eau par heure",
+      "detailFr": "Régler 1 % d’inclinaison pour reproduire la résistance de l’air en extérieur.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "5 minutes de mise en route progressive avant d’accélérer",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Régler 1 % d’inclinaison pour reproduire la résistance de l’air en extérieur.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [
+      "0x1826",
+      "0x180D"
+    ],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "indoor_session_meter",
+    "dataKeys": [
+      "unitFr",
+      "numericBadge"
+    ],
+    "cockpitTitleFr": "Séance Tapis de Course",
+    "cockpitMetrics": [
+      {
+        "label": "GPS",
+        "value": "Coupé auto"
+      },
+      {
+        "label": "Pente conseillée",
+        "value": "1 % (air)"
+      },
+      {
+        "label": "Capteur",
+        "value": "FTMS / Pod"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Séance Tapis",
+      "primaryStatLabelFr": "Allure (min/km)",
+      "secondaryStatLabelFr": "Distance (km)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "Instrument:indoor_session_meter"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "lyon",
+    "placeFr": "Salle Confluence (démo)",
+    "regionFr": "Lyon 2e",
+    "center": [
+      4.818,
+      45.741
+    ],
+    "baseAltM": 165,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "session-timer",
+      "reason": "Pas de carte pendant la séance : minuteur, blocs et capteurs."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-treadmill_running",
+    "titleFr": "Tapis — Salle Confluence (démo)",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/treadmill_running/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/treadmill_running/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/treadmill_running/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/treadmill_running/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/treadmill_running/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "session-timer",
+        "reasonFr": "Pas de carte pendant la séance : minuteur, blocs et capteurs.",
+        "route": "#/activity/treadmill_running/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/treadmill_running/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/treadmill_running/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-treadmill_running-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-treadmill_running-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-treadmill_running-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-treadmill_running-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

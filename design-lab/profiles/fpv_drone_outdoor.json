@@ -1,0 +1,425 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "fpv_drone_outdoor",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Drone FPV & Prise de Vue Aérienne Outdoor",
+    "shortFr": "Drone FPV",
+    "familyFr": "Nature, Ciel, Pêche & Photo"
+  },
+  "family": "nature_science_photo",
+  "aliases": [
+    "drone-fpv",
+    "fpv",
+    "drone-cinema",
+    "long-range-fpv"
+  ],
+  "environment": "air",
+  "accentHex": "#3D6038",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "manual_import",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "satellite",
+    "legendFr": "Vue Satellite et zones aériennes réglementées actifs avant décollage.",
+    "tipFr": "Contrôle toujours les zones réglementées et les obstacles sur la vue Satellite."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "airspace",
+      "summits",
+      "dangers"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "airspace",
+      "labelFr": "Zones vol / CTR",
+      "hintFr": "Restrictions drone",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "summits",
+      "labelFr": "Spots vue",
+      "hintFr": "Crêtes & paysages",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar vent/pluie",
+      "hintFr": "Averses locales",
+      "tone": "sky",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "airspace",
+        "kind": "airspace",
+        "labelFr": "Espace aérien",
+        "icon": "plane"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Zone libre calme",
+      "Vent laminaire",
+      "Randonneurs (stop)",
+      "Zone interdite !"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Packs volés",
+      "Durée vol",
+      "Spot"
+    ],
+    "forbidden": [
+      "km_per_h_primary"
+    ],
+    "loadModel": "none_excluded",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "airspace_notam",
+      "weather_wind"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Vent 18 / 24 km/h",
+        "subtitleFr": "Conditions vol OK",
+        "icon": "wind",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Carnet Packs & Spot",
+        "subtitleFr": "Vérifier zone Géoportail",
+        "icon": "radio",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Sac LiPo & Hélices",
+        "subtitleFr": "Batteries stockées 3,85 V",
+        "icon": "battery",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Loi 120 m & Parcs · 112",
+        "subtitleFr": "Observateur en immersion",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "sac_lipo_ignifuge_drone",
+        "camera_action_drone"
+      ],
+      "wearUnit": "none",
+      "wearRuleFr": "Stocker les LiPo à 3,85 V/cellule et remplacer immédiatement toute hélice fissurée",
+      "gearOfTheDay": {
+        "taxonomyItemId": "sac_lipo_ignifuge_drone",
+        "labelFr": "sac_lipo_ignifuge_drone",
+        "detailFr": "Drone + Sac LiPo ignifuge + Hélices secours + Lunettes/Radio + Numéro AlphaTango"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Vérifie toujours la carte des zones de vol (parcs nationaux, aéroports et agglomérations sont strictement interdits)."
+  },
+  "risks": {
+    "checklistFr": [
+      "Zone de vol autorisée vérifiée (hors parc national, réserve faune et CTR)",
+      "Serrage des hélices, test failsafe et numéro d’exploitant apposé",
+      "Batteries LiPo transportées dans un sac ignifuge (jamais gonflées)"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "En vol FPV avec lunettes, un observateur à vue est obligatoire à côté de toi",
+      "detailFr": "Ne jamais survoler des personnes, des troupeaux ou des parcs nationaux ; altitude maximale 120 m.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Stocker les LiPo à 3,85 V/cellule et remplacer immédiatement toute hélice fissurée",
+      "source": "polymorphicSlots.specialtyContext.wearRuleFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Ne jamais survoler des personnes, des troupeaux ou des parcs nationaux ; altitude maximale 120 m.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "nature_sky_window",
+    "dataKeys": [
+      "primaryLabelFr",
+      "cloudCoverPct",
+      "status"
+    ],
+    "cockpitTitleFr": "Carnet Vol Drone FPV",
+    "cockpitMetrics": [
+      {
+        "label": "Vent / Rafales",
+        "value": "18 / 24 km/h"
+      },
+      {
+        "label": "Pluie",
+        "value": "1.5 mm"
+      },
+      {
+        "label": "Plafond légal",
+        "value": "120 m max"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Session Drone FPV",
+      "primaryStatLabelFr": "Packs volés",
+      "secondaryStatLabelFr": "Durée vol"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "AirspacePanel",
+    "Instrument:nature_sky_window"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "lacdusalagou",
+    "placeFr": "Lac du Salagou",
+    "regionFr": "Hérault",
+    "center": [
+      3.37,
+      43.647
+    ],
+    "baseAltM": 140,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "session-timer",
+      "reason": "Pas de carte pendant la séance : minuteur, blocs et capteurs."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-fpv_drone_outdoor",
+    "titleFr": "Drone FPV — Lac du Salagou",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/fpv_drone_outdoor/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/fpv_drone_outdoor/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/fpv_drone_outdoor/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/fpv_drone_outdoor/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/fpv_drone_outdoor/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "session-timer",
+        "reasonFr": "Pas de carte pendant la séance : minuteur, blocs et capteurs.",
+        "route": "#/activity/fpv_drone_outdoor/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/fpv_drone_outdoor/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/fpv_drone_outdoor/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-fpv_drone_outdoor-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-fpv_drone_outdoor-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-fpv_drone_outdoor-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-fpv_drone_outdoor-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

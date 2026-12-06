@@ -1,0 +1,426 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "manual_generic_import",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V1_SOCLE",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Saisie manuelle & Import",
+    "shortFr": "Manuel/Import",
+    "familyFr": "Multisport & Import"
+  },
+  "family": "multisport_transverse",
+  "aliases": [
+    "activite-manuelle",
+    "import-externe",
+    "manual",
+    "import",
+    "other"
+  ],
+  "environment": "hybrid",
+  "accentHex": "#526058",
+  "mode": {
+    "capture": "STATIONARY_SPOT_LOGGER",
+    "captureLabelFr": "Camp / Spot & Compteur Métier",
+    "captureHintFr": "Pas de trace GPS inutile : focus conditions du spot, séries/croix et journal spécialisé.",
+    "acquisition": "manual_import",
+    "gpsRequired": false
+  },
+  "terrain": {
+    "mapStyle": "none_indoor",
+    "mapMode": "indoor",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Traces multi-disciplines, sentiers, vélo, points d’eau et relief 3D actifs.",
+    "tipFr": "Touche une trace ou importe un fichier GPX/FIT pour préparer l’enchaînement."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "none",
+    "spreadKm": 2.5,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "routes",
+      "wmtHiking",
+      "wmtCycling",
+      "water",
+      "dangers"
+    ],
+    "weather": []
+  },
+  "filters": [
+    {
+      "key": "routes",
+      "labelFr": "Traces",
+      "hintFr": "Parcours enregistrés",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "wmtHiking",
+      "labelFr": "Sentiers",
+      "hintFr": "Segments course/rando",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "wmtCycling",
+      "labelFr": "Vélo",
+      "hintFr": "Segments cyclisme",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Points d’eau",
+      "hintFr": "Transitions & ravitos",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "Profil global",
+      "tone": "forest",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Fichier prêt",
+      "Import montre",
+      "Sortie sans GPS",
+      "Carnet voyage"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": []
+  },
+  "metrics": {
+    "primarySpeedUnit": "duration_only",
+    "secondarySpeedUnit": null,
+    "mapCapsule3Kpis": [
+      "moving_time",
+      "distance",
+      "elev_gain"
+    ],
+    "cockpit": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "summary": [
+      "moving_time",
+      "distance",
+      "elev_gain",
+      "rpe_1_10"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Distance (km)",
+      "Durée",
+      "D+ (m)"
+    ],
+    "forbidden": [
+      "elev_gain_dplus"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "cockpit_grid",
+    "views": [
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "kit_picker"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "Import GPX / FIT / Manuel",
+        "subtitleFr": "Ajoute une sortie passée",
+        "icon": "compass",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Synchroniser Ma Montre",
+        "subtitleFr": "Garmin, Suunto, Coros, Apple",
+        "icon": "watch",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Associer Un Sac / Kit",
+        "subtitleFr": "Met à jour l’usure matériel",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Confidentialité & EPZ",
+        "subtitleFr": "Masquer départ/arrivée",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [],
+      "wearUnit": "none",
+      "wearRuleFr": "Associer chaque sortie importée à ton équipement pour garder des alertes d’usure fiables",
+      "gearOfTheDay": {
+        "taxonomyItemId": "montre_gps_sport_altimetre",
+        "labelFr": "montre_gps_sport_altimetre",
+        "detailFr": "Import direct depuis fichier GPX/FIT ou synchronisation montre connectée"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Importe un fichier .GPX/.FIT ou saisis librement ta séance : elle alimentera tes statistiques, carnets et suivi matériel."
+  },
+  "risks": {
+    "checklistFr": [
+      "Vérifier le type d’activité attribué après l’import pour les bonnes unités",
+      "Associer le matériel utilisé (chaussures, vélo) pour suivre son usure",
+      "Choisir la visibilité et la zone privée avant de partager"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "La zone de confidentialité (EPZ) protège aussi automatiquement tes traces importées",
+      "detailFr": "Tu peux choisir la visibilité (Public, Abonnés ou Privé) juste après l’import.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "indoor_basic",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Séance et minuteur",
+      "Historique local"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": false,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "wellness_care_ring",
+    "dataKeys": [
+      "primaryLabelFr",
+      "isPrivate"
+    ],
+    "cockpitTitleFr": "Import & Saisie de Sortie",
+    "cockpitMetrics": [
+      {
+        "label": "Formats",
+        "value": "GPX · FIT · TCX"
+      },
+      {
+        "label": "Montres",
+        "value": "Garmin / Apple / Coros"
+      },
+      {
+        "label": "GPS live",
+        "value": "Optionnel"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Sortie Importée",
+      "primaryStatLabelFr": "Distance (km)",
+      "secondaryStatLabelFr": "Durée"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "IntervalDial",
+    "Instrument:wellness_care_ring"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "vincennes",
+    "placeFr": "Bois de Vincennes",
+    "regionFr": "Paris",
+    "center": [
+      2.435,
+      48.833
+    ],
+    "baseAltM": 52,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "list-venues",
+      "reason": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés."
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "session-templates",
+      "reason": "Comparaison de séances, pas d’itinéraires."
+    },
+    "plan": {
+      "mode": "session-builder",
+      "reason": "Pas de routage : construction de séance (blocs, séries, intervalles)."
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "session-timer",
+      "reason": "Pas de carte pendant la séance : minuteur, blocs et capteurs."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-manual_generic_import",
+    "titleFr": "Manuel/Import — Bois de Vincennes",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "list-venues",
+        "reasonFr": "Activité en intérieur : on découvre des lieux (salles, bassins), pas des tracés.",
+        "route": "#/activity/manual_generic_import/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/manual_generic_import/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "session-templates",
+        "reasonFr": "Comparaison de séances, pas d’itinéraires.",
+        "route": "#/activity/manual_generic_import/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "session-builder",
+        "reasonFr": "Pas de routage : construction de séance (blocs, séries, intervalles).",
+        "route": "#/activity/manual_generic_import/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/manual_generic_import/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "session-timer",
+        "reasonFr": "Pas de carte pendant la séance : minuteur, blocs et capteurs.",
+        "route": "#/activity/manual_generic_import/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/manual_generic_import/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/manual_generic_import/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-manual_generic_import-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-manual_generic_import-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-manual_generic_import-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-manual_generic_import-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

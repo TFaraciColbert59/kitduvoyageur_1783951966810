@@ -1,0 +1,53 @@
+/**
+ * Icon — Lucide (ISC) uniquement, imports nommés (tree-shaking). Équivalent produit : src/components/ui/Icon/Icon.tsx.
+ * Les icônes décoratives sont aria-hidden ; une icône seule dans un bouton exige un libellé sur le bouton.
+ */
+import {
+  Droplet, House, Mountain, Cross, TriangleAlert, Anchor, Ship, CableCar, Triangle, Snowflake, Wrench, Tent, MoonStar, Plane, Leaf,
+  Footprints, Layers, SquareParking, Waves, Compass, Backpack, Shield, Flame, Watch, Navigation, LocateFixed, Locate, Route, MapPinned,
+  Map as MapIcon, ChevronLeft, ChevronRight, ChevronDown, X, Search, SlidersHorizontal, Bookmark, BookmarkCheck, Heart, MessageCircle, Share2,
+  Send, Camera, Image, Plus, Minus, Check, CircleCheck, CircleHelp, Eye, Sparkles, OctagonX, WifiOff, Wifi, CloudOff, RefreshCw, Download,
+  Trash2, Pause, Play, Square, Flag, Clock, Ruler, TrendingUp, Users, User, Bell, Settings, Lock, ShieldCheck, CreditCard, ShoppingBag,
+  Package, Store, Train, Bus, BedDouble, Wallet, Receipt, Calendar, CalendarDays, Globe, Sun, CloudSun, CloudLightning, Wind, Thermometer,
+  Battery, BatteryLow, Signal, SignalLow, Accessibility, Info, CircleAlert, Ellipsis, Pencil, ListChecks, Scale, Shirt, Gauge, Activity,
+  Timer, Bike, Dog, Fish, Bird, Star, Trophy, Award, Smartphone, Bluetooth, HeartPulse, Mic, Paperclip, Phone, Video, Hash, Undo2,
+  LogOut, KeyRound, Mail, Languages, Type, Contrast, Hand, Volume2, LifeBuoy, MessageSquareWarning, EyeOff, Ban, Copy, Link, QrCode, Filter,
+  ArrowUpDown, ArrowRight, ArrowLeft, ScanLine, BookOpen, Telescope, Binoculars, Sprout, TreePine, MountainSnow, Sailboat, Footprints as Steps, GitCompareArrows, MapPinOff, Inbox, Ticket, ShoppingCart, Zap, CloudRain, Sunrise, Sunset, CircleX, Lightbulb, Medal,
+  UserPlus, UserCheck, Gift, Tag, Car, Fuel, FileText, Upload, Hourglass, Satellite, Target, Pin, Radio, Siren, Mountain as Peak, History, Archive, Newspaper,
+  type LucideIcon,
+} from 'lucide-react';
+
+export const ICONS = {
+  droplet: Droplet, house: House, mountain: Mountain, cross: Cross, 'triangle-alert': TriangleAlert, anchor: Anchor, ship: Ship,
+  'cable-car': CableCar, triangle: Triangle, snowflake: Snowflake, wrench: Wrench, tent: Tent, 'moon-star': MoonStar, plane: Plane, leaf: Leaf,
+  footprints: Footprints, layers: Layers, 'square-parking': SquareParking, waves: Waves, compass: Compass, backpack: Backpack, shield: Shield,
+  flame: Flame, watch: Watch, navigation: Navigation, 'locate-fixed': LocateFixed, locate: Locate, route: Route, 'map-pinned': MapPinned,
+  map: MapIcon, 'chevron-left': ChevronLeft, 'chevron-right': ChevronRight, 'chevron-down': ChevronDown, x: X, search: Search,
+  sliders: SlidersHorizontal, bookmark: Bookmark, 'bookmark-check': BookmarkCheck, heart: Heart, 'message-circle': MessageCircle, share: Share2,
+  send: Send, camera: Camera, image: Image, plus: Plus, minus: Minus, check: Check, 'circle-check': CircleCheck, 'circle-help': CircleHelp,
+  eye: Eye, sparkles: Sparkles, 'octagon-x': OctagonX, 'wifi-off': WifiOff, wifi: Wifi, 'cloud-off': CloudOff, refresh: RefreshCw,
+  download: Download, trash: Trash2, pause: Pause, play: Play, square: Square, flag: Flag, clock: Clock, ruler: Ruler, 'trending-up': TrendingUp,
+  users: Users, user: User, bell: Bell, settings: Settings, lock: Lock, 'shield-check': ShieldCheck, 'credit-card': CreditCard,
+  'shopping-bag': ShoppingBag, package: Package, store: Store, train: Train, bus: Bus, bed: BedDouble, wallet: Wallet, receipt: Receipt,
+  calendar: Calendar, 'calendar-days': CalendarDays, globe: Globe, sun: Sun, 'cloud-sun': CloudSun, 'cloud-lightning': CloudLightning,
+  wind: Wind, thermometer: Thermometer, battery: Battery, 'battery-low': BatteryLow, signal: Signal, 'signal-low': SignalLow,
+  accessibility: Accessibility, info: Info, 'circle-alert': CircleAlert, ellipsis: Ellipsis, pencil: Pencil, 'list-checks': ListChecks,
+  scale: Scale, shirt: Shirt, gauge: Gauge, activity: Activity, timer: Timer, bike: Bike, dog: Dog, fish: Fish, bird: Bird, star: Star,
+  trophy: Trophy, award: Award, smartphone: Smartphone, bluetooth: Bluetooth, 'heart-pulse': HeartPulse, mic: Mic, paperclip: Paperclip,
+  phone: Phone, video: Video, hash: Hash, undo: Undo2, 'log-out': LogOut, key: KeyRound, mail: Mail, languages: Languages, type: Type,
+  contrast: Contrast, hand: Hand, volume: Volume2, 'life-buoy': LifeBuoy, report: MessageSquareWarning, 'eye-off': EyeOff, ban: Ban,
+  copy: Copy, link: Link, qr: QrCode, filter: Filter, sort: ArrowUpDown, 'arrow-right': ArrowRight, 'arrow-left': ArrowLeft, scan: ScanLine,
+  book: BookOpen, telescope: Telescope, binoculars: Binoculars, sprout: Sprout, tree: TreePine, 'mountain-snow': MountainSnow,
+  sailboat: Sailboat, steps: Steps, 'trending': TrendingUp, 'moon': MoonStar, 'pause-circle': Pause,
+  'git-compare': GitCompareArrows, 'map-pin-off': MapPinOff, inbox: Inbox, ticket: Ticket, cart: ShoppingCart, zap: Zap, 'cloud-rain': CloudRain,
+  sunrise: Sunrise, sunset: Sunset, 'circle-x': CircleX, lightbulb: Lightbulb, medal: Medal, 'user-plus': UserPlus, 'user-check': UserCheck, gift: Gift,
+  tag: Tag, car: Car, fuel: Fuel, 'file-text': FileText, upload: Upload, hourglass: Hourglass, satellite: Satellite, target: Target, pin: Pin,
+  radio: Radio, siren: Siren, peak: Peak, history: History, archive: Archive, news: Newspaper,
+} satisfies Record<string, LucideIcon>;
+
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size = 20, stroke = 1.9, label, className, style }: { name: IconName | string; size?: number; stroke?: number; label?: string; className?: string; style?: React.CSSProperties }) {
+  const C = (ICONS as Record<string, LucideIcon>)[name] ?? CircleHelp;
+  return <C size={size} strokeWidth={stroke} aria-hidden={label ? undefined : true} aria-label={label} role={label ? 'img' : undefined} className={className} style={style} />;
+}

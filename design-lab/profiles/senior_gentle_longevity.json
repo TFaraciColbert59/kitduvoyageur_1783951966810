@@ -1,0 +1,439 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "senior_gentle_longevity",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V4_CHAMELEON_88",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Marche Douce, Longévité & Parcours Ombragés",
+    "shortFr": "Marche Douce",
+    "familyFr": "Handisport, Santé & Réhab"
+  },
+  "family": "rehab_wellness",
+  "aliases": [
+    "marche-douce",
+    "senior",
+    "longevite",
+    "balade-sante",
+    "bancs-ombre"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#5B7F55",
+  "mode": {
+    "capture": "LIVE_PHONE_HUD",
+    "captureLabelFr": "Cockpit Carte 3D Temps Réel",
+    "captureHintFr": "Lecture directe cintre / main : carte fluide, profil de pente et métriques clés en un coup d’œil.",
+    "acquisition": "gps_outdoor",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "ign_topo_outdoor",
+    "mapMode": "topo",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Chemins calmes, fontaines et points de secours actifs en mode sérénité.",
+    "tipFr": "Privilégie une boucle plate et bien aménagée directement sur la carte."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 2.5,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [
+      "parks_paths",
+      "water_fountains",
+      "benches_shelters"
+    ],
+    "syncOn": [
+      "walkRoutes",
+      "water",
+      "rescue"
+    ],
+    "weather": [
+      "open_meteo_hourly"
+    ]
+  },
+  "filters": [
+    {
+      "key": "walkRoutes",
+      "labelFr": "Parcours doux",
+      "hintFr": "Parcs & chemins plats",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Fontaines",
+      "hintFr": "Pauses hydratation",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours / DAE",
+      "hintFr": "Sérénité terrain",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "surfaceLayer",
+      "labelFr": "Sols lisses",
+      "hintFr": "Sans marches",
+      "tone": "amber",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "walkRoutes",
+        "kind": "path",
+        "labelFr": "Voie douce",
+        "icon": "footprints"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "surfaceLayer",
+        "kind": "surface",
+        "labelFr": "Revêtement",
+        "icon": "layers"
+      }
+    ],
+    "communityPulseFr": [
+      "Allée ombragée",
+      "Bancs nombreux",
+      "Fontaine active",
+      "Sol glissant"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "km_per_h",
+    "secondarySpeedUnit": "min_per_km",
+    "mapCapsule3Kpis": [
+      "distance",
+      "steps_count",
+      "moving_time"
+    ],
+    "cockpit": [
+      "distance",
+      "steps_count",
+      "speed_kmh",
+      "moving_time"
+    ],
+    "summary": [
+      "distance",
+      "steps_count",
+      "moving_time",
+      "elev_gain"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Distance (km)",
+      "Durée",
+      "Pas / Forme"
+    ],
+    "forbidden": [
+      "elev_gain_dplus"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "weather_wind"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "12°C · Confort",
+        "subtitleFr": "Vent 18 km/h · Nuit 20:45",
+        "icon": "sun",
+        "tone": "green"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Suivi Simple & Lisible",
+        "subtitleFr": "Grands chiffres · Auto-pause",
+        "icon": "watch",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Chaussures Stables & Eau",
+        "subtitleFr": "Bâtons légers si besoin",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Hydratation & Proche 112",
+        "subtitleFr": "Partage position en 1 tap",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "walking_shoes",
+        "nordic_poles"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Vérifier que la semelle conserve une bonne accroche sur sol mouillé",
+      "gearOfTheDay": {
+        "taxonomyItemId": "chaussures_rando_tige_basse",
+        "labelFr": "chaussures_rando_tige_basse",
+        "detailFr": "Chaussures antidérapantes confortables + Gourde 0,5 L + Chapeau / Coupe-vent"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Affichage clair à grands chiffres : tu suis ta promenade à ton rythme sans pression de vitesse."
+  },
+  "risks": {
+    "checklistFr": [
+      "Boire un verre d’eau avant de partir et emporter une gourde légère",
+      "Chaussures bien lacées avec semelle qui ne glisse pas",
+      "Partager sa balade à un proche si on part seul en forêt"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Profiter d’un rythme d’aisance où l’on peut discuter facilement",
+      "detailFr": "Pense à emporter une petite bouteille d’eau et des lunettes ou un coupe-vent selon le ciel.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "standard_112_114",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "status": "absent",
+      "textFr": "Aucun seuil chiffré sourcé dans le dépôt pour cette activité — à fournir et sourcer par l’équipe métier."
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": true,
+    "leaderboardEligible": false
+  },
+  "instrument": {
+    "kind": "wellness_care_ring",
+    "dataKeys": [
+      "primaryLabelFr",
+      "isPrivate"
+    ],
+    "cockpitTitleFr": "Marche Douce & Bien-Être",
+    "cockpitMetrics": [
+      {
+        "label": "Température",
+        "value": "12.0 °C"
+      },
+      {
+        "label": "Vent",
+        "value": "18 km/h"
+      },
+      {
+        "label": "Confort",
+        "value": "Idéal"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Balade Marche Douce",
+      "primaryStatLabelFr": "Distance (km)",
+      "secondaryStatLabelFr": "Durée"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "Instrument:wellness_care_ring"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "vincennes",
+    "placeFr": "Bois de Vincennes",
+    "regionFr": "Paris",
+    "center": [
+      2.435,
+      48.833
+    ],
+    "baseAltM": 52,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "live-map-hud"
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-senior_gentle_longevity",
+    "titleFr": "Marche Douce — Bois de Vincennes",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/senior_gentle_longevity/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/senior_gentle_longevity/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/senior_gentle_longevity/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/senior_gentle_longevity/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/senior_gentle_longevity/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "live-map-hud",
+        "route": "#/activity/senior_gentle_longevity/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/senior_gentle_longevity/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/senior_gentle_longevity/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-senior_gentle_longevity-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-senior_gentle_longevity-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-senior_gentle_longevity-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-senior_gentle_longevity-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

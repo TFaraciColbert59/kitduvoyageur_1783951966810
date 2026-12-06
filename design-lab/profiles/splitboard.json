@@ -1,0 +1,502 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "splitboard",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V2_SPECIALIZED",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Splitboard",
+    "shortFr": "Splitboard",
+    "familyFr": "Neige & Hiver"
+  },
+  "family": "snow_winter",
+  "aliases": [
+    "splitboard"
+  ],
+  "environment": "snow",
+  "accentHex": "#2A5A6E",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_baro_alpine",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "winter_slope_30deg",
+    "mapMode": "winter",
+    "recommendedBaseStyle": "relief",
+    "legendFr": "Pentes >30°, refuges d’hiver, sommets et relief 3D actifs.",
+    "tipFr": "Glisse la carte pour lire l’altitude, les pentes raides et les refuges."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "line",
+    "spreadKm": 3,
+    "zoom": 12
+  },
+  "layers": {
+    "defaultOverlays": [
+      "slope_30_35_40_45",
+      "bera_massifs",
+      "refuges_winter"
+    ],
+    "syncOn": [
+      "hillshade",
+      "terrain3d",
+      "avalancheSlope",
+      "wmtSlopes",
+      "snow",
+      "refuges",
+      "summits",
+      "dangers",
+      "rescue"
+    ],
+    "weather": [
+      "meteo_france_bra",
+      "open_meteo_hourly",
+      "vigilance_mf"
+    ]
+  },
+  "filters": [
+    {
+      "key": "avalancheSlope",
+      "labelFr": "Pentes >30°",
+      "hintFr": "30° / 35° / 40° / 45°",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "wmtSlopes",
+      "labelFr": "Itinéraires ski",
+      "hintFr": "Traces ski rando",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "refuges",
+      "labelFr": "Refuges hiver",
+      "hintFr": "Locaux ouverts",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "dangers",
+      "labelFr": "Dangers & BERA",
+      "hintFr": "Signalements terrain",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "terrain3d",
+      "labelFr": "Relief 3D",
+      "hintFr": "MNT ombré",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours",
+      "hintFr": "PGHM & abris",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "avalancheSlope",
+        "kind": "slope30",
+        "labelFr": "Pente > 30°",
+        "icon": "triangle"
+      },
+      {
+        "layerKey": "wmtSlopes",
+        "kind": "lift",
+        "labelFr": "Remontée",
+        "icon": "cable-car"
+      },
+      {
+        "layerKey": "refuges",
+        "kind": "refuge",
+        "labelFr": "Refuge / abri",
+        "icon": "house"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "snow",
+        "kind": "snow",
+        "labelFr": "Enneigement",
+        "icon": "snowflake"
+      },
+      {
+        "layerKey": "summits",
+        "kind": "summit",
+        "labelFr": "Sommet / belvédère",
+        "icon": "mountain"
+      }
+    ],
+    "communityPulseFr": [
+      "Glisse jusqu’au parking",
+      "Long plat pénible",
+      "Dévers glacé (couteaux)",
+      "Poudre sapins (Tree Wells)"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "run_color",
+      "vertical_drop",
+      "lift"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "m_per_h_vam",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "elev_gain",
+      "altitude_m",
+      "vam_mh"
+    ],
+    "cockpit": [
+      "elev_gain_loss",
+      "altitude_m",
+      "vam_mh",
+      "speed_max_kmh",
+      "runs_count",
+      "local_slope_deg"
+    ],
+    "summary": [
+      "elev_gain",
+      "elev_loss",
+      "runs_count",
+      "altitude_max",
+      "vam_mh",
+      "elapsed_time"
+    ],
+    "sessionPrimaryKpisFr": [
+      "VAM (m/h)",
+      "Altitude (m)",
+      "Transition (s)"
+    ],
+    "forbidden": [
+      "min_per_km"
+    ],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile",
+      "ski_runs_lifts"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "baro_cal",
+      "kit_picker",
+      "bera_avalanche",
+      "weather_wind",
+      "offline_map",
+      "beacon_prompt"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "BERA 2/5 · 0 piège plat",
+        "subtitleFr": "Pente max 39° · Descente >8%",
+        "icon": "snowflake",
+        "tone": "sky"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Chrono Tour ↔ Ride",
+        "subtitleFr": "DVA >30 cm · Montre & VAM",
+        "icon": "timer",
+        "tone": "amber"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Couteaux Split & Pucks",
+        "subtitleFr": "Bâtons 3 brins · Voile strap",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Tree Wells & BERA",
+        "subtitleFr": "Binôme à vue · Sifflet col",
+        "icon": "shield",
+        "tone": "amber"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "touring_skis",
+        "skins",
+        "dva_shovel_probe",
+        "airbag_pack",
+        "helmet"
+      ],
+      "wearUnit": "cycles",
+      "wearRuleFr": "Contrôler visserie fixations Spark/Karakoram & colle peaux avant sortie",
+      "gearOfTheDay": {
+        "taxonomyItemId": "couteaux_larges_splitboard",
+        "labelFr": "couteaux_larges_splitboard",
+        "detailFr": "Couteaux larges Split + Bâtons Z-pole 3 brins + Grattoir pucks + Voile strap"
+      },
+      "epiControlMandatory": true
+    },
+    "deviceAdviceFr": "Poche cuisse opposée au DVA (>30 cm) + chrono transition au sommet (objectif < 3 min 30 s)."
+  },
+  "risks": {
+    "checklistFr": [
+      "Vérifier serrage pucks & clips avant la descente + grattoir givre",
+      "Sifflet accessible au col (Tree Wells en forêt profonde)",
+      "Double-check DVA groupe + piles alcalines ≥ 70 %"
+    ],
+    "redFlag": {
+      "status": "caution_amber",
+      "titleFr": "Splitboard · BERA + Risque Tree Wells forêt",
+      "detailFr": "Rider à vue en forêt profonde (pieds liés) + DVA éloigné >30 cm du téléphone MagSafe.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "mountain_pghm_112_sat",
+      "labelFr": "PGHM / 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Le risque d’avalanche n’est jamais déduit par LKDV : bulletin BERA obligatoire."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Double-check DVA groupe + piles alcalines ≥ 70 %",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Rider à vue en forêt profonde (pieds liés) + DVA éloigné >30 cm du téléphone MagSafe.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux meteo_france_bra, open_meteo_hourly, vigilance_mf"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "snow_bera_rose",
+    "dataKeys": [
+      "beraLevel",
+      "maxSlopeDeg",
+      "plannedSlopeDeg",
+      "isotherm0m",
+      "windChillC",
+      "dangerousAspects"
+    ],
+    "cockpitTitleFr": "Cockpit Splitboard",
+    "cockpitMetrics": [
+      {
+        "label": "BERA",
+        "value": "2/5"
+      },
+      {
+        "label": "Plafond",
+        "value": "< 39°"
+      },
+      {
+        "label": "Iso 0 °C",
+        "value": "3100 m"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Session Splitboard",
+      "primaryStatLabelFr": "D+ & Descente continue",
+      "secondaryStatLabelFr": "Temps Transition Tour↔Ride"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "SlopeLegend",
+    "Instrument:snow_bera_rose"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "tignes",
+    "placeFr": "Domaine de Tignes",
+    "regionFr": "Savoie",
+    "center": [
+      6.907,
+      45.469
+    ],
+    "baseAltM": 2100,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-splitboard",
+    "titleFr": "Splitboard — Domaine de Tignes",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/splitboard/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/splitboard/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/splitboard/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/splitboard/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/splitboard/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/splitboard/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/splitboard/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/splitboard/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-splitboard-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-splitboard-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-splitboard-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-splitboard-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

@@ -1,0 +1,449 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "surf_shortboard_longboard",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V3_HARDWARE_PRO",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Surf (Shortboard, Fish & Longboard)",
+    "shortFr": "Surf",
+    "familyFr": "Surf, Vent, Foil & Air"
+  },
+  "family": "nautical_wind_glide",
+  "aliases": [
+    "surf_bodyboard",
+    "surf-bodyboard",
+    "surf",
+    "shortboard",
+    "longboard"
+  ],
+  "environment": "water",
+  "accentHex": "#17402C",
+  "mode": {
+    "capture": "WATCH_FIRST_NO_PHONE",
+    "captureLabelFr": "Montre & Journal · Zéro téléphone dans l’eau",
+    "captureHintFr": "Briefing spot avant mise à l’eau, synchro montre/ordi ou log rapide au retour sur la plage.",
+    "acquisition": "gps_water",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "marine_nautical",
+    "mapMode": "marine",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Balisage OpenSeaMap, accès littoral, radar météo et secours SNSM actifs.",
+    "tipFr": "Déplace la carte sur ton spot pour évaluer le vent, les grains et les accès."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "loop",
+    "spreadKm": 1.2,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [
+      "trails_gr_pr",
+      "water_points",
+      "refuges_shelters"
+    ],
+    "syncOn": [
+      "openseamap",
+      "waterwaysNav",
+      "rainRadar",
+      "rescue"
+    ],
+    "weather": [
+      "open_meteo_marine",
+      "shom_refmar"
+    ]
+  },
+  "filters": [
+    {
+      "key": "openseamap",
+      "labelFr": "Balises mer",
+      "hintFr": "OpenSeaMap & chenaux",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "waterwaysNav",
+      "labelFr": "Voies d’eau",
+      "hintFr": "Mises à l’eau & rivières",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar météo",
+      "hintFr": "Grains & rafales",
+      "tone": "amber",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Secours côte",
+      "hintFr": "SNSM / CROSS 196",
+      "tone": "danger",
+      "defaultOn": true
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "openseamap",
+        "kind": "seamark",
+        "labelFr": "Balise / mise à l’eau",
+        "icon": "anchor"
+      },
+      {
+        "layerKey": "waterwaysNav",
+        "kind": "launch",
+        "labelFr": "Mise à l’eau",
+        "icon": "ship"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      }
+    ],
+    "communityPulseFr": [
+      "Glassy propre",
+      "Offshore calé",
+      "Courant fort",
+      "Monde au pic"
+    ],
+    "pokedexPrompt": true
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance_nm",
+      "speed_kn",
+      "heading"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "knots",
+    "secondarySpeedUnit": "km_per_h",
+    "mapCapsule3Kpis": [
+      "distance",
+      "elev_gain",
+      "moving_time"
+    ],
+    "cockpit": [
+      "distance",
+      "elev_gain_loss",
+      "altitude_m",
+      "eta_remaining",
+      "sunset_hm",
+      "moving_time"
+    ],
+    "summary": [
+      "distance",
+      "elev_gain",
+      "moving_time",
+      "altitude_max",
+      "vam_mh"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Vagues surfées",
+      "Vitesse (nds)",
+      "Durée"
+    ],
+    "forbidden": [
+      "elev_gain_dplus",
+      "min_per_km"
+    ],
+    "loadModel": "foster_srpe",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "tides_marine",
+      "weather_wind"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "91 kJ · Offshore Propre",
+        "subtitleFr": "Houle 1.3 m · 11 s",
+        "icon": "waves",
+        "tone": "amber"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Montre / Au sec",
+        "subtitleFr": "Téléphone laissé hors de l’eau",
+        "icon": "watch",
+        "tone": "sky"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Intégrale 4/3",
+        "subtitleFr": "Wax Cold (10–15 °C)",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "Baïnes & CROSS 196",
+        "subtitleFr": "Priorité pic · Courants",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "hiking_boots",
+        "backpack",
+        "poles",
+        "water_filter"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Rincer combinaison et leash à l’eau douce ; remplacer tout leash entaillé",
+      "gearOfTheDay": {
+        "taxonomyItemId": "planche_surf_quiver",
+        "labelFr": "planche_surf_quiver",
+        "detailFr": "Intégrale 4/3 mm + chaussons 3 mm · Wax Cold (10–15 °C)"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Laisse ton téléphone au sec : enregistre tes vagues à la montre ou complète ton journal à la sortie."
+  },
+  "risks": {
+    "checklistFr": [
+      "Observer le plan d’eau 5 minutes (courants, baïnes, chenal d’entrée)",
+      "Vérifier l’état du leash et de la cordelette avant d’aller à l’eau",
+      "Respecter la priorité du surfeur le plus proche du pic"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "Observer les courants de baïne 5 min avant la mise à l’eau (91 kJ)",
+      "detailFr": "En cas de courant vers le large, ne pas lutter de face : dériver latéralement puis revenir par les mousses.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "maritime_cross_196",
+      "labelFr": "CROSS Mer 196"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité.",
+      "Les horaires de marée affichés sont fictifs : consulter le SHOM avant de partir."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Observer le plan d’eau 5 minutes (courants, baïnes, chenal d’entrée)",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_marine, shom_refmar"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [],
+    "barometer": false,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "surf_swell_wave",
+    "dataKeys": [
+      "energyKj",
+      "solidStars",
+      "windQualityLabel"
+    ],
+    "cockpitTitleFr": "Journal Surf",
+    "cockpitMetrics": [
+      {
+        "label": "Houle",
+        "value": "1.3 m"
+      },
+      {
+        "label": "Énergie",
+        "value": "91 kJ"
+      },
+      {
+        "label": "Eau",
+        "value": "14 °C"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Session Surf",
+      "primaryStatLabelFr": "Vagues surfées",
+      "secondaryStatLabelFr": "91 kJ · Offshore Propre"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "TideWindPanel",
+    "Instrument:surf_swell_wave"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "hossegor",
+    "placeFr": "Plage de la Gravière",
+    "regionFr": "Hossegor, Landes",
+    "center": [
+      -1.443,
+      43.67
+    ],
+    "baseAltM": 0,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "tide-wind-windows",
+      "reason": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours."
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "watch-import",
+      "reason": "Téléphone rangé : enregistrement montre puis import."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-surf_shortboard_longboard",
+    "titleFr": "Surf — Plage de la Gravière",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/surf_shortboard_longboard/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/surf_shortboard_longboard/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "tide-wind-windows",
+        "reasonFr": "Sur l’eau, on compare des créneaux marée/vent autant que des parcours.",
+        "route": "#/activity/surf_shortboard_longboard/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/surf_shortboard_longboard/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/surf_shortboard_longboard/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "watch-import",
+        "reasonFr": "Téléphone rangé : enregistrement montre puis import.",
+        "route": "#/activity/surf_shortboard_longboard/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/surf_shortboard_longboard/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/surf_shortboard_longboard/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-surf_shortboard_longboard-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-surf_shortboard_longboard-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-surf_shortboard_longboard-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-surf_shortboard_longboard-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}

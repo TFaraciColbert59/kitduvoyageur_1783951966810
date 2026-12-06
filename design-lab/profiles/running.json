@@ -1,0 +1,492 @@
+{
+  "$schema": "../docs/handoff/activity-profile.schema.json",
+  "profileVersion": "1.0.0",
+  "id": "running",
+  "source": {
+    "commit": "6ccf88a",
+    "canonical": "src/features/explorer-v2/specs/resolveActivityProfile.ts#listActivityProfiles",
+    "mapSync": "src/features/explorer-v2/redesign/activityMapSync.ts#resolveActivityMapProfile",
+    "slots": "src/lib/activity-intelligence/polymorphicSlots.ts#resolvePolymorphicActivitySlots",
+    "specVersion": "2.0.0",
+    "rolloutWave": "V1_SOCLE",
+    "zodValid": true,
+    "demoEnvironment": {
+      "tempC": 12,
+      "windKmh": 18,
+      "windDirectionDeg": 215,
+      "humidityPct": 58,
+      "elevationM": 1250,
+      "cloudCoverPct": 24,
+      "precipLast24hMm": 1.5,
+      "precipLast72hMm": 8,
+      "waterTempC": 14,
+      "swellHeightM": 1.3,
+      "swellPeriodS": 11
+    }
+  },
+  "labels": {
+    "fr": "Course à pied (Route)",
+    "shortFr": "Course",
+    "familyFr": "Course & Trail"
+  },
+  "family": "running_trail",
+  "aliases": [
+    "course-route",
+    "course-5k",
+    "course",
+    "run"
+  ],
+  "environment": "outdoor",
+  "accentHex": "#D95D24",
+  "mode": {
+    "capture": "POCKET_VOICE_LOCKSCREEN",
+    "captureLabelFr": "Poche / Gilet · Audio & Dynamic Island",
+    "captureHintFr": "Mains libres : annonces vocales métier, écran verrouillé lisible et zéro fausse touche.",
+    "acquisition": "gps_outdoor",
+    "gpsRequired": true
+  },
+  "terrain": {
+    "mapStyle": "ign_topo_outdoor",
+    "mapMode": "topo",
+    "recommendedBaseStyle": "plan",
+    "legendFr": "Voies douces, fontaines d’eau potable et défibrillateurs actifs.",
+    "tipFr": "Touche une boucle ou une fontaine directement sur la carte."
+  },
+  "scale": {
+    "origin": "lab",
+    "geometry": "loop",
+    "spreadKm": 2.5,
+    "zoom": 13.2
+  },
+  "layers": {
+    "defaultOverlays": [
+      "water_fountains",
+      "parks_paths",
+      "aqi_badge"
+    ],
+    "syncOn": [
+      "routes",
+      "walkRoutes",
+      "water",
+      "dangers",
+      "rescue"
+    ],
+    "weather": [
+      "open_meteo_hourly"
+    ]
+  },
+  "filters": [
+    {
+      "key": "walkRoutes",
+      "labelFr": "Voies douces",
+      "hintFr": "Parcs & berges",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "water",
+      "labelFr": "Fontaines",
+      "hintFr": "Eau potable",
+      "tone": "sky",
+      "defaultOn": true
+    },
+    {
+      "key": "routes",
+      "labelFr": "Boucles",
+      "hintFr": "Traces locales",
+      "tone": "forest",
+      "defaultOn": true
+    },
+    {
+      "key": "rescue",
+      "labelFr": "Défibrillateurs",
+      "hintFr": "Stades & DAE",
+      "tone": "danger",
+      "defaultOn": true
+    },
+    {
+      "key": "rainRadar",
+      "labelFr": "Radar pluie",
+      "hintFr": "Averses 30 min",
+      "tone": "sky",
+      "defaultOn": false
+    },
+    {
+      "key": "surfaceLayer",
+      "labelFr": "Revêtements",
+      "hintFr": "Bitume vs gravier",
+      "tone": "amber",
+      "defaultOn": false
+    }
+  ],
+  "poi": {
+    "kinds": [
+      {
+        "layerKey": "walkRoutes",
+        "kind": "path",
+        "labelFr": "Voie douce",
+        "icon": "footprints"
+      },
+      {
+        "layerKey": "water",
+        "kind": "water",
+        "labelFr": "Point d’eau",
+        "icon": "droplet"
+      },
+      {
+        "layerKey": "rescue",
+        "kind": "rescue",
+        "labelFr": "Secours / DAE",
+        "icon": "cross"
+      },
+      {
+        "layerKey": "surfaceLayer",
+        "kind": "surface",
+        "labelFr": "Revêtement",
+        "icon": "layers"
+      },
+      {
+        "layerKey": "dangers",
+        "kind": "danger",
+        "labelFr": "Vigilance",
+        "icon": "triangle-alert"
+      }
+    ],
+    "communityPulseFr": [
+      "Fontaines ouvertes",
+      "Quais secs",
+      "Éclairage OK",
+      "Verglas / Flaques"
+    ],
+    "pokedexPrompt": false
+  },
+  "track": {
+    "origin": "lab",
+    "attributes": [
+      "distance",
+      "elevation",
+      "grade",
+      "surface"
+    ]
+  },
+  "metrics": {
+    "primarySpeedUnit": "min_per_km",
+    "secondarySpeedUnit": "min_per_km",
+    "mapCapsule3Kpis": [
+      "pace_instant",
+      "distance",
+      "moving_time"
+    ],
+    "cockpit": [
+      "pace_avg",
+      "pace_gap",
+      "distance",
+      "moving_time",
+      "hr_zone",
+      "cadence_spm"
+    ],
+    "summary": [
+      "distance",
+      "moving_time",
+      "pace_avg",
+      "pace_gap",
+      "elev_gain",
+      "hr_zones"
+    ],
+    "sessionPrimaryKpisFr": [
+      "Allure (min/km)",
+      "Distance (km)",
+      "Zone FC"
+    ],
+    "forbidden": [
+      "km_per_h_primary"
+    ],
+    "loadModel": "banister_trimp_hr",
+    "defaultView": "map_3kpi",
+    "views": [
+      "map_3kpi",
+      "cockpit_grid",
+      "elevation_profile"
+    ]
+  },
+  "preparation": {
+    "preflightChecks": [
+      "gps_lock",
+      "kit_picker",
+      "weather_wind",
+      "ble_sensors"
+    ],
+    "tiles": [
+      {
+        "id": "conditions",
+        "titleFr": "WBGT 13.9°C · 5★ RP",
+        "subtitleFr": "Rosée 4°C · +0% sec/km",
+        "icon": "flame",
+        "tone": "green"
+      },
+      {
+        "id": "devices",
+        "titleFr": "Annonces km & Cardio",
+        "subtitleFr": "Montre · Pod Stryd BLE",
+        "icon": "watch",
+        "tone": "green"
+      },
+      {
+        "id": "gear",
+        "titleFr": "Rotation Chaussures",
+        "subtitleFr": "500 mL/h · Plaque carbone",
+        "icon": "backpack",
+        "tone": "green"
+      },
+      {
+        "id": "safety",
+        "titleFr": "EPZ 400 m & Air AQI",
+        "subtitleFr": "AQI 22 · Masque domicile",
+        "icon": "shield",
+        "tone": "green"
+      }
+    ],
+    "gear": {
+      "categories": [
+        "running_shoes"
+      ],
+      "wearUnit": "km",
+      "wearRuleFr": "Daily Trainer 550–750 km · Plaque carbone PEBA : pic de rebond 250–350 km",
+      "gearOfTheDay": {
+        "taxonomyItemId": "chaussures_route_carbone",
+        "labelFr": "chaussures_route_carbone",
+        "detailFr": "Allure ajustée 4:45/km · 500 mL/h · Rotation mousse PEBA/EVA"
+      },
+      "epiControlMandatory": false
+    },
+    "deviceAdviceFr": "Téléphone en ceinture (mode poche) : annonces vocales au kilomètre + ceinture FC 0x180D pour surveiller le découplage Pa:Hr."
+  },
+  "risks": {
+    "checklistFr": [
+      "Zone d’exclusion privée (EPZ 400 m) active autour du domicile",
+      "Hydratation cible 500 mL/h selon point de rosée 4 °C",
+      "Gilet / lampe thoracique dès la tombée du jour sur axes non éclairés"
+    ],
+    "redFlag": {
+      "status": "optimal_green",
+      "titleFr": "EPZ Domicile 400 m active · Hydratation calibrée",
+      "detailFr": "Ajuster la cible de +0 % sous WBGT 13.9 °C. Qualité air AQI 22.",
+      "system0Veto": false
+    },
+    "emergency": {
+      "protocol": "standard_112_114",
+      "labelFr": "Secours 112"
+    },
+    "limitsFr": [
+      "Tracé et conditions de démonstration : jamais une garantie d’accès ou de praticabilité."
+    ]
+  },
+  "thresholds": [
+    {
+      "textFr": "Zone d’exclusion privée (EPZ 400 m) active autour du domicile",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Hydratation cible 500 mL/h selon point de rosée 4 °C",
+      "source": "polymorphicSlots.specialtyContext.safetyChecklistFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Daily Trainer 550–750 km · Plaque carbone PEBA : pic de rebond 250–350 km",
+      "source": "polymorphicSlots.specialtyContext.wearRuleFr",
+      "status": "sourced"
+    },
+    {
+      "textFr": "Ajuster la cible de +0 % sous WBGT 13.9 °C. Qualité air AQI 22.",
+      "source": "polymorphicSlots.safetyRedFlagBanner.detailFr",
+      "status": "sourced"
+    }
+  ],
+  "offline": {
+    "origin": "lab",
+    "availableFr": [
+      "Tracé et POI téléchargés",
+      "Profil et étapes",
+      "Checklist sécurité",
+      "Position GPS (sans réseau)"
+    ],
+    "unavailableFr": [
+      "Météo actualisée",
+      "Signalements récents",
+      "Fond de carte non téléchargé",
+      "Flux open_meteo_hourly"
+    ]
+  },
+  "compatibility": {
+    "origin": "lab",
+    "requiresGps": true,
+    "sensorsRecommended": [
+      "0x180D"
+    ],
+    "barometer": true,
+    "sensitiveHealthArt9": false,
+    "leaderboardEligible": true
+  },
+  "instrument": {
+    "kind": "running_wbgt_pace",
+    "dataKeys": [
+      "wbgtC",
+      "dewPointC",
+      "score100",
+      "pacePenaltyPct",
+      "hydrationMlH",
+      "carbsGH",
+      "adjustedPaceFr",
+      "gripLabelFr"
+    ],
+    "cockpitTitleFr": "Moteur Allure & Dérive Route",
+    "cockpitMetrics": [
+      {
+        "label": "WBGT",
+        "value": "13.9 °C"
+      },
+      {
+        "label": "Eau",
+        "value": "500 mL/h"
+      },
+      {
+        "label": "Glucides",
+        "value": "40 g/h"
+      }
+    ]
+  },
+  "share": {
+    "trophy": {
+      "badgeTitleFr": "Course sur Route · Negative Split",
+      "primaryStatLabelFr": "Allure (min/km)",
+      "secondaryStatLabelFr": "Distance (km)"
+    }
+  },
+  "components": [
+    "ActivityHeader",
+    "FilterChips",
+    "EvidenceBadge",
+    "SafetyChecklist",
+    "KpiTriplet",
+    "LabMap",
+    "ElevationProfile",
+    "Instrument:running_wbgt_pace"
+  ],
+  "demo": {
+    "origin": "lab",
+    "placeId": "vincennes",
+    "placeFr": "Bois de Vincennes",
+    "regionFr": "Paris",
+    "center": [
+      2.435,
+      48.833
+    ],
+    "baseAltM": 52,
+    "disclaimerFr": "Démo — tracé indicatif généré, non vérifié sur le terrain."
+  },
+  "steps": {
+    "discover": {
+      "mode": "map+list"
+    },
+    "filter": {
+      "mode": "activity-filters"
+    },
+    "compare": {
+      "mode": "side-by-side"
+    },
+    "plan": {
+      "mode": "compas-route"
+    },
+    "prepare": {
+      "mode": "kit+preflight"
+    },
+    "track": {
+      "mode": "lockscreen-voice",
+      "reason": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours."
+    },
+    "finish": {
+      "mode": "summary"
+    },
+    "share": {
+      "mode": "post+card"
+    }
+  },
+  "scenario": {
+    "id": "scn-running",
+    "titleFr": "Course — Bois de Vincennes",
+    "flow": [
+      {
+        "step": "discover",
+        "mode": "map+list",
+        "route": "#/activity/running/discover"
+      },
+      {
+        "step": "filter",
+        "mode": "activity-filters",
+        "route": "#/activity/running/filter"
+      },
+      {
+        "step": "compare",
+        "mode": "side-by-side",
+        "route": "#/activity/running/compare"
+      },
+      {
+        "step": "plan",
+        "mode": "compas-route",
+        "route": "#/activity/running/plan"
+      },
+      {
+        "step": "prepare",
+        "mode": "kit+preflight",
+        "route": "#/activity/running/prepare"
+      },
+      {
+        "step": "track",
+        "mode": "lockscreen-voice",
+        "reasonFr": "Téléphone en poche : annonces vocales + écran verrouillé, carte en secours.",
+        "route": "#/activity/running/track"
+      },
+      {
+        "step": "finish",
+        "mode": "summary",
+        "route": "#/activity/running/finish"
+      },
+      {
+        "step": "share",
+        "mode": "post+card",
+        "route": "#/activity/running/share"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "labelFr": "Débutant",
+      "note": "Filtres prudents, explications développées"
+    },
+    {
+      "id": "expert",
+      "labelFr": "Expert",
+      "note": "Toutes les métriques, vue cockpit"
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-running-resolve",
+      "assertFr": "Le profil résout vers un id canonique du dépôt"
+    },
+    {
+      "id": "t-running-filters",
+      "assertFr": "Les filtres par défaut correspondent aux calques actifs du dépôt"
+    },
+    {
+      "id": "t-running-steps",
+      "assertFr": "Chaque étape est rendue ou marquée N/A avec raison"
+    },
+    {
+      "id": "t-running-capture",
+      "assertFr": "Une capture de référence existe"
+    }
+  ]
+}
