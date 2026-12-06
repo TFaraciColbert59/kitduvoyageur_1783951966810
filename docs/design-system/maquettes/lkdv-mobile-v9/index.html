@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F5F2EC">
+<title>LKDV · Maquette mobile intégrale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/core.css">
+</head>
+<body>
+<svg id="lgdefs" width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="cxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9BE3B4"/><stop offset=".55" stop-color="#2E8B63"/><stop offset="1" stop-color="#4FB3C8"/></linearGradient>
+  <radialGradient id="cxr" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#9BE3B4"/><stop offset=".8" stop-color="#2E8B63"/><stop offset="1" stop-color="#1D5E44"/></radialGradient>
+ </defs>
+</svg>
+<div class="studio">
+ <div class="studio-bg" aria-hidden="true"></div>
+ <aside class="panel" id="atlas" aria-label="Atlas de la maquette">
+  <div class="brand"><span class="seed" style="width:34px;height:34px"></span><div><b>LKDV · Maquette v9 « Sève »</b><small class="atlas-count"></small></div></div>
+  <label class="atlas-search glass">⌕<input id="atlas-q" placeholder="Chercher une page ou une route" aria-label="Chercher une page"></label>
+  <div id="atlas-ctrl"></div>
+  <h2>Toutes les pages</h2>
+  <div id="atlas-list" style="display:flex;flex-direction:column;gap:10px"></div>
+  <p style="font-size:11.5px;color:var(--ink3);margin:6px 4px 20px">Contenu d’exemple : personnes, lieux, prix et chiffres sont fictifs. Cartes et paysages générés sur l’appareil (0 €, hors-ligne). Icônes Lucide (ISC).</p>
+ </aside>
+ <main class="stage"><div class="device"><div id="app" data-depth="1"></div></div></main>
+ <aside class="panel notes-panel" id="notes-wrap" aria-label="Notes de conception"><div id="notes"></div></aside>
+</div>
+<script src="js/icons.js"></script>
+<script src="js/art.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/screens-a.js"></script>
+<script src="js/screens-b.js"></script>
+<script src="js/screens-c.js"></script>
+<script src="js/atlas.js"></script>
+</body>
+</html>
