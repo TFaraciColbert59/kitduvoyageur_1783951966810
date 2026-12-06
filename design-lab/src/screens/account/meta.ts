@@ -1,3 +1,147 @@
-import type { ScreenMeta } from '../../core/screens';
-const meta: ScreenMeta[] = [];
+import { ns, type ScreenMeta } from '../../core/screens';
+
+const meta: ScreenMeta[] = [
+  {
+    id: 'progression-home', titleFr: 'Ma progression', domain: 'progress', kind: 'screen', tab: 'world', file: 'account/ProgressionHome.tsx',
+    status: 'existing-verified', repoRoute: '/compte', repoFiles: ['src/components/compte/drawer/progression/ProgressionDrawer.tsx'],
+    refs: ['03-Planches-parcours/14-Progression-notifications-appareils.png'], refIds: ['progression-home'],
+    entry: ['tab:world'], exits: ['points-rewards', 'notifications', 'challenge-detail'],
+    states: ns(
+      { id: 'empty', labelFr: 'Aucune aventure', setup: 'progressEmpty' },
+      { id: 'guest', labelFr: 'Invité', env: { session: 'guest' } },
+      { id: 'offline', labelFr: 'Hors ligne', env: { net: 'offline' } },
+      { id: 'long', labelFr: 'Texte 160 %', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Niveau et XP, statistiques, badges (dont un verrouillé), défi en cours et accès au portefeuille de points. L’XP mesure le niveau ; les points sont la monnaie d’échange.',
+    platformNotesFr: 'Dans le produit, la progression est un tiroir du compte (ProgressionDrawer).',
+  },
+  {
+    id: 'points-rewards', titleFr: 'Mes points LKDV', domain: 'progress', kind: 'screen', tab: null, file: 'account/PointsRewards.tsx',
+    status: 'target', repoRoute: null,
+    refs: ['03-Planches-parcours/34-Statistiques-et-progression.png'], refIds: ['points-rewards'],
+    entry: ['progression-home:wallet'], exits: ['progression-home', 'challenge-detail'],
+    states: ns(
+      { id: 'insufficient', labelFr: 'Points insuffisants pour un échange', setup: 'pointsInsufficient' },
+      { id: 'claimable', labelFr: 'Défi terminé à réclamer', setup: 'progressChallengeDone' },
+      { id: 'empty', labelFr: 'Aucun historique', setup: 'pointsEmptyLedger' },
+      { id: 'long', labelFr: 'Texte 160 %', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Solde de points, historique réel et défi. Un défi non terminé ne crédite rien ; l’échange de récompenses est simulé.',
+  },
+  {
+    id: 'notifications', titleFr: 'Notifications', domain: 'notifications', kind: 'screen', tab: null, file: 'account/Notifications.tsx',
+    status: 'target', repoRoute: null, repoFiles: ['src/components/compte/drawer/compte/NotificationsPane.tsx'],
+    refs: ['03-Planches-parcours/14-Progression-notifications-appareils.png'], refIds: ['notifications'],
+    entry: ['bell:header', 'push:tap'], exits: ['club-outing', 'weather-alert', 'post-detail'],
+    deps: ['Notifications push natives (à vérifier)'],
+    states: ns(
+      { id: 'empty', labelFr: 'Aucune notification', setup: 'notificationsEmpty' },
+      { id: 'error', labelFr: 'Chargement en échec (récupérable)', setup: 'notificationsError' },
+      { id: 'offline', labelFr: 'Hors ligne', env: { net: 'offline' } },
+      { id: 'permission-denied', labelFr: 'Push refusé', perms: { notifications: 'denied' } },
+      { id: 'long', labelFr: 'Texte 160 %', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Lu / non lu réel : ouvrir une notification la marque lue et ouvre sa cible. Filtres : Toutes, Invitations, Messages, Voyages (catégories déduites du type de notification).',
+  },
+  {
+    id: 'devices', titleFr: 'Mes appareils', domain: 'devices', kind: 'screen', tab: null, file: 'account/Devices.tsx',
+    status: 'existing-verified', repoRoute: '/compte/sensors', repoFiles: ['src/components/compte/sensors/BleDeviceCard.tsx'],
+    refs: ['03-Planches-parcours/14-Progression-notifications-appareils.png'], refIds: ['devices'],
+    entry: ['settings-home:permissions'], exits: ['privacy-settings'],
+    deps: ['Bluetooth LE pour appairer un capteur (à vérifier)', 'Permissions Bluetooth natives (à vérifier)'],
+    states: ns(
+      { id: 'pairing', labelFr: 'Appairage simulé en cours', setup: 'devicesPairing' },
+      { id: 'error', labelFr: 'Appairage refusé (récupérable)', setup: 'devicesError' },
+      { id: 'long', labelFr: 'Texte 160 %', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Montre et capteurs associés. L’appairage Bluetooth est SIMULÉ : aucune recherche ni connexion réelle ; le refus et la reprise sont possibles.',
+  },
+  {
+    id: 'settings-home', titleFr: 'Réglages', domain: 'account', kind: 'screen', tab: null, file: 'account/SettingsHome.tsx',
+    status: 'existing-verified', repoRoute: '/compte', repoFiles: ['src/components/compte/drawer/compte/SettingsPane.tsx'],
+    refs: ['03-Planches-parcours/14-Progression-notifications-appareils.png'], refIds: ['settings-home'],
+    entry: ['progression-home:settings', 'world:settings'], exits: ['accessibility-settings', 'privacy-settings', 'devices', 'help-center', 'account-security'],
+    states: ns(
+      { id: 'guest', labelFr: 'Invité', env: { session: 'guest' } },
+      { id: 'offline', labelFr: 'Hors ligne', env: { net: 'offline' } },
+      { id: 'long', labelFr: 'Texte 160 %', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Sommaire des réglages. Les interrupteurs « Réduire les animations » et « Contraste renforcé » modifient réellement les préférences de l’app.',
+  },
+  {
+    id: 'privacy-settings', titleFr: 'Confidentialité', domain: 'account', kind: 'screen', tab: null, file: 'account/PrivacySettings.tsx',
+    status: 'target', repoRoute: null, repoFiles: ['src/components/compte/drawer/compte/PrivacyZonesSheet.tsx'],
+    refs: ['03-Planches-parcours/35-Compte-confidentialite-securite.png'], refIds: ['privacy-settings'],
+    entry: ['settings-home:privacy', 'devices:permissions'], exits: ['devices', 'account-security'],
+    deps: ['Permission de localisation native (à vérifier)'],
+    states: ns(
+      { id: 'guest', labelFr: 'Invité', env: { session: 'guest' } },
+      { id: 'permission-denied', labelFr: 'Localisation refusée', perms: { location: 'denied' } },
+      { id: 'offline', labelFr: 'Hors ligne', env: { net: 'offline' } },
+      { id: 'long', labelFr: 'Texte 160 %', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Profil public, statistiques, localisation, partage en voyage, zone d’exclusion du domicile et analyse IA des données de santé (opt-in explicite, désactivé par défaut, RGPD art. 9).',
+  },
+  {
+    id: 'account-security', titleFr: 'Sécurité du compte', domain: 'account', kind: 'screen', tab: null, file: 'account/AccountSecurity.tsx',
+    status: 'target', repoRoute: null, repoFiles: ['src/components/compte/drawer/compte/SettingsPane.tsx'],
+    refs: ['03-Planches-parcours/35-Compte-confidentialite-securite.png'], refIds: ['account-security'],
+    entry: ['settings-home:security'], exits: ['account-delete-confirm', 'settings-home'],
+    deps: ['Envoi d’e-mail de changement de mot de passe (à vérifier, simulé ici)'],
+    states: ns(
+      { id: 'deletion-scheduled', labelFr: 'Suppression programmée', setup: 'deletionScheduled' },
+      { id: 'expired', labelFr: 'Session expirée', env: { session: 'expired' } },
+      { id: 'guest', labelFr: 'Invité', env: { session: 'guest' } },
+      { id: 'offline', labelFr: 'Hors ligne', env: { net: 'offline' } },
+      { id: 'long', labelFr: 'Texte 160 %', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Mot de passe (simulé), validation en deux étapes, appareils connectés (déconnexion réelle sauf l’appareil courant) et suppression du compte.',
+  },
+  {
+    id: 'account-delete-confirm', titleFr: 'Supprimer mon compte ?', domain: 'account', kind: 'modal', tab: null, under: 'account-security',
+    file: 'account/AccountDeleteConfirm.tsx', status: 'target', repoRoute: null,
+    refs: ['03-Planches-parcours/35-Compte-confidentialite-securite.png'], refIds: ['account-delete-confirm'],
+    entry: ['account-security:delete'], exits: ['account-security'],
+    states: ns(
+      { id: 'offline', labelFr: 'Hors ligne (refusé)', env: { net: 'offline' } },
+      { id: 'scheduled', labelFr: 'Déjà programmée (refusé)', setup: 'deletionScheduled' },
+    ),
+    descriptionFr: 'Modale destructive : l’action reste désactivée tant que « SUPPRIMER » n’est pas tapé. La suppression est seulement programmée dans la maquette ; rien n’est effacé.',
+  },
+  {
+    id: 'accessibility-settings', titleFr: 'Accessibilité', domain: 'account', kind: 'screen', tab: null, file: 'account/Accessibility.tsx',
+    status: 'existing-verified', repoRoute: '/accessibilite', repoFiles: ['src/components/accessibility/AccessibleDrawer.tsx'],
+    refs: ['03-Planches-parcours/36-Accessibilite-assistance.png'], refIds: ['accessibility-settings'],
+    entry: ['settings-home:accessibility'], exits: ['sunlight-mode'],
+    states: ns(
+      { id: 'text-160', labelFr: 'Texte 160 %', prefs: { textScale: 160 } },
+      { id: 'reduced', labelFr: 'Transparence et mouvement réduits', prefs: { transparency: 'reduced', motion: 'reduced' } },
+      { id: 'long', labelFr: 'Texte 160 %, contenu long', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Taille du texte (100 à 160 %), transparence, mouvement et contraste. Chaque réglage modifie réellement les préférences de l’app.',
+  },
+  {
+    id: 'sunlight-mode', titleFr: 'Mode plein soleil', domain: 'account', kind: 'screen', tab: null, file: 'account/SunlightMode.tsx',
+    status: 'target', repoRoute: null,
+    refs: ['03-Planches-parcours/36-Accessibilite-assistance.png'], refIds: ['sunlight-mode'],
+    entry: ['accessibility-settings:sunlight'], exits: ['accessibility-settings'],
+    states: ns(
+      { id: 'active', labelFr: 'Actif (contraste renforcé)', prefs: { contrast: 'more' } },
+      { id: 'long', labelFr: 'Texte 160 %', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Contraste renforcé pour la lecture en plein soleil (prefs.contrast). La liste montre les réglages actuels, sans promettre d’effets absents.',
+  },
+  {
+    id: 'help-center', titleFr: 'Centre d’aide', domain: 'account', kind: 'screen', tab: null, file: 'account/HelpCenter.tsx',
+    status: 'target', repoRoute: null, repoFiles: ['src/app/contact/page.tsx'],
+    refs: ['03-Planches-parcours/36-Accessibilite-assistance.png'], refIds: ['help-center'],
+    entry: ['settings-home:help'], exits: ['settings-home'],
+    deps: ['Envoi à l’assistance par messagerie (simulé ici, à vérifier côté produit)'],
+    states: ns(
+      { id: 'offline', labelFr: 'Hors ligne', env: { net: 'offline' } },
+      { id: 'long', labelFr: 'Texte 160 %', prefs: { longContent: true, textScale: 160 } },
+    ),
+    descriptionFr: 'Recherche locale dans les questions fréquentes et contact de l’assistance. L’envoi est simulé : aucun message n’est transmis.',
+  },
+];
 export default meta;

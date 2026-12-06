@@ -56,5 +56,11 @@ export const TAB_ROOT: Record<Tab, string> = { explorer: 'explorer', prepare: 'p
 export const DEFAULT_STATE: StateDef = { id: 'default', labelFr: 'Par défaut' };
 export const ns = (...s: StateDef[]): StateDef[] => [DEFAULT_STATE, ...s];
 
-import { tabOfMeta } from '../screens/meta';
-export const tabOf = (id: string): Tab | null => tabOfMeta(id);
+/** Onglet d'un domaine (écrans poussés : la barre d'onglets reste visible, comme sur les planches). */
+export const DOMAIN_TAB: Record<Domain, Tab | null> = {
+  explorer: 'explorer', route: 'explorer', safety: 'go', offline: 'prepare',
+  compas: 'prepare', trips: 'prepare', booking: 'prepare', budget: 'prepare', kit: 'prepare', shop: 'prepare', marketplace: 'prepare',
+  navigation: 'go', activity: 'go',
+  social: 'world', clubs: 'world', messaging: 'world', journal: 'world', atlas: 'world', progress: 'world', notifications: 'world', devices: 'world', account: 'world', home: 'world',
+  onboarding: null, system: null,
+};

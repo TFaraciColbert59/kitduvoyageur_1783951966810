@@ -23,7 +23,7 @@ export const EVIDENCE: Record<Evidence, { labelFr: string; icon: IconName; color
 export function EvidenceBadge({ kind, detail }: { kind: Evidence; detail?: string }) {
   const e = EVIDENCE[kind];
   return (
-    <span className="l-evidence" data-kind={kind} style={{ color: e.color }} title={e.helpFr} data-testid={`evidence-${kind}`}>
+    <span className="l-evidence" data-kind={kind} title={e.helpFr} data-testid={`evidence-${kind}`}>
       <Icon name={e.icon} size={13} />
       <span>{e.labelFr}{detail ? <span style={{ fontWeight: 500 }}> · {detail}</span> : null}</span>
     </span>

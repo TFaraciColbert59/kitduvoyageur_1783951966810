@@ -9,6 +9,8 @@ export default defineConfig({
   root,
   base: './',
   plugins: [react()],
+  // Isolé du postcss/Tailwind de l'app (sinon Vite remonte jusqu'au postcss.config.cjs racine).
+  css: { postcss: { plugins: [] } },
   resolve: { alias: { '@lab': resolve(root, 'src') } },
   server: { port: 4300, strictPort: true, host: '127.0.0.1' },
   preview: { port: 4301, strictPort: true, host: '127.0.0.1' },

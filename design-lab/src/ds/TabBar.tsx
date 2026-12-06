@@ -5,7 +5,8 @@
  */
 import { Icon } from './Icon';
 import { go, useRoute } from '../core/router';
-import { tabOf, TAB_ROOT, type Tab } from '../core/screens';
+import { TAB_ROOT, type Tab } from '../core/screens';
+import { tabOfMeta as tabOf } from '../screens/meta';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'explorer', label: 'Explorer', icon: 'navigation' },

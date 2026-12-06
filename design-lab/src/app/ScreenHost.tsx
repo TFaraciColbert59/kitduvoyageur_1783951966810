@@ -5,7 +5,7 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRoute, back, canGoBack, go } from '../core/router';
 import { useDemo, INITIAL } from '../core/store';
-import { META_BY_ID } from '../screens/meta';
+import { META_BY_ID, tabOfMeta, isTabRoot } from '../screens/meta';
 import { SCREENS, SETUPS } from '../screens/components';
 import { TabBar } from '../ds/TabBar';
 import { Toasts } from '../ds/Toasts';
@@ -57,7 +57,7 @@ export function ScreenHost() {
   const baseMeta = META_BY_ID[baseId];
   const Base = SCREENS[baseId];
   const Over = isOverlay ? SCREENS[route.id] : null;
-  const showTabs = Boolean(baseMeta?.tab) && baseMeta?.kind !== 'fullscreen' && !(meta?.kind === 'modal');
+  const showTabs = Boolean(baseMeta && tabOfMeta(baseId)) && baseMeta?.kind !== 'fullscreen' && !(meta?.kind === 'modal');
 
   // Retour interactif depuis le bord gauche (écrans poussés uniquement).
   const [dx, setDx] = useState<number | null>(null);
@@ -66,7 +66,7 @@ export function ScreenHost() {
   const onEdgeDown = (e: React.PointerEvent) => { edge.current = { x: e.clientX, t: performance.now(), v: 0 }; setDx(0); (e.target as HTMLElement).setPointerCapture(e.pointerId); };
   const onEdgeMove = (e: React.PointerEvent) => { const d = edge.current; if (!d) return; const now = performance.now(); d.v = (e.clientX - d.x - (dx ?? 0)) / Math.max(1, now - d.t); d.t = now; setDx(Math.max(0, e.clientX - d.x)); };
   const onEdgeUp = () => { const d = edge.current; edge.current = null; const x = dx ?? 0; setDx(null); if (d && (x > width * 0.35 || (d.v > 0.6 && x > 30))) back(); };
-  const canSwipeBack = canGoBack() && !isOverlay && baseMeta?.kind !== 'fullscreen' && !baseMeta?.tab;
+  const canSwipeBack = canGoBack() && !isOverlay && baseMeta?.kind !== 'fullscreen' && !isTabRoot(baseId);
   const anim = route.dir === 'push' ? 'anim-push' : route.dir === 'pop' ? 'anim-pop' : 'anim-fade';
 
   return (

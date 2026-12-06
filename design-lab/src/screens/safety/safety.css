@@ -1,0 +1,41 @@
+/* Domaine safety — cotes relevées sur 03-Planches-parcours/21-Meteo-et-securite.png et 05-Budget-reservations-securite.png (÷2 @2x). */
+.sf-sub { display: flex; width: 100%; align-items: center; gap: 10px; margin: 2px 0 0; font-size: calc(16px * var(--text-scale)); color: var(--ink); }
+.sf-sub .grow { flex: 1; min-width: 0; }
+.sf-now { display: flex; align-items: center; gap: 18px; padding: 14px 16px; }
+.sf-now-icon { width: 64px; height: 64px; display: grid; place-items: center; flex: none; }
+.sf-now-temp { font-size: calc(46px * var(--text-scale)); line-height: 1; font-weight: 500; letter-spacing: -0.5px; }
+.sf-now-side { margin-left: auto; display: grid; gap: 6px; font-size: calc(14.5px * var(--text-scale)); }
+.sf-now-side span { display: flex; align-items: center; gap: 8px; }
+.sf-hours { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; gap: 2px; }
+.sf-hour { min-height: 88px; border: 0; background: transparent; color: var(--ink); border-radius: 16px; display: grid; justify-items: center; align-content: center; gap: 6px; font-size: calc(14px * var(--text-scale)); padding: 6px 0; }
+.sf-hour[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--theme-forest-accent); background: rgba(255, 255, 255, 0.12); }
+.sf-map { position: relative; height: 230px; border-radius: var(--panel-radius); overflow: hidden; box-shadow: var(--glass-edge), var(--glass-shadow); }
+.sf-map .lab-attrib { position: absolute; left: 8px; bottom: 8px; }
+.sf-map-note { position: absolute; left: 8px; top: 8px; right: 56px; z-index: 3; padding: 6px 10px; border-radius: 14px; font-size: calc(13px * var(--text-scale)); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge); }
+.sf-legend { display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-size: calc(14px * var(--text-scale)); }
+.sf-legend .l-progress { flex: 1; }
+.sf-stamp { display: inline-flex; align-items: center; gap: 6px; font-size: calc(13px * var(--text-scale)); color: var(--ink-2); }
+.sf-status { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.sf-status-icon { width: 44px; height: 44px; display: grid; place-items: center; flex: none; border-radius: 14px; box-shadow: inset 0 0 0 1.5px var(--theme-forest-accent); }
+.sf-alert-head { display: flex; gap: 14px; padding: 14px 16px; align-items: flex-start; }
+.sf-alert-head h2 { margin: 0; font-size: calc(26px * var(--text-scale)); line-height: 1.12; font-weight: 500; }
+.sf-contact { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 16px; width: 100%; border: 0; background: transparent; color: var(--ink); text-align: left; position: relative; }
+.sf-contact + .sf-contact::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--line-soft); }
+.sf-masked { font-variant-numeric: tabular-nums; letter-spacing: 0.4px; }
+.sf-contact[aria-checked='true'] .sf-tick { background: var(--theme-forest-accent); color: var(--theme-forest-deep, #17402C); }
+.sf-tick { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-2); display: grid; place-items: center; flex: none; }
+.sf-coords { padding: 14px 16px; display: grid; gap: 8px; min-width: 0; }
+.sf-coords > * { min-width: 0; }
+.sf-coord-big { font-size: calc(24px * var(--text-scale)); line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.2px; overflow-wrap: anywhere; }
+.sf-steps { margin: 0; padding: 0 0 0 4px; list-style: none; display: grid; gap: 0; counter-reset: s; }
+.sf-steps li { counter-increment: s; display: flex; gap: 12px; padding: 10px 16px; align-items: flex-start; position: relative; }
+.sf-steps li + li::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--line-soft); }
+.sf-steps li::after { content: none; }
+.sf-num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 600; font-size: calc(14px * var(--text-scale)); box-shadow: inset 0 0 0 1.5px var(--theme-forest-accent); }
+.sf-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.sf-places { display: grid; gap: 8px; }
+.sf-pin { display: grid; place-items: center; width: 100%; }
+@media (max-width: 360px) { .sf-now { flex-wrap: wrap; } .sf-now-side { margin-left: 0; } }
+/* Le DS pose la couleur de preuve en inline (texte sombre sur verre foncé) : le texte reste blanc, le liseré/icône portent la couleur. */
+.sf-scope .l-evidence { color: var(--ink) !important; }
+.sf-now-side span { white-space: nowrap; }

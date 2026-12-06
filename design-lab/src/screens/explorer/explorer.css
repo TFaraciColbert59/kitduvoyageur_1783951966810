@@ -27,3 +27,4 @@
 .xp-dots button::before { content: ''; width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.5); }
 .xp-dots button[aria-selected='true']::before { width: 16px; background: #FFFFFF; }
 .xp-note { margin: 0; padding: 6px 12px; border-radius: 999px; align-self: flex-start; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; background: var(--glass); box-shadow: var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.xp-bottom[hidden] { display: none; }

@@ -73,7 +73,8 @@ img, svg { display: block; }
 /* Verre vert (planches) : fond translucide + flou + liseré + reflet. Transparence réduite → opaque ; contraste renforcé → plus sombre. */
 .glass { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); }
 .glass-strong { background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); }
-[data-transparency='reduced'] { --glass: var(--theme-forest-opaque); --glass-strong: var(--theme-forest-opaque-strong); --glass-blur: none; }
+[data-transparency='reduced'] { --glass: var(--theme-forest-opaque); --glass-strong: var(--theme-forest-opaque-strong); --glass-blur: none; --sheet-bg: var(--theme-forest-opaque-strong); }
+[data-transparency='reduced'] .l-sheet-clip { -webkit-backdrop-filter: none; backdrop-filter: none; }
 [data-contrast='more'] { --glass: rgba(24, 48, 34, 0.86); --glass-strong: rgba(20, 40, 29, 0.92); --ink-2: #FFFFFF; --ink-3: rgba(255, 255, 255, 0.9); --line: rgba(255, 255, 255, 0.7); --line-soft: rgba(255, 255, 255, 0.45); }
 /* Fond d'ambiance des écrans hors carte : vue aérienne réelle (rendu des tuiles IGN/EOX + relief, voir scripts/render-ambient.mjs), assombrie pour la lisibilité. */
 .ambient { background: linear-gradient(180deg, rgba(20, 40, 29, 0.10) 0%, rgba(20, 40, 29, 0.25) 45%, rgba(18, 34, 25, 0.55) 100%), var(--ambient-img, none) center / cover no-repeat, linear-gradient(180deg, var(--theme-forest-ambient-top), var(--theme-forest-ambient-bottom)); }

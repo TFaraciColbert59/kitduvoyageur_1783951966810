@@ -39,7 +39,8 @@ export function useMapSource() {
   return { source, offlineCached: net === 'offline' && zoneOk };
 }
 
-export default function Explorer(_: ScreenProps) {
+export default function Explorer({ route: rt }: ScreenProps) {
+  const overlayOpen = rt.id !== 'explorer';
   const s = useDemo();
   const profile = useProfile(s.activityId);
   const meta = activityMeta(s.activityId);
@@ -76,7 +77,7 @@ export default function Explorer(_: ScreenProps) {
         routes={cur ? [{ ...cur, kind: 'main' as const }] : shownRoutes} pois={showPois ? geo.pois : []} areas={geo.areas as any} mode={profile?.terrain.mapMode} source={source}
         selectedRouteId={cur?.id ?? null} selectedSegmentId={ex.selectedSegmentId} selectedPoiId={ex.selectedPoiId}
         visibleLayers={visibleLayers} user={user} reducedMotion={s.prefs.motion === 'reduced'} endpoints
-        padding={{ top: 230, bottom: 340, left: 36, right: 46 }} fitKey={`${s.activityId}-${results.length}`}
+        padding={{ top: 250, bottom: 330, left: 70, right: 70 }} bearing={15} fitKey={`${s.activityId}-${results.length}-${cur?.id ?? ''}`}
         onSelectSegment={(rid, sid) => s.set((d) => { d.explorer.selectedRouteId = rid; d.explorer.selectedSegmentId = sid; })}
         onSelectPoi={(pid) => { s.set((d) => { d.explorer.selectedPoiId = pid; }); go('poi-detail', [pid]); }}
         onTileError={() => s.setEnv({ tiles: 'failed' })}
@@ -119,7 +120,7 @@ export default function Explorer(_: ScreenProps) {
       <MapAttribution source={source} style={{ left: 14, bottom: 'calc(var(--safe-bottom) + 3px + 55px + 40px + 195px)' }} />
 
       {/* Aperçu flottant : un itinéraire à la fois (balayage horizontal = itinéraire suivant, tracé synchronisé sur la carte) */}
-      <section className="xp-bottom" aria-label="Résultats" data-testid="results-sheet">
+      <section className="xp-bottom" aria-label="Résultats" data-testid="results-sheet" hidden={overlayOpen}>
         {source === 'fallback' ? (
           <Banner tone="warning" title={s.env.net === 'offline' ? 'Hors ligne · zone non téléchargée' : 'Fond de carte indisponible'} testId="map-fallback-banner"
             actions={s.env.net === 'offline' ? <Button size="sm" variant="tertiary" onClick={() => go('offline-downloads-manager')}>Mes zones</Button> : <Button size="sm" variant="tertiary" icon="refresh" onClick={() => s.setEnv({ tiles: 'ok' })}>Réessayer</Button>}>

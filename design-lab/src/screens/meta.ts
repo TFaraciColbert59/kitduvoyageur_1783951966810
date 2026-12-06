@@ -1,5 +1,5 @@
 /** Agrégat des métadonnées d'écrans (pur TS, lisible par les scripts Node). Un dossier = un domaine = un propriétaire. */
-import type { ScreenMeta, Tab } from '../core/screens';
+import { DOMAIN_TAB, TAB_ROOT, type ScreenMeta, type Tab } from '../core/screens';
 import hubs from './hubs/meta';
 import explorer from './explorer/meta';
 import discover from './discover/meta';
@@ -27,5 +27,8 @@ export function tabOfMeta(id: string): Tab | null {
   const m = META_BY_ID[id];
   if (!m) return null;
   if (m.tab) return m.tab;
-  return m.under ? tabOfMeta(m.under) : null;
+  if (m.under) return tabOfMeta(m.under);
+  return DOMAIN_TAB[m.domain] ?? null;
 }
+/** Racine d'onglet = écran déclaré `tab` (pas de retour par glissement depuis une racine). */
+export const isTabRoot = (id: string): boolean => Object.values(TAB_ROOT).includes(id);

@@ -29,7 +29,7 @@ Button / IconButton · Chip / ChipRow · Segmented · Badge / EvidenceBadge / De
 
 ## Références
 - Inventaire des planches (ids cibles, anti-patterns, incohérences à NE PAS reproduire) : `design-lab/docs/inventory/visual-03-planches-parcours.md` (§A ta planche, §B registre, §D incohérences, §E à ne pas reproduire).
-- Images de référence : `/tmp/claude-0/s/285780912021/scratchpad/refs/docs/design/lkdv-liquid-glass/` (regarde les PNG de tes planches avec l'outil Read). Les références sont sombres/verre partout : **la cible est claire, verre seulement sur la navigation et les contrôles flottants**.
+- Images de référence : `/tmp/claude-0/s/285780912021/scratchpad/refs/docs/design/lkdv-liquid-glass/` (regarde les PNG de tes planches avec l'outil Read). Les planches font foi pour l'aspect (verre vert sur photo, texte blanc) — cf. règle 7.
 - Composants du dépôt réel (équivalents produit à citer dans `descriptionFr` si pertinent) : `design-lab/docs/inventory/repo-components.json`, routes : `repo-routes.json`.
 
 ## Vérification obligatoire avant ton rapport

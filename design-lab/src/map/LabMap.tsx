@@ -65,8 +65,8 @@ export const ONLINE_STYLE: StyleSpecification = {
   sky: { 'sky-color': '#9FC3D9', 'horizon-color': '#DCE8E4', 'fog-color': '#DCE8E4', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.5 },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#2E4A36' } },
-    { id: 'eox', type: 'raster', source: 'eox', paint: { 'raster-saturation': 0.3, 'raster-contrast': 0.1 } },
-    { id: 'ign', type: 'raster', source: 'ign', paint: { 'raster-saturation': 0.42, 'raster-contrast': 0.14, 'raster-brightness-min': 0.03, 'raster-brightness-max': 0.97 } },
+    { id: 'eox', type: 'raster', source: 'eox', paint: { 'raster-saturation': 0.45, 'raster-contrast': 0.1 } },
+    { id: 'ign', type: 'raster', source: 'ign', paint: { 'raster-saturation': 0.6, 'raster-contrast': 0.12, 'raster-brightness-min': 0.05, 'raster-brightness-max': 0.97 } },
   ],
 };
 export const ATTRIBUTION_ONLINE = 'Orthophotos © IGN (Licence Ouverte 2.0) · Sentinel-2 cloudless 2016 © EOX (CC BY 4.0, données Copernicus modifiées) · Relief : Terrain Tiles (AWS Open Data)';
