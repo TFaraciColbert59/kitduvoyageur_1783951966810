@@ -81,7 +81,7 @@ export const INITIAL: DemoState = {
   prefs: { platform: 'ios', device: 'regular', contrast: 'normal', transparency: 'normal', motion: 'normal', textScale: 100, level: 'beginner', longContent: false, units: 'metric', showFrame: true },
   activityId: 'hiking',
   onboardingStep: 0,
-  explorer: { view: 'map', query: '', filters: {}, selectedRouteId: null, selectedSegmentId: null, selectedPoiId: null, favorites: ['vanoise-col'], compare: [], difficulty: 'all', maxHours: 8 },
+  explorer: { view: 'map', query: '', filters: {}, selectedRouteId: null, selectedSegmentId: null, selectedPoiId: null, favorites: [], compare: [], difficulty: 'all', maxHours: 4 },
   compas: { state: 'brief', brief: { whereFr: 'Vanoise, au départ de Pralognan', days: 2, carFree: true, budgetEur: 160, level: 'modéré', withFr: '2 adultes', envieFr: 'Lacs d’altitude, nuit en refuge' }, chosen: null, editsFr: [] },
   kit: {
     confirmed: false,

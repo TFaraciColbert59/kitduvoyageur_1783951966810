@@ -1,4 +1,4 @@
-/** Thumb — vignette paysage GÉNÉRATIVE (SVG, aucune photo tierce → aucun problème de licence). Variantes : montagne, lac, mer, forêt, neige, ville, intérieur, produit. */
+/** Thumb — vignette : image rendue depuis les vraies tuiles (src) ou, à défaut, paysage GÉNÉRATIF (SVG, aucune photo tierce). Variantes : montagne, lac, mer, forêt, neige, ville, intérieur, produit. */
 import { hash, mulberry32 } from '../map/demoGeo';
 type Kind = 'mountain' | 'lake' | 'sea' | 'forest' | 'snow' | 'city' | 'indoor' | 'product' | 'sky';
 const PAL: Record<Kind, [string, string, string, string]> = {
@@ -6,7 +6,9 @@ const PAL: Record<Kind, [string, string, string, string]> = {
   forest: ['#E1ECDA', '#7FA472', '#4C7A48', '#2E5236'], snow: ['#E3EEF6', '#F4F7F9', '#C9D8E4', '#8AA3B8'], city: ['#E9ECE6', '#C7CFC4', '#9AA79B', '#6C7D70'],
   indoor: ['#EEEAE3', '#D9D1C3', '#B9AE9B', '#7F7564'], product: ['#EDF1EA', '#D3EBD9', '#5B7F55', '#17402C'], sky: ['#1F3550', '#2C4A6B', '#5A6FA8', '#F4F1E0'],
 };
-export function Thumb({ seed, kind = 'mountain', w = 72, h = 72, label, radius }: { seed: string; kind?: Kind; w?: number | string; h?: number | string; label?: string; radius?: number }) {
+export function Thumb({ seed, kind = 'mountain', w = 72, h = 72, label, radius, src }: { seed: string; kind?: Kind; w?: number | string; h?: number | string; label?: string; radius?: number; src?: string }) {
+  // Vignette « photo » : rendu réel des tuiles (orthophoto IGN / Sentinel-2 + relief), produit par scripts/render-imagery.mjs.
+  if (src) return <img className="l-thumb" src={src} width={typeof w === 'number' ? w : undefined} height={typeof h === 'number' ? h : undefined} alt={label ?? ''} style={{ width: w, height: h, objectFit: 'cover', borderRadius: radius }} loading="lazy" decoding="async" />;
   const r = mulberry32(hash(seed)); const p = PAL[kind];
   const ridge = (base: number, amp: number) => { let d = `M0,${base}`; for (let x = 0; x <= 100; x += 10) d += ` L${x},${base - r() * amp}`; return d + ' L100,100 L0,100 Z'; };
   return (

@@ -29,3 +29,4 @@
 @media (max-width: 900px) { .lab-stage { grid-template-columns: 1fr; } .lab-stage .lab-panel { display: none; } }
 .lab-bare { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
 .lab-bare .lab-statusbar { display: none; }
+.lab-bare.lab-ref { --safe-top: 0px; --safe-bottom: 34px; }

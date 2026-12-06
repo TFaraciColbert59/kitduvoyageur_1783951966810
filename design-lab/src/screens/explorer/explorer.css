@@ -1,0 +1,29 @@
+/* Explorer — cotes relevées sur 02-Ecrans-principaux/02-Explorer.png (852 px = 426 pt @2x, ×0,5). */
+.xp-shade { position: absolute; inset: 0; pointer-events: none; z-index: 1; background: linear-gradient(180deg, rgba(16, 32, 23, 0.28) 0%, rgba(16, 32, 23, 0) 26%, rgba(16, 32, 23, 0) 62%, rgba(16, 32, 23, 0.35) 100%); }
+.xp-head { position: absolute; left: 0; right: 0; top: 0; z-index: var(--layer-hud); padding: calc(var(--safe-top) + 8px) 14px 0; pointer-events: none; }
+.xp-head > * { pointer-events: auto; }
+.xp-head .l-brand { height: 31px; padding-left: 3px; font-size: calc(14.5px * var(--text-scale)); }
+.xp-row2 { display: flex; align-items: center; gap: 16px; margin-top: 4px; padding-left: 2px; }
+.xp-pill { display: inline-flex; align-items: center; gap: 12px; height: 31px; padding: 0 18px 0 12px; border: 0; border-radius: 999px; color: var(--ink); font-size: calc(18px * var(--text-scale)); font-weight: 400; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 4px 14px rgba(10, 24, 16, 0.18); }
+.xp-pill:nth-child(3) { gap: 11px; padding: 0 13px 0 13px; }
+.xp-round { width: 33px; height: 33px; border-radius: 50%; border: 0; display: grid; place-items: center; color: var(--ink); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 4px 14px rgba(10, 24, 16, 0.18); padding: 0; position: relative; }
+/* Cible tactile ≥ 44 pt sans changer le dessin (WCAG 2.5.8 + HIG) */
+.xp-round::after, .xp-pill::after, .xp-chip::after { content: ''; position: absolute; inset: -8px -4px; }
+.xp-pill, .xp-chip { position: relative; }
+.xp-search { display: flex; align-items: center; gap: 12px; height: 33.5px; margin-top: 16px; padding: 0 14px 0 13px; margin-left: 2px; margin-right: 2px; border-radius: 999px; color: var(--ink); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 4px 14px rgba(10, 24, 16, 0.18); }
+.xp-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font-size: calc(18px * var(--text-scale)); font-weight: 400; height: 100%; padding: 0; }
+.xp-search input::placeholder { color: rgba(255, 255, 255, 0.9); }
+.xp-search input:focus { outline: none; }
+.xp-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--theme-forest-accent), var(--glass-edge); }
+.xp-chips { display: flex; gap: 11px; margin-top: 12.5px; padding-left: 5px; overflow-x: auto; scrollbar-width: none; }
+.xp-chips::-webkit-scrollbar { display: none; }
+.xp-chip { display: inline-flex; align-items: center; gap: 10px; height: 27.5px; padding: 0 12px 0 14px; border: 0; border-radius: 999px; flex: none; white-space: nowrap; color: var(--ink); font-size: calc(14px * var(--text-scale)); font-weight: 400; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 4px 12px rgba(10, 24, 16, 0.16); }
+.xp-chip[aria-pressed='true'] { box-shadow: inset 0 0 0 1.3px var(--theme-forest-accent), 0 4px 12px rgba(10, 24, 16, 0.16); }
+.xp-locate { position: absolute; right: 14px; bottom: calc(var(--safe-bottom) + 3px + 55px + 40px + 195px); z-index: var(--layer-hud); }
+.xp-bottom { position: absolute; left: 12px; right: 12px; bottom: calc(var(--safe-bottom) + 3px + 55px + 40px); z-index: var(--layer-hud); display: flex; flex-direction: column; gap: 8px; max-width: 520px; margin-inline: auto; }
+.xp-pager { position: relative; }
+.xp-dots { position: absolute; left: 0; right: 0; bottom: -26px; display: flex; justify-content: center; gap: 2px; }
+.xp-dots button { width: 22px; height: 18px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; }
+.xp-dots button::before { content: ''; width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.5); }
+.xp-dots button[aria-selected='true']::before { width: 16px; background: #FFFFFF; }
+.xp-note { margin: 0; padding: 6px 12px; border-radius: 999px; align-self: flex-start; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; background: var(--glass); box-shadow: var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }

@@ -26,7 +26,10 @@ export function App() {
   const p = useDemo((s) => s.prefs);
   const narrow = useNarrow();
   const [panel, setPanel] = useState(false);
-  const embedded = new URLSearchParams(location.search).has('embed');
+  const q = new URLSearchParams(location.search);
+  const embedded = q.has('embed');
+  /** ?ref : cadrage identique aux planches exportées (pas de barre d'état, zone basse iOS 34 pt) — pour les comparaisons au pixel. */
+  const refFrame = q.has('ref');
   const framed = !narrow && !embedded && p.showFrame;
   const dev = DEVICES[p.device];
   const [scale, setScale] = useState(1);
@@ -36,6 +39,10 @@ export function App() {
     r.dataset.platform = p.platform; r.dataset.contrast = p.contrast; r.dataset.transparency = p.transparency; r.dataset.motion = p.motion;
     r.dataset.textScale = String(p.textScale); r.dataset.level = p.level;
   }, [p]);
+  useEffect(() => {
+    // Fond d'ambiance « photo » des écrans hors carte : rendu réel des tuiles (scripts/render-imagery.mjs).
+    document.documentElement.style.setProperty('--ambient-img', `url(${new URL('imagery/ambient-vanoise.jpg', document.baseURI).href})`);
+  }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'd' && !(e.target as HTMLElement).matches('input, textarea')) setPanel((v) => !v); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
@@ -48,7 +55,7 @@ export function App() {
 
   if (!framed) {
     return (
-      <div className="lab-bare">
+      <div className={`lab-bare${refFrame ? ' lab-ref' : ''}`}>
         <ScreenHost />
         {!embedded ? <button type="button" className="lab-demo-fab" onClick={() => setPanel(true)} aria-label="Ouvrir le panneau de démonstration"><Icon name="sliders" size={16} /></button> : null}
         {panel ? <div className="lab-panel-overlay" role="dialog" aria-modal="true" aria-label="Panneau de démonstration"><DemoPanel onClose={() => setPanel(false)} /></div> : null}

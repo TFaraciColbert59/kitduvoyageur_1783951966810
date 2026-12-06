@@ -1,25 +1,23 @@
 /**
- * Explorer — carte réelle plein écran + feuille de résultats synchronisée (non modale, crans peek/medium/large).
- * Filtres = profil d'activité du dépôt (activityMapSync) + durée/difficulté. Carte ↔ liste : même sélection, même filtrage.
- * Surface : verre UNIQUEMENT sur la recherche, les chips et les contrôles posés sur la carte ; la liste est sur surface opaque.
+ * Explorer — reproduction de la planche 02-Ecrans-principaux/02-Explorer.png : vue aérienne 3D réelle (orthophoto + relief),
+ * en-tête LKDV, pastilles « ‹ Explorer » / lieu / couches, recherche, 3 filtres à chevron, aperçu flottant, barre d'onglets.
+ * Filtres et aperçu synchronisés avec la carte (même filtrage, tracé courant mis en avant). Couches POI : feuille « Couches ».
  */
 import { useMemo, useState } from 'react';
 import { useDemo } from '../../core/store';
 import { go } from '../../core/router';
 import { useProfile, geoFor, activityMeta } from '../../core/activity';
 import { LabMap, MapAttribution } from '../../map/LabMap';
-import { Sheet, type Detent } from '../../ds/Sheet';
-import { Chip, ChipRow } from '../../ds/Chip';
-import { IconButton, Button } from '../../ds/Button';
-import { SearchField } from '../../ds/Form';
-import { Segmented } from '../../ds/Segmented';
-import { EvidenceBadge, DemoBadge, Badge } from '../../ds/Badge';
+import { Sheet } from '../../ds/Sheet';
+import { Button } from '../../ds/Button';
+import { EvidenceBadge } from '../../ds/Badge';
+import { Brand } from '../../ds/Header';
+import { RoutePreviewCard } from '../../ds/RoutePreviewCard';
+import './explorer.css';
 import { Banner } from '../../ds/Banner';
 import { EmptyState, Skeleton } from '../../ds/States';
-import { Thumb } from '../../ds/Thumb';
 import { Icon } from '../../ds/Icon';
 import { PermissionPrimer } from '../../ds/PermissionPrimer';
-import { km, dur, dplus } from '../../core/format';
 import type { DemoRoute } from '../../map/demoGeo';
 import type { ScreenProps } from '../types';
 
@@ -29,6 +27,9 @@ function difficultyOf(r: DemoRoute): 'easy' | 'medium' | 'hard' {
   return 'easy';
 }
 const DIFF_FR = { easy: 'Facile', medium: 'Intermédiaire', hard: 'Difficile' } as const;
+/** Vignettes rendues depuis les vraies tuiles (scripts/render-imagery.mjs). */
+const IMAGERY = new Set(['vanoise-col', 'vanoise-bochor', 'vanoise-lac']);
+const activityChip = (m: { shortFr?: string; labelFr?: string } | undefined) => (m?.shortFr === 'Rando' ? 'Randonnée' : m?.shortFr ?? m?.labelFr ?? 'Activité');
 
 export function useMapSource() {
   const net = useDemo((s) => s.env.net), tiles = useDemo((s) => s.env.tiles);
@@ -44,13 +45,12 @@ export default function Explorer(_: ScreenProps) {
   const meta = activityMeta(s.activityId);
   const geo = useMemo(() => geoFor(profile), [profile]);
   const { source, offlineCached } = useMapSource();
-  const [detent, setDetent] = useState<Detent>('peek');
   const [locate, setLocate] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const ex = s.explorer;
 
   const filters = profile?.filters ?? [];
-  const active = (k: string, def: boolean) => ex.filters[k] ?? def;
+  const active = (k: string, _def: boolean) => ex.filters[k] ?? false; // couches POI masquées par défaut (planche : tracé seul)
   const visibleLayers = Object.fromEntries(filters.map((f: any) => [f.key, active(f.key, f.defaultOn)]));
   const results = geo.routes.filter((r) => r.kind !== 'fallback')
     .filter((r) => ex.difficulty === 'all' || difficultyOf(r) === ex.difficulty)
@@ -61,89 +61,93 @@ export default function Explorer(_: ScreenProps) {
   const user = s.perms.location === 'granted' && s.env.gpsSignal !== 'none' ? { coord: [geo.center[0] - 0.012, geo.center[1] - 0.006] as [number, number], accuracyM: s.env.gpsSignal === 'weak' ? 80 : 5 } : null;
 
   const select = (id: string) => { s.set((d) => { d.explorer.selectedRouteId = id; }); go('route-detail', [id]); };
-  const sheetBottom = detent === 'peek' ? 0.2 : detent === 'medium' ? 0.52 : 0.92;
+
+  const [idx, setIdx] = useState(0);
+  const cur = results[Math.min(idx, Math.max(0, results.length - 1))];
+  const region = (profile?.demo.regionFr ?? '').split(',').pop()?.trim() || 'Région';
+  const durLabel = ex.maxHours >= 99 ? 'Durée' : `${ex.maxHours} h`;
+  const showPois = filters.some((f: any) => ex.filters[f.key] === true);
+  const thumbFor = (id: string) => (IMAGERY.has(id) ? `./imagery/${id}.jpg` : undefined);
 
   return (
-    <div className="screen" style={{ background: 'var(--color-map-land)' }}>
+    <div className="screen" data-bare="true">
       <LabMap
         ariaLabel={`Carte ${meta?.labelFr ?? ''} — ${results.length} itinéraire(s) de démonstration`}
-        routes={shownRoutes} pois={geo.pois} areas={geo.areas as any} mode={profile?.terrain.mapMode} source={source}
-        selectedRouteId={ex.selectedRouteId} selectedSegmentId={ex.selectedSegmentId} selectedPoiId={ex.selectedPoiId}
-        visibleLayers={visibleLayers} user={user} reducedMotion={s.prefs.motion === 'reduced'}
-        padding={{ top: 190, bottom: 200, left: 30, right: 70 }} fitKey={`${s.activityId}-${results.length}`}
+        routes={cur ? [{ ...cur, kind: 'main' as const }] : shownRoutes} pois={showPois ? geo.pois : []} areas={geo.areas as any} mode={profile?.terrain.mapMode} source={source}
+        selectedRouteId={cur?.id ?? null} selectedSegmentId={ex.selectedSegmentId} selectedPoiId={ex.selectedPoiId}
+        visibleLayers={visibleLayers} user={user} reducedMotion={s.prefs.motion === 'reduced'} endpoints
+        padding={{ top: 230, bottom: 340, left: 36, right: 46 }} fitKey={`${s.activityId}-${results.length}`}
         onSelectSegment={(rid, sid) => s.set((d) => { d.explorer.selectedRouteId = rid; d.explorer.selectedSegmentId = sid; })}
         onSelectPoi={(pid) => { s.set((d) => { d.explorer.selectedPoiId = pid; }); go('poi-detail', [pid]); }}
         onTileError={() => s.setEnv({ tiles: 'failed' })}
       />
+      <div className="xp-shade" aria-hidden />
 
-      {/* Chrome flottant (verre) */}
-      <div className="explorer-top" style={{ position: 'absolute', top: 'calc(var(--safe-top) + 6px)', left: 12, right: 12, zIndex: 'var(--layer-hud)' as any }}>
-        <div className="row gap2">
-          <div className="grow"><SearchField onMap value={ex.query} onChange={(v) => s.set((d) => { d.explorer.query = v; })} placeholder="Un lieu, une activité…" label="Rechercher un lieu ou une activité" /></div>
-          <IconButton icon="user" label="Mon monde" variant="glass" onClick={() => go('world')} />
+      {/* En-tête des planches : logo, « ‹ Explorer », lieu, couches */}
+      <header className="xp-head">
+        <Brand />
+        <div className="xp-row2">
+          <button type="button" className="xp-pill" onClick={() => go('explore-home-globe')} aria-label="Retour à l’accueil (globe)" data-testid="explorer-back">
+            <Icon name="chevron-left" size={20} stroke={1.5} /><span>Explorer</span>
+          </button>
+          <span className="grow" />
+          <button type="button" className="xp-pill" onClick={() => go('search-global-suggestions')} aria-label={`Lieu : ${region}. Changer`} data-testid="explorer-place">
+            <Icon name="map-pin" size={19} stroke={1.5} /><span>{region}</span><Icon name="chevron-down" size={15} stroke={1.6} />
+          </button>
+          <button type="button" className="xp-round" onClick={() => setLayersOpen(true)} aria-label="Couches et fond de carte" data-testid="explorer-layers"><Icon name="layers" size={18} stroke={1.5} /></button>
         </div>
-        <div className="mt2">
-          <ChipRow label="Filtres">
-            <button type="button" className="l-chip" data-on-map="true" onClick={() => go('activity-picker')} data-testid="activity-chip" aria-label={`Activité : ${meta?.labelFr}. Changer`}>
-              <Icon name="activity" size={15} />{meta?.shortFr ?? 'Activité'}<Icon name="chevron-down" size={14} />
-            </button>
-            <Chip onMap label={ex.maxHours < 8 ? `≤ ${ex.maxHours} h` : 'Durée'} icon="clock" pressed={ex.maxHours < 8} onToggle={() => s.set((d) => { d.explorer.maxHours = d.explorer.maxHours === 8 ? 3 : 8; })} />
-            <Chip onMap label={ex.difficulty === 'all' ? 'Difficulté' : DIFF_FR[ex.difficulty]} icon="gauge" pressed={ex.difficulty !== 'all'} onToggle={() => s.set((d) => { const o = ['all', 'easy', 'medium', 'hard'] as const; d.explorer.difficulty = o[(o.indexOf(d.explorer.difficulty) + 1) % 4]; })} />
-            {filters.map((f: any) => (
-              <Chip key={f.key} onMap label={f.labelFr} pressed={active(f.key, f.defaultOn)} data-testid={`filter-${f.key}`} onToggle={() => s.set((d) => { d.explorer.filters[f.key] = !active(f.key, f.defaultOn); })} />
-            ))}
-          </ChipRow>
+        <label className="xp-search">
+          <Icon name="search" size={20} stroke={1.5} />
+          <input value={ex.query} onChange={(e) => s.set((d) => { d.explorer.query = e.target.value; })} placeholder="Un lieu, une activité…" aria-label="Rechercher un lieu ou une activité" data-testid="explorer-search" />
+        </label>
+        <div className="xp-chips" role="group" aria-label="Filtres" data-hscroll="true">
+          <button type="button" className="xp-chip" onClick={() => go('activity-picker')} data-testid="activity-chip" aria-label={`Activité : ${meta?.labelFr}. Changer`}>
+            <Icon name="hiker" size={16} stroke={1.5} /><span>{activityChip(meta)}</span><Icon name="chevron-down" size={14} stroke={1.6} />
+          </button>
+          <button type="button" className="xp-chip" aria-pressed={ex.maxHours < 99} data-testid="duration-chip" aria-label={`Durée maximale : ${durLabel}. Changer`}
+            onClick={() => s.set((d) => { const o = [2, 4, 8, 99]; d.explorer.maxHours = o[(o.indexOf(d.explorer.maxHours) + 1) % o.length] ?? 99; })}>
+            <Icon name="clock" size={16} stroke={1.5} /><span>{durLabel}</span><Icon name="chevron-down" size={14} stroke={1.6} />
+          </button>
+          <button type="button" className="xp-chip" aria-pressed={ex.difficulty !== 'all'} data-testid="difficulty-chip" aria-label={`Difficulté : ${ex.difficulty === 'all' ? 'toutes' : DIFF_FR[ex.difficulty]}. Changer`}
+            onClick={() => s.set((d) => { const o = ['all', 'easy', 'medium', 'hard'] as const; d.explorer.difficulty = o[(o.indexOf(d.explorer.difficulty) + 1) % 4]; })}>
+            <Icon name="bars" size={16} stroke={1.5} /><span>{ex.difficulty === 'all' ? 'Niveau' : DIFF_FR[ex.difficulty]}</span><Icon name="chevron-down" size={14} stroke={1.6} />
+          </button>
         </div>
-      </div>
+      </header>
 
-      <div className="l-mapctl" style={{ top: 'calc(var(--safe-top) + 112px)' }}>
-        <IconButton icon="layers" label="Couches et fond de carte" variant="glass" onClick={() => setLayersOpen(true)} />
-        <IconButton icon="locate-fixed" label="Me localiser" variant="glass" onClick={() => setLocate(true)} data-testid="locate" />
-      </div>
-      <MapAttribution source={source} style={{ left: 12, bottom: `calc(var(--safe-bottom) + var(--layout-tabbar-height) + 22px + ${Math.round(sheetBottom * 100)}cqh)` }} />
+      <button type="button" className="xp-round xp-locate" onClick={() => setLocate(true)} aria-label="Me localiser" data-testid="locate"><Icon name="locate-fixed" size={18} stroke={1.5} /></button>
+      <MapAttribution source={source} style={{ left: 14, bottom: 'calc(var(--safe-bottom) + 3px + 55px + 40px + 195px)' }} />
 
-      {/* Feuille de résultats synchronisée */}
-      <Sheet label="Résultats" detents={['peek', 'medium', 'large']} initial="peek" docked dismissible={false} onDetentChange={setDetent} testId="results-sheet">
-        <div className="row between gap2" style={{ marginBottom: 8 }}>
-          <div style={{ minWidth: 0 }}>
-            <div className="t-headline">{results.length} itinéraire{results.length > 1 ? 's' : ''} · {meta?.shortFr}</div>
-            <div className="t-foot c2 ellipsis">{profile?.demo.placeFr} · {profile?.demo.regionFr}</div>
-          </div>
-          <DemoBadge />
-        </div>
+      {/* Aperçu flottant : un itinéraire à la fois (balayage horizontal = itinéraire suivant, tracé synchronisé sur la carte) */}
+      <section className="xp-bottom" aria-label="Résultats" data-testid="results-sheet">
         {source === 'fallback' ? (
           <Banner tone="warning" title={s.env.net === 'offline' ? 'Hors ligne · zone non téléchargée' : 'Fond de carte indisponible'} testId="map-fallback-banner"
             actions={s.env.net === 'offline' ? <Button size="sm" variant="tertiary" onClick={() => go('offline-downloads-manager')}>Mes zones</Button> : <Button size="sm" variant="tertiary" icon="refresh" onClick={() => s.setEnv({ tiles: 'ok' })}>Réessayer</Button>}>
-            Tracés, points d’intérêt et position restent affichés. Le relief et les noms de lieux ne le sont pas.
+            Tracés et position restent affichés ; relief et photo aérienne non.
           </Banner>
         ) : offlineCached ? <Banner tone="success" title="Carte hors ligne (Vanoise)">Zone téléchargée · conditions non actualisées.</Banner> : null}
-        {s.env.net === 'slow' ? <p className="t-foot c2 row gap1" style={{ display: 'flex' }}><Icon name="signal-low" size={14} /> Réseau faible : résultats en cache, mises à jour différées.</p> : null}
-        {loading ? <div className="stack gap3 mt3"><Skeleton h={72} /><Skeleton h={72} /></div> : results.length === 0 ? (
-          <EmptyState icon="filter" title="Aucun itinéraire avec ces filtres" testId="explorer-empty"
-            action={<Button variant="secondary" onClick={() => s.set((d) => { d.explorer.difficulty = 'all'; d.explorer.maxHours = 8; d.explorer.query = ''; })}>Réinitialiser les filtres</Button>}>
-            Élargissez la durée ou la difficulté. Les itinéraires masqués restent consultables.
-          </EmptyState>
-        ) : (
-          <ul className="stack gap2" style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }} aria-label="Itinéraires">
-            {results.map((r) => (
-              <li key={r.id}>
-                <button type="button" className="l-card row gap3" data-interactive="true" onClick={() => select(r.id)} aria-current={ex.selectedRouteId === r.id || undefined} data-testid={`result-${r.id}`}
-                  style={{ display: 'flex', outline: ex.selectedRouteId === r.id ? '2px solid var(--action)' : undefined }}>
-                  <Thumb seed={r.id} kind={profile?.terrain.mapMode === 'marine' ? 'sea' : profile?.terrain.mapMode === 'winter' ? 'snow' : 'mountain'} w={64} h={64} />
-                  <span className="grow stack gap1" style={{ minWidth: 0 }}>
-                    <span className="t-headline clamp2">{r.nameFr}</span>
-                    <span className="t-foot c2 t-num">{km(r.distanceKm)} · {dur(r.durationMin)}{profile?.terrain.mapMode !== 'marine' ? ` · ${dplus(r.gainM)}` : ''}</span>
-                    <span className="row gap1 wrap"><Badge tone={difficultyOf(r) === 'hard' ? 'warning' : 'neutral'}>{DIFF_FR[difficultyOf(r)]}</Badge><EvidenceBadge kind={r.evidence} /></span>
-                  </span>
-                  <span className="l-iconbtn" aria-hidden style={{ color: ex.favorites.includes(r.id) ? 'var(--action)' : 'var(--ink-4)' }}><Icon name={ex.favorites.includes(r.id) ? 'bookmark-check' : 'bookmark'} /></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {results.length > 1 ? <div className="mt3"><Button variant="tertiary" block icon="scale" onClick={() => { s.set((d) => { d.explorer.compare = results.slice(0, 3).map((r) => r.id); }); go('explorer-compare'); }} data-testid="open-compare">Comparer ces itinéraires</Button></div> : null}
-        <p className="t-cap c2 mt3">{profile?.demo.disclaimerFr} Un tracé populaire ou bien noté ne prouve pas qu’il est ouvert ou praticable.</p>
-      </Sheet>
+        {s.env.net === 'slow' ? <p className="xp-note"><Icon name="signal-low" size={14} /> Réseau faible : résultats en cache.</p> : null}
+        {loading ? <div className="l-routecard"><Skeleton h={99} /><div className="mt3"><Skeleton h={38} /></div></div> : results.length === 0 ? (
+          <div className="l-routecard"><EmptyState icon="filter" title="Aucun itinéraire avec ces filtres" testId="explorer-empty"
+            action={<Button variant="secondary" size="sm" onClick={() => s.set((d) => { d.explorer.difficulty = 'all'; d.explorer.maxHours = 99; d.explorer.query = ''; })}>Réinitialiser les filtres</Button>}>
+            Élargissez la durée ou la difficulté.
+          </EmptyState></div>
+        ) : cur ? (
+          <div className="xp-pager" onTouchStart={(e) => { (e.currentTarget as any)._x = e.touches[0].clientX; }}
+            onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - (e.currentTarget as any)._x; if (Math.abs(dx) > 50) setIdx((i) => (i + (dx < 0 ? 1 : -1) + results.length) % results.length); }}>
+            <RoutePreviewCard testId={`result-${cur.id}`} title={cur.nameFr} distanceKm={cur.distanceKm} durationMin={cur.durationMin} gainM={cur.gainM} alts={cur.coords.map((c) => c[2])}
+              thumbSeed={cur.id} thumbSrc={thumbFor(cur.id)} thumbKind={profile?.terrain.mapMode === 'marine' ? 'sea' : profile?.terrain.mapMode === 'winter' ? 'snow' : 'lake'} marine={profile?.terrain.mapMode === 'marine'}
+              badge={cur.evidence !== 'observed' && cur.evidence !== 'confirmed' ? <EvidenceBadge kind={cur.evidence} /> : undefined}
+              onOpen={() => select(cur.id)} favorite={ex.favorites.includes(cur.id)}
+              onFavorite={() => { const f = ex.favorites.includes(cur.id); s.set((d) => { d.explorer.favorites = f ? d.explorer.favorites.filter((x) => x !== cur.id) : [...d.explorer.favorites, cur.id]; }); s.toast({ tone: 'success', textFr: f ? 'Retiré des favoris' : 'Ajouté à vos favoris' }); }} />
+            {results.length > 1 ? (
+              <div className="xp-dots" role="tablist" aria-label="Itinéraires">
+                {results.map((r, i) => <button key={r.id} type="button" role="tab" aria-selected={r.id === cur.id} aria-label={r.nameFr} onClick={() => setIdx(i)} data-testid={`dot-${r.id}`} />)}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
 
       {locate ? (
         <Sheet modal label="Autoriser la position" detents={['medium']} onClose={() => setLocate(false)} testId="locate-sheet">

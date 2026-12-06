@@ -82,20 +82,17 @@ export function demoDuration(distanceKm: number, gainM: number, kmh = 4, vamMh =
 }
 
 /* ---------- Tracés héros (tranche intégrée : Vanoise) ---------- */
-const PRALOGNAN_MAIN: LngLatAlt[] = [
-  [6.7206, 45.3817, 1418], [6.7235, 45.3832, 1460], [6.7270, 45.3851, 1540], [6.7306, 45.3868, 1640], [6.7335, 45.3884, 1745],
-  [6.7362, 45.3897, 1850], [6.7398, 45.3918, 2010], [6.7440, 45.3928, 2110], [6.7488, 45.3933, 2190], [6.7540, 45.3938, 2260],
-  [6.7590, 45.3942, 2318], [6.7630, 45.3946, 2370], [6.7668, 45.3950, 2440], [6.7706, 45.3956, 2516],
-];
-const PRALOGNAN_BOCHOR: LngLatAlt[] = [
-  [6.7206, 45.3817, 1418], [6.7222, 45.3858, 1720], [6.7245, 45.3925, 2023], [6.7290, 45.3936, 2040], [6.7345, 45.3931, 2030], [6.7398, 45.3918, 2010],
-];
-const PRALOGNAN_CHAVIERE: LngLatAlt[] = [
-  [6.7706, 45.3956, 2516], [6.7740, 45.3900, 2560], [6.7760, 45.3840, 2650], [6.7790, 45.3780, 2796], [6.7720, 45.3700, 2520], [6.7600, 45.3640, 2200],
-];
+import VANOISE from './vanoise.osm.json';
+/** Tracés RÉELS (sentiers OpenStreetMap via OpenFreeMap, altitudes Terrarium) — voir vanoise.osm.json › $source. */
+const PRALOGNAN_MAIN = VANOISE.col as LngLatAlt[];
+const PRALOGNAN_LAC = VANOISE.lac as LngLatAlt[];
+const PRALOGNAN_BOCHOR = VANOISE.bochor as LngLatAlt[];
+const PRALOGNAN_GLIERE = VANOISE.gliere as LngLatAlt[];
+const P = VANOISE.pois as unknown as Record<string, [number, number, number]>;
+const ll = (k: string): LngLat => [P[k][0], P[k][1]];
 
-function makeRoute(id: string, nameFr: string, kind: DemoRoute['kind'], raw: LngLatAlt[], evidence: DemoPoi['evidence'], noteFr: string, kmh = 3.6, vam = 380): DemoRoute {
-  const coords = densify(raw, 5);
+function makeRoute(id: string, nameFr: string, kind: DemoRoute['kind'], raw: LngLatAlt[], evidence: DemoPoi['evidence'], noteFr: string, kmh = 3.6, vam = 380, dense = false): DemoRoute {
+  const coords = dense ? densify(raw, 5) : raw.slice();
   const s = stats(coords);
   const n = coords.length;
   const cut = [0, Math.round(n * 0.3), Math.round(n * 0.55), Math.round(n * 0.8), n - 1];
@@ -110,19 +107,20 @@ function makeRoute(id: string, nameFr: string, kind: DemoRoute['kind'], raw: Lng
 }
 
 export const HERO_ROUTES: DemoRoute[] = [
-  makeRoute('vanoise-col', 'Refuge du Col de la Vanoise par Les Barmettes', 'main', PRALOGNAN_MAIN, 'observed', 'Sentier très fréquenté en été. Tracé de démo, non vérifié.'),
+  makeRoute('vanoise-lac', 'Lac des Vaches', 'main', PRALOGNAN_LAC, 'observed', 'Depuis le parking des Fontanettes. Sentier très fréquenté, passage sur dalles au bord du lac. Tracé OSM, non vérifié sur le terrain.', 3.4, 360),
+  makeRoute('vanoise-col', 'Refuge du Col de la Vanoise par Les Barmettes', 'main', PRALOGNAN_MAIN, 'observed', 'Sentier très fréquenté en été. Tracé OSM, non vérifié sur le terrain.'),
   makeRoute('vanoise-bochor', 'Variante par le Mont Bochor (téléphérique)', 'variant', PRALOGNAN_BOCHOR, 'unconfirmed', 'Horaires du téléphérique non confirmés pour la date choisie.'),
-  makeRoute('vanoise-chaviere', 'Retour par le Col de Chavière', 'fallback', PRALOGNAN_CHAVIERE, 'unknown', 'Enneigement du col inconnu : aucun repli confirmé sur ce versant.'),
+  makeRoute('vanoise-gliere', 'Passage par le Col de la Glière (3 159 m)', 'fallback', PRALOGNAN_GLIERE, 'unknown', 'Hors sentier balisé, glacier et névés possibles, aucune observation récente : aucun repli confirmé par ce col.', 2, 250, true),
 ];
 
 export const HERO_POIS: DemoPoi[] = [
-  { id: 'p-fontanettes', kind: 'parking', labelFr: 'Parking des Fontanettes', icon: 'square-parking', layerKey: 'routes', coord: [6.7306, 45.3868], evidence: 'observed', noteFr: 'Souvent complet avant 9 h (signalements membres).', updatedFr: 'Signalé il y a 3 j' },
-  { id: 'p-barmettes', kind: 'refuge', labelFr: 'Refuge des Barmettes', icon: 'house', layerKey: 'refuges', coord: [6.7398, 45.3918], evidence: 'unconfirmed', noteFr: 'Ouverture saisonnière non confirmée pour vos dates.', updatedFr: 'Info du 2 juin' },
-  { id: 'p-source', kind: 'water', labelFr: 'Source (eau à traiter)', icon: 'droplet', layerKey: 'water', coord: [6.7488, 45.3933], evidence: 'observed', noteFr: 'Débit faible fin d’été. Traiter l’eau.', updatedFr: 'Observé il y a 9 j' },
-  { id: 'p-lac-vaches', kind: 'summit', labelFr: 'Lac des Vaches (passage à gué sur dalles)', icon: 'waves', layerKey: 'summits', coord: [6.7590, 45.3942], evidence: 'recommended', noteFr: 'Passage glissant par temps humide.' },
-  { id: 'p-refuge-col', kind: 'refuge', labelFr: 'Refuge du Col de la Vanoise — 2 516 m', icon: 'house', layerKey: 'refuges', coord: [6.7706, 45.3956], evidence: 'confirmed', noteFr: 'Gardé. Réservation requise.', sourceFr: 'Démo — source gardien', updatedFr: 'Mis à jour le 1er juillet' },
-  { id: 'p-chaviere', kind: 'danger', labelFr: 'Col de Chavière — névé possible', icon: 'triangle-alert', layerKey: 'dangers', coord: [6.7790, 45.3780], evidence: 'unknown', noteFr: 'Aucune observation récente. Ne pas compter sur ce passage.' },
-  { id: 'p-secours', kind: 'rescue', labelFr: 'Secours en montagne — 112', icon: 'cross', layerKey: 'rescue', coord: [6.7215, 45.3820], evidence: 'confirmed', sourceFr: 'Numéro d’urgence européen' },
+  { id: 'p-fontanettes', kind: 'parking', labelFr: 'Parking des Fontanettes', icon: 'square-parking', layerKey: 'routes', coord: ll('fontanettes'), evidence: 'observed', noteFr: 'Souvent complet avant 9 h (signalements membres).', updatedFr: 'Signalé il y a 3 j' },
+  { id: 'p-barmettes', kind: 'refuge', labelFr: 'Refuge des Barmettes', icon: 'house', layerKey: 'refuges', coord: ll('barmettes'), evidence: 'unconfirmed', noteFr: 'Ouverture saisonnière non confirmée pour vos dates.', updatedFr: 'Info du 2 juin' },
+  { id: 'p-source', kind: 'water', labelFr: 'Source (eau à traiter)', icon: 'droplet', layerKey: 'water', coord: ll('source'), evidence: 'observed', noteFr: 'Débit faible fin d’été. Traiter l’eau.', updatedFr: 'Observé il y a 9 j' },
+  { id: 'p-lac-vaches', kind: 'summit', labelFr: 'Lac des Vaches (passage sur dalles)', icon: 'waves', layerKey: 'summits', coord: ll('lac'), evidence: 'recommended', noteFr: 'Passage glissant par temps humide.' },
+  { id: 'p-refuge-col', kind: 'refuge', labelFr: 'Refuge du Col de la Vanoise — 2 511 m', icon: 'house', layerKey: 'refuges', coord: ll('refuge'), evidence: 'confirmed', noteFr: 'Gardé. Réservation requise.', sourceFr: 'Démo — source gardien', updatedFr: 'Mis à jour le 3 juillet (démo)' },
+  { id: 'p-gliere', kind: 'danger', labelFr: 'Col de la Glière — névé / glacier possible', icon: 'triangle-alert', layerKey: 'dangers', coord: ll('gliere'), evidence: 'unknown', noteFr: 'Aucune observation récente. Ne pas compter sur ce passage.' },
+  { id: 'p-secours', kind: 'rescue', labelFr: 'Secours en montagne — 112', icon: 'cross', layerKey: 'rescue', coord: ll('village'), evidence: 'confirmed', sourceFr: 'Numéro d’urgence européen' },
 ];
 
 /* ---------- Géométries génériques par activité (profils) ---------- */

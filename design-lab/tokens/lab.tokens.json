@@ -3,100 +3,426 @@
   "color": {
     "$type": "color",
     "map": {
-      "land":    { "$value": "#EEF0E6", "$description": "Fond terrestre du style hors tuiles" },
-      "forest":  { "$value": "#CFE0C3" },
-      "meadow":  { "$value": "#E3ECD6" },
-      "rock":    { "$value": "#DAD5CC" },
-      "snow":    { "$value": "#F7F8F6" },
-      "water":   { "$value": "#B9D7E4" },
-      "waterDeep": { "$value": "#8FBCD1" },
-      "contour": { "$value": "rgba(86, 102, 93, 0.35)" },
-      "route":   { "$value": "#226148", "$description": "Tracé principal (avec liseré blanc 2px)" },
-      "routeCasing": { "$value": "#FFFFFF" },
-      "routeAlt": { "$value": "#5B7F55", "$description": "Variante — toujours en tirets" },
-      "routeSelected": { "$value": "#C2702E", "$description": "Segment sélectionné (forme + couleur : épaisseur 7px + halo)" },
-      "routeWalked": { "$value": "#8C9790" },
-      "zoneRegulated": { "$value": "#85261E", "$description": "Zone réglementée — hachures, jamais couleur seule" },
-      "position": { "$value": "#2C6FB7" },
-      "positionHalo": { "$value": "rgba(44, 111, 183, 0.22)" }
+      "land": {
+        "$value": "#EEF0E6",
+        "$description": "Fond terrestre du style hors tuiles"
+      },
+      "forest": {
+        "$value": "#CFE0C3"
+      },
+      "meadow": {
+        "$value": "#E3ECD6"
+      },
+      "rock": {
+        "$value": "#DAD5CC"
+      },
+      "snow": {
+        "$value": "#F7F8F6"
+      },
+      "water": {
+        "$value": "#B9D7E4"
+      },
+      "waterDeep": {
+        "$value": "#8FBCD1"
+      },
+      "contour": {
+        "$value": "rgba(86, 102, 93, 0.35)"
+      },
+      "route": {
+        "$value": "#226148",
+        "$description": "Tracé principal (avec liseré blanc 2px)"
+      },
+      "routeCasing": {
+        "$value": "#FFFFFF"
+      },
+      "routeAlt": {
+        "$value": "#5B7F55",
+        "$description": "Variante — toujours en tirets"
+      },
+      "routeSelected": {
+        "$value": "#C2702E",
+        "$description": "Segment sélectionné (forme + couleur : épaisseur 7px + halo)"
+      },
+      "routeWalked": {
+        "$value": "#8C9790"
+      },
+      "zoneRegulated": {
+        "$value": "#85261E",
+        "$description": "Zone réglementée — hachures, jamais couleur seule"
+      },
+      "position": {
+        "$value": "#2C6FB7"
+      },
+      "positionHalo": {
+        "$value": "rgba(44, 111, 183, 0.22)"
+      }
     },
     "evidence": {
-      "confirmed":   { "$value": "#3D6038", "$description": "Information confirmée par une source datée (icône check-circle + date)" },
-      "observed":    { "$value": "#2C4C5E", "$description": "Observation (membre, capteur) — icône eye + auteur + heure" },
-      "recommended": { "$value": "#5B7F55", "$description": "Recommandation LKDV — icône sparkles, jamais formulée comme un fait" },
-      "unconfirmed": { "$value": "#8F671E", "$description": "Non confirmé / ancien — icône help-circle + ancienneté" },
-      "unknown":     { "$value": "#56665D", "$description": "Inconnu — contour pointillé, texte « Inconnu »" },
-      "blocked":     { "$value": "#85261E", "$description": "Interdit / fermé confirmé — icône octagon" }
+      "confirmed": {
+        "$value": "#3D6038",
+        "$description": "Information confirmée par une source datée (icône check-circle + date)"
+      },
+      "observed": {
+        "$value": "#2C4C5E",
+        "$description": "Observation (membre, capteur) — icône eye + auteur + heure"
+      },
+      "recommended": {
+        "$value": "#5B7F55",
+        "$description": "Recommandation LKDV — icône sparkles, jamais formulée comme un fait"
+      },
+      "unconfirmed": {
+        "$value": "#8F671E",
+        "$description": "Non confirmé / ancien — icône help-circle + ancienneté"
+      },
+      "unknown": {
+        "$value": "#56665D",
+        "$description": "Inconnu — contour pointillé, texte « Inconnu »"
+      },
+      "blocked": {
+        "$value": "#85261E",
+        "$description": "Interdit / fermé confirmé — icône octagon"
+      }
     },
     "family": {
-      "road":     { "$value": "#2F6B4F" },
-      "mountain": { "$value": "#6A5A3E" },
-      "nav":      { "$value": "#7A4E7E" },
-      "bike":     { "$value": "#2C5F8A" },
-      "snow":     { "$value": "#3A6F8F" },
-      "water":    { "$value": "#1F6E7A" },
-      "air":      { "$value": "#5A6FA8" },
-      "overland": { "$value": "#8A5A2B" },
-      "nature":   { "$value": "#4E7A3A" },
-      "indoor":   { "$value": "#6B5B8F" },
-      "rehab":    { "$value": "#9A4F5F" },
-      "urban":    { "$value": "#56665D" }
+      "road": {
+        "$value": "#2F6B4F"
+      },
+      "mountain": {
+        "$value": "#6A5A3E"
+      },
+      "nav": {
+        "$value": "#7A4E7E"
+      },
+      "bike": {
+        "$value": "#2C5F8A"
+      },
+      "snow": {
+        "$value": "#3A6F8F"
+      },
+      "water": {
+        "$value": "#1F6E7A"
+      },
+      "air": {
+        "$value": "#5A6FA8"
+      },
+      "overland": {
+        "$value": "#8A5A2B"
+      },
+      "nature": {
+        "$value": "#4E7A3A"
+      },
+      "indoor": {
+        "$value": "#6B5B8F"
+      },
+      "rehab": {
+        "$value": "#9A4F5F"
+      },
+      "urban": {
+        "$value": "#56665D"
+      }
     }
   },
   "contrastMore": {
     "$description": "Surcharges [data-contrast=more] — texte ≥ 7:1, bordures 1px opaques",
     "$type": "color",
-    "textSecondary": { "$value": "#2E4237" },
-    "border": { "$value": "rgba(23, 43, 36, 0.45)" },
-    "glassBg": { "$value": "rgba(255, 255, 255, 0.97)" }
+    "textSecondary": {
+      "$value": "#2E4237"
+    },
+    "border": {
+      "$value": "rgba(23, 43, 36, 0.45)"
+    },
+    "glassBg": {
+      "$value": "rgba(255, 255, 255, 0.97)"
+    }
   },
   "layout": {
     "$type": "dimension",
-    "safeTopIos": { "$value": "59px", "$description": "iPhone 15/16 (Dynamic Island), simulé en démo" },
-    "safeBottomIos": { "$value": "34px" },
-    "safeTopAndroid": { "$value": "32px" },
-    "safeBottomAndroid": { "$value": "16px", "$description": "Navigation gestuelle" },
-    "sheetInset": { "$value": "8px", "$description": "Marge latérale et inférieure des feuilles flottantes" },
-    "sheetGrabber": { "$value": "36px" },
-    "tabbarInset": { "$value": "12px" },
-    "tabbarHeight": { "$value": "64px" },
-    "controlSize": { "$value": "44px" },
-    "mapControlSize": { "$value": "44px" },
-    "headerHeight": { "$value": "52px" },
-    "gutter": { "$value": "16px" },
-    "maxContent": { "$value": "560px", "$description": "Largeur max du contenu en mode large (tablette/web)" }
+    "safeTopIos": {
+      "$value": "59px",
+      "$description": "iPhone 15/16 (Dynamic Island), simulé en démo"
+    },
+    "safeBottomIos": {
+      "$value": "34px"
+    },
+    "safeTopAndroid": {
+      "$value": "32px"
+    },
+    "safeBottomAndroid": {
+      "$value": "16px",
+      "$description": "Navigation gestuelle"
+    },
+    "sheetInset": {
+      "$value": "8px",
+      "$description": "Marge latérale et inférieure des feuilles flottantes"
+    },
+    "sheetGrabber": {
+      "$value": "36px"
+    },
+    "tabbarInset": {
+      "$value": "12px"
+    },
+    "tabbarHeight": {
+      "$value": "64px"
+    },
+    "controlSize": {
+      "$value": "44px"
+    },
+    "mapControlSize": {
+      "$value": "44px"
+    },
+    "headerHeight": {
+      "$value": "52px"
+    },
+    "gutter": {
+      "$value": "16px"
+    },
+    "maxContent": {
+      "$value": "560px",
+      "$description": "Largeur max du contenu en mode large (tablette/web)"
+    }
   },
   "detent": {
     "$type": "number",
-    "peek":   { "$value": 0.18, "$description": "Fraction de la hauteur utile" },
-    "medium": { "$value": 0.52 },
-    "large":  { "$value": 0.92 }
+    "peek": {
+      "$value": 0.18,
+      "$description": "Fraction de la hauteur utile"
+    },
+    "medium": {
+      "$value": 0.52
+    },
+    "large": {
+      "$value": 0.92
+    }
   },
   "motion": {
     "duration": {
       "$type": "duration",
-      "tap":   { "$value": "100ms" },
-      "fade":  { "$value": "160ms" },
-      "sheet": { "$value": "320ms", "$description": "Valeur réduite si ressort indisponible" },
-      "push":  { "$value": "300ms" },
-      "map":   { "$value": "600ms", "$description": "Caméra carte flyTo — 0 ms si mouvement réduit" },
-      "reducedCrossfade": { "$value": "120ms" }
+      "tap": {
+        "$value": "100ms"
+      },
+      "fade": {
+        "$value": "160ms"
+      },
+      "sheet": {
+        "$value": "320ms",
+        "$description": "Valeur réduite si ressort indisponible"
+      },
+      "push": {
+        "$value": "300ms"
+      },
+      "map": {
+        "$value": "600ms",
+        "$description": "Caméra carte flyTo — 0 ms si mouvement réduit"
+      },
+      "reducedCrossfade": {
+        "$value": "120ms"
+      }
     },
     "easing": {
       "$type": "cubicBezier",
-      "emphasis": { "$value": [0.2, 0.8, 0.2, 1] },
-      "glass":    { "$value": [0.22, 1, 0.36, 1] },
-      "out":      { "$value": [0.16, 1, 0.3, 1] },
-      "spring":   { "$value": [0.34, 1.56, 0.64, 1] },
-      "standard": { "$value": [0.4, 0, 0.2, 1] }
+      "emphasis": {
+        "$value": [
+          0.2,
+          0.8,
+          0.2,
+          1
+        ]
+      },
+      "glass": {
+        "$value": [
+          0.22,
+          1,
+          0.36,
+          1
+        ]
+      },
+      "out": {
+        "$value": [
+          0.16,
+          1,
+          0.3,
+          1
+        ]
+      },
+      "spring": {
+        "$value": [
+          0.34,
+          1.56,
+          0.64,
+          1
+        ]
+      },
+      "standard": {
+        "$value": [
+          0.4,
+          0,
+          0.2,
+          1
+        ]
+      }
     }
   },
   "breakpoint": {
     "$type": "dimension",
-    "compact": { "$value": "320px" },
-    "regular": { "$value": "390px" },
-    "large":   { "$value": "430px" },
-    "tablet":  { "$value": "744px" },
-    "desktop": { "$value": "1024px" }
+    "compact": {
+      "$value": "320px"
+    },
+    "regular": {
+      "$value": "390px"
+    },
+    "large": {
+      "$value": "430px"
+    },
+    "tablet": {
+      "$value": "744px"
+    },
+    "desktop": {
+      "$value": "1024px"
+    }
+  },
+  "theme": {
+    "$description": "Thème « forêt » : verre vert sur photo/relief, texte blanc — rendu des 79 planches (commit 5b1b5c5). Source unique des alias de styles/app.css.",
+    "forest": {
+      "ink": {
+        "$value": "#FFFFFF",
+        "$type": "color",
+        "$description": "Texte principal"
+      },
+      "ink2": {
+        "$value": "rgba(255, 255, 255, 0.86)",
+        "$type": "color"
+      },
+      "ink3": {
+        "$value": "rgba(255, 255, 255, 0.68)",
+        "$type": "color"
+      },
+      "ink4": {
+        "$value": "rgba(255, 255, 255, 0.48)",
+        "$type": "color"
+      },
+      "glass": {
+        "$value": "rgba(42, 80, 58, 0.46)",
+        "$type": "color",
+        "$description": "Verre standard (barres, pastilles, champs)"
+      },
+      "glassStrong": {
+        "$value": "rgba(34, 66, 48, 0.62)",
+        "$type": "color",
+        "$description": "Verre des panneaux de contenu (cartes, feuilles)"
+      },
+      "glassPressed": {
+        "$value": "rgba(255, 255, 255, 0.14)",
+        "$type": "color"
+      },
+      "glassBorder": {
+        "$value": "rgba(255, 255, 255, 0.32)",
+        "$type": "color",
+        "$description": "Liseré du verre"
+      },
+      "glassBorderSoft": {
+        "$value": "rgba(255, 255, 255, 0.16)",
+        "$type": "color",
+        "$description": "Séparateurs"
+      },
+      "glassHighlight": {
+        "$value": "rgba(255, 255, 255, 0.24)",
+        "$type": "color",
+        "$description": "Reflet haut interne"
+      },
+      "glassBlur": {
+        "$value": "22px",
+        "$type": "dimension"
+      },
+      "glassSaturate": {
+        "$value": "140%",
+        "$type": "string"
+      },
+      "opaque": {
+        "$value": "#2C4A38",
+        "$type": "color",
+        "$description": "Remplace le verre en transparence réduite"
+      },
+      "opaqueStrong": {
+        "$value": "#22392B",
+        "$type": "color"
+      },
+      "accent": {
+        "$value": "#E9F0B8",
+        "$type": "color",
+        "$description": "Sélection (liseré crème-anis, coche)"
+      },
+      "accentInk": {
+        "$value": "#1E3A2A",
+        "$type": "color",
+        "$description": "Texte sur accent"
+      },
+      "route": {
+        "$value": "#FFF6DA",
+        "$type": "color",
+        "$description": "Tracé principal crème"
+      },
+      "success": {
+        "$value": "#CDEBB8",
+        "$type": "color"
+      },
+      "successBg": {
+        "$value": "rgba(60, 120, 70, 0.55)",
+        "$type": "color"
+      },
+      "warning": {
+        "$value": "#F7DA94",
+        "$type": "color"
+      },
+      "warningBg": {
+        "$value": "rgba(140, 100, 25, 0.55)",
+        "$type": "color"
+      },
+      "danger": {
+        "$value": "#FFC2B5",
+        "$type": "color"
+      },
+      "dangerBg": {
+        "$value": "rgba(150, 50, 38, 0.55)",
+        "$type": "color"
+      },
+      "info": {
+        "$value": "#C6E2F5",
+        "$type": "color"
+      },
+      "infoBg": {
+        "$value": "rgba(40, 90, 130, 0.5)",
+        "$type": "color"
+      },
+      "scrim": {
+        "$value": "rgba(12, 26, 18, 0.38)",
+        "$type": "color"
+      },
+      "ambientTop": {
+        "$value": "#3E6A55",
+        "$type": "color"
+      },
+      "ambientBottom": {
+        "$value": "#1E3528",
+        "$type": "color"
+      },
+      "focus": {
+        "$value": "#F2E3A6",
+        "$type": "color",
+        "$description": "Anneau de focus (contraste ≥ 3:1 sur verre et photo)"
+      },
+      "radiusPanel": {
+        "$value": "24px",
+        "$type": "dimension"
+      },
+      "radiusRow": {
+        "$value": "18px",
+        "$type": "dimension"
+      },
+      "fontFamily": {
+        "$value": "'Urbanist', 'Avenir Next', -apple-system, system-ui, sans-serif",
+        "$type": "fontFamily",
+        "$description": "Police géométrique arrondie des planches (Urbanist, OFL, déjà dans src/app/fonts)"
+      }
+    }
   }
 }

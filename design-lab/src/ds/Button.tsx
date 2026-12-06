@@ -10,7 +10,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'plain' | 'de
 export function Button({ variant = 'primary', size = 'md', block, icon, busy, children, className = '', ...rest }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: 'sm' | 'md' | 'lg'; block?: boolean; icon?: IconName; busy?: boolean; children: ReactNode; ref?: Ref<HTMLButtonElement> }) {
   return (
-    <button type="button" {...rest} className={`l-btn ${variant === 'glass' ? 'glass' : ''} ${className}`} data-variant={variant} data-size={size} data-block={block ? 'true' : undefined} aria-busy={busy || undefined} disabled={rest.disabled || busy}>
+    <button type="button" {...rest} className={`l-btn ${className}`} data-variant={variant} data-size={size} data-block={block ? 'true' : undefined} aria-busy={busy || undefined} disabled={rest.disabled || busy}>
       {busy ? <Icon name="refresh" size={18} className="spin" /> : icon ? <Icon name={icon} size={18} /> : null}
       <span>{children}</span>
     </button>
