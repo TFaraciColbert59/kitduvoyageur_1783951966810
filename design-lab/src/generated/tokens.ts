@@ -309,7 +309,7 @@ export const tokens = {
   "theme.forest.glassHighlight": "rgba(255, 255, 255, 0.24)",
   "theme.forest.glassBlur": "22px",
   "theme.forest.glassSaturate": "140%",
-  "theme.forest.glassDim": "0.74",
+  "theme.forest.glassDim": "0.68",
   "theme.forest.opaque": "#2C4A38",
   "theme.forest.opaqueStrong": "#22392B",
   "theme.forest.accent": "#E9F0B8",

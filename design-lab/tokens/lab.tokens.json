@@ -338,9 +338,9 @@
         "$type": "string"
       },
       "glassDim": {
-        "$value": "0.74",
+        "$value": "0.68",
         "$type": "number",
-        "$description": "Assombrissement du fond flouté sous le verre : garantit texte blanc ≥ 4,5:1 même sur neige/calcaire (mesuré : 2,9 → 4,6)"
+        "$description": "Assombrissement du fond flouté sous le verre : garantit texte blanc ≥ 4,5:1 même sur neige/calcaire (mesuré : 2,9 → 4,8)"
       },
       "opaque": {
         "$value": "#2C4A38",
